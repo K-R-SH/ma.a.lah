@@ -1,0 +1,39 @@
+---
+title: "add-versification-and-keys: versification"
+description: "Define the numbering systems that modules use for books, chapters and verses, and map verses between them the way Java JSword does."
+---
+
+## Purpose
+Define the numbering systems that modules use for books, chapters and verses, and map verses between them the way Java JSword does.
+
+## ADDED Requirements
+
+### Requirement: Supported systems
+The library SHALL provide every versification system shipped with Java JSword, and each system MUST report the same books, chapter counts and verse counts as Java JSword.
+
+#### Scenario: Counts match the reference
+- **WHEN** the book, chapter and verse counts of each system are compared with the recorded Java output
+- **THEN** every count is equal
+
+### Requirement: Module versification
+The library SHALL select a module's versification from its configuration, and SHALL use the default system when the configuration names none.
+
+#### Scenario: Named system
+- **WHEN** a module's configuration names a supported system
+- **THEN** that system is used for the module
+
+#### Scenario: Unknown system
+- **WHEN** a module's configuration names a system the library does not provide
+- **THEN** an error names the module and the system
+
+### Requirement: Verse mapping
+The library SHALL map a verse from one system to another so that results equal the recorded Java mapping table, and MUST return an empty result, not a wrong verse, when no mapping exists.
+
+#### Scenario: Mapped verse
+- **WHEN** a verse is mapped between two systems that number it differently
+- **THEN** the result equals the recorded Java mapping for that verse
+
+#### Scenario: Verse with no counterpart
+- **WHEN** a verse has no counterpart in the target system
+- **THEN** the result is empty
+

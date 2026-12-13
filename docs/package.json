@@ -3,6 +3,9 @@
   "version": "0.0.78",
   "private": true,
   "scripts": {
+    "sync:openspec": "node scripts/sync-openspec.mjs",
+    "predev": "pnpm sync:openspec",
+    "prebuild": "pnpm sync:openspec",
     "build": "next build",
     "dev": "next dev",
     "start": "serve out",

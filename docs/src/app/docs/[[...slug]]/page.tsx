@@ -13,6 +13,17 @@ import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
 
+// Pages under openspec/ are generated from the openspec folder at the repository root.
+function sourceUrl(path: string) {
+  const base = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
+  if (path === 'openspec/index.mdx') return `${base}/tree/${gitConfig.branch}/openspec`;
+  if (path.startsWith('openspec/')) {
+    const source = path.replace(/\/index\.mdx$/, '/spec.md').replace(/\.mdx$/, '.md');
+    return `${base}/blob/${gitConfig.branch}/${encodeURI(source)}`;
+  }
+  return `${base}/blob/${gitConfig.branch}/docs/content/docs/${encodeURI(path)}`;
+}
+
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
   const page = source.getPage(params.slug);
@@ -29,7 +40,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
           markdownUrl={markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/docs/content/docs/${encodeURI(page.path)}`}
+          githubUrl={sourceUrl(page.path)}
         />
       </div>
       <DocsBody>
