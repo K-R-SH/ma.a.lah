@@ -26,7 +26,10 @@ jobs:
     env:
       NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      - name: Clone repository
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
       - uses: pnpm/action-setup@v4
         with:
           version: 10
