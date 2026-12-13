@@ -1,10 +1,10 @@
 ---
 title: OpenSpec
-description: How OpenSpec will be used for specs and changes. Not set up yet.
+description: How OpenSpec is used for specs and changes, and the changes written so far.
 ---
 
-<Callout type="info" title="Status: planned, not initialised">
-The repository has no `openspec/` folder yet. Nothing here is set up until the owner asks for `openspec init`.
+<Callout type="info" title="Status: initialised">
+The `openspec/` folder exists at the repository root. M1 changes are written. M2 and M3 changes follow, and the PRD is retired once they are in.
 </Callout>
 
 ## What it is for
@@ -25,36 +25,39 @@ To avoid two copies of the same thing:
 - Detailed scenarios for those requirements live in the specs, and cite the PRD ids.
 - Decisions stay in [ADRs](/docs/adr). A change's design can link to an ADR instead of repeating it.
 
-## Planned first change
+## Changes so far
 
-The two spikes from the [research notes](/docs/research/libraries):
+| Change | Capabilities | Milestone |
+|---|---|---|
+| `add-sword-module-reading` | `sword-module-reading` | M1 |
+| `add-versification-and-keys` | `versification`, `verse-keys` | M1 |
+| `add-passages` | `passages` | M1 |
+| `add-document-model` | `document-model` | M1 |
+| `add-sword-parity-spikes` | none (research, with design and tasks) | M1 |
 
-1. Read one zText module with `rsword_chirho` and with Java JSword, and compare the output.
-2. Index one Bible with Tantivy, and query Greek words with and without accents and by Strong's number.
+Each capability change has a proposal and spec updates only. Design and tasks are written when the work is near.
 
-Their results feed [ADR 0004](/docs/adr/0004-tantivy-for-search) and [ADR 0005](/docs/adr/0005-jsword-rs-own-implementation).
+The spikes change covers the two experiments behind [ADR 0004](/docs/adr/0004-tantivy-for-search) and [ADR 0005](/docs/adr/0005-jsword-rs-own-implementation): comparing `rsword_chirho` with Java output, and trying Tantivy on Greek and Strong's search.
 
-## Planned capabilities (Proposed)
+M4 (mobile) and M5 (web) get changes later. Their open questions are on the [milestones](/docs/vision/milestones) page.
 
-Each becomes a spec when its first change is archived.
+## Capabilities planned for later changes (Proposed)
 
-| Capability | Related milestone |
+| Capability | Milestone |
 |---|---|
-| SWORD module reading | M1 |
-| Versification and verse keys | M1 |
-| Passages and ranges | M1 |
-| Document model and markup parsing | M1 |
+| Module import | M2 |
 | Reading and navigation | M2 |
-| Search | M2 to M3 |
 | Word study (lexicon, morphology) | M2 to M3 |
-| Notes and bookmarks | M3 |
+| Search | M2 to M3 |
+| Module repositories | M3 |
+| Study tools (notes, bookmarks, cross-references, timelines) | M3 |
 
-## Adoption steps
+## Working with it
 
-1. Owner asks to initialise OpenSpec. The `openspec/` folder is then created by `openspec init`, never by hand.
-2. Add project context (stack, conventions) to the OpenSpec config.
-3. Open the first change for the spikes.
-4. From M1 on, each slice of work is a change.
+- Changes live in `openspec/changes/`, and specs in `openspec/specs/` fill in as changes are archived.
+- Never create the folder structure by hand. Use `openspec new change` and the other `openspec` commands.
+- `openspec validate --all` checks changes and specs.
+- Project context for every change is in `openspec/config.yaml`.
 
 ## Open questions
 
