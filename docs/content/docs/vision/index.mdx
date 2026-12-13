@@ -38,3 +38,22 @@ A fast, offline-first Bible study app on Tauri and React, built on a Rust librar
 - Individual SWORD modules have their own licences, and some are encrypted. This limits what the app can bundle.
 
 The owner should confirm the licence of this repository before code is written. This page is not legal advice.
+
+## Quality goals
+
+- **Performance (Proposed):** a chapter appears in under 100 ms after the module is open. Opening a module does not load all of it into memory.
+- **Correctness:** golden tests against Java for module reading, keys and OSIS parsing. See [testing and parity](/docs/architecture/testing).
+- **Accessibility:** keyboard navigation and screen reader labels. STEP has a dyslexia option, which is a candidate to keep.
+- **Languages:** UI strings are externalised from the start. STEP ships many translations.
+- **Platform reach:** core crates build without Tauri, and file access goes through a storage interface ([ADR 0001](/docs/adr/0001-core-crates-without-tauri)).
+
+## Where the requirements are
+
+Requirements are written as OpenSpec specs, one capability at a time, in `openspec/changes/`. See [OpenSpec](/docs/workflow/openspec) for the list of changes and what each covers.
+
+## Open questions
+
+1. Which modules are the first test set? (Proposed: one OSIS Bible, one with Strong's data, one ThML commentary.)
+2. Which licence will this repository use?
+3. Which remote repositories are listed by default, and can users edit the list?
+4. Is the STEP lexicon and morphology data bundled, or fetched later?
