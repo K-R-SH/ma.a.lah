@@ -24,3 +24,7 @@ yarn-error.log*
 .env*.local
 .vercel
 next-env.d.ts
+
+# generated from ../openspec by scripts/sync-openspec.mjs
+/content/docs/openspec/
+
