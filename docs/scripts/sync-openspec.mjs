@@ -96,13 +96,12 @@ function page(rel, title, description, body) {
   write(rel, `${fm.join('\n')}\n${toMdx(body.replace(/^#\s+.*\n+/, ''))}\n`);
 }
 
-// A spec folder: <dir>/<capability>/spec.md -> <rel>/<capability>/index.mdx
-function specs(srcDir, rel, label) {
+// A spec folder: <dir>/<capability>/spec.md -> <rel>/<capability>.mdx
+function specs(srcDir, rel) {
   const caps = list(srcDir).filter((c) => existsSync(join(srcDir, c, 'spec.md')));
   for (const cap of caps) {
     const body = read(join(srcDir, cap, 'spec.md'));
-    page(join(rel, cap, 'index.mdx'), `${label}${cap}`, section(body, 'Purpose'), body);
-    meta(join(rel, cap), cap);
+    page(join(rel, `${cap}.mdx`), cap, section(body, 'Purpose'), body);
   }
   return caps;
 }
@@ -114,10 +113,10 @@ function change(dir, rel) {
     const f = join(dir, `${file}.md`);
     if (!existsSync(f)) continue;
     const body = read(f);
-    page(join(rel, `${file}.mdx`), `${name}: ${label}`, file === 'proposal' ? section(body, 'Why') : '', body);
+    page(join(rel, `${file}.mdx`), label[0].toUpperCase() + label.slice(1), file === 'proposal' ? section(body, 'Why') : '', body);
     pages.push(file);
   }
-  const caps = specs(join(dir, 'specs'), join(rel, 'specs'), `${name}: `);
+  const caps = specs(join(dir, 'specs'), join(rel, 'specs'));
   if (caps.length > 0) {
     meta(join(rel, 'specs'), 'Spec updates', caps);
     pages.push('specs');
@@ -126,7 +125,7 @@ function change(dir, rel) {
 }
 
 // Main specs
-const mainCaps = specs(join(srcRoot, 'specs'), 'specs', '');
+const mainCaps = specs(join(srcRoot, 'specs'), 'specs');
 if (mainCaps.length > 0) meta('specs', 'Specs', mainCaps);
 
 // Active and archived changes
@@ -156,7 +155,7 @@ const indexBody = [
   ...(archived.length > 0 ? ['## Archived changes', '', archived.map((c) => link(`changes/archive/${c}/proposal`, c)).join('\n'), ''] : []),
 ].join('\n');
 write('index.mdx', `---\ntitle: "Specs and changes"\ndescription: "OpenSpec specs and changes, generated from the openspec folder."\n---\n\n${indexBody}\n`);
-meta('', 'Specs and changes', ['index', ...(mainCaps.length > 0 ? ['specs'] : []), 'changes']);
+meta('', 'Specs and changes', [...(mainCaps.length > 0 ? ['specs'] : []), 'changes']);
 
 console.log(
   `sync-openspec: ${mainCaps.length} specs, ${active.length} active and ${archived.length} archived changes -> ${relative(docsRoot, outRoot)}`,
