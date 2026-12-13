@@ -1,4 +1,15 @@
 {
   "title": "ma.a.lah",
-  "pages": ["index", "vision", "domain", "inventory", "architecture", "adr", "research", "design"]
+  "pages": [
+    "index",
+    "vision",
+    "domain",
+    "inventory",
+    "architecture",
+    "adr",
+    "research",
+    "design",
+    "workflow",
+    "observability"
+  ]
 }
