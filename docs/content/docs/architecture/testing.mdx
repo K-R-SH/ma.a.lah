@@ -7,12 +7,12 @@ description: How we prove the Rust code matches the Java reference.
 
 The Java JSword and STEP code is the oracle. We run it on real modules, record the results as files, and make the Rust code reproduce them.
 
-```
-real SWORD modules
-   |-- Java JSword/STEP --> golden files (JSON, committed)
-   |-- Rust crates -------> output
-                               |
-                         compare in cargo test
+```mermaid
+flowchart TD
+  MODS["real SWORD modules"] --> JAVA["Java JSword / STEP"] --> GOLD["golden files (JSON, committed)"]
+  MODS --> RUST["Rust crates"] --> OUT["output"]
+  GOLD --> CMP{"compare in cargo test"}
+  OUT --> CMP
 ```
 
 ## Golden test families

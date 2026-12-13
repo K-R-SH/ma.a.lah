@@ -22,16 +22,12 @@ Both were read as references. Nothing here was copied from them.
 
 ## How the pieces fit
 
-```
-React + shadcn UI  (webview)
-      |  Tauri IPC commands
-src-tauri          (thin layer, no logic)
-      |
-step-core crate    (passages, lexicons, search, notes)
-      |
-jsword-rs crate    (SWORD modules, versification, keys, markup parsing)
-      |
-SWORD modules on disk
+```mermaid
+flowchart TD
+  UI["React + shadcn UI (webview)"] -->|Tauri IPC commands| TAURI["src-tauri: thin layer, no logic"]
+  TAURI --> CORE["step-core crate: passages, lexicons, search, notes"]
+  CORE --> JS["jsword-rs crate: SWORD modules, versification, keys, markup parsing"]
+  JS --> DISK[("SWORD modules on disk")]
 ```
 
 The Rust crates have no dependency on Tauri. See [ADR 0001](/docs/adr/0001-core-crates-without-tauri).
