@@ -18,7 +18,7 @@ function sourceUrl(path: string) {
   const base = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
   if (path === 'openspec/index.mdx') return `${base}/tree/${gitConfig.branch}/openspec`;
   if (path.startsWith('openspec/')) {
-    const source = path.replace(/\/index\.mdx$/, '/spec.md').replace(/\.mdx$/, '.md');
+    const source = path.replace(/\/specs\/([^/]+)\.mdx$/, '/specs/$1/spec.md').replace(/\.mdx$/, '.md');
     return `${base}/blob/${gitConfig.branch}/${encodeURI(source)}`;
   }
   return `${base}/blob/${gitConfig.branch}/docs/content/docs/${encodeURI(path)}`;
