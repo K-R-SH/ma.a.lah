@@ -53,6 +53,7 @@ sequenceDiagram
 | State | Owner |
 |---|---|
 | Installed modules and their config | `jsword-rs` (read from disk) |
+| Module downloads and imports | `jsword-rs` install code, run in Rust off the UI thread |
 | Search indexes | `step-core`, in the app data folder |
 | Notes, bookmarks, highlights | `step-core`, local database (**Proposed**: SQLite) |
 | UI state (open tabs, selected versions) | React |

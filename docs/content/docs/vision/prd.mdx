@@ -52,6 +52,18 @@ Existing Bible study tools are either heavy (a Java server and browser app) or l
 | R-SRCH-3 | Restrict search to a book or range | Only verses in range returned |
 | R-SRCH-4 | Build indexes in the background and show progress | UI stays responsive |
 
+### Module management (M2 to M3)
+
+| Id | Requirement | Acceptance |
+|---|---|---|
+| R-MODMGR-1 | Import modules from a folder or a zip file the user chooses (M2) | Module appears in the library and opens. Corrupt or unsupported files give a clear error and change nothing |
+| R-MODMGR-2 | Browse a remote repository and download modules, for example a CrossWire source (M3) | List loads, download shows progress and can be cancelled, module opens afterwards |
+| R-MODMGR-3 | Support more than one repository, and let the user add or remove them (M3) | Repository list is saved between runs |
+| R-MODMGR-4 | Safe extraction | Archive entries cannot write outside the module folder |
+| R-MODMGR-5 | Handle restricted and encrypted modules | Module config is read, and the app shows when a key is needed or a licence applies |
+| R-MODMGR-6 | Uninstall and update modules | Module and its search index are removed, or replaced with a newer version |
+| R-MODMGR-7 | Downloads and file work run in Rust, off the UI thread | UI stays responsive, and the web view needs no broad network access |
+
 ### Study tools (M3)
 
 | Id | Requirement | Acceptance |
@@ -59,7 +71,6 @@ Existing Bible study tools are either heavy (a Java server and browser app) or l
 | R-STUDY-1 | Bookmarks, highlights and notes stored locally | Survive restart |
 | R-STUDY-2 | Cross-references for a verse | Shown from installed data |
 | R-STUDY-3 | Timelines | Events shown against passages |
-| R-MODMGR-1 | Download and install modules from a remote repository | Module appears in the library |
 
 ### Platform (M4, M5)
 
@@ -80,5 +91,5 @@ Existing Bible study tools are either heavy (a Java server and browser app) or l
 
 1. Which modules are the first test set? (Proposed: one OSIS Bible, one with Strong's, one ThML commentary.)
 2. Which licence will this repository use?
-3. Will the app download modules itself, or only open a folder the user chooses?
+3. Which remote repositories are listed by default, and are repository URLs fixed or user-editable? (Downloading and importing are both planned, see Module management.)
 4. Is the STEP lexicon and morphology data bundled, or fetched later?
