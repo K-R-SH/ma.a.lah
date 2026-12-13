@@ -4,7 +4,7 @@ description: How OpenSpec is used for specs and changes, and the changes written
 ---
 
 <Callout type="info" title="Status: initialised">
-The `openspec/` folder exists at the repository root. M1 changes are written. M2 and M3 changes follow, and the PRD is retired once they are in.
+The `openspec/` folder exists at the repository root. Changes for M1 to M3 are written. The PRD has been retired, and its requirements now live in specs.
 </Callout>
 
 ## What it is for
@@ -19,11 +19,7 @@ The `openspec/` folder exists at the repository root. M1 changes are written. M2
 | `openspec/specs/` (planned) | Testable requirements for each capability, such as module reading, keys and versification, search | Only through a change |
 | `openspec/changes/` (planned) | One folder per piece of work, with proposal, design, spec deltas and tasks | Created, applied, then archived |
 
-To avoid two copies of the same thing:
-
-- The [PRD](/docs/vision/prd) keeps its numbered requirement ids and the high-level goals.
-- Detailed scenarios for those requirements live in the specs, and cite the PRD ids.
-- Decisions stay in [ADRs](/docs/adr). A change's design can link to an ADR instead of repeating it.
+Decisions stay in [ADRs](/docs/adr), and only decisions that outlive a single change get one. A change's design links to them instead of repeating them.
 
 ## Changes so far
 
@@ -34,23 +30,41 @@ To avoid two copies of the same thing:
 | `add-passages` | `passages` | M1 |
 | `add-document-model` | `document-model` | M1 |
 | `add-sword-parity-spikes` | none (research, with design and tasks) | M1 |
+| `add-module-import` | `module-import` | M2 |
+| `add-reading-and-navigation` | `chapter-reading`, `reference-navigation`, `parallel-view` | M2 |
+| `add-word-study` | `word-study` | M2 |
+| `add-search` | `text-search`, `strongs-search` | M2 |
+| `add-module-repositories` | `module-repositories`, `module-maintenance` | M3 |
+| `add-study-tools` | `notes-and-bookmarks`, `cross-references` | M3 |
+| `add-interlinear-view` | `interlinear-view` | M3 |
 
-Each capability change has a proposal and spec updates only. Design and tasks are written when the work is near.
-
-The spikes change covers the two experiments behind [ADR 0004](/docs/adr/0004-tantivy-for-search) and [ADR 0005](/docs/adr/0005-jsword-rs-own-implementation): comparing `rsword_chirho` with Java output, and trying Tantivy on Greek and Strong's search.
+Each capability change has a proposal and spec updates only. Design and tasks are written when the work is near. The spikes change also has a design and tasks. It covers the two experiments behind [ADR 0004](/docs/adr/0004-tantivy-for-search) and [ADR 0005](/docs/adr/0005-jsword-rs-own-implementation).
 
 M4 (mobile) and M5 (web) get changes later. Their open questions are on the [milestones](/docs/vision/milestones) page.
 
-## Capabilities planned for later changes (Proposed)
+## Where the old PRD requirements went
 
-| Capability | Milestone |
+| Old ids | Now |
 |---|---|
-| Module import | M2 |
-| Reading and navigation | M2 |
-| Word study (lexicon, morphology) | M2 to M3 |
-| Search | M2 to M3 |
-| Module repositories | M3 |
-| Study tools (notes, bookmarks, cross-references, timelines) | M3 |
+| R-MOD-1 to 3 | `sword-module-reading` |
+| R-VER-1 | `versification` |
+| R-KEY-1 | `verse-keys` |
+| R-DOC-1 | `document-model` |
+| R-READ-1, 4, 5 | `chapter-reading` |
+| R-READ-2 | `reference-navigation` |
+| R-READ-3 | `parallel-view` |
+| R-WORD-1 to 3 | `word-study` |
+| R-WORD-4 | `interlinear-view` |
+| R-SRCH-1, 3, 4 | `text-search` |
+| R-SRCH-2 | `strongs-search` |
+| R-STUDY-1 | `notes-and-bookmarks` |
+| R-STUDY-2 | `cross-references` |
+| R-STUDY-3 (timelines) | Deferred, see the [cut list](/docs/inventory/cut-list) |
+| R-MODMGR-1, 4, 5, 7 | `module-import` |
+| R-MODMGR-2, 3, 4, 7 | `module-repositories` |
+| R-MODMGR-6 | `module-maintenance` |
+| R-PLAT-1, 3 | Project context in `openspec/config.yaml`, and [ADR 0001](/docs/adr/0001-core-crates-without-tauri) |
+| R-PLAT-2 | A later M4 change |
 
 ## Working with it
 
