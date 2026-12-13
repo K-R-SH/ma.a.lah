@@ -1,0 +1,27 @@
+---
+title: "0001: Core crates without Tauri"
+description: Keep Bible logic in Rust libraries that know nothing about Tauri.
+---
+
+**Status:** Accepted (direction agreed in conversation)
+
+## Context
+
+The app starts on Tauri desktop, then mobile, then web. Bible logic (module reading, keys, search) must work in all of them and be testable without a window.
+
+## Options
+
+1. Put logic inside the Tauri app crate.
+2. Put logic in separate library crates, with Tauri as a thin shell.
+
+## Decision
+
+Option 2. `jsword-rs` and `step-core` do not import Tauri. `src-tauri` only converts UI calls into library calls.
+
+## Consequences
+
+- Tests run with plain `cargo test`.
+- A command line tool, a server or a web build can reuse the crates.
+- `jsword-rs` can be published on its own.
+- File access goes through a storage interface, so the web build can swap it.
+- Slightly more structure up front. CI must build the core crates alone to enforce the rule.

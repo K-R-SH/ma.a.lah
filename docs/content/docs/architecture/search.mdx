@@ -1,0 +1,39 @@
+---
+title: Search
+description: Replacing Lucene with Tantivy, and what has to be designed again.
+---
+
+## What exists
+
+- JSword builds Lucene indexes per Bible (`index/lucene`, with analyzers for several languages) and has its own query model (`index/query`).
+- STEP adds its own Lucene "entity" indexes for lexicons, morphology, topics, timelines and geography (`step-core/data`, 55 files mention Lucene).
+- Search types in STEP include text, Strong's number and subject searches.
+
+## Proposed approach
+
+[Tantivy](https://github.com/quickwit-oss/tantivy) (MIT) is a Rust library inspired by Lucene, with BM25 scoring, phrase queries and custom tokenizers. See [ADR 0004](/docs/adr/0004-tantivy-for-search).
+
+| Piece | Plan |
+|---|---|
+| Index per Bible module | One Tantivy index per module, built on first use, stored in the app data folder |
+| Fields | Verse key, text, and (when present) Strong's numbers and lemmas |
+| Tokenizers | Per language. Greek and Hebrew need accent and niqqud handling, as in JSword's `UnAccenter` |
+| Query syntax | A small parser that maps STEP and JSword query forms onto Tantivy queries |
+| Strong's search | A dedicated field, not text matching |
+| Entity indexes | Tantivy indexes for lexicon and morphology data |
+
+## Not carried over
+
+- JSword's Lucene index files. Indexes are rebuilt locally.
+- Java Lucene analyzers as code. Behaviour is rebuilt and tested.
+
+## Risks
+
+1. **Greek and Hebrew tokenizing.** Tantivy's documentation lists stemming for Latin-script languages. Original-language handling needs a spike.
+2. **Result parity.** Ranking will differ from Lucene. We compare result sets on a fixed query list, not scores.
+3. **Mobile and web.** Tantivy's documentation does not mention mobile or WebAssembly. Index size and build time on phones need testing.
+4. **Index build time.** Needs a background job with progress, and a way to resume.
+
+## Planned spike (deferred, to be added to a change)
+
+Index one Bible with Strong's data, query by Greek word with and without accents, and by Strong's number. Measure build time and size.

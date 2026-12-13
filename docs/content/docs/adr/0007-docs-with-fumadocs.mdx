@@ -1,0 +1,20 @@
+---
+title: "0007: Documentation with Fumadocs"
+description: The docs site is built with Fumadocs on Next.js.
+---
+
+**Status:** Accepted (owner decision)
+
+## Context
+
+The project needs a documentation site that matches the React and Tailwind stack and supports MDX.
+
+## Decision
+
+Use [Fumadocs](https://fumadocs.dev) with Next.js, living in the `docs/` folder. Content is MDX under `docs/content/docs`.
+
+## Consequences
+
+- Docs and the app share tooling (React, Tailwind, pnpm).
+- Search is built in (Orama).
+- The docs site is separate from the Tauri app and is deployed on its own.

@@ -1,0 +1,63 @@
+---
+title: Document model
+description: The typed tree that replaces XSLT and the OSIS DOM.
+---
+
+## Why this exists
+
+Verse text in SWORD modules comes as OSIS, ThML, GBF or plain text. JSword converts each into one OSIS DOM, and STEP turns that into HTML with XSLT (`default.xsl` is about 2,650 lines, `interlinear.xsl` about 2,000).
+
+Rust has no practical XSLT 1.0 engine, and we do not want a DOM. Instead, each format is parsed into a **typed tree**, sent to the UI as JSON, and drawn by React components. See [ADR 0003](/docs/adr/0003-typed-document-tree-no-xslt).
+
+## Pipeline
+
+```
+raw verse bytes (OSIS / ThML / GBF / plain text)
+      |  streaming parser per format
+      v
+ typed document tree (Rust enums, serde)
+      |  JSON over Tauri IPC
+      v
+ React renderer (one component per node type)
+```
+
+## Node types (Proposed starting set)
+
+The set must be confirmed against real modules. It is derived from OSIS elements and from what `default.xsl` handles.
+
+| Node | Carries | Notes |
+|---|---|---|
+| `Text` | string | Plain text run |
+| `Word` | children, strongs, lemma, morph | `w` elements with word data |
+| `Verse` | osis id, number | Verse boundary |
+| `Paragraph`, `Line`, `LineGroup` | children, indent | Prose and poetry |
+| `Heading` | level, children | Titles and section headings |
+| `Note` | kind, children | Footnotes, cross-reference notes, translator notes |
+| `Reference` | target key, children | Cross-reference link |
+| `Quote` | who, children | Used for red-letter text |
+| `Divine name` | children | Small caps rendering |
+| `Emphasis` | style, children | Bold, italic |
+| `Transchange` | type, children | Added, deleted, amended text |
+| `Variant` | children | Alternate readings |
+| `Table`, `List` | children | Less common |
+| `Unknown` | tag, attributes, children | Keeps data the parser does not understand |
+
+## Design rules
+
+- **Lossless first.** Unknown elements become `Unknown` nodes, not errors.
+- **Tolerant.** Fragments, unclosed tags and stray characters do not fail a whole chapter.
+- **Format-neutral.** ThML and GBF map to the same nodes as OSIS where possible.
+- **Serialisable.** Plain structs and enums with serde, so the same tree works over IPC, in tests and in the web build.
+
+## How we will check it
+
+1. Choose test modules (one OSIS, one with Strong's data, one ThML, one GBF).
+2. Run Java JSword and save its normalised OSIS for sample verses.
+3. The Rust parser must produce a tree that serialises to the same structure.
+4. Compare rendered output with reference screenshots from STEP. See [testing and parity](/docs/architecture/testing).
+
+## Hard parts
+
+- **Interlinear alignment** needs word-level data across modules. This is left for M3.
+- **Transchange and variants** have several styles in different modules.
+- **GBF** is not XML and needs its own tokenizer.

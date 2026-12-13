@@ -1,0 +1,63 @@
+---
+title: Milestones
+description: Desktop first, then mobile, then web.
+---
+
+**Decided:** desktop first, then mobile, then web. The milestone contents below are **Proposed**.
+
+```
+M0  Docs and design       this site, Claude Design artifact
+M1  jsword-rs core        SWORD modules, versification, keys, OSIS parsing
+M2  Desktop MVP           read, navigate, parallel versions, basic search
+M3  Desktop parity        lexicons, morphology, interlinear, notes, module install
+M4  Mobile                Tauri 2 on iOS and Android
+M5  Web                   hosted build on the same core
+```
+
+## M0: Docs and design
+
+- Vision, PRD, domain model, STEP inventory, port map, ADRs
+- Claude Design artifact for the UI (to be discussed)
+- Done when the owner has signed off the cut list and the first ADRs
+
+## M1: jsword-rs core
+
+- Read zText and RawText Bibles, commentaries, lexicons (zLD, RawLD)
+- Versification systems and verse mapping
+- Keys, ranges and passages
+- OSIS parser producing the [document model](/docs/domain/document-model)
+- Golden tests against Java JSword on real modules
+- Done when the parity suite passes for the chosen modules
+
+## M2: Desktop MVP
+
+Vertical slices, each visible in the app:
+
+1. Open one Bible module and show a chapter
+2. Navigate book, chapter and verse
+3. Switch versions, show two side by side
+4. Tap a word to see its Strong's number and lexicon entry
+5. Search a word or phrase
+
+## M3: Desktop parity
+
+- Cross-references, notes, bookmarks
+- Morphology display and colouring
+- Interlinear view
+- Timelines
+- Module download and install from CrossWire sources
+
+## M4: Mobile
+
+- Tauri 2 builds for iOS and Android
+- Touch-first layout, mobile storage limits, background index builds
+- The core must not assume a desktop filesystem
+
+## M5: Web
+
+- Same core compiled for the web, or served by a thin server
+- Needs a storage interface in M1, because browsers have no local module folder
+
+## Deferred
+
+The Genealogy app and the Chronology app are deferred past M3. See the [cut list](/docs/inventory/cut-list).

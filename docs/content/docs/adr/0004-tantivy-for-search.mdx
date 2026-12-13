@@ -1,0 +1,27 @@
+---
+title: "0004: Tantivy for search"
+description: Replace Lucene with Tantivy.
+---
+
+**Status:** Proposed. Needs a spike on Greek, Hebrew and Strong's search before it is accepted.
+
+## Context
+
+JSword and STEP use Lucene for Bible text and for lexicon, morphology and topic data.
+
+## Options
+
+1. Tantivy (Rust, MIT, Lucene-inspired).
+2. A simple SQLite full-text index (FTS5).
+3. Custom inverted index.
+
+## Decision
+
+Tantivy, subject to the spike. Fall back to SQLite FTS5 if Tantivy cannot handle original-language text or mobile constraints.
+
+## Consequences
+
+- Indexes are rebuilt locally. We do not read Lucene files.
+- Query syntax and tokenizers need our own design and tests.
+- Mobile and WebAssembly support are unverified. Index size and build time must be measured.
+- See [search](/docs/architecture/search).

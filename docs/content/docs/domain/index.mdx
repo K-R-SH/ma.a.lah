@@ -1,0 +1,67 @@
+---
+title: Domain model
+description: The shared vocabulary of Bible software, and how the concepts relate.
+---
+
+This page defines the words used in the code, the UI and the other docs. It follows the structure JSword already uses, in Rust terms. Names are **Proposed**.
+
+## Concepts
+
+| Concept | Meaning |
+|---|---|
+| **Module** (Book) | One installed text: a Bible, commentary, dictionary or general book. Described by a `.conf` file and stored in data files |
+| **Module category** | Bible, Commentary, Dictionary, General book, Daily devotion |
+| **Versification** | A numbering scheme for books, chapters and verses. Examples: KJV, Catholic, LXX, Synodal, Luther, Vulgate |
+| **Verse key** | One verse in one versification, for example John 3:16 under KJV |
+| **Passage** | A set of verse keys. Usually built from ranges such as "John 3:16-18; Rom 1" |
+| **Key list / tree key** | For dictionaries and general books, keys are names or tree paths, not verses |
+| **Markup** | The text format inside a module: OSIS, ThML, GBF or plain text |
+| **Document tree** | The typed result of parsing a verse's markup. See [document model](/docs/domain/document-model) |
+| **Word annotation** | Data attached to a word: Strong's number, lemma, morphology code |
+| **Lexicon entry** | A dictionary entry for a Strong's number, in Hebrew or Greek |
+| **Morphology code** | A code that describes a word's grammar, such as tense or case |
+| **Search index** | A full-text index built per module. It is rebuilt, never shipped |
+
+## Relationships
+
+```
+Module --has one--> Versification
+Module --has one--> Markup type
+Module --contains--> verse or entry text (raw bytes)
+
+Verse key --belongs to--> Versification
+Passage   --is a set of--> Verse key        (all under one versification)
+
+verse text --parsed by markup type--> Document tree
+Document tree --contains--> Word annotation (Strong's, lemma, morphology)
+Strong's number --looks up--> Lexicon entry
+```
+
+## Rules that are easy to get wrong
+
+1. **A verse key means nothing without its versification.** John 3:16 is stable, but Psalms, Malachi and Revelation chapters differ between schemes. Never store a bare "book chapter verse" without the system.
+2. **Mapping between versifications is not one-to-one.** A verse can map to a range, or to nothing. JSword has a mapper, and our port must match it.
+3. **Passages are normalised.** Overlapping ranges merge and order is canonical.
+4. **Dictionary keys are not verses.** Lexicon lookups use their own key space.
+5. **Module markup is often not valid XML.** Parsers must tolerate fragments.
+6. **Some modules are encrypted or restricted.** The module config says so.
+
+## Rust sketch (Proposed, not final)
+
+```rust
+pub struct ModuleId(String);          // e.g. "KJV"
+
+pub enum Category { Bible, Commentary, Dictionary, GenBook, Devotion }
+
+pub struct Versification { /* books, chapter lengths, name */ }
+
+pub struct Verse {                    // always tied to a versification
+    pub book: BookId,
+    pub chapter: u16,
+    pub verse: u16,
+}
+
+pub struct Passage { /* normalised ranges + &Versification */ }
+```
+
+These shapes are illustrative. The real API is decided during M1 and recorded in an ADR.

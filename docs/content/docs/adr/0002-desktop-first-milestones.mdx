@@ -1,0 +1,21 @@
+---
+title: "0002: Desktop first, then mobile, then web"
+description: The order of platforms.
+---
+
+**Status:** Accepted (owner decision)
+
+## Context
+
+STEP is large. Shipping on all platforms at once would multiply the work.
+
+## Decision
+
+Build for desktop first, then mobile (Tauri 2 on iOS and Android), then web.
+
+## Consequences
+
+- The UI design is responsive and touch-friendly from the start, even though desktop ships first.
+- The core avoids desktop-only assumptions (filesystem paths, threads), per [ADR 0001](/docs/adr/0001-core-crates-without-tauri).
+- Web is the likeliest to force core changes, so storage is an interface from M1.
+- See [milestones](/docs/vision/milestones).

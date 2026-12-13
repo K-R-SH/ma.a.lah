@@ -1,0 +1,27 @@
+---
+title: "0003: Typed document tree instead of XSLT"
+description: How verse markup becomes UI.
+---
+
+**Status:** Proposed
+
+## Context
+
+JSword normalises module markup to an OSIS DOM, and STEP renders it with roughly 5,000 lines of XSLT. Rust has no practical XSLT 1.0 engine.
+
+## Options
+
+1. Bind to libxslt or another native engine and keep the stylesheets.
+2. Parse markup into a typed tree and render it with React.
+3. Convert to HTML in Rust and insert it in the page.
+
+## Decision
+
+Option 2. Each format has its own tolerant streaming parser (`quick-xml` for XML formats, a hand-written tokenizer for GBF). All produce one serde-serialisable tree. See [document model](/docs/domain/document-model).
+
+## Consequences
+
+- No native XSLT dependency, so mobile builds stay simple.
+- Interactions work on typed nodes, not parsed HTML.
+- The stylesheets must be read as a specification and re-implemented. This is the largest single piece of work in the port.
+- Starting with OSIS only keeps the first slice small. ThML and GBF follow in M3.
