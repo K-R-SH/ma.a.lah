@@ -1,0 +1,38 @@
+---
+title: Observability (SigNoz)
+description: Planned telemetry and monitoring. Deferred until the milestones are finished.
+---
+
+<Callout type="info" title="Status: deferred">
+**Decided:** SigNoz is revisited after the milestones are finished. This page reserves its place and records the constraints known now.
+</Callout>
+
+## What SigNoz is
+
+[SigNoz](https://signoz.io/) is an open-source observability platform for traces, metrics and logs, built on OpenTelemetry. It can be self-hosted or used as a cloud service. Details here are from its public listing and have not been checked in depth (**Unverified**).
+
+## Constraints from this project
+
+- The app is offline-first. Sending data out is a privacy and trust question, so any telemetry from the released app must be **off by default** and opt-in.
+- The core crates have no Tauri dependency ([ADR 0001](/docs/adr/0001-core-crates-without-tauri)), so instrumentation belongs in the core, not the shell.
+- Tracing must not include text the user reads or writes, such as notes.
+
+## Candidate uses (Proposed)
+
+| Use | Where | Milestone |
+|---|---|---|
+| Time index builds, module reads and parity test runs during development | Local or CI | after M5 |
+| Opt-in performance and crash reports from the desktop and mobile apps | App to an OpenTelemetry endpoint | after M5 |
+| Server monitoring for a hosted web build | Server | after M5, if a server exists |
+
+## Approach when it is picked up
+
+1. Instrument the core crates with the Rust `tracing` crate. This is vendor-neutral.
+2. Export through OpenTelemetry (OTLP), so SigNoz is a choice of backend, not a dependency.
+3. Record the decision in an ADR, including what is collected, the opt-in flow and retention.
+
+## Open questions
+
+- Is telemetry from the released app wanted at all, or only development and server monitoring?
+- Self-hosted SigNoz or the cloud service?
+- Which events and measurements matter first (index build time, module open time, search latency)?

@@ -1,0 +1,62 @@
+---
+title: OpenSpec
+description: How OpenSpec will be used for specs and changes. Not set up yet.
+---
+
+<Callout type="info" title="Status: planned, not initialised">
+The repository has no `openspec/` folder yet. Nothing here is set up until the owner asks for `openspec init`.
+</Callout>
+
+## What it is for
+
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) keeps testable requirements as specs per capability, and each piece of work as a **change** with a proposal, design, spec updates and a task list. Changes are written before code, and specs are updated when a change is archived.
+
+## How it splits from these docs
+
+| Where | Holds | Changes how |
+|---|---|---|
+| This docs site | Vision, domain model, STEP inventory, architecture, ADRs, research | Edited directly in pull requests |
+| `openspec/specs/` (planned) | Testable requirements for each capability, such as module reading, keys and versification, search | Only through a change |
+| `openspec/changes/` (planned) | One folder per piece of work, with proposal, design, spec deltas and tasks | Created, applied, then archived |
+
+To avoid two copies of the same thing:
+
+- The [PRD](/docs/vision/prd) keeps its numbered requirement ids and the high-level goals.
+- Detailed scenarios for those requirements live in the specs, and cite the PRD ids.
+- Decisions stay in [ADRs](/docs/adr). A change's design can link to an ADR instead of repeating it.
+
+## Planned first change
+
+The two spikes from the [research notes](/docs/research/libraries):
+
+1. Read one zText module with `rsword_chirho` and with Java JSword, and compare the output.
+2. Index one Bible with Tantivy, and query Greek words with and without accents and by Strong's number.
+
+Their results feed [ADR 0004](/docs/adr/0004-tantivy-for-search) and [ADR 0005](/docs/adr/0005-jsword-rs-own-implementation).
+
+## Planned capabilities (Proposed)
+
+Each becomes a spec when its first change is archived.
+
+| Capability | Related milestone |
+|---|---|
+| SWORD module reading | M1 |
+| Versification and verse keys | M1 |
+| Passages and ranges | M1 |
+| Document model and markup parsing | M1 |
+| Reading and navigation | M2 |
+| Search | M2 to M3 |
+| Word study (lexicon, morphology) | M2 to M3 |
+| Notes and bookmarks | M3 |
+
+## Adoption steps
+
+1. Owner asks to initialise OpenSpec. The `openspec/` folder is then created by `openspec init`, never by hand.
+2. Add project context (stack, conventions) to the OpenSpec config.
+3. Open the first change for the spikes.
+4. From M1 on, each slice of work is a change.
+
+## Open questions
+
+- Whether specs are written in English only, or also translated.
+- Which checks run in CI to validate specs.
