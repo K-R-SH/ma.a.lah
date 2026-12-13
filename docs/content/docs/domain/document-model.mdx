@@ -11,14 +11,10 @@ Rust has no practical XSLT 1.0 engine, and we do not want a DOM. Instead, each f
 
 ## Pipeline
 
-```
-raw verse bytes (OSIS / ThML / GBF / plain text)
-      |  streaming parser per format
-      v
- typed document tree (Rust enums, serde)
-      |  JSON over Tauri IPC
-      v
- React renderer (one component per node type)
+```mermaid
+flowchart TD
+  RAW["raw verse bytes (OSIS / ThML / GBF / plain text)"] -->|streaming parser per format| TREE["typed document tree (Rust enums, serde)"]
+  TREE -->|JSON over Tauri IPC| REACT["React renderer: one component per node type"]
 ```
 
 ## Node types (Proposed starting set)

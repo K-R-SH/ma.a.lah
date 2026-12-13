@@ -5,13 +5,9 @@ description: Desktop first, then mobile, then web.
 
 **Decided:** desktop first, then mobile, then web. The milestone contents below are **Proposed**.
 
-```
-M0  Docs and design       this site, Claude Design artifact
-M1  jsword-rs core        SWORD modules, versification, keys, OSIS parsing
-M2  Desktop MVP           read, navigate, parallel versions, basic search
-M3  Desktop parity        lexicons, morphology, interlinear, notes, module install
-M4  Mobile                Tauri 2 on iOS and Android
-M5  Web                   hosted build on the same core
+```mermaid
+flowchart LR
+  M0["M0 Docs and design"] --> M1["M1 jsword-rs core"] --> M2["M2 Desktop MVP"] --> M3["M3 Desktop parity"] --> M4["M4 Mobile"] --> M5["M5 Web"]
 ```
 
 ## M0: Docs and design

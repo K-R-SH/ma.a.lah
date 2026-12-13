@@ -24,17 +24,16 @@ This page defines the words used in the code, the UI and the other docs. It foll
 
 ## Relationships
 
-```
-Module --has one--> Versification
-Module --has one--> Markup type
-Module --contains--> verse or entry text (raw bytes)
-
-Verse key --belongs to--> Versification
-Passage   --is a set of--> Verse key        (all under one versification)
-
-verse text --parsed by markup type--> Document tree
-Document tree --contains--> Word annotation (Strong's, lemma, morphology)
-Strong's number --looks up--> Lexicon entry
+```mermaid
+flowchart TD
+  Module -->|has one| Versification
+  Module -->|has one| MarkupType["Markup type"]
+  Module -->|contains| Raw["verse or entry text (raw bytes)"]
+  VerseKey["Verse key"] -->|belongs to| Versification
+  Passage -->|is a set of| VerseKey
+  Raw -->|parsed by markup type| Tree["Document tree"]
+  Tree -->|contains| Word["Word annotation: Strong's, lemma, morphology"]
+  Word -->|Strong's number looks up| Lexicon["Lexicon entry"]
 ```
 
 ## Rules that are easy to get wrong
