@@ -1,0 +1,56 @@
+---
+title: Overview
+description: What ma.a.lah is, where the project stands, and how to read these docs.
+---
+
+**ma.a.lah** is a planned rewrite of [STEP](https://github.com/STEPBible/step) (a Bible study tool) as a Tauri and React desktop app. It also rewrites [JSword](https://github.com/STEPBible/jsword) (the Java library that reads SWORD Bible modules) as a Rust library.
+
+<Callout type="warn" title="Status: milestone M0, documentation only">
+No application code exists yet. These docs are the plan. Items marked **Proposed** are suggestions waiting for the owner's decision. Items marked **Decided** were agreed in conversation.
+</Callout>
+
+## The two reference projects
+
+| | STEP | JSword |
+|---|---|---|
+| Role | Web and desktop Bible study app | Library for SWORD modules, passages, search |
+| Size (Java) | about 52k lines in 413 files, plus about 100k lines of JS | about 85k lines in 484 files |
+| Stack | Tomcat, Guice, REST, JSP, jQuery and Backbone, Lucene, XSLT | Java, Lucene, Xalan XSLT |
+| Licence | BSD-3-Clause | LGPL-2.1 |
+
+Both were read as references. Nothing here was copied from them.
+
+## How the pieces fit
+
+```
+React + shadcn UI  (webview)
+      |  Tauri IPC commands
+src-tauri          (thin layer, no logic)
+      |
+step-core crate    (passages, lexicons, search, notes)
+      |
+jsword-rs crate    (SWORD modules, versification, keys, markup parsing)
+      |
+SWORD modules on disk
+```
+
+The Rust crates have no dependency on Tauri. See [ADR 0001](/docs/adr/0001-core-crates-without-tauri).
+
+## Reading order
+
+<Cards>
+  <Card title="Vision and scope" href="/docs/vision">Goals, non-goals, users.</Card>
+  <Card title="Milestones" href="/docs/vision/milestones">Desktop first, then mobile, then web.</Card>
+  <Card title="PRD" href="/docs/vision/prd">Requirements by milestone.</Card>
+  <Card title="Domain model" href="/docs/domain">The vocabulary shared by code and UI.</Card>
+  <Card title="STEP inventory" href="/docs/inventory">Every feature, with keep, defer or drop.</Card>
+  <Card title="Architecture" href="/docs/architecture">Crates, port map, rendering, search.</Card>
+  <Card title="Decisions" href="/docs/adr">One short record per technical decision.</Card>
+  <Card title="Research" href="/docs/research/libraries">Existing open source libraries.</Card>
+</Cards>
+
+## Conventions
+
+- **Decided** means the owner confirmed it. **Proposed** means it is a recommendation only.
+- **Unverified** marks facts taken from memory and not checked against a source.
+- Decisions go in an [ADR](/docs/adr). Requirements go in the [PRD](/docs/vision/prd).

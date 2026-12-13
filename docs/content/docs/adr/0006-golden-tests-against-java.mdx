@@ -1,0 +1,20 @@
+---
+title: "0006: Golden tests against the Java reference"
+description: Prove parity by recording Java output.
+---
+
+**Status:** Proposed
+
+## Context
+
+JSword encodes many details of the SWORD format that are not written down anywhere else. A port that "looks right" can silently differ.
+
+## Decision
+
+Run the Java code on real modules, save the outputs as committed golden files, and make Rust tests compare against them. See [testing and parity](/docs/architecture/testing).
+
+## Consequences
+
+- Needs a Java toolchain in the golden-generation script only, not in normal development.
+- Test modules must be redistributable, or fetched when tests run.
+- Search and rendering are compared by sets and screenshots, not byte for byte.

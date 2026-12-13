@@ -1,0 +1,33 @@
+---
+title: Design
+description: Placeholder for the Claude Design artifact and UI direction.
+---
+
+<Callout type="info">
+The Claude Design artifact is **to be discussed**. This page is a placeholder so the docs can link to it.
+</Callout>
+
+## Constraints from the other docs
+
+- React and shadcn/ui, with Tailwind.
+- Desktop first, but touch-friendly and responsive from the start ([ADR 0002](/docs/adr/0002-desktop-first-milestones)).
+- The reader renders a [document tree](/docs/domain/document-model), so every node type needs a visual treatment (verse number, note marker, heading, poetry line, red letter, divine name, word with Strong's data).
+- Parallel version view with aligned verses.
+- Word tap opens a lexicon panel.
+- Accessibility options, including a dyslexia-friendly mode, are candidates to keep.
+
+## Screens to design (Proposed)
+
+1. Reader (single and parallel)
+2. Navigation (book, chapter, verse, typed reference)
+3. Search and results
+4. Word study panel (Strong's, lemma, morphology, lexicon)
+5. Module library (installed, available)
+6. Notes and bookmarks
+7. Settings (appearance, fonts, languages)
+
+## To decide
+
+- Visual direction and typography for scripture text
+- Layout of panels on desktop and phone
+- Which reader options appear in the main view and which in settings

@@ -1,0 +1,49 @@
+---
+title: Port map
+description: JSword packages, their size, and what happens to each.
+---
+
+Line counts are from a shallow clone of the JSword repository. Approximate, for planning only.
+
+## JSword to Rust
+
+| JSword package | Lines | Rust plan | Milestone |
+|---|---|---|---|
+| `book/sword` | ~8,200 | `jsword-rs::sword`: config parser, raw and compressed backends, data index. **Core of the port** | M1 |
+| `versification` and `versification/system` | ~9,800 | `jsword-rs::versification`: tables and mapping. The Java tables are large data, so they become generated or embedded data files | M1 |
+| `passage` | ~11,400 | `jsword-rs::passage`: keys, ranges, passage sets. Several Java classes (Bitwise, Ranged, Distinct, Rocket) collapse to one or two Rust types | M1 |
+| `book` (core types) | ~ | `jsword-rs::book`: module metadata, categories, filters | M1 |
+| `book/filter/osis` | small | Parser to the document tree | M1 |
+| `book/filter/thml` | ~4,700 (with gbf) | ThML parser. 48 tag classes become one tag table | M3 |
+| `book/filter/gbf` | (above) | GBF tokenizer | M3 |
+| `book/install` | | Module download and install | M3 |
+| `index` and `index/lucene` | ~3,300 | Replaced by Tantivy in `step-core` | M2 |
+| `index/query` | | Query model, rebuilt on Tantivy queries | M2 |
+| `bridge` | | Not needed (Java facade) | none |
+| `examples` | | Becomes Rust examples and tests | M1 |
+| `org.crosswire.common.*` | | Mostly dropped. Compression, text encoding and progress use crates | as needed |
+
+## Order inside M1
+
+1. Config file parser, so we can list modules
+2. Versification tables and verse keys
+3. Passage and range logic
+4. Raw text backend, then zText
+5. Commentary and dictionary backends
+6. OSIS parser to the document tree
+
+Each step ends with a golden test against the Java output.
+
+## STEP to Rust
+
+| STEP area | Plan |
+|---|---|
+| `step-core/service` | Becomes `step-core` modules. Each service interface becomes a Rust trait only if there is more than one implementation. Otherwise a plain struct |
+| `step-core/data` (entity indexes) | Tantivy indexes for lexicon, morphology, subjects |
+| `step-core/xsl` | Replaced by the document tree and React |
+| `step-web` REST controllers | Tauri commands, one per UI action |
+| `step-core` i18n bundles | Message files consumed by the React app |
+
+## Reading order for the Java code
+
+Start in `book/sword` (`SwordBook`, `ZVerseBackend`, `ConfigEntry`), then `versification`, then `passage`. These carry most of the format knowledge.

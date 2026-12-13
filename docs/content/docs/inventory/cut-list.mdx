@@ -1,0 +1,48 @@
+---
+title: Cut list
+description: What is deferred or dropped, so the project stays small enough to finish.
+---
+
+**Decided:** the Genealogy app is deferred. The rest is **Proposed** for the owner's review.
+
+## Dropped (not needed in a local app)
+
+- Server stack: Tomcat, Guice servlets, JSPs, the REST front controller
+- User accounts and server-side sessions
+- Support request and feedback services
+- Site map, redirects, setup pages
+- Online or local mode switch
+- The jQuery, Backbone and RequireJS front end
+- STEP's installer packaging
+
+## Deferred (after desktop parity, M3)
+
+- Genealogy app (family trees of people in the Bible)
+- Chronology app
+- Timelines
+- Vocabulary lists
+- Translation tips
+- Text analysis
+- Maps and geography views
+- General book and daily devotion modules
+
+## Replaced rather than ported
+
+| Java piece | Replacement |
+|---|---|
+| Lucene | Tantivy ([ADR 0004](/docs/adr/0004-tantivy-for-search)) |
+| XSLT rendering | Typed tree and React components ([ADR 0003](/docs/adr/0003-typed-document-tree-no-xslt)) |
+| `org.crosswire.common` utilities (config, progress, diff, history, options) | Rust standard library and small crates |
+| JSword event listeners | Tauri events and React state |
+| Guice | Plain constructors and traits |
+
+## Kept as the core
+
+- SWORD module reading
+- Versification and verse mapping
+- Keys, ranges, passages
+- Markup parsing for OSIS first, then ThML and GBF
+- Lexicon and morphology lookups
+- Search over Bibles
+- Notes and bookmarks
+- Module install

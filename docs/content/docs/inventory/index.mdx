@@ -1,0 +1,56 @@
+---
+title: STEP inventory
+description: What STEP does today, taken from its code, with a proposed keep, defer or drop for each part.
+---
+
+The inventory is built from STEP's controllers, services and front end. The **Proposal** column is a recommendation for the owner to change. See the [cut list](/docs/inventory/cut-list) for the summary.
+
+## Back end services
+
+| Area | STEP code | What it does | Proposal |
+|---|---|---|---|
+| Bible text | `BibleController`, `BibleInformationService` | Fetch passages, chapters, version info | **Keep** (M2) |
+| Modules | `ModuleController`, `ModuleService` | List, install, remove modules | **Keep** (M3) |
+| Search | `SearchController`, `SearchService`, `search/*` | Text, Strong's and subject searches over Lucene | **Keep** (M2 basic, M3 full) |
+| Suggestions | `SuggestionService`, `SingleTypeSuggestionService` | Auto-complete for the search box | **Keep** (M3) |
+| Lexicon | `LexiconDefinitionService` | Hebrew and Greek definitions | **Keep** (M2) |
+| Strong's augmentation | `StrongAugmentationService` | Extra data per Strong's number | **Keep** (M3) |
+| Morphology | `MorphologyService` | Expand morphology codes | **Keep** (M3) |
+| Vocabulary | `VocabularyService` | Frequency and word lists | **Defer** |
+| Alternative translations | `AlternativeVersionsService` | Compare other versions of a verse | **Keep** (M3) |
+| Related verses | `JSwordRelatedVersesService`, `SemanticRelatedVersesService` | Cross-references and related verses | **Keep** (M3) |
+| Translation tips | `TranslationTipsService` | Notes for translators | **Defer** |
+| Timeline | `TimelineService`, `TimelineController` | Events on a timeline | **Defer** (M3 or later) |
+| Notes | `NotesService`, `NotesController` | User notes | **Keep** (M3, stored locally) |
+| Users and sessions | `UserService`, `UserController` | Server-side user data | **Drop** (local app) |
+| Analysis | `AnalysisService`, `AnalysisController` | Text analysis | **Defer** |
+| International ranges | `InternationalRangeService` | Passage ranges across languages | **Keep** with the key parser |
+| Languages and i18n | `LanguageService`, `InternationalJsonController` | UI translations | **Keep** (strings externalised) |
+| Passage options | `PassageOptionsValidationService` | Validate display options | **Keep** (becomes UI state) |
+| Support requests | `SupportRequestService`, `SupportController` | Feedback to STEP team | **Drop** |
+| Site map, redirects, setup pages | `SiteMapController`, `IndexRedirect`, `SetupController` | Website plumbing | **Drop** |
+| App manager | `AppManagerService` | Local or online mode | **Drop** (desktop is always local) |
+
+## Front end
+
+| Area | Location | What it does | Proposal |
+|---|---|---|---|
+| Passage reader | `js/passage`, `step.util.js` | Show text, select, navigate | **Keep** |
+| Search and passage selection | `search_selection.js`, `passage_selection.js` | Version, reference and search pickers | **Keep** |
+| Colour coding | `color_code_config.js`, `color_code_grammar.js` | Colour words by grammar | **Keep** (M3) |
+| Dyslexia support | `dyslexia11y.js` | Reading option | **Keep** (candidate) |
+| Copy text | `copy_text.js` | Copy with options | **Keep** |
+| Morphology popups | `tos_morph.js` | Show grammar details | **Keep** (M3) |
+| Timeline | `timeline.js` | Timeline view | **Defer** |
+| Genealogy | `J_AppsJs/J_Genealogy` | Family tree viewer | **Defer** (decided) |
+| Chronology | `J_AppsJs/J_Chronology` | Chronology viewer | **Defer** |
+| Lexicon feedback | `lexicon_feedback.js` | Send feedback | **Drop** |
+| Embedded jQuery, Backbone, RequireJS | `libs`, `backbone` | Old framework code | **Drop** (React replaces it) |
+
+## Data shipped with STEP
+
+STEP keeps raw data in `step-core-data` (about 77 MB), including lexicons, morphology, Nave's topics, timelines, geography and augmented Strong's data. Whether and how we bundle it is an open question in the [PRD](/docs/vision/prd).
+
+## Packaging
+
+`step-server`, `step-packages`, `step-assembly` and `step-war-precompiled` build the desktop installer around embedded Tomcat. **Drop**. Tauri has its own bundler.

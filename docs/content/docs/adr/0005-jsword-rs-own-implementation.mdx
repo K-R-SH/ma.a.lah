@@ -1,0 +1,26 @@
+---
+title: "0005: Write jsword-rs ourselves"
+description: Use existing Rust SWORD ports as references, not dependencies.
+---
+
+**Status:** Proposed
+
+## Context
+
+A pure-Rust SWORD port, `rsword_chirho` 0.3.0, already exists. It reads several module formats and converts markup to HTML. Its documentation examples are marked untested, and its licence and repository were not found during research. Its main user is a GPL-2.0+ app at version 0.2.0. See [libraries](/docs/research/libraries).
+
+## Options
+
+1. Depend on `rsword_chirho`.
+2. Fork it.
+3. Write `jsword-rs` from the Java code, and use `rsword_chirho` as a cross-check.
+
+## Decision
+
+Option 3, until a spike shows the existing crate is accurate against Java output and its licence is clear.
+
+## Consequences
+
+- More work in M1, with full control of the API and licence (LGPL-2.1 for the derived parts).
+- The library can follow JSword's structure, which helps with parity tests.
+- We can revisit if the spike shows the existing crate is solid.

@@ -1,0 +1,39 @@
+---
+title: Rendering
+description: From verse bytes to a React component tree, without XSLT.
+---
+
+## What STEP does today
+
+`JSwordPassageServiceImpl` asks JSword for each verse as OSIS and runs it through XSLT (`default.xsl`, `interlinear.xsl`, `headers-only.xsl`, `commentary.xsl`) with Xalan. The result is an HTML string that the browser inserts into the page, and jQuery handlers attach to it afterwards.
+
+## What we will do
+
+1. The parser builds a [document tree](/docs/domain/document-model).
+2. `step-core` adds view-specific data (selected options, note numbering, verse grouping).
+3. The tree is sent to the UI as JSON.
+4. React renders one component per node type.
+
+## Why not keep XSLT
+
+- No mature XSLT 1.0 engine in pure Rust. Binding to libxslt hurts mobile and cross-platform builds.
+- XSLT produces strings, so interactions (tap a word, highlight, selection) must be rebuilt in the DOM after the fact.
+- A typed tree can be tested without a browser.
+
+## UI rules
+
+- Options such as "show Strong's numbers" or "hide notes" are props, not a second XSLT run.
+- Words carry data attributes through the tree, so taps do not parse HTML.
+- Long chapters use list virtualisation.
+- Poetry and indentation are real nodes, not CSS hacks over text.
+
+## Porting the stylesheet
+
+`default.xsl` is the specification of what STEP shows. The plan:
+
+1. Read it template by template.
+2. For each template, write one row: input node, condition, output. Record it in a table in this docs section (to be added in M1).
+3. Implement each row as a React component or a tree transform.
+4. Use screenshot comparison on a fixed passage set.
+
+`interlinear.xsl` (about 2,000 lines) is done last.

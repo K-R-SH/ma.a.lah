@@ -1,0 +1,46 @@
+---
+title: Libraries
+description: Open source libraries found for the port, with what was and was not verified.
+---
+
+Research was done on 2026-12-13 from docs.rs and project pages. **Unverified** marks facts from memory.
+
+## SWORD and Bible crates
+
+| Crate | What it is | Notes |
+|---|---|---|
+| [rsword_chirho](https://docs.rs/rsword_chirho) 0.3.0 | Pure-Rust SWORD port. RawText, zText, RawCom, zCom, RawLD, zLD, RawGenBook. OSIS, ThML and GBF to HTML or text. Several versifications. Regex and Tantivy search | Examples marked untested. Licence and repository not found. Reference, not dependency ([ADR 0005](/docs/adr/0005-jsword-rs-own-implementation)) |
+| [codex_lux_chirho](https://docs.rs/crate/codex_lux_chirho/0.2.0) 0.2.0 | Desktop Bible study app built on rsword_chirho with Slint | GPL-2.0+. Early. Tantivy search in progress |
+| [bibleref](https://docs.rs/crate/bibleref/latest) 0.4.0 | Parse, validate and translate Bible references in 17 languages | Licence not shown on docs.rs. Check before use |
+| [usfm3](https://docs.rs/crate/usfm3/0.1.8) | Error-tolerant USFM 3 parser. Outputs USJ, USX, USFM | MIT. Pre-1.0. No OSIS or HTML output. Useful only for importing USFM |
+| [estienne](https://docs.rs/crate/estienne/latest) 0.8.0-alpha | Finds Bible references in text | MIT. Alpha, links to one site. Skip |
+
+## Search
+
+| Library | Notes |
+|---|---|
+| [Tantivy](https://github.com/quickwit-oss/tantivy) | MIT. Lucene-inspired, BM25, phrase queries, JSON and fast fields, mmap, custom tokenizers, stemming for 17 Latin-script languages. Mobile and WebAssembly not mentioned in its README |
+
+## Tauri and UI
+
+| Item | Notes |
+|---|---|
+| Tauri 2 | Stable, with iOS and Android support ([release post](https://v2.tauri.app/blog/tauri-20/)) |
+| [tauri-react-starter](https://github.com/eggfriedrice24/tauri-react-starter) | One of several starters. Not checked against shadcn |
+| shadcn/ui, Tailwind | Planned UI stack |
+
+## Likely supporting crates (Unverified)
+
+| Job | Candidates |
+|---|---|
+| XML streaming | `quick-xml` |
+| Serialisation | `serde`, `serde_json` |
+| Compression in modules | `flate2`, `bzip2`, `lzma-rs` or `xz2` |
+| Legacy text encodings | `encoding_rs` |
+| Local database | `rusqlite` |
+| Property tests | `proptest` |
+
+## Follow-up spikes (to be put in a change later)
+
+1. Read one zText module with `rsword_chirho` and with Java JSword and compare.
+2. Tantivy with Greek accents and Strong's numbers.
