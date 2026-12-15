@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--surface:#ffffff;--surface-sunken:#f2f2f2;--hairline:#dcdcdc;--control-border:#767676;--ink:#2b2f33;--ink-muted:#5d5d5d;--brand:#17758f;--brand-strong:#0f5a6f;--on-brand:#ffffff;--accent:#9d0025;--strongs:#447888;--word-focus:#c8d8dc;--word-related:#b2e5f3;--phrase-highlight:#f3e5b4;--warning:#e78f08;--danger:#c62828;--info:#31708f;--kind-bible:#963535;--kind-subject:#5b468a;--kind-greek:#3b9b89;--kind-hebrew:#46598a;--kind-text:#8a467b;--kind-meaning:#dcbd30;--shadow-1:0 1px 2px rgba(0,0,0,0.12);--shadow-2:0 12px 32px rgba(0,0,0,0.22);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--radius-sm:6px;--radius-md:10px;--radius-lg:16px;--radius-pill:999px;--bp-sm:768px;--bp-md:992px;--bp-lg:1120px;--font-serif:"Literata", Georgia, serif;--font-sans:"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;--font-original:"Cardo", "Noto Serif Hebrew", Georgia, serif;--text-chapter-title:600 36px/44px var(--font-serif);--text-section-heading:italic 400 18px/26px var(--font-serif);--text-scripture:400 18px/30px var(--font-serif);--text-scripture-small:400 16px/26px var(--font-serif);--text-ui-title:600 22px/28px var(--font-sans);--text-ui-body:400 15px/22px var(--font-sans);--text-ui-label:500 13px/18px var(--font-sans);--text-ui-caption:400 12px/16px var(--font-sans);--text-verse-number:600 11px/16px var(--font-sans);--text-overline:600 12px/16px var(--font-sans);--text-original-display:400 40px/52px var(--font-original);--text-original-body:400 20px/32px var(--font-original);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notes and bookmarks</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=Noto+Serif+Hebrew:wght@400;600&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff;color:#2b2f33;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+a{color:#17758f}a:hover{color:#0f5a6f}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #17758f;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.app{display:flex;flex-wrap:wrap;align-items:stretch}
+.rail{flex:0 0 232px;background:#f2f2f2;border-right:1px solid #dcdcdc;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;font:600 18px Literata,Georgia,serif;color:#2b2f33;text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;background:#17758f;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.rail a.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:#2b2f33;text-decoration:none;font:500 14px Inter,sans-serif}
+.rail a.nav:hover{background:#dcdcdc;color:#2b2f33}
+.rail a.nav[aria-current=page]{background:#fff;color:#17758f;box-shadow:0 1px 2px rgba(35,31,26,.12)}
+.rail .sp{flex:1}
+.rail .foot{font:500 12px Inter,sans-serif;color:#5d5d5d;padding:10px 12px}
+.main{flex:999 1 460px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid #dcdcdc;min-height:68px}
+.sp{flex:1 1 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #767676;background:#fff;color:#2b2f33;font:500 14px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:#f2f2f2;color:#2b2f33}
+.btn.icon{width:44px;padding:0}
+.btn.primary{background:#17758f;border-color:#17758f;color:#fff}
+.btn.primary:hover{background:#0f5a6f;color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:#17758f}
+.btn.ghost:hover{background:#f2f2f2}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.ref{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #767676;background:#fff;color:#2b2f33;font:600 16px Literata,Georgia,serif;text-decoration:none}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 11px;border-radius:999px;background:#f2f2f2;color:#0f5a6f;font:600 12.5px Inter,sans-serif;white-space:nowrap}
+.chip.mute{background:#f2f2f2;color:#5d5d5d}
+.chip.warn{background:#f3e5b4;color:#2b2f33}
+.seg{display:inline-flex;background:#f2f2f2;border-radius:11px;padding:3px;gap:2px}
+.seg a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:9px;color:#5d5d5d;text-decoration:none;font:500 14px Inter,sans-serif}
+.seg a:hover{color:#2b2f33}
+.seg a[aria-current=true]{background:#fff;color:#17758f;box-shadow:0 1px 2px rgba(35,31,26,.12)}
+.card{background:#fff;border:1px solid #dcdcdc;border-radius:16px}
+.label{font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5d5d5d}
+.muted{color:#5d5d5d}
+.field{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid #767676;background:#fff;color:#2b2f33}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:500 16px Inter,sans-serif;color:#2b2f33}
+.scripture{font-family:Literata,Georgia,serif;font-size:18px;line-height:30px;color:#2b2f33}
+.vn{font:600 11px Inter,sans-serif;color:#17758f;vertical-align:super;margin-right:4px;line-height:0}
+.rl{color:#9d0025}
+.w{color:inherit;text-decoration:none;border-bottom:1.5px dotted #447888}
+.w:hover{color:inherit;background:#b2e5f3;border-radius:3px}
+.w.sel{background:#c8d8dc;border-radius:3px;border-bottom:2px solid #447888}
+.fn{font:700 10.5px Inter,sans-serif;color:#17758f;vertical-align:super;line-height:0;padding:0 2px;text-decoration:none}
+.dn{font-variant:small-caps;letter-spacing:.05em}
+.ln{display:block;padding-left:2.4em;text-indent:-1.2em}
+.sec{font:italic 400 18px/26px Literata,Georgia,serif;color:#5d5d5d;margin:22px 0 6px}
+.hl{background:#c8d8dc;border-radius:3px}
+.dim{position:absolute;inset:0;background:rgba(35,31,26,.5)}
+.tile{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 6px;border-radius:10px;border:1px solid #dcdcdc;background:#fff;color:#2b2f33;font:500 15px Inter,sans-serif;text-decoration:none}
+.tile:hover{background:#f2f2f2;color:#2b2f33}
+.tile.on{background:#17758f;border-color:#17758f;color:#fff}
+.tabbar{display:flex;border-top:1px solid #dcdcdc;background:#f2f2f2}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;color:#5d5d5d;text-decoration:none;font:500 12px Inter,sans-serif}
+.tabbar a[aria-current=page]{color:#17758f;font-weight:700}
+mark{background:#f3e5b4;color:inherit;border-radius:3px;padding:0 1px}
+</style>
+</helmet>
+<div class="app" style="min-height:900px"><nav class="rail" aria-label="Main"><a class="brand" href="Main.dc.html"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></span>ma.a.lah</a><a class="nav" href="Main.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg><span>Read</span></a><a class="nav" href="Search.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></a><a class="nav" href="Library.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Library</span></a><a class="nav" href="Notes.dc.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Notes &amp; bookmarks</span></a><a class="nav" href="Settings.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Settings</span></a><span class="sp"></span><p class="foot">Sample content: KJV, WEB (public domain)</p></nav><div class="main" style="flex-direction:row;flex-wrap:wrap"><section style="flex:0 0 380px;border-right:1px solid #dcdcdc;padding:28px 20px;display:flex;flex-direction:column;gap:14px" aria-label="List"><div style="display:flex;align-items:center;gap:10px"><h1 style="font:600 22px/28px Inter,sans-serif;flex:1">Notes &amp; bookmarks</h1><a class="btn icon primary" href="Notes.dc.html" aria-label="New note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg></a></div><div class="field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="nq" style="position:absolute;left:-9999px">Search notes</label><input id="nq" placeholder="Search your notes" style="font-size:15px"></div><div style="display:flex;flex-wrap:wrap;gap:6px"><a class="chip" href="Notes.dc.html" style="text-decoration:none">All</a><a class="chip mute" href="Notes.dc.html" style="text-decoration:none">Notes</a><a class="chip mute" href="Notes.dc.html" style="text-decoration:none">Bookmarks</a><a class="chip mute" href="Notes.dc.html" style="text-decoration:none">Highlights</a></div><div style="display:flex;flex-direction:column;gap:8px"><a href="Notes.dc.html" style="display:block;padding:14px 16px;border-radius:10px;border:1px solid #dcdcdc;text-decoration:none;color:#2b2f33;background:#f2f2f2;border-color:#17758f"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font:600 14.5px Inter,sans-serif">John 3:3</b><span class="chip">Note</span></div><p class="muted" style="font-size:13.5px;line-height:1.45">anothen: &#8220;again&#8221; or &#8220;from above&#8221;? Nicodemus hears &#8220;again&#8221; in verse 4.</p></a><a href="Notes.dc.html" style="display:block;padding:14px 16px;border-radius:10px;border:1px solid #dcdcdc;text-decoration:none;color:#2b2f33;background:#fff"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font:600 14.5px Inter,sans-serif">Psalm 23:1</b><span class="chip mute">Bookmark</span></div><p class="muted" style="font-size:13.5px;line-height:1.45">Memory verse for the week.</p></a><a href="Notes.dc.html" style="display:block;padding:14px 16px;border-radius:10px;border:1px solid #dcdcdc;text-decoration:none;color:#2b2f33;background:#fff"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font:600 14.5px Inter,sans-serif">John 3:16</b><span class="chip mute">Highlight</span></div><p class="muted" style="font-size:13.5px;line-height:1.45">For God so loved the world&#8230;</p></a><a href="Notes.dc.html" style="display:block;padding:14px 16px;border-radius:10px;border:1px solid #dcdcdc;text-decoration:none;color:#2b2f33;background:#fff"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font:600 14.5px Inter,sans-serif">Romans 8:1</b><span class="chip mute">Note</span></div><p class="muted" style="font-size:13.5px;line-height:1.45">Compare with John 3:18.</p></a></div></section><section style="flex:999 1 480px;min-width:0;padding:28px 36px 40px;max-width:760px" aria-label="Note"><div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><span class="chip">Note</span><b style="font:600 15px/22px Inter,sans-serif">John 3:3</b><span class="sp"></span><a class="btn sm" href="Main.dc.html">Open in reader</a><a class="btn icon ghost" href="Notes.dc.html" aria-label="More"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></div><blockquote class="scripture" style="margin:0 0 18px;padding:12px 18px;border-radius:10px;background:#f2f2f2;font-size:16px;line-height:26px">Jesus answered and said unto him, <span class="rl">Verily, verily, I say unto thee, Except a man be born <span class="hl">again</span>, he cannot see the kingdom of God.</span></blockquote><label for="nb" class="label" style="display:block;margin-bottom:8px">Your note</label><textarea id="nb" rows="6" style="width:100%;border:1px solid #767676;border-radius:10px;padding:14px 16px;font:400 16px/1.6 Inter,sans-serif;color:#2b2f33;background:#fff;resize:vertical">anothen: &#8220;again&#8221; or &#8220;from above&#8221;? Nicodemus hears &#8220;again&#8221; in verse 4, but the same word is used for &#8220;from above&#8221; in John 3:31. Jesus may intend both.</textarea><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 22px"><span class="label" style="margin-right:4px">Tags</span><span class="chip mute">Greek</span><span class="chip mute">Nicodemus</span><a class="btn sm ghost" href="Notes.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg> Add tag</a></div><p class="label" style="margin-bottom:10px">Cross references</p><div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn sm" href="Main.dc.html">John 1:13</a><a class="btn sm" href="Main.dc.html">Titus 3:5</a><a class="btn sm" href="Main.dc.html">1 Peter 1:23</a><a class="btn sm ghost" href="Notes.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M12 5v14M5 12h14"/></svg> Add reference</a></div><div style="display:flex;gap:10px;margin-top:28px"><a class="btn primary" href="Notes.dc.html">Save</a><a class="btn" href="Notes.dc.html">Delete note</a></div></section></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

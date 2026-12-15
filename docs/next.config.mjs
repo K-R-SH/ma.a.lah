@@ -10,6 +10,8 @@ const config = {
   output: 'export',
   reactStrictMode: true,
   basePath,
+  // Static export has no image optimiser, so images are served as they are.
+  images: { unoptimized: true },
   trailingSlash: true,
 };
 
