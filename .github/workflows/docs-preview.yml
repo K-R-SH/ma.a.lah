@@ -1,0 +1,49 @@
+name: Build docs preview
+
+# Builds the docs for every pull request so it works as a check, and uploads the
+# built site so it can be opened before merging:
+#   unzip docs-preview.zip -d preview && npx serve preview
+# The preview is built without a base path, so it is served at the root.
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'openspec/**'
+      - '.github/workflows/docs-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      # This only builds pull requests from branches in this repository.
+      - name: Clone repository
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "$GITHUB_HEAD_REF" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-preview
+          path: docs/out
+          retention-days: 14
