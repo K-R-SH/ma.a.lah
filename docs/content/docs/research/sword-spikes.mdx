@@ -93,7 +93,7 @@ Other options found on the web, not tried: `tantivy-analysis-contrib` offers an 
 
 **Mobile (3.3):**
 
-- **Android: builds and links.** With Android NDK r30 (a 739 MB download, 2.3 GB unpacked), the spike cross-compiles and links for `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` and `i686-linux-android` (API level 24). It also builds with Tantivy's default features, including the C-based `zstd-compression`. The arm64 result is a 7.7 MB ELF executable. It was not run: there is no emulator or phone in the sandbox, so loading and searching on a device is still untested. The build was a command-line program, not a Tauri app.
+- **Android: builds and links.** With Android NDK r30 (a 739 MB download, 2.3 GB unpacked), the spike cross-compiles and links for `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` and `i686-linux-android` (API level 24). It also builds with Tantivy's default features, including the C-based `zstd-compression`. The arm64 result is a 7.7 MB ELF executable. It was then run on a real Android phone (Samsung SM-A047F, Android 13, arm64-v8a, a low-end model): it indexed the Greek LXX_th (24,112 verses) in 1.96 s with a 3.0 MB index, and the Hebrew OSHB (24,182 verses) in 1.48 s with a 2.6 MB index, and all 18 test queries returned exactly the same verses as the Linux build. That is about three times slower than the sandbox. The program was a command-line one run from Termux, not a Tauri app.
 - **iOS: type-check only.** `cargo check` passes for `aarch64-apple-ios` without the `zstd-compression` feature. With it on, the C code needs `xcrun`, so it needs a Mac. Nothing was linked.
 
 **Against JSword's Lucene search (task 3.2).** The same 44 queries were run through JSword's own Lucene index (built by JSword from the same modules, in 2.9 to 4.7 s per module). Result sets are compared as sets of verses:
@@ -112,8 +112,8 @@ The 20 where JSword returns fewer:
 
 So Tantivy gives the same results as JSword where JSword's analyzers apply, and more complete results elsewhere. It does not reproduce JSword's gaps, and the plan only asks for result sets, not ranking (not examined).
 
-Verdict for ADR 0004: passes on Greek, Hebrew, Strong's, build time and size, provided the tokenizer is Unicode-aware (UAX #29) rather than Tantivy's simple one. Android builds; iOS and running on a device are still unproven.
+Verdict for ADR 0004: passes on Greek, Hebrew, Strong's, build time and size, provided the tokenizer is Unicode-aware (UAX #29) rather than Tantivy's simple one. Android builds and runs correctly on a phone; iOS is still unproven.
 
 ## Not done
 
-- Running the search on an Android emulator or phone, and building for iOS (3.3): needs an emulator or device and a Mac.
+- Building for iOS (3.3): needs a Mac. A search inside a real Tauri app on Android (as opposed to a command-line program) was not tested.

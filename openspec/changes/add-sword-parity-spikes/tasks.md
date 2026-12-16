@@ -15,5 +15,5 @@
 
 - [x] 3.1 Index one Bible with Strong's data. Verify: index build time and size are recorded.
 - [x] 3.2 Query Greek words with and without accents, and by Strong's number. Verify: results are listed next to the Java JSword result sets.
-- [ ] 3.3 Build the spike for the iOS and Android targets. Verify: the build result is recorded. (Android builds and links for four targets with NDK r30; iOS only type-checks, a real build needs a Mac, so left open.)
+- [ ] 3.3 Build the spike for the iOS and Android targets. Verify: the build result is recorded. (Android builds and links for four targets with NDK r30 and ran correctly on a phone; iOS only type-checks, a real build needs a Mac, so left open.)
 - [x] 3.4 Update ADR 0004 with the result. Verify: the ADR status is Accepted, Rejected or still Proposed, with the reason.

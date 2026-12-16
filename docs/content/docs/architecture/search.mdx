@@ -31,7 +31,7 @@ description: Replacing Lucene with Tantivy, and what has to be designed again.
 
 1. **Greek and Hebrew tokenizing.** Checked in a [spike](/docs/research/sword-spikes). Tantivy's simple tokenizer splits Hebrew words at vowel points, so use a UAX #29 word tokenizer and a fold filter. With those, Greek (with and without accents), Hebrew (with and without points) and Strong's number queries matched a reference scan.
 2. **Result parity.** Ranking will differ from Lucene. We compare result sets on a fixed query list, not scores.
-3. **Mobile and web.** Index size is 2.5 to 4.2 MB and build time about 1 second per Bible on a desktop-class machine. A spike program builds and links for all four Android targets with NDK r30. It has not run on a device, iOS only type-checks, and WebAssembly is untested.
+3. **Mobile and web.** Index size is 2.5 to 4.2 MB and build time about 1 second per Bible on a desktop-class machine. A spike program builds and links for all four Android targets with NDK r30. It ran correctly on a real phone (about 1.5 to 2 s to index a Bible, 18 of 18 queries correct). iOS only type-checks, and WebAssembly is untested.
 4. **Index build time.** Needs a background job with progress, and a way to resume.
 
 ## Spike result
