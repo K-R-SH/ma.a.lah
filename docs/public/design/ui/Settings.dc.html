@@ -101,5 +101,19 @@ class Component extends DCLogic {
   }
 }
 </script>
+<script data-docs-prototype>
+// Docs only: in the design file these links switch boards. Here a link to the same board
+// (or "#") would just reload it, so keep the page and move the selected state instead.
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+  var h=a.getAttribute("href"),self=location.pathname.split("/").pop().replace(/\.html$/,"");
+  var t=h.split("#")[0].replace(/\.html$/,"");
+  if(h.charAt(0)==="#"&&h.length>1)return;
+  if(h!=="#"&&t!==self)return;
+  e.preventDefault();
+  var sib=[].filter.call(a.parentNode.children,function(x){return x!==a&&x.hasAttribute("aria-current")});
+  if(a.hasAttribute("aria-current")||sib.length){sib.forEach(function(x){x.removeAttribute("aria-current")});a.setAttribute("aria-current","true")}
+});
+</script>
 </body>
 </html>

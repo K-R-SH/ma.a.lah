@@ -11,7 +11,7 @@ export function ComponentPreview({ name, height = 140 }: { name: string; height?
         <iframe
           key={theme}
           title={`${name}, ${theme} theme`}
-          src={`${basePath}/design/ds/${name}.html?theme=${theme}`}
+          src={`${basePath}/design/ds/${name}-${theme}.html`}
           loading="lazy"
           style={{ height: height + 16 }}
           className="w-full rounded-lg border bg-white"
