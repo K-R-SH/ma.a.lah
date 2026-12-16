@@ -29,11 +29,11 @@ description: Replacing Lucene with Tantivy, and what has to be designed again.
 
 ## Risks
 
-1. **Greek and Hebrew tokenizing.** Tantivy's documentation lists stemming for Latin-script languages. Original-language handling needs a spike.
+1. **Greek and Hebrew tokenizing.** Checked in a [spike](/docs/research/sword-spikes). Tantivy's simple tokenizer splits Hebrew words at vowel points, so use a UAX #29 word tokenizer and a fold filter. With those, Greek (with and without accents), Hebrew (with and without points) and Strong's number queries matched a reference scan.
 2. **Result parity.** Ranking will differ from Lucene. We compare result sets on a fixed query list, not scores.
-3. **Mobile and web.** Tantivy's documentation does not mention mobile or WebAssembly. Index size and build time on phones need testing.
+3. **Mobile and web.** Index size is 2.5 to 4.2 MB and build time about 1 second per Bible on a desktop-class machine. The Android and iOS targets type-check with Tantivy's `zstd-compression` feature turned off. A real phone build and WebAssembly are still untested.
 4. **Index build time.** Needs a background job with progress, and a way to resume.
 
-## Planned spike (deferred, to be added to a change)
+## Spike result
 
-Index one Bible with Strong's data, query by Greek word with and without accents, and by Strong's number. Measure build time and size.
+Done on 2026-12-16 (change `add-sword-parity-spikes`). See [SWORD parity and search spikes](/docs/research/sword-spikes).

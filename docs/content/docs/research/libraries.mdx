@@ -9,7 +9,7 @@ Research was done on 2026-12-13 from docs.rs and project pages. **Unverified** m
 
 | Crate | What it is | Notes |
 |---|---|---|
-| [rsword_chirho](https://docs.rs/rsword_chirho) 0.3.0 | Pure-Rust SWORD port. RawText, zText, RawCom, zCom, RawLD, zLD, RawGenBook. OSIS, ThML and GBF to HTML or text. Several versifications. Regex and Tantivy search | Examples marked untested. Licence and repository not found. Reference, not dependency ([ADR 0005](/docs/adr/0005-jsword-rs-own-implementation)) |
+| [rsword_chirho](https://docs.rs/rsword_chirho) 0.3.0 | Pure-Rust SWORD port. RawText, zText, RawCom, zCom, RawLD, zLD, RawGenBook. OSIS, ThML and GBF to HTML or text. Several versifications. Regex and Tantivy search | Examples marked untested. Repository `loveJesus/rsword-chirho`, GPL-2.0-or-later. Compared with JSword in a [spike](/docs/research/sword-spikes): not accurate enough. Reference, not dependency ([ADR 0005](/docs/adr/0005-jsword-rs-own-implementation)) |
 | [codex_lux_chirho](https://docs.rs/crate/codex_lux_chirho/0.2.0) 0.2.0 | Desktop Bible study app built on rsword_chirho with Slint | GPL-2.0+. Early. Tantivy search in progress |
 | [bibleref](https://docs.rs/crate/bibleref/latest) 0.4.0 | Parse, validate and translate Bible references in 17 languages | Licence not shown on docs.rs. Check before use |
 | [usfm3](https://docs.rs/crate/usfm3/0.1.8) | Error-tolerant USFM 3 parser. Outputs USJ, USX, USFM | MIT. Pre-1.0. No OSIS or HTML output. Useful only for importing USFM |
@@ -40,7 +40,6 @@ Research was done on 2026-12-13 from docs.rs and project pages. **Unverified** m
 | Local database | `rusqlite` |
 | Property tests | `proptest` |
 
-## Follow-up spikes (to be put in a change later)
+## Follow-up spikes
 
-1. Read one zText module with `rsword_chirho` and with Java JSword and compare.
-2. Tantivy with Greek accents and Strong's numbers.
+Both spikes ran on 2026-12-16. Results: [SWORD parity and search spikes](/docs/research/sword-spikes).

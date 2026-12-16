@@ -3,11 +3,11 @@ title: "0005: Write jsword-rs ourselves"
 description: Use existing Rust SWORD ports as references, not dependencies.
 ---
 
-**Status:** Proposed
+**Status:** Accepted. The spike found the existing crate is not accurate enough to depend on. See [SWORD parity and search spikes](/docs/research/sword-spikes).
 
 ## Context
 
-A pure-Rust SWORD port, `rsword_chirho` 0.3.0, already exists. It reads several module formats and converts markup to HTML. Its documentation examples are marked untested, and its licence and repository were not found during research. Its main user is a GPL-2.0+ app at version 0.2.0. See [libraries](/docs/research/libraries).
+A pure-Rust SWORD port, `rsword_chirho` 0.3.0, already exists. It reads several module formats and converts markup to HTML. Its documentation examples are marked untested. The spike found its licence (GPL-2.0-or-later) and repository (`loveJesus/rsword-chirho`). Its main user is a GPL-2.0+ app at version 0.2.0. See [libraries](/docs/research/libraries).
 
 ## Options
 
@@ -17,10 +17,19 @@ A pure-Rust SWORD port, `rsword_chirho` 0.3.0, already exists. It reads several 
 
 ## Decision
 
-Option 3, until a spike shows the existing crate is accurate against Java output and its licence is clear.
+Option 3. The spike compared the crate with Java JSword on six Bibles, one commentary and two lexicons:
+
+- Ordinary verses in KJV-numbered modules matched byte for byte.
+- Chapter headings are wrong (verse 0 returns verse 1).
+- Hebrew modules with Masoretic Text numbering are wrong for about four verses in five.
+- Neither lexicon could be read.
+- Modules whose configuration file is not valid UTF-8 are skipped silently.
+- It reads chapter-block files when the configuration says book blocks.
+- Its licence is GPL, so its code cannot be copied into LGPL parts.
 
 ## Consequences
 
 - More work in M1, with full control of the API and licence (LGPL-2.1 for the derived parts).
 - The library can follow JSword's structure, which helps with parity tests.
-- We can revisit if the spike shows the existing crate is solid.
+- The crate remains useful as a cross-check for plain KJV-numbered text.
+- Revisit only if a later version fixes the problems above and the licence is acceptable.
