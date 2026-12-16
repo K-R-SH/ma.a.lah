@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get("theme")||"light"</script><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css"><script src="components/lib/react.production.min.js"></script><script src="components/lib/react-dom.production.min.js"></script><script src="components/bundle.js"></script><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--surface);color:var(--ink);font:400 15px/22px var(--font-sans)}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:12px;align-items:flex-start}</style></head><body><div id="root"></div><script>
+var h = React.createElement, M = window.Maalah;
+ReactDOM.createRoot(document.getElementById("root")).render(
+h("div", {className:"col"}, h("div", {className:"row"}, h(M.Button,{variant:"primary"},"Go to John 3:16"), h(M.Button,null,"Add note"), h(M.Button,{variant:"ghost",icon:"plus"},"Add tag"), h(M.Button,{disabled:true},"Disabled")), h("div", {className:"row"}, h(M.Button,{variant:"primary",icon:"download",size:"sm"},"Download"), h(M.Button,{size:"sm"},"Remove"), h(M.Button,{iconOnly:true,icon:"search","aria-label":"Search"}), h(M.Button,{iconOnly:true,variant:"primary",icon:"plus","aria-label":"New note"})))
+);
+</script></body></html>
