@@ -1,3 +1,4 @@
 {
-  "title": "Design"
+  "title": "Design",
+  "pages": ["index", "design-system", "screens"]
 }

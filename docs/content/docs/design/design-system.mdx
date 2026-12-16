@@ -1,0 +1,240 @@
+---
+title: Design system
+description: Tokens, type, and the first fourteen components, taken from STEP and modernised.
+---
+
+ma.a.lah keeps the look and feel of [STEP](https://github.com/STEPBible/step) and updates it: the same teal, the same serif for scripture, the same underlined Strong's words, with a modern type scale, rounder shapes and a proper dark theme. The tokens below were read from STEP's stylesheets (`scss/template_variables.scss`, `start.jsp`, `js/step.util.js`) and are the source for the React and shadcn/ui theme.
+
+## What we kept and what we changed
+
+| Thing | STEP | ma.a.lah |
+| --- | --- | --- |
+| Brand and link | `#17758f` teal | `brand`, kept |
+| Dark theme link | `#c58af9` lilac on `#202124` | `brand` (dark), kept |
+| Secondary | `#9d0025` maroon | `accent`, kept |
+| Body text | `#5d5d5d` | `ink-muted` kept; `ink` is a darker `#2b2f33` for body text, modernised |
+| Strong's text | `#447888` | `strongs`, kept |
+| Selected and related word | `#c8d8dc`, `#b2e5f3` | `word-focus`, `word-related`, kept |
+| Search hit | `#f3e5b4` | `phrase-highlight`, kept |
+| Scripture face | Georgia 15px, line 1.6 | Literata 18px on 30px, modernised |
+| Interface face | Helvetica Neue 12px | Inter 15px (12px for captions), modernised |
+| Greek and Hebrew | Cardo | Cardo, kept |
+| Corners | square to 4px | 6, 10 and 16px, modernised |
+| Icons | Bootstrap Glyphicons | 1.8px stroke icons, modernised |
+
+STEP's logo is not reused. The name is set in type until we have a mark of our own.
+
+## Colour
+
+Each token has a light and a dark value and compiles to a CSS custom property (`--brand`, `--surface`, and so on) that the shadcn/ui theme maps onto.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `surface` | `#ffffff` | `#202124` | Page and panel background. STEP's --clrBackground. |
+| `surface-sunken` | `#f2f2f2` | `#2b2c30` | Sidebar, toolbar and header fill, one step below surface. STEP's header grey. |
+| `hairline` | `#dcdcdc` | `#3c4043` | Dividers and card edges. Decorative only; never the sole edge of a control. |
+| `control-border` | `#767676` | `#8a8d91` | Borders of inputs, buttons and toggles (4.5:1 on surface). |
+| `ink` | `#2b2f33` | `#e8eaed` | Body text and headings. A darker, modern step up from STEP's #5d5d5d. |
+| `ink-muted` | `#5d5d5d` | `#bcc0c3` | Secondary text, captions, labels. This is STEP's --clrText, kept exactly (6.6:1 on surface). |
+| `brand` | `#17758f` | `#c58af9` | Brand and links, active tab, focus ring, primary button fill. STEP's --clrHighlight: teal in light, lilac in dark. |
+| `brand-strong` | `#0f5a6f` | `#dcb4ff` | Hover and pressed state of brand. |
+| `on-brand` | `#ffffff` | `#202124` | Text and icons on a brand fill (5.3:1 light, 8:1 dark). |
+| `accent` | `#9d0025` | `#ff9fb2` | Words of Christ (red letter), destructive emphasis, STEP's secondary maroon. |
+| `strongs` | `#447888` | `#8ab4f8` | Text colour of Strong's-tagged words. STEP's --clrStrongText. On a word-focus background switch the word to ink (3.3:1 in light). |
+| `word-focus` | `#c8d8dc` | `#4b3a6b` | Background of the word selected for study. STEP's --clrLexiconFocusBG; keep ink text on it. |
+| `word-related` | `#b2e5f3` | `#2f4d57` | Background of other words that share the selected Strong's number. STEP's --clrRelatedWordBg. |
+| `phrase-highlight` | `#f3e5b4` | `#5c4a14` | Search hit or phrase emphasis inside scripture text. STEP's .emphasisePassagePhrase. |
+| `warning` | `#e78f08` | `#f6a828` | Warning fills and icons only (low contrast as text). STEP's orange. |
+| `danger` | `#c62828` | `#ff8a80` | Errors and failed imports. |
+| `info` | `#31708f` | `#8ab4f8` | Informational notices. STEP's info blue. |
+| `kind-bible` | `#963535` | `#e08a8a` | Search result type: Bible text. Marker bars and labels with ink text; STEP's bibleRow. |
+| `kind-subject` | `#5b468a` | `#b9a6e8` | Search result type: subject. STEP's subjectRow. |
+| `kind-greek` | `#3b9b89` | `#6fd0bb` | Search result type: Greek. Bars and dots only; 3.4:1 on surface, so never body text. STEP's greekRow. |
+| `kind-hebrew` | `#46598a` | `#9bb0e8` | Search result type: Hebrew. STEP's hebrewRow. |
+| `kind-text` | `#8a467b` | `#d89acb` | Search result type: text search. STEP's textRow. |
+| `kind-meaning` | `#dcbd30` | `#dcbd30` | Search result type: meanings. Fill only. STEP's meaningsRow. |
+
+<Callout type="warn">
+Two STEP colours are weaker than 4.5:1 and are limited on purpose. `kind-greek` is 3.4:1, so use it for bars and dots only. `strongs` on `word-focus` is 3.3:1, so switch the word to `ink` there. Every other text pair was checked at 4.5:1 or better in both themes.
+</Callout>
+
+## Type
+
+| Family | Stack |
+| --- | --- |
+| Scripture (serif) | `"Literata", Georgia, serif` |
+| Interface (sans) | `"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif` |
+| Original languages | `"Cardo", "Noto Serif Hebrew", Georgia, serif` |
+
+Everything the reader can quote is set in the serif at the `scripture` style. Everything that operates on the text is the sans. Cardo is kept because STEP already uses it for Greek and Hebrew.
+
+### Scripture
+
+| Style | Size / line | Weight | Use |
+| --- | --- | --- | --- |
+| `chapter-title` | 36px / 44px | 600 | Chapter heading. STEP uses 24px. |
+| `section-heading` | 18px / 26px | 400 italic | Headings inside the text, such as 'Nicodemus visits Jesus'. |
+| `scripture` | 18px / 30px | 400 | Verse text at the default size. STEP uses 15px at 1.6. |
+| `scripture-small` | 16px / 26px | 400 | Parallel columns on narrow screens and footnotes. |
+
+### Interface
+
+| Style | Size / line | Weight | Use |
+| --- | --- | --- | --- |
+| `ui-title` | 22px / 28px | 600 |  |
+| `ui-body` | 15px / 22px | 400 |  |
+| `ui-label` | 13px / 18px | 500 |  |
+| `ui-caption` | 12px / 16px | 400 | Smallest interface text. STEP's default is 12px. |
+| `verse-number` | 11px / 16px | 600 | Superscript verse numbers; always brand colour. |
+| `overline` | 12px / 16px | 600 | Uppercase section labels. |
+
+### Original languages
+
+| Style | Size / line | Weight | Use |
+| --- | --- | --- | --- |
+| `original-display` | 40px / 52px | 400 | Headword in the word study panel. |
+| `original-body` | 20px / 32px | 400 | Greek and Hebrew inline in the lexicon. Cardo is the face STEP already uses. |
+
+## Spacing, shape and breakpoints
+
+A 4px grid. A reading column is 720px wide at most.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `space-1` | 4px | Icon to label. |
+| `space-2` | 8px | Between related controls. |
+| `space-3` | 12px | Row padding. |
+| `space-4` | 16px | Card padding. STEP's page padding is 15px. |
+| `space-5` | 24px | Between cards and sections. |
+| `space-6` | 32px | Page gutter on desktop. |
+| `space-7` | 48px | Top of a reading column. |
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `radius-sm` | 6px | Chips, inline marks. |
+| `radius-md` | 10px | Buttons, inputs, tiles. |
+| `radius-lg` | 16px | Cards, dialogs, sheets. |
+| `radius-pill` | 999px | Toggles and tags. |
+
+Hairlines, not shadows, separate neighbours. `shadow-1` (`0 1px 2px`) is for the selected segment and raised buttons; `shadow-2` (`0 12px 32px`) is for dialogs and bottom sheets.
+
+| Breakpoint | Value | Behaviour |
+| --- | --- | --- |
+| `bp-sm` | 768px | Below: single column, bottom tab bar. STEP's 767px. |
+| `bp-md` | 992px | Below: word panel becomes a sheet. STEP's 991px. |
+| `bp-lg` | 1120px | Above: sidebar plus two panels. STEP's 1120px. |
+
+## Rules of use
+
+- **One brand colour.** Teal marks what you can act on: links, the active tab, the focus ring and the primary button. It is never a page fill.
+- **Red letters** use `accent`. They are a reading option and can be switched off.
+- **Strong's words** get a dotted underline in `strongs`. The selected word gets `word-focus` and a solid underline; related words get `word-related`.
+- **Verse numbers** are superscript, in `brand`, and left out when text is copied.
+- **Search result types** use the six `kind-*` colours as bars or dots beside ink text.
+- **Touch targets** are at least 44px tall and wide. A 36px small button is allowed in dense desktop lists only, never on a phone.
+- **Voice.** Plain and reverent: sentence case, no exclamation marks, no emoji, and errors say what happened and what is unchanged.
+- **Dark theme** is a true dark grey (`#202124`) and keeps STEP's lilac.
+
+## Components
+
+Fourteen components, each with a preview and a guideline. They are plain React using the tokens, so they follow both themes, and each maps to a shadcn/ui primitive where one exists.
+
+| Group | Components | shadcn/ui |
+| --- | --- | --- |
+| Actions | Button, Chip | Button, Badge |
+| Inputs | SegmentedControl, Field, Switch | ToggleGroup, Input, Switch |
+| Surfaces | Card | Card |
+| Scripture | Scripture, VerseNumber, RedLetter, StrongsWord, NoteMarker, SectionHeading | none, ma.a.lah's own |
+| Navigation | NavRail, TabBar | Sidebar, none |
+
+The Scripture components are rendered from the [document tree](/docs/domain/document-model), one component per node type.
+
+Not yet designed: dialog, sheet, tabs and a list row. They come when a screen needs them.
+
+### Gallery
+
+Each component runs live below, in the light theme and then the dark theme.
+
+#### Button
+
+Primary, secondary, ghost, small and icon-only.
+
+<ComponentPreview name="Button" height={140} />
+
+#### Chip
+
+Status and module labels.
+
+<ComponentPreview name="Chip" height={90} />
+
+#### SegmentedControl
+
+Pick one of two to four options.
+
+<ComponentPreview name="SegmentedControl" height={130} />
+
+#### Field
+
+Text input with an optional icon.
+
+<ComponentPreview name="Field" height={170} />
+
+#### Switch
+
+On and off settings.
+
+<ComponentPreview name="Switch" height={110} />
+
+#### Card
+
+A container with a hairline edge.
+
+<ComponentPreview name="Card" height={210} />
+
+#### Scripture
+
+The reading container.
+
+<ComponentPreview name="Scripture" height={330} />
+
+#### VerseNumber
+
+Superscript verse numbers.
+
+<ComponentPreview name="VerseNumber" height={90} />
+
+#### RedLetter
+
+Words of Christ.
+
+<ComponentPreview name="RedLetter" height={90} />
+
+#### StrongsWord
+
+Default, selected and related words.
+
+<ComponentPreview name="StrongsWord" height={130} />
+
+#### NoteMarker
+
+Footnote letters.
+
+<ComponentPreview name="NoteMarker" height={90} />
+
+#### SectionHeading
+
+Headings inside the text.
+
+<ComponentPreview name="SectionHeading" height={100} />
+
+#### NavRail
+
+The desktop sidebar.
+
+<ComponentPreview name="NavRail" height={440} />
+
+#### TabBar
+
+The phone bottom bar.
+
+<ComponentPreview name="TabBar" height={120} />

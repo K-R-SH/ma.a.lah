@@ -1,0 +1,114 @@
+---
+title: Screens
+description: The eight screens of the UI design, on desktop and phone.
+---
+
+The UI design has one page per screen. Each screen has a desktop board (1360px wide) and a phone board (390 by 844), and the Reader also has a dark board and a text-styles board. The boards are clickable, so you can follow a link from one screen to the next. All of them use the [design system](/docs/design/design-system).
+
+<Callout type="info">
+The sample text is KJV John 3:1 to 10, WEB John 3:1 to 8 and Psalm 23. Module names in the Library (LXX, SBLGNT, WLC, Matthew Henry, Strong's Greek, Robinson) and the repository name are examples, not a confirmed list. See the open questions on the [design overview](/docs/design).
+</Callout>
+
+| Screen | Desktop | Phone |
+| --- | --- | --- |
+| Reader | Sidebar, chapter in a 720px column, word panel on demand. Also a dark board and a board of the text styles. | Chapter with a bottom tab bar. |
+| Parallel | Two translations side by side, verse rows aligned, at the same 18px size as the Reader. | A KJV, WEB or Both toggle. In Both, the WEB text sits under the KJV. |
+| Navigate | Book, chapter and verse pickers beside a typed reference. | Full-screen "Go to passage": reference field, Old and New Testament toggle, book list, chapter grid, verse row, and a "Go to John 3:16" button. |
+| Search | Result rows tagged by type with the `kind-*` colours, hits highlighted with `phrase-highlight`. | Field, Words, Phrase or Strong's toggle, result list. |
+| Word study | Strong's entry with the headword in Cardo (G509 ἄνωθεν as the sample), verse count, lexicon and morphology, each naming its source module. | The same content as a bottom sheet. |
+| Library | Installed and available modules, with download progress and an update chip. | The same list in one column. |
+| Notes | Notes and bookmarks with their references. | The same list in one column. |
+| Settings | Toggles for red letters, verse numbers and Strong's underline, and a text-size slider with a live preview. | The same controls in one column. |
+
+## Gallery
+
+Each screen below is a picture of the design. The interactive boards are included in the site, so you can open them and click through.
+
+### Reader
+
+Single version, then the dark theme and the text styles. [Open the interactive board](/design/ui/Main.dc.html).
+
+![Reader, desktop](/design/screens/main.png)
+
+![Reader, dark theme, desktop](/design/screens/reader-dark.png)
+
+![Reader text styles, desktop](/design/screens/reader-styles.png)
+
+![Reader on a phone, phone](/design/screens/reader-phone.png)
+
+### Parallel
+
+Two translations side by side. [Open the interactive board](/design/ui/Parallel.dc.html).
+
+![Parallel, desktop](/design/screens/parallel.png)
+
+![Parallel, phone](/design/screens/parallel-phone.png)
+
+### Navigate
+
+Go to a passage. [Open the interactive board](/design/ui/Navigate.dc.html).
+
+![Navigate, desktop](/design/screens/navigate.png)
+
+![Navigate, phone](/design/screens/navigate-phone.png)
+
+### Search
+
+Results tagged by type. [Open the interactive board](/design/ui/Search.dc.html).
+
+![Search, desktop](/design/screens/search.png)
+
+![Search, phone](/design/screens/search-phone.png)
+
+### Word study
+
+Strong's entry for a tapped word. [Open the interactive board](/design/ui/Word.dc.html).
+
+![Word study, desktop](/design/screens/word.png)
+
+![Word study, phone](/design/screens/word-phone.png)
+
+### Library
+
+Installed and available modules. [Open the interactive board](/design/ui/Library.dc.html).
+
+![Library, desktop](/design/screens/library.png)
+
+![Library, phone](/design/screens/library-phone.png)
+
+### Notes
+
+Notes and bookmarks. [Open the interactive board](/design/ui/Notes.dc.html).
+
+![Notes, desktop](/design/screens/notes.png)
+
+![Notes, phone](/design/screens/notes-phone.png)
+
+### Settings
+
+Settings with a live preview. [Open the interactive board](/design/ui/Settings.dc.html).
+
+![Settings, desktop](/design/screens/settings.png)
+
+![Settings, phone](/design/screens/settings-phone.png)
+
+## Behaviour that the design fixes
+
+- **Layout.** At 1120px and wider the reader shows the sidebar and two panels. Below 992px the word panel becomes a sheet. Below 768px there is one column and a bottom tab bar with the same five destinations as the sidebar: Read, Search, Library, Notes and Settings.
+- **Reading size.** Scripture is 18px on 30px in the Reader and in Parallel on desktop. Only the phone Parallel view uses the smaller `scripture-small` style.
+- **Navigation on a phone.** Choosing a passage is one screen, not three. A reference can be typed, or picked as book, then chapter, then verse.
+- **Settings are live.** Switching red letters, verse numbers or the Strong's underline changes the preview at once, with no Save button.
+- **Dark theme.** Same layout and tokens with the dark values, including STEP's lilac for links.
+
+## Checks made on the design
+
+- Every board was opened and checked for content that overflows its frame, and the frames were resized until nothing was clipped.
+- Text colours were checked for contrast in both themes (see the notes on the [design system](/docs/design/design-system)).
+- Phone controls are at least 44px.
+
+## Not designed yet
+
+- Dialogs, sheets and tabs as reusable components.
+- Import flow for modules beyond the Library list.
+- Empty and error states beyond the examples on the Library page.
+- Tablet layouts between the phone and desktop widths.

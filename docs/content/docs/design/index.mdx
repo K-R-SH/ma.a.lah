@@ -1,33 +1,41 @@
 ---
 title: Design
-description: Placeholder for the Claude Design artifact and UI direction.
+description: The UI design and design system for ma.a.lah, derived from STEP.
 ---
 
-<Callout type="info">
-The Claude Design artifact is **to be discussed**. This page is a placeholder so the docs can link to it.
-</Callout>
+The design work has two parts. The **design system** holds the tokens, the type scale and fourteen components. The **UI design** is eight screens built from that system, each on desktop and phone.
+
+<Cards>
+  <Card title="Design system" href="/docs/design/design-system">
+    Colour, type, spacing, rules of use and the component list.
+  </Card>
+  <Card title="Screens" href="/docs/design/screens">
+    Reader, Parallel, Navigate, Search, Word study, Library, Notes and Settings.
+  </Card>
+</Cards>
+
+## Direction
+
+Keep the look and feel of STEP so existing users feel at home, and modernise it: a larger serif for scripture, a clean sans for the interface, rounder controls and a real dark theme. The values come straight from STEP's stylesheets, and the design system says which were kept and which were changed.
 
 ## Constraints from the other docs
 
-- React and shadcn/ui, with Tailwind.
+- React and shadcn/ui, with Tailwind. The design system maps each component to a shadcn/ui primitive where one exists.
 - Desktop first, but touch-friendly and responsive from the start ([ADR 0002](/docs/adr/0002-desktop-first-milestones)).
-- The reader renders a [document tree](/docs/domain/document-model), so every node type needs a visual treatment (verse number, note marker, heading, poetry line, red letter, divine name, word with Strong's data).
-- Parallel version view with aligned verses.
-- Word tap opens a lexicon panel.
-- Accessibility options, including a dyslexia-friendly mode, are candidates to keep.
+- The reader renders a [document tree](/docs/domain/document-model), so every node type has a visual treatment: verse number, note marker, heading, red letter and Strong's word.
+- Parallel view with aligned verses, and a word tap that opens a lexicon panel.
 
-## Screens to design (Proposed)
+## Decisions
 
-1. Reader (single and parallel)
-2. Navigation (book, chapter, verse, typed reference)
-3. Search and results
-4. Word study panel (Strong's, lemma, morphology, lexicon)
-5. Module library (installed, available)
-6. Notes and bookmarks
-7. Settings (appearance, fonts, languages)
+- Pages: one page per screen in the design file.
+- Small 36px buttons are allowed in dense desktop lists only. Phones get 44px.
+- The dark theme keeps STEP's lilac.
+- STEP's logo is not reused.
+- Fonts: Literata for scripture, Inter for the interface, Cardo for Greek and Hebrew.
 
-## To decide
+## Still open
 
-- Visual direction and typography for scripture text
-- Layout of panels on desktop and phone
-- Which reader options appear in the main view and which in settings
+- Which modules and repositories the Library shows by default (the names in the design are examples).
+- A logo and app icon.
+- Accessibility options such as a dyslexia-friendly mode, kept as a candidate.
+- Tablet layouts.
