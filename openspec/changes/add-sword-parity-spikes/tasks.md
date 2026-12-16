@@ -14,6 +14,6 @@
 ## 3. Tantivy spike
 
 - [x] 3.1 Index one Bible with Strong's data. Verify: index build time and size are recorded.
-- [ ] 3.2 Query Greek words with and without accents, and by Strong's number. Verify: results are listed next to the Java JSword result sets. (Done against a brute-force scan, not JSword's Lucene search, so left open.)
+- [x] 3.2 Query Greek words with and without accents, and by Strong's number. Verify: results are listed next to the Java JSword result sets.
 - [ ] 3.3 Build the spike for the iOS and Android targets. Verify: the build result is recorded. (Type-check passes for both targets; a real build needs the Android NDK and a Mac, so left open.)
 - [x] 3.4 Update ADR 0004 with the result. Verify: the ADR status is Accepted, Rejected or still Proposed, with the reason.
