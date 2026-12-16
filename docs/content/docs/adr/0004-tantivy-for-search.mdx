@@ -3,7 +3,7 @@ title: "0004: Tantivy for search"
 description: Replace Lucene with Tantivy.
 ---
 
-**Status:** Accepted. The spike passed on Greek, Hebrew and Strong's search. Mobile is type-checked only and still to be confirmed. See [SWORD parity and search spikes](/docs/research/sword-spikes).
+**Status:** Accepted. The spike passed on Greek, Hebrew and Strong's search. Android builds and links; running on a device and iOS are still to be confirmed. See [SWORD parity and search spikes](/docs/research/sword-spikes).
 
 ## Context
 
@@ -17,7 +17,7 @@ JSword and STEP use Lucene for Bible text and for lexicon, morphology and topic 
 
 ## Decision
 
-Tantivy, with a Unicode-aware word tokenizer (UAX #29) and a fold filter for case, accents, vowel points and final sigma. Fall back to SQLite FTS5 if a real mobile build fails.
+Tantivy, with a Unicode-aware word tokenizer (UAX #29) and a fold filter for case, accents, vowel points and final sigma. Fall back to SQLite FTS5 if it fails on a real device.
 
 ## Consequences
 
@@ -25,6 +25,6 @@ Tantivy, with a Unicode-aware word tokenizer (UAX #29) and a fold filter for cas
 - Query syntax and tokenizers need our own design and tests.
 - Tantivy's built-in simple tokenizer splits Hebrew words at vowel points, so it must not be used for original-language text. The spike's UAX #29 tokenizer (the `unicode-segmentation` crate) fixed this.
 - Measured on one Bible each: indexing takes about 1 second and the index is 2.5 to 4.2 MB (spike machine, release build).
-- Turn off Tantivy's default `zstd-compression` feature: it needs a C compiler and blocked the Android and iOS type-check. With it off, both targets type-check. A real build on a phone or emulator is still to do, as is WebAssembly.
+- Android: the spike builds and links for all four Android targets with NDK r30, with Tantivy's default features. It has not run on a device or emulator. iOS type-checks only without the C-based `zstd-compression` feature; a real iOS build needs a Mac. WebAssembly is untested.
 - Compared with JSword's Lucene search on 44 queries, Tantivy returned the same verses for 24 and a superset for 20. JSword misses polytonic Greek (its analyzer is monotonic only), and finds a Strong's number only in the spelling the module uses. Footnote text is a design choice to settle: JSword keeps it in a separate field.
 - See [search](/docs/architecture/search).

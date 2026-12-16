@@ -91,7 +91,10 @@ Queries covered: words with and without accents or vowel points, upper case, fin
 
 Other options found on the web, not tried: `tantivy-analysis-contrib` offers an ICU tokenizer and ICU normalizer, but its latest release (0.13.2) depends on `tantivy-tokenizer-api` 0.7 and needs the C library `libicu-dev` and clang, so it is a poor fit for mobile and for Tantivy 0.25. `icu_segmenter` (ICU4X) is a pure-Rust UAX #29 segmenter with more language dictionaries (useful if CJK is ever needed) but no ready Tantivy adapter. Sources: [tantivy-analysis-contrib](https://docs.rs/crate/tantivy-analysis-contrib/latest), [icu_segmenter](https://docs.rs/crate/icu_segmenter/2.2.0/source/README.md), [unicode-segmentation](https://docs.rs/unicode-segmentation/1.13.3/src/unicode_segmentation/lib.rs.html).
 
-**Mobile (3.3):** `cargo check` passes for `aarch64-linux-android` and `aarch64-apple-ios` once Tantivy's default `zstd-compression` feature is turned off (it builds C code and needed `aarch64-linux-android-clang` and `xcrun`). This was a type-check only: no NDK or Xcode here, so nothing was linked or run on a device.
+**Mobile (3.3):**
+
+- **Android: builds and links.** With Android NDK r30 (a 739 MB download, 2.3 GB unpacked), the spike cross-compiles and links for `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` and `i686-linux-android` (API level 24). It also builds with Tantivy's default features, including the C-based `zstd-compression`. The arm64 result is a 7.7 MB ELF executable. It was not run: there is no emulator or phone in the sandbox, so loading and searching on a device is still untested. The build was a command-line program, not a Tauri app.
+- **iOS: type-check only.** `cargo check` passes for `aarch64-apple-ios` without the `zstd-compression` feature. With it on, the C code needs `xcrun`, so it needs a Mac. Nothing was linked.
 
 **Against JSword's Lucene search (task 3.2).** The same 44 queries were run through JSword's own Lucene index (built by JSword from the same modules, in 2.9 to 4.7 s per module). Result sets are compared as sets of verses:
 
@@ -109,8 +112,8 @@ The 20 where JSword returns fewer:
 
 So Tantivy gives the same results as JSword where JSword's analyzers apply, and more complete results elsewhere. It does not reproduce JSword's gaps, and the plan only asks for result sets, not ranking (not examined).
 
-Verdict for ADR 0004: passes on Greek, Hebrew, Strong's, build time and size, provided the tokenizer is Unicode-aware (UAX #29) rather than Tantivy's simple one. Mobile is likely but unproven until built with an NDK and on macOS.
+Verdict for ADR 0004: passes on Greek, Hebrew, Strong's, build time and size, provided the tokenizer is Unicode-aware (UAX #29) rather than Tantivy's simple one. Android builds; iOS and running on a device are still unproven.
 
 ## Not done
 
-- Building and running on a phone or an emulator (3.3): needs an Android NDK and a Mac.
+- Running the search on an Android emulator or phone, and building for iOS (3.3): needs an emulator or device and a Mac.
