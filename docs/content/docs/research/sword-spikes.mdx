@@ -111,6 +111,14 @@ So Tantivy gives the same results as JSword where JSword's analyzers apply, and 
 
 Verdict for ADR 0004: passes on Greek, Hebrew, Strong's, build time and size, provided the tokenizer is Unicode-aware (UAX #29) rather than Tantivy's simple one. Android builds and runs correctly on a phone; iOS is still unproven.
 
+## Other modules tried
+
+These were run locally as extra checks. Their figures are not in the tables above, and no module file or module text is committed.
+
+- **Apostolic Bible Polyglot Greek text** (`abpgk_sb`, © 1996 Charles Van der Pool; its conf says "Permission to distribute granted to STEPBible", and STEP lists it as used with permission). It was part of the first run and was taken out of this page's counts at the owner's request. Do not ship it with the app unless that permission covers us.
+- **MorphGNT: SBLGNT Edition** (Tauber, J. K., ed., 2017, version 6.12). Polytonic Greek New Testament with Strong's numbers and NRSV verse numbering. Tantivy matched the brute-force reference on 9 of 9 queries. Against JSword's Lucene it gave the same result on 7 and JSword missed polytonic forms on the other 2. The Rust crate gets 431 verses wrong because of the NRSV numbering (405 in Revelation, 25 in Jude, 1 in 3 John). Its tags and lemmas are CC BY-SA 3.0; the Greek text itself falls under the SBLGNT terms, and the CrossWire module says permission is granted to CrossWire only.
+- **SBLGNT** (Society of Biblical Literature and Logos Bible Software). No Strong's numbers, KJV numbering, and the Rust crate matched JSword on every verse except chapter headings. It adds nothing beyond MorphGNT for these tests. Its conf says free non-commercial distribution only, and public sources disagree on the exact licence (end user licence versus CC BY 4.0), so check it before any use.
+
 ## Not done
 
 - Building for iOS (3.3): needs a Mac. A search inside a real Tauri app on Android (as opposed to a command-line program) was not tested.
