@@ -9,19 +9,20 @@ Oracle: Java JSword from the STEPBible/jsword branch `jsword-stepbible-2026Q1` (
 
 ## Short answer
 
-- **rsword_chirho (ADR 0005): fails the pass criteria.** It reads ordinary verses of KJV-numbered Bibles byte for byte (about 31,000 per module in three modules), but it gets Hebrew (MT numbering) wrong for about four verses in five, cannot read the lexicons, and has four other problems listed below. Licence is GPL-2.0-or-later, so copying its code would pull the GPL into the project. This supports keeping "write jsword-rs ourselves".
-- **Tantivy (ADR 0004): passes on the search criteria, with one design rule.** Greek accents and Strong's numbers work with a token filter. Hebrew pointed text fails with Tantivy's built-in tokenizer, but a Unicode (UAX #29) word tokenizer fixes it. With that, all 35 test queries match the reference, and they return the same verses as JSword's own Lucene search or more (16 identical, 19 where JSword misses verses). Mobile was only type-checked.
+- **rsword_chirho (ADR 0005): fails the pass criteria.** It reads ordinary verses of KJV-numbered Bibles byte for byte (about 31,000 per module in four modules), but it gets Hebrew (MT numbering) wrong for about four verses in five, cannot read the lexicons, and has four other problems listed below. Licence is GPL-2.0-or-later, so copying its code would pull the GPL into the project. This supports keeping "write jsword-rs ourselves".
+- **Tantivy (ADR 0004): passes on the search criteria, with one design rule.** Greek accents and Strong's numbers work with a token filter. Hebrew pointed text fails with Tantivy's built-in tokenizer, but a Unicode (UAX #29) word tokenizer fixes it. With that, all 44 test queries match the reference, and they return the same verses as JSword's own Lucene search or more (24 identical, 20 where JSword misses verses). Mobile was only type-checked.
 - **JSword 2026Q1 reads every uploaded module**, including both Hebrew modules, and its golden output is repeatable.
 
 ## Test modules (task 1.1)
 
-Supplied from the CrossWire module list. Module files are not committed to this repository.
+Supplied from the CrossWire module list. Do not commit `abpgk_sb`: its licence is not redistributable.
 
 | Module | Type | Content | Licence in its conf |
 |---|---|---|---|
 | ASV | zText, OSIS | English, with Strong's | Public Domain |
 | BSB | zText, OSIS | English, with Strong's | CC0 |
 | LXX_th | zText, OSIS | Greek OT, accented, Strong's and morphology | Public Domain |
+| abpgk_sb | zText, OSIS | Greek OT and NT, Strong's | Copyrighted; permission to distribute granted to STEPBible |
 | OSHB | zText, OSIS, MT | Hebrew OT, Strong's | CC BY 4.0 |
 | THOT | zText, OSIS, MT | Hebrew OT, Strong's | CC BY 4.0 |
 | TSK | zCom, ThML | Commentary (cross references) | Public Domain |
@@ -44,6 +45,7 @@ Raw text compared byte for byte, every JSword entry:
 |---|---|---|---|
 | ASV | 32,359 | 31,102 | 1,257, all chapter-heading or introduction entries |
 | BSB | 32,343 | 31,086 | 1,257, same |
+| abpgk_sb | 32,347 | 31,090 | 1,257, same |
 | LXX_th | 24,112 | 23,154 | 958, same (after removing stray files, see 3) |
 | TSK | 31,154 | 31,083 | 64 chapter headings and 7 entries with invalid bytes (see 6) |
 | OSHB | 24,182 | 4,542 | 19,640: 18,789 verses and 851 headings |
@@ -52,17 +54,17 @@ Raw text compared byte for byte, every JSword entry:
 Problems found:
 
 1. **Chapter headings are wrong.** Reading verse 0 of a chapter returns the text of verse 1 (checked: ASV Gen 2:0 equals Gen 2:1). `Intro.OT.0.0` and `Intro.NT.0.0` are errors.
-2. **Modules vanish silently.** The manager skips any `.conf` that is not valid UTF-8 and says nothing. One of six module confs (`THOT`) holds a Latin-1 byte (a copyright sign), so that module was missing until the file was converted. JSword reads them fine.
+2. **Modules vanish silently.** The manager skips any `.conf` that is not valid UTF-8 and says nothing. Two of seven Bible confs (`THOT`, `abpgk_sb`) hold one Latin-1 byte each (a copyright sign and an `á`), so those modules were missing until the files were converted. JSword reads them fine.
 3. **Wrong block files.** LXX_th's folder holds book-block files (`ot.bz*`) and chapter-block files (`ot.cz*`) and its conf says `BlockType=BOOK`. Rust read the chapter-block files (different morphology tags, no accents); JSword read the book-block files. With the `cz` files removed, Rust matched JSword.
 4. **Lexicons cannot be read.** Both dictionaries fail to load with the standard CrossWire layout, where `DataPath` is a file prefix; the crate treats it as a directory. With the files moved into the layout the crate expects, every read still failed with an end-of-file error. JSword reads 5,742 and 8,675 entries (one intro entry of StrongsHebrew errors).
 5. **Masoretic Text numbering is not supported.** The crate has no `MT` versification, so for OSHB and THOT it applies KJV numbering. Example: JSword returns Gen 32:1 as the verse whose note says KJV Gen 31:55; Rust returns the next verse. The end of 2 Chronicles errors out because Rust reads past the data.
 6. Minor: TSK contains a few invalid bytes. JSword and Rust replace them differently, so 7 entries differ by a byte or a character. A new reader needs a stated policy for invalid bytes.
 
-Parsed configuration was compared too: 18 keys for each of the 6 modules JSword and Rust can both list (108 values). 86 are identical. Of the 22 that differ, 7 are real defects in the Rust crate and 15 are only how each side shows a value:
+Parsed configuration was compared too: 18 keys for each of the 7 modules JSword and Rust can both list (126 values). 99 are identical. Of the 27 that differ, 8 are real defects in the Rust crate and 19 are only how each side shows a value:
 
-- **Repeated keys lose values (6).** The crate keeps only the last value of a repeated key: five `GlobalOptionFilter` lists (for example ASV keeps `OSISEnum` and drops six filters) and one `Feature` list (OSHB loses `NoParagraphs`). The spec requires repeated keys to be kept.
+- **Repeated keys lose values (7).** The crate keeps only the last value of a repeated key: six `GlobalOptionFilter` lists (for example ASV keeps `OSISEnum` and drops six filters) and one `Feature` list (OSHB loses `NoParagraphs`). The spec requires repeated keys to be kept.
 - **Continued values keep a newline (1).** In THOT's `About`, JSword joins a continued line directly, and Rust inserts a line break. The crate also treats only indented lines as continuations, not a trailing backslash.
-- **Display differences (15):** JSword removes the leading `./` from `DataPath` (6), shows the language name where the file has a code (6), fills in `KJV` when `Versification` is absent (1), and shows `Public Domain` where it ignores a non-standard `DistributionLicense` text (2, so JSword is the lossy one there).
+- **Display differences (19):** JSword removes the leading `./` from `DataPath` (7), shows the language name where the file has a code (7), fills in `KJV` when `Versification` is absent (1), and shows `Public Domain` where it ignores a non-standard `DistributionLicense` text (3, so JSword is the lossy one there). One `About` differs only because the Latin-1 file was converted before Rust read it.
 
 Verdict for ADR 0005: Rejected as a dependency. Useful only as a cross-check for plain KJV-numbered text. Do not copy its code (GPL).
 
@@ -74,14 +76,15 @@ Index build, release build, one run each (UAX #29 tokenizer plus fold filter; ti
 
 | Module | Verses | Index time | Index size | Queries passed |
 |---|---|---|---|---|
+| abpgk_sb (Greek) | 32,347 | 1.35 s | 4.2 MB | 9 of 9 |
 | LXX_th (Greek) | 24,112 | 0.75 s | 3.0 MB | 6 of 6 |
 | BSB (English, Strong's) | 32,343 | 1.35 s | 3.4 MB | 5 of 5 |
 | OSHB (Hebrew) | 24,182 | 0.92 s | 2.6 MB | 12 of 12 |
 | THOT (Hebrew) | 24,182 | 0.93 s | 2.5 MB | 12 of 12 |
 
-Queries covered: words with and without accents or vowel points, upper case, final sigma, polytonic against plain letters, two-word AND, and Strong's numbers (padded and unpadded, Greek and Hebrew, and one with no matches).
+Queries covered: words with and without accents or vowel points, upper case, final sigma, polytonic against plain letters, two-word AND, a word with no matches, and Strong's numbers (padded and unpadded, Greek and Hebrew).
 
-**Hebrew finding:** with Tantivy's built-in simple tokenizer, 6 of 12 Hebrew queries on OSHB and 4 of 12 on THOT fail. It splits words at vowel points and cantillation marks (they are not letters), so "בְּרֵאשִׁית" is cut into pieces. Greek was unaffected because accented Greek letters are single characters. Two fixes each passed all 35 queries:
+**Hebrew finding:** with Tantivy's built-in simple tokenizer, 6 of 12 Hebrew queries on OSHB and 4 of 12 on THOT fail. It splits words at vowel points and cantillation marks (they are not letters), so "בְּרֵאשִׁית" is cut into pieces. Greek was unaffected because accented Greek letters are single characters. Two fixes each passed all 44 queries:
 
 - **Unicode word tokenizer (recommended):** a small Tantivy tokenizer built on the `unicode-segmentation` crate (UAX #29 word boundaries, pure Rust, no data files), followed by the same fold filter. About 25 lines. It also passes the Android and iOS type-check.
 - **Fold first:** remove marks from the text and the query before the tokenizer sees it. Works, but the folding then lives outside the analyzer.
@@ -93,17 +96,17 @@ Other options found on the web, not tried: `tantivy-analysis-contrib` offers an 
 - **Android: builds and links.** With Android NDK r30 (a 739 MB download, 2.3 GB unpacked), the spike cross-compiles and links for `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` and `i686-linux-android` (API level 24). It also builds with Tantivy's default features, including the C-based `zstd-compression`. The arm64 result is a 7.7 MB ELF executable. It was then run on a real Android phone (Samsung SM-A047F, Android 13, arm64-v8a, a low-end model): it indexed the Greek LXX_th (24,112 verses) in 1.96 s with a 3.0 MB index, and the Hebrew OSHB (24,182 verses) in 1.48 s with a 2.6 MB index, and all 18 test queries returned exactly the same verses as the Linux build. That is about three times slower than the sandbox. The program was a command-line one run from Termux, not a Tauri app.
 - **iOS: type-check only.** `cargo check` passes for `aarch64-apple-ios` without the `zstd-compression` feature. With it on, the C code needs `xcrun`, so it needs a Mac. Nothing was linked.
 
-**Against JSword's Lucene search (task 3.2).** The same 35 queries were run through JSword's own Lucene index (built by JSword from the same modules, in 2.9 to 4.7 s per module). Result sets are compared as sets of verses:
+**Against JSword's Lucene search (task 3.2).** The same 44 queries were run through JSword's own Lucene index (built by JSword from the same modules, in 2.9 to 4.7 s per module). Result sets are compared as sets of verses:
 
 | Outcome | Queries |
 |---|---|
-| Tantivy, JSword and the reference scan return the same verses | 16 |
-| JSword returns fewer verses than Tantivy and the reference; Tantivy matches the reference | 19 |
+| Tantivy, JSword and the reference scan return the same verses | 24 |
+| JSword returns fewer verses than Tantivy and the reference; Tantivy matches the reference | 20 |
 | JSword returns a verse that the reference does not | 0 |
 
-The 19 where JSword returns fewer:
+The 20 where JSword returns fewer:
 
-- **Polytonic Greek is not folded (4).** JSword's Greek analyzer does not fold the accents and breathing marks of polytonic text. In the polytonic LXX_th, "ἐν ἀρχῇ" finds 24 of 32 verses, "εν αρχη" 0 of 32, "θεος" 5 of 1,321 and "ὁ θεός" 2 of 1,253.
+- **Polytonic Greek is not folded (5).** JSword's Greek analyzer handles monotonic text only. In the polytonic LXX_th, "εν αρχη" finds 0 of 32 verses, "θεος" 5 of 1,321 and "ὁ θεός" 2 of 1,253. In abpgk_sb, a word with a grave accent finds none. Monotonic Greek (abpgk_sb) matches exactly.
 - **Strong's numbers only match the form the module uses (7).** `H430` finds nothing in OSHB (which writes `H0430`), `H0430` finds nothing in BSB, and so on. Tantivy removes leading zeros on both sides, so any spelling finds every verse.
 - **A few verses are missed (8).** JSword drops 1 verse for `אלהים` (both Hebrew modules), 1 for `יהוה` in OSHB and 1 for `H430` in BSB (a multi-valued `lemma` attribute). It also finds 602 of 630 verses for "word" in BSB; 20 of the 28 are words that occur only in footnotes, which JSword keeps in a separate field. The other 8 were not traced. In this spike Tantivy indexes footnote text with the verse; a real design should decide that.
 

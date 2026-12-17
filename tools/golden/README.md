@@ -18,4 +18,4 @@ javac -cp "$CP" -d cls Golden.java
 java -cp "cls:$CP" Golden /path/to/module-root /path/to/out
 ```
 
-Java is needed only for this script, not for normal development. Do not commit module files or the output: module licences vary (see [SWORD parity and search spikes](/docs/research/sword-spikes)).
+Java is needed only for this script, not for normal development. Do not commit module files or the output: some modules are not redistributable (see [SWORD parity and search spikes](/docs/research/sword-spikes)).
