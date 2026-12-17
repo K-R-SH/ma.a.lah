@@ -3,7 +3,7 @@ title: "0004: Tantivy for search"
 description: Replace Lucene with Tantivy.
 ---
 
-**Status:** Proposed. Needs a spike on Greek, Hebrew and Strong's search before it is accepted.
+**Status:** Accepted. The spike passed on Greek, Hebrew and Strong's search. Android builds, links and runs on a phone; iOS is still to be confirmed. See [SWORD parity and search spikes](/docs/research/sword-spikes).
 
 ## Context
 
@@ -17,11 +17,14 @@ JSword and STEP use Lucene for Bible text and for lexicon, morphology and topic 
 
 ## Decision
 
-Tantivy, subject to the spike. Fall back to SQLite FTS5 if Tantivy cannot handle original-language text or mobile constraints.
+Tantivy, with a Unicode-aware word tokenizer (UAX #29) and a fold filter for case, accents, vowel points and final sigma. Fall back to SQLite FTS5 if it fails on a real device.
 
 ## Consequences
 
 - Indexes are rebuilt locally. We do not read Lucene files.
 - Query syntax and tokenizers need our own design and tests.
-- Mobile and WebAssembly support are unverified. Index size and build time must be measured.
+- Tantivy's built-in simple tokenizer splits Hebrew words at vowel points, so it must not be used for original-language text. The spike's UAX #29 tokenizer (the `unicode-segmentation` crate) fixed this.
+- Measured on one Bible each: indexing takes about 1 second and the index is 2.5 to 4.2 MB (spike machine, release build).
+- Android: the spike builds and links for all four Android targets with NDK r30, with Tantivy's default features. It ran correctly on a real phone as a command-line program: 18 of 18 queries matched, indexing took about 1.5 to 2 s per Bible. iOS type-checks only without the C-based `zstd-compression` feature; a real iOS build needs a Mac. WebAssembly is untested.
+- Compared with JSword's Lucene search on 44 queries, Tantivy returned the same verses for 24 and a superset for 20. JSword misses polytonic Greek (its analyzer is monotonic only), and finds a Strong's number only in the spelling the module uses. Footnote text is a design choice to settle: JSword keeps it in a separate field.
 - See [search](/docs/architecture/search).
