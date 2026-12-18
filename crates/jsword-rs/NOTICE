@@ -3,7 +3,7 @@ jsword-rs
 
 jsword-rs is a Rust port of parts of JSword (https://github.com/STEPBible/jsword, branch
 jsword-stepbible-2026Q1), which is licensed under the GNU Lesser General Public License,
-version 2.1 or later. jsword-rs is released under the same licence.
+version 2.1 or later. jsword-rs is released under the same licence. The licence text is in LICENSE next to this file.
 
 Files copied from JSword
 ------------------------

@@ -3,7 +3,7 @@ name = "jsword-rs"
 version = "0.0.1"
 description = "A Rust port of JSword: reads SWORD Bible modules. No UI, no Tauri."
 edition.workspace = true
-license.workspace = true
+license = "LGPL-2.1-or-later"
 rust-version.workspace = true
 
 [dependencies]

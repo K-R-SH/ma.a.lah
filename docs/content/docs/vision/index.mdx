@@ -31,13 +31,14 @@ A fast, offline-first Bible study app on Tauri and React, built on a Rust librar
 | Offline user | Everything works with no network after modules are installed |
 | Developer | A clean Rust library to read SWORD modules |
 
-## Licensing (open question)
+## Licensing
 
-- JSword is LGPL-2.1. A Rust port is a derived work, so `jsword-rs` should stay LGPL-2.1.
-- STEP is BSD-3-Clause. Derived code needs its copyright notice kept.
-- Individual SWORD modules have their own licences, and some are encrypted. This limits what the app can bundle.
+Decided by the owner on 2026-12-18. This page is not legal advice.
 
-The owner should confirm the licence of this repository before code is written. This page is not legal advice.
+- The repository is **MIT-0**, except `crates/jsword-rs`.
+- `jsword-rs` is a Rust port of JSword (LGPL-2.1), so it is a derived work and stays **LGPL-2.1-or-later**. An app that calls it as a library can still be MIT-0, but a shipped build must let users replace the crate and must carry its notices.
+- STEP is BSD-3-Clause, and a library user does not have to share STEP's licence. Anything copied from STEP keeps STEP's copyright notice and is listed in `THIRD-PARTY-NOTICES.md`. Nothing is copied so far.
+- Individual SWORD modules have their own licences, and some are encrypted. The repository ships none.
 
 ## Quality goals
 
