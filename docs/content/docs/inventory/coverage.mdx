@@ -1,0 +1,63 @@
+---
+title: Coverage of JSword and STEP
+description: How much of the Java code the plan ports, replaces, defers or drops, counted in lines.
+---
+
+This page counts the Java and JavaScript source of the two reference projects and puts every line in one group of the plan. It shows what the plan covers and what it leaves out. The groups follow the [port map](/docs/architecture/port-map), the [inventory](/docs/inventory) and the [cut list](/docs/inventory/cut-list), so they are **Proposed** until the owner signs off the cut list.
+
+## How it was counted
+
+- Lines of source, with blank lines and comments, so the numbers are rough. They compare size, not effort.
+- JSword is the `jsword-stepbible-2026Q1` branch (commit 602f519), the same reference as the [spikes](/docs/research/sword-spikes). STEP is the default branch at commit 6935357. Only `src/main` of Java is counted for both, plus the JavaScript of the web front end. Bundled libraries and tests are left out. CSS, HTML, JSPs and the 77 MB of data are not counted.
+- The script is `tools/coverage/count.py`. Run it with the two clones as arguments to get the same numbers.
+
+## JSword
+
+```mermaid
+pie showData title JSword Java lines by plan (85,565 in total)
+  "Ported in M1" : 46885
+  "Replaced by a library" : 28056
+  "Ported in M3" : 6179
+  "Not needed" : 3914
+  "Deferred" : 531
+```
+
+| Group | Lines | Share | What is in it |
+|---|---:|---:|---|
+| Ported in M1 | 46,885 | 54.8% | Module reading `book/sword` (12,796), versification (13,707), passage (11,858), book core, basic, study and the OSIS and plain text filters (8,524) |
+| Replaced by a library | 28,056 | 32.8% | `index` becomes Tantivy (6,157). `org.crosswire.common` becomes the Rust standard library and small crates (21,899) |
+| Ported in M3 | 6,179 | 7.2% | ThML and GBF filters (4,562), module download and install (1,617) |
+| Not needed | 3,914 | 4.6% | The Java facade `bridge` (1,217), examples that become tests (1,052), messages, locale, helper and licence-header files (1,645) |
+| Deferred | 531 | 0.6% | Daily readings |
+
+The part of JSword that the port carries over line for line is about 62% of its code. A third is replaced, and most of that is general-purpose utility code that Rust already has.
+
+**Worth checking.** `org.crosswire.common` holds code the app does use: compression (1,293 lines), cipher keys (683), progress, text diff and XML helpers. "Replaced" means a crate does the job, so each of these needs a named crate before M1 ends. [Libraries](/docs/research/libraries) lists the candidates.
+
+## STEP
+
+```mermaid
+pie showData title STEP Java and JavaScript lines by plan (98,725 in total)
+  "Reimplemented, behaviour kept" : 44468
+  "Deferred" : 20314
+  "Dropped" : 15404
+  "Replaced by a library or design" : 15311
+  "Not yet assigned" : 3228
+```
+
+| Group | Lines | Share | What is in it |
+|---|---:|---:|---|
+| Reimplemented, behaviour kept | 44,468 | 45.0% | Services for search, suggestions, lexicon, modules and notes (12,072), Hebrew and transliteration helpers (2,140), models (3,386), the reader, search, colour coding and copy front end that React replaces (26,870) |
+| Deferred | 20,314 | 20.6% | Genealogy app (5,648), Chronology app (3,253), timeline view (513), the mini-app framework only those apps use (9,834), vocabulary, timeline, translation tips and analysis services (1,066) |
+| Dropped | 15,404 | 15.6% | Server and build tooling `step-server` and `step-tools` (8,719), jQuery extensions and the feedback form (3,733), JSPs and Guice wiring (2,201), user, support, app manager and Swing services (751) |
+| Replaced by a library or design | 15,311 | 15.5% | REST controllers become Tauri commands (6,065), Lucene entity indexes become Tantivy (4,181), service interfaces, Guice, exceptions and utils (3,670), XSL becomes the document tree (1,395) |
+| Not yet assigned | 3,228 | 3.3% | The in-app user guide and its editor |
+
+About 45% of STEP's code carries behaviour that the app keeps. It is written again in Rust and React, not translated. The deferred and dropped parts together are 36%, which is what keeps the project finishable.
+
+## What the count shows
+
+1. **One part has no decision.** The in-app user guide and its editor (3,228 lines) is in neither the inventory nor the cut list. It needs a keep, defer or drop. Keeping a short help page and dropping the editor is the likely answer.
+2. **The deferred mini-apps are mostly framework.** Genealogy and Chronology are 8,901 lines, but the framework under them is 9,834, so deferring them also removes a large shared layer.
+3. **The front end is the biggest kept block.** 26,870 lines of JavaScript become React, more than any single Java area. The [design](/docs/design) pages cover its screens, and the [milestones table](/docs/design/screens) says which milestone builds each.
+4. **JSword is mostly a port, STEP is mostly a rewrite.** That matches the split already in the plan: `jsword-rs` is checked line by line against Java with [golden tests](/docs/architecture/testing), and `step-core` and the app are checked against behaviour.
