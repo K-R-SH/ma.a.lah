@@ -1,0 +1,2592 @@
+{
+ "ASV": {
+  "empty": 0,
+  "entries": 32359,
+  "errors": 0,
+  "rollup_sha256": "1f9ccfc620a608d2a14eea2b818c630f2d66006e7b1c449acb422ec493e2ec39",
+  "sample": [
+   {
+    "len": 83,
+    "ref": "Intro.OT.0.0",
+    "sha256": "a50185c77e9f877c66c2eb850a6e0b2ebe39b3b980ff11c47b3123f4e2c4c31a"
+   },
+   {
+    "len": 1119,
+    "ref": "Gen.16.2",
+    "sha256": "299978d4c8683d7194341d15d4cb312b3cd513cfd0468fa3c36dbe8e8d8c97fb"
+   },
+   {
+    "len": 1471,
+    "ref": "Gen.27.46",
+    "sha256": "a79fedf8b60a9c7423913e4b5481c3c75afe73a1d43dba489330386345232589"
+   },
+   {
+    "len": 655,
+    "ref": "Gen.39.13",
+    "sha256": "58ac3d186767c990e977f15c47b666055a9cd53a69548698e2a01945c75f7185"
+   },
+   {
+    "len": 718,
+    "ref": "Exod.1.18",
+    "sha256": "d9dc77f3377ec92c6b8aa2d0079a49b5195c5def0c0c436f2a64a5e2408bdc70"
+   },
+   {
+    "len": 1282,
+    "ref": "Exod.15.17",
+    "sha256": "05a4f4e25d44988b1497b0a5486cdece3243b2f32806acf43ce95f09abbe5ea3"
+   },
+   {
+    "len": 1221,
+    "ref": "Exod.28.32",
+    "sha256": "29753f523edd0e220625a54341369a406e4504c98ad5ce3b4dd0872f5b9384e3"
+   },
+   {
+    "len": 515,
+    "ref": "Exod.40.7",
+    "sha256": "cde20b55b834aaaa62d1f01f897de3293ef80a056343f50811632ec1cbf44e54"
+   },
+   {
+    "len": 1270,
+    "ref": "Lev.13.49",
+    "sha256": "296a326e30b58de427b6677d43156d5e5de21fa1800b90cc6a820c50545e6c18"
+   },
+   {
+    "len": 585,
+    "ref": "Lev.25.21",
+    "sha256": "d18f3e76262d6b804910d5b4bb6625ab21c51de7eeb2848c529d97c8b39f8387"
+   },
+   {
+    "len": 1244,
+    "ref": "Num.7.31",
+    "sha256": "14d2dfeb82dc71fa51779b9757a0ac6cd836eb5b596c7166177c1fc87f492d2c"
+   },
+   {
+    "len": 213,
+    "ref": "Num.18.14",
+    "sha256": "daa3ae28e5fef59493369891e4180cddf63adf10f75d61bce1531e866aa727f3"
+   },
+   {
+    "len": 1306,
+    "ref": "Num.30.12",
+    "sha256": "675c06fb5f876c7804b774ab03bb6c4c7ad3c8683fc83c8feced53c49a985776"
+   },
+   {
+    "len": 1227,
+    "ref": "Deut.4.46",
+    "sha256": "3b1e98e4f71a874643aa61aa1d2e829571f4a465b8d91125b8e9b290345a68cb"
+   },
+   {
+    "len": 1102,
+    "ref": "Deut.20.8",
+    "sha256": "4bab61fd423d4e769d98c6706c2a26177a4edd09032755666281508b0df3c8e7"
+   },
+   {
+    "len": 1201,
+    "ref": "Deut.33.13",
+    "sha256": "1e9d36e6949d02b03fd35fb4876a0ad3ee8ef6c07d2614cfdb4fbf7b0149b4f2"
+   },
+   {
+    "len": 1085,
+    "ref": "Josh.15.5",
+    "sha256": "a119a15551674084bcee12d91ef521af29a0d8afb3811acf3424d6fd7f20e2e7"
+   },
+   {
+    "len": 1100,
+    "ref": "Judg.3.27",
+    "sha256": "04cd91ccac0e7156b64bb129efe9b9b61ad47879fd44b383f587c2760e066959"
+   },
+   {
+    "len": 1461,
+    "ref": "Judg.17.2",
+    "sha256": "c209042cc97ae73edd6ee28aefe9160ae45d8588c765b74d7c3250c6de54cd40"
+   },
+   {
+    "len": 1381,
+    "ref": "1Sam.7.14",
+    "sha256": "bf0dc010e6a1b4840daf96c223c662d5c0d96a171b5f82934822479f14087b53"
+   },
+   {
+    "len": 866,
+    "ref": "1Sam.20.24",
+    "sha256": "4e3d1ca09c7dc864b9f87085f98838389567b3fba38f99ecf3a0fa0ff8019491"
+   },
+   {
+    "len": 1350,
+    "ref": "2Sam.5.6",
+    "sha256": "2b7f5e654226a361e3fabbeb93ae13c4aab17ddf6808fe7a000c769d5be10267"
+   },
+   {
+    "len": 869,
+    "ref": "2Sam.19.14",
+    "sha256": "519338ecda6fcbad7b9c7e046a03ce04ba7ba8f44f275cdd0e5fa6b9203e8de4"
+   },
+   {
+    "len": 637,
+    "ref": "1Kgs.6.18",
+    "sha256": "e6a8165202a405387c2bb90c80772b075dd1e0aacee7c75c52e7050dfaf8e432"
+   },
+   {
+    "len": 770,
+    "ref": "1Kgs.16.22",
+    "sha256": "ba95e1a104592cdb1fcd2cc34123e8a2e08e9bc1088d1a86a4dbd4fe97b29d05"
+   },
+   {
+    "len": 1008,
+    "ref": "2Kgs.6.19",
+    "sha256": "12c7fd542585de93992b2398f0afb12c971d9f2243aad1e92dce980ed268094c"
+   },
+   {
+    "len": 1113,
+    "ref": "2Kgs.19.20",
+    "sha256": "a97f49323c49dee8bab4b37a066719c4e43de0762e0be17d7038bd839d9ad271"
+   },
+   {
+    "len": 351,
+    "ref": "1Chr.6.15",
+    "sha256": "f9f48fcb5bf05193f0acf3e2b10341bd4973b46668f660ab26fc4893ffb3f448"
+   },
+   {
+    "len": 949,
+    "ref": "1Chr.16.40",
+    "sha256": "a6a5a7cbde17265d81de8962be420d8dead71445468bd32699d2529f867d9dc6"
+   },
+   {
+    "len": 1097,
+    "ref": "2Chr.3.15",
+    "sha256": "eccef176624937bc97adae3d4a6b81b424ea4582bd651c2fb7cd60445e497433"
+   },
+   {
+    "len": 1066,
+    "ref": "2Chr.21.3",
+    "sha256": "33d82faac4edf8111405d221dc073df370dcd8b798d60d56ea637b95e5add4d4"
+   },
+   {
+    "len": 986,
+    "ref": "2Chr.36.20",
+    "sha256": "d538079073d40a074e81bf8d347c19c6a59a93b1b4070813a65c52aca34511fa"
+   },
+   {
+    "len": 1350,
+    "ref": "Neh.5.15",
+    "sha256": "69fd56c4fae0dab82901ed33437b5e2f0609b0474fbcdbfec2f1b2ac04009635"
+   },
+   {
+    "len": 1128,
+    "ref": "Esth.5.5",
+    "sha256": "028422b21419110589ce66216fc18b204d41d062bdeceeaab3dbd8982d50dfa0"
+   },
+   {
+    "len": 660,
+    "ref": "Job.13.13",
+    "sha256": "0840dade327cd0019e5988e54b3665f62c52bb365b546b2c1922e4000c7372be"
+   },
+   {
+    "len": 640,
+    "ref": "Job.29.19",
+    "sha256": "129b5d43803bd570fca3bd19b9c514d5275c4b9a48b8a30d27f07d37c43de9eb"
+   },
+   {
+    "len": 382,
+    "ref": "Job.42.17",
+    "sha256": "67fda8cc95627413f4a6e7e579e6246eab67f77867bcf36a01482024e5cc03fa"
+   },
+   {
+    "len": 591,
+    "ref": "Ps.29.2",
+    "sha256": "d22419b0ad0fe55d459fc58e3725ac9d36935bca8dfa7750c31055aebda5fd33"
+   },
+   {
+    "len": 838,
+    "ref": "Ps.50.22",
+    "sha256": "d535697c5f589ba23ff6eb0cff2f86577c611bee611f7658c8b1a01f6fb34d85"
+   },
+   {
+    "len": 754,
+    "ref": "Ps.74.19",
+    "sha256": "db7288f2f5c90c9ac3d6c5a75413f79dd5c946078b2655e978ed9e0823a8f22e"
+   },
+   {
+    "len": 634,
+    "ref": "Ps.94.17",
+    "sha256": "e9a7d9cf6252dd944c62cb1acd7122ee6be9fff7ff5608772634748a4e9a121c"
+   },
+   {
+    "len": 757,
+    "ref": "Ps.114.7",
+    "sha256": "ffde0e25e9379c3e060c020109d47c624797c0ce797962a455272ce8716b39da"
+   },
+   {
+    "len": 730,
+    "ref": "Ps.136.12",
+    "sha256": "f63d7f4040140883d3daf3753f14deb432a898e76b6877a4699e97533fe0f585"
+   },
+   {
+    "len": 738,
+    "ref": "Prov.7.12",
+    "sha256": "ea08d5b5c957adf35cd6b8a63728bc1d3ebda3a83376582cfdbaa0ff6afb0754"
+   },
+   {
+    "len": 761,
+    "ref": "Prov.20.21",
+    "sha256": "45e48f7defeabf3b2f46d041046b08ecc2fc9cd4bc40bc4e37e18c5748796512"
+   },
+   {
+    "len": 689,
+    "ref": "Eccl.3.2",
+    "sha256": "40b070e400f35e90af7aad5f5136641a3852852c0545da8cd68d63035d5638c9"
+   },
+   {
+    "len": 904,
+    "ref": "Isa.4.6",
+    "sha256": "91cebc21f999641197ff4bc017b71ae493dfb63564eeb3d5375322901d5fcc92"
+   },
+   {
+    "len": 847,
+    "ref": "Isa.25.1",
+    "sha256": "8ce9a4c13a85e04e12805064b8fd5320a5b840c3829edd1cdff50e6dc24940a4"
+   },
+   {
+    "len": 752,
+    "ref": "Isa.42.23",
+    "sha256": "2909831582c2609e3d5ace44ab94f5bab5712e3194c908aa265141d701e2e468"
+   },
+   {
+    "len": 776,
+    "ref": "Isa.63.17",
+    "sha256": "f1584bb786619e158edb67011cfb84814b3852607f94b4a89a8a8f60d0e367b7"
+   },
+   {
+    "len": 671,
+    "ref": "Jer.13.1",
+    "sha256": "41ee7baf2e22b6000e231edf8ac55708f3cf699a59af80039a05e4c12a8917b9"
+   },
+   {
+    "len": 1007,
+    "ref": "Jer.29.17",
+    "sha256": "f2cda1cd9e5a18ee82113bf3fa6b2b53aa01a67b73ee6f4f5962046ee5e3843b"
+   },
+   {
+    "len": 1543,
+    "ref": "Jer.44.28",
+    "sha256": "ef49daf41501ec1e1502baf503d2536bde70eae04e6bc98a09c84de24ee630c9"
+   },
+   {
+    "len": 1195,
+    "ref": "Lam.4.6",
+    "sha256": "19f7308199d08ef4b1a528dfc4f03fcb6587dbb2c3890b0c6641af1f21992d32"
+   },
+   {
+    "len": 947,
+    "ref": "Ezek.16.47",
+    "sha256": "a890adb418f372e95083aa3859c1cf42705442070cdcb263d00fbc22e1116433"
+   },
+   {
+    "len": 1054,
+    "ref": "Ezek.29.14",
+    "sha256": "4d28320963810cc2ef0d4883a5ae5a052768a0c52a88d720c0f2ba5ee4e6a323"
+   },
+   {
+    "len": 997,
+    "ref": "Ezek.43.12",
+    "sha256": "45b6f27f525d7231a527276140cd503dd52587a712e53b8be8dac6f287c979f6"
+   },
+   {
+    "len": 914,
+    "ref": "Dan.8.10",
+    "sha256": "ca581e1150efd942262bbc3e49fe96cb44ff513293b8602786724565cd365c28"
+   },
+   {
+    "len": 144,
+    "ref": "Joel.3.6",
+    "sha256": "efa74d840ec4b961ae8042151a2d3251993f305d16484a680d07b42b85a89540"
+   },
+   {
+    "len": 454,
+    "ref": "Nah.3.9",
+    "sha256": "6e260604e921fd16a8d65e9646849ea55d8ff75924666d482216ca564b4d2fad"
+   },
+   {
+    "len": 571,
+    "ref": "Mal.1.5",
+    "sha256": "4ca3b1d9d4fd1ebec79955c708d58ee21307e8c83809574746b44ad06e21111e"
+   },
+   {
+    "len": 700,
+    "ref": "Matt.11.20",
+    "sha256": "b5403d694804ef5bd6a4273966478e910e3a9e864c6e91b31278914b6317abf2"
+   },
+   {
+    "len": 650,
+    "ref": "Matt.21.44",
+    "sha256": "63495692ea2aad303bc5381d49b0c78d0c87cdfd2ca4fd746297906536df8c62"
+   },
+   {
+    "len": 574,
+    "ref": "Mark.2.1",
+    "sha256": "d59e8b975ce64fdfbf3b06e4f1ea6cc3ac16f3ed7838dcfdcf2814d47ac463a9"
+   },
+   {
+    "len": 1132,
+    "ref": "Mark.11.13",
+    "sha256": "bad23fe3b2c470f0313bcf2d7b167a7e2014af4b6bf223a430e4ad249a7ede0a"
+   },
+   {
+    "len": 429,
+    "ref": "Luke.3.20",
+    "sha256": "a7b98f91b88bb72d95a39bb218c75e976a8788cf1f7b973df348f3577dc014d3"
+   },
+   {
+    "len": 967,
+    "ref": "Luke.11.33",
+    "sha256": "34a4f8dcb74e018d1873eb0b7f6e46e1377df33b44abb7a8ea15739a571ffd1f"
+   },
+   {
+    "len": 559,
+    "ref": "Luke.21.3",
+    "sha256": "028ab58e5d9345fec5fda87fa4303e8a7a5eac89c3a28fc28e83cfab3f46b820"
+   },
+   {
+    "len": 538,
+    "ref": "John.5.11",
+    "sha256": "1bdb6dce3e38d4e31b2c59f7fdbde15f18e3b0c6456d668e7c3690df69d32c06"
+   },
+   {
+    "len": 1042,
+    "ref": "John.12.35",
+    "sha256": "5f211c458468d30e25a86ff7c59c93ea8e580dca60f4ec6028042c41265ccac1"
+   },
+   {
+    "len": 589,
+    "ref": "Acts.3.7",
+    "sha256": "f7c118e830892e93af18b8e0f054cac30af6a66d6b46eb6c3ad24d66597a3ee5"
+   },
+   {
+    "len": 376,
+    "ref": "Acts.13.32",
+    "sha256": "8638d0b36833d1e625fd81da0e598b043597ccd24eca39cded5e8666ef978db3"
+   },
+   {
+    "len": 710,
+    "ref": "Acts.24.15",
+    "sha256": "58a7288b8a7eb9f324be3d84f7206010e9e5c36b88bcb7fb82ccb919934090d9"
+   },
+   {
+    "len": 566,
+    "ref": "Rom.9.16",
+    "sha256": "361caa1090c5f50857c9ad03ff8bcb06c71d022530522d26e73dff08bd9b97cf"
+   },
+   {
+    "len": 1348,
+    "ref": "1Cor.9.15",
+    "sha256": "4eea380295f617f7b428939088e17c16b16a2de41961d07f169d806a4de8148b"
+   },
+   {
+    "len": 674,
+    "ref": "2Cor.8.8",
+    "sha256": "0887e9f785dbc236f61e2cfee35d2d225e4332f9e15c04b965893188bbc433a7"
+   },
+   {
+    "len": 707,
+    "ref": "Eph.5.19",
+    "sha256": "67f2dd776952c73155faa7231c7582928411863b1dbdfa1d6caf38b53450d0da"
+   },
+   {
+    "len": 625,
+    "ref": "1Tim.1.5",
+    "sha256": "61993bc5670e5c52e2380311db83ed3ef42aa068ad329266a8ed2009a3d885fe"
+   },
+   {
+    "len": 620,
+    "ref": "Heb.7.14",
+    "sha256": "e8aa8eae3f573b3f709491dc3c89fa693048c56e6e7f121121b450b5878a4cb7"
+   },
+   {
+    "len": 641,
+    "ref": "1Pet.4.16",
+    "sha256": "bcd4695e49edbd8e7b560e5dc545c3fdd582e3591377376b3f0176a3315775a7"
+   },
+   {
+    "len": 1190,
+    "ref": "Rev.8.10",
+    "sha256": "14170c2b5af6647bd560ed32c97f924a6d4fee74d886d1e44c9827a01053b30f"
+   }
+  ]
+ },
+ "BSB": {
+  "empty": 0,
+  "entries": 32343,
+  "errors": 0,
+  "rollup_sha256": "0977efc3e25ab72d3f81208c0dfab0abfe438cf4f9257da0b388abc4accfb70d",
+  "sample": [
+   {
+    "len": 83,
+    "ref": "Intro.OT.0.0",
+    "sha256": "a50185c77e9f877c66c2eb850a6e0b2ebe39b3b980ff11c47b3123f4e2c4c31a"
+   },
+   {
+    "len": 1876,
+    "ref": "Gen.16.2",
+    "sha256": "233480393c4349954905fc14b124691bc153fa2bf52abc8086a7f42c127f3633"
+   },
+   {
+    "len": 2073,
+    "ref": "Gen.27.46",
+    "sha256": "8c9b316f12d80677eb99670528c50df43a690e3b25d07b8bcbae9c09f4b5e4d7"
+   },
+   {
+    "len": 952,
+    "ref": "Gen.39.13",
+    "sha256": "bfa27833a49b47e9255162c2c5bdbeaa906ae1c0f7522cc79d698d641098d051"
+   },
+   {
+    "len": 1262,
+    "ref": "Exod.1.18",
+    "sha256": "45c67b73e94906994da48aa35050073481a01b5f0d4e82dd15f474a27ade3aff"
+   },
+   {
+    "len": 1558,
+    "ref": "Exod.15.17",
+    "sha256": "86c8a6d94679edc85d2e45d0e69321d4d3424d108b1084dc749837823d5c5c5e"
+   },
+   {
+    "len": 1569,
+    "ref": "Exod.28.32",
+    "sha256": "9152eb77d9fe85817396dcd8df90a1173dfa499129620ebbdc62be98a8d18c11"
+   },
+   {
+    "len": 976,
+    "ref": "Exod.40.7",
+    "sha256": "69bcd0f73606289763173f4324552b1d5e1b94d8dfe4d087a9064211085e07ae"
+   },
+   {
+    "len": 1929,
+    "ref": "Lev.13.49",
+    "sha256": "b46a94e54261572f4139bd251db55906dd9e8dcb21b6157d7c4f5bcc28a80cb5"
+   },
+   {
+    "len": 1081,
+    "ref": "Lev.25.21",
+    "sha256": "29b8bd9879c8dea4ce70755927dde96c46541098379a90317cc21961efe22a71"
+   },
+   {
+    "len": 1928,
+    "ref": "Num.7.31",
+    "sha256": "41cd376cb92bdc3f2d12d92983f2de4bf0ddd1cd862dbb1cac88e228d6c579dc"
+   },
+   {
+    "len": 587,
+    "ref": "Num.18.14",
+    "sha256": "3588515463d048836eb9f4aef8d11c6f915c25d8786712caa8eb8480307b97c5"
+   },
+   {
+    "len": 1827,
+    "ref": "Num.30.12",
+    "sha256": "f761f7e32db9b38f35fe89947312ad2721cd00b37d8bda302af931ef0bcb0594"
+   },
+   {
+    "len": 1907,
+    "ref": "Deut.4.46",
+    "sha256": "d70225e2e80af7913634dd5af2a405edbc338dd905fe6de387d9a308cd093356"
+   },
+   {
+    "len": 1989,
+    "ref": "Deut.20.8",
+    "sha256": "3d81c622a31a5468d576ee96cacc62126c5c09b5894475a9d581ec4534bffd11"
+   },
+   {
+    "len": 1507,
+    "ref": "Deut.33.13",
+    "sha256": "d6aa4a97c3da20b84ef2d42aad7e25337bf1ace39c8fc72fc378e41d170b5466"
+   },
+   {
+    "len": 788,
+    "ref": "Josh.15.5",
+    "sha256": "bd0f9bd0c017042753f889647ad414d61491484716baae084ce04400217c36d5"
+   },
+   {
+    "len": 1469,
+    "ref": "Judg.3.27",
+    "sha256": "c03ead027f5d7d90d5f7eb812eb4959ea1979333641a8f26f23454a1a679852e"
+   },
+   {
+    "len": 2420,
+    "ref": "Judg.17.2",
+    "sha256": "de03a3b561f9ea03bb4cc01db06c0dbebca84adb1346daee89b9cde3456021f8"
+   },
+   {
+    "len": 2223,
+    "ref": "1Sam.7.14",
+    "sha256": "e1da613bf5b7de92e379dc48f5f7dfe52bddfbe516580407d1eff30533664daa"
+   },
+   {
+    "len": 1058,
+    "ref": "1Sam.20.24",
+    "sha256": "f4eb438892e10a1727284fb20f1e261a32b3d0adda8b179ebf45ae4b1cf4f26b"
+   },
+   {
+    "len": 2557,
+    "ref": "2Sam.5.6",
+    "sha256": "18ce92f1ef9bd00aede71161b7354f4f4bc267fa280b76279e4e82100dd8c019"
+   },
+   {
+    "len": 1548,
+    "ref": "2Sam.19.14",
+    "sha256": "bb7dc6369647729cdfccb13b4bd4b5e9fb2bbb6cbada9f9ee41dce14b0c8b782"
+   },
+   {
+    "len": 1364,
+    "ref": "1Kgs.6.18",
+    "sha256": "4fd70a1068a672687a5bc7b76a2f30d397e68cb555d7d362e6b9ef8e02626a66"
+   },
+   {
+    "len": 1457,
+    "ref": "1Kgs.16.22",
+    "sha256": "2664c56c4464aa84f43d9ceee2ff51d2f7f165b897e3571daed01aa37e6fc6c2"
+   },
+   {
+    "len": 2008,
+    "ref": "2Kgs.6.19",
+    "sha256": "f03493b7412d634531afb3ea9950d8cb0b76c632e3c6201520be7661a831b313"
+   },
+   {
+    "len": 2169,
+    "ref": "2Kgs.19.20",
+    "sha256": "d01a5981b5db9e17032772f31da4a89b684d0b2c54bf44f3b288f4c5972c4a00"
+   },
+   {
+    "len": 1096,
+    "ref": "1Chr.6.15",
+    "sha256": "ea02a97d9ff55094763c58e14be6232f48f5c55b30e032515e7cdcddea424413"
+   },
+   {
+    "len": 1626,
+    "ref": "1Chr.16.40",
+    "sha256": "39077ef6b3c6faa2c41dff0f103058fbb22cb60e326d36209e53d6800b02fd20"
+   },
+   {
+    "len": 1690,
+    "ref": "2Chr.3.15",
+    "sha256": "0e4d1bd5cdf71324a720cb872b28b13c84d5f8eb98b9ca17fd89ffb64638e4ba"
+   },
+   {
+    "len": 1834,
+    "ref": "2Chr.21.3",
+    "sha256": "efaf874533cc71df74cd3e2f1e0bc22ef829f9529c0ae5266bd1ccfba6721033"
+   },
+   {
+    "len": 1501,
+    "ref": "2Chr.36.20",
+    "sha256": "b7d83dd5afe27e343878b20855308fcab032b7d37dba7c4b7884b63180bba342"
+   },
+   {
+    "len": 2660,
+    "ref": "Neh.5.15",
+    "sha256": "e8f41a39a36d3e36cdccb1174ada4f967c291e33f7e743d088e062587e6c96b7"
+   },
+   {
+    "len": 1784,
+    "ref": "Esth.5.5",
+    "sha256": "5b6a54c918bff2ae78bf24a74200233e056a7ca75fae1fde00802a0f2adac965"
+   },
+   {
+    "len": 764,
+    "ref": "Job.13.13",
+    "sha256": "3c178b8ffaca412daff7c21d7cf08559a3389b19c6e14401e7c5eca1b45bfcb6"
+   },
+   {
+    "len": 786,
+    "ref": "Job.29.19",
+    "sha256": "badd854b6a864021eacd8422a5cb04501be4d370f4258c3b3b0bfafda47a101c"
+   },
+   {
+    "len": 579,
+    "ref": "Job.42.17",
+    "sha256": "126431e41026c3d8c3a2eef8d15c3f563f003efb74b10a1d289a1e80cf8e4cbe"
+   },
+   {
+    "len": 1007,
+    "ref": "Ps.29.2",
+    "sha256": "b91670b96c092ea59fcbe1ae2b697738906545abc65c9b8e8f00e09fa3783325"
+   },
+   {
+    "len": 987,
+    "ref": "Ps.50.22",
+    "sha256": "9c18e781fe30cc216c08a09f3bb9e2a06d0ca2ac130b52c1dd1100069ff0bdc3"
+   },
+   {
+    "len": 1048,
+    "ref": "Ps.74.19",
+    "sha256": "9603ee756a82cf59e214a505d8e42a9955d373ce897a9fe29f6984f81a2142dc"
+   },
+   {
+    "len": 845,
+    "ref": "Ps.94.17",
+    "sha256": "89cd28ba064395dca7bb93ec49ba50f484e2a7044113c45a6dd7cf1c1b7a8b67"
+   },
+   {
+    "len": 806,
+    "ref": "Ps.114.7",
+    "sha256": "2b45cca7a85f767b25199e48c6b11037058b8ab68e1f56b298fba9e8a39a9d2a"
+   },
+   {
+    "len": 789,
+    "ref": "Ps.136.12",
+    "sha256": "a0003e80d49ac56aa648c4560a46fc4cde052461aabf7e05e7b16928ba64e0c9"
+   },
+   {
+    "len": 858,
+    "ref": "Prov.7.12",
+    "sha256": "7c1d3ee6b96b79810e9c1b7ee1d0de015194f13ecd922fdd620443a1c58f3489"
+   },
+   {
+    "len": 776,
+    "ref": "Prov.20.21",
+    "sha256": "355eb5966edd279c2b1afc1f0c9e1e2027f679f0a105a09cc58f81d60a9d9f68"
+   },
+   {
+    "len": 907,
+    "ref": "Eccl.3.2",
+    "sha256": "ebb801a2fbbdea003beff0023ffffaadcd17df82a4a2b2f12d0488a27ce54f5a"
+   },
+   {
+    "len": 1153,
+    "ref": "Isa.4.6",
+    "sha256": "41cd3abb7945d4db36e81f53acf6e44b0489a5680f18307cc2a7afd0cff6f447"
+   },
+   {
+    "len": 1902,
+    "ref": "Isa.25.1",
+    "sha256": "4cc16e4ff40da3313f1b5ea2d282111d8f1a602e7b10c99feb9aea824de7a4bb"
+   },
+   {
+    "len": 756,
+    "ref": "Isa.42.23",
+    "sha256": "5dde194f344215cae41ce47f1fbae68b7a645ea79d6ab79b5ca3884d28d6b6a0"
+   },
+   {
+    "len": 1488,
+    "ref": "Isa.63.17",
+    "sha256": "0154700bace8a61bcf0aebe924cfa20cb8f1e3c5a7694f64077d2edcfffad1ce"
+   },
+   {
+    "len": 1406,
+    "ref": "Jer.13.1",
+    "sha256": "7fe3cacbb555b0f88b1a4a27445b16d04b683a3b264dd4a20c296baf604e3d99"
+   },
+   {
+    "len": 1950,
+    "ref": "Jer.29.17",
+    "sha256": "334ed4f3e85cd6a04f759fb0c2bf1a4c04c736cd5b9a95e71f3b8111dfad431a"
+   },
+   {
+    "len": 2329,
+    "ref": "Jer.44.28",
+    "sha256": "7fbecec41ca980b290530c1987298632c18153ba3790baae6587471f8260878f"
+   },
+   {
+    "len": 1541,
+    "ref": "Lam.4.6",
+    "sha256": "e32841d553cf76f6c04747ffc9ca7899716ed1d08b122c7074e74c4104415c06"
+   },
+   {
+    "len": 1130,
+    "ref": "Ezek.16.47",
+    "sha256": "8a6a8d1f8172d8e5a9eb6db00bee043055b0e934f8670acb24147a34d0f02b0d"
+   },
+   {
+    "len": 1529,
+    "ref": "Ezek.29.14",
+    "sha256": "d3c7081cccc5f93dde71cc502d187068b484d17b1cb303589149cc1002f15822"
+   },
+   {
+    "len": 1557,
+    "ref": "Ezek.43.12",
+    "sha256": "da9172a1677e16bff774ab8918f6f6b01b6dfedc4f02dc6ba5f621a0f8136f26"
+   },
+   {
+    "len": 1087,
+    "ref": "Dan.8.10",
+    "sha256": "96ab47463d756dc262105fd6d6b0bbe399ebe71f00a7072c698c548dcb3a389b"
+   },
+   {
+    "len": 1141,
+    "ref": "Joel.3.6",
+    "sha256": "a5b81f030cd4876d273196c645fdbc47ed07559872f4c86a0815803ad76cd9af"
+   },
+   {
+    "len": 994,
+    "ref": "Nah.3.9",
+    "sha256": "7747731075e938650390ec21463d4c0f8005d4f5840ef18837df3a0e2d9d0d66"
+   },
+   {
+    "len": 953,
+    "ref": "Mal.1.5",
+    "sha256": "6c68195f38c75cc64e8600457d396d16b171542c9041ecd9511e625e5a1888d8"
+   },
+   {
+    "len": 1484,
+    "ref": "Matt.11.20",
+    "sha256": "5d60470478ab54c54cf8a73998dfe3d0218ad321f23adf98d09f39f3bcca69a8"
+   },
+   {
+    "len": 1031,
+    "ref": "Matt.21.46",
+    "sha256": "44aa2ef4dbe41d8502b3b904ec48a3cf80127372b1c36a1c1b2e212a2adf6e13"
+   },
+   {
+    "len": 1730,
+    "ref": "Mark.2.4",
+    "sha256": "61594bad37257bbf2708334931b7bd2074d552f99c1013029a934ce7a080233f"
+   },
+   {
+    "len": 942,
+    "ref": "Mark.11.19",
+    "sha256": "b315db05626f7fb059eb7088b63b99b75a832fded36da17b24e32f4933ea4b6f"
+   },
+   {
+    "len": 882,
+    "ref": "Luke.3.28",
+    "sha256": "61a3a9f95bc8fc5660214ef8069935f183722cf200d167c95f4361b7843cde5e"
+   },
+   {
+    "len": 910,
+    "ref": "Luke.11.41",
+    "sha256": "c68ac27224e74c3bc5e7f5ad5549d29799521f5c7f43782f1b19a1de12c44cf7"
+   },
+   {
+    "len": 2218,
+    "ref": "Luke.21.12",
+    "sha256": "9c9cbf5c902c3d25bf8aaaaed62133267e85aa6d613887739dfbb9d5c26963cc"
+   },
+   {
+    "len": 1107,
+    "ref": "John.5.22",
+    "sha256": "e0b2b32be64a9d8a6a22b91e08c87fb9c7dae43511ab3724965b8199122a6faf"
+   },
+   {
+    "len": 1259,
+    "ref": "John.12.46",
+    "sha256": "fbb46ffaa9e6c9d6ca640616ec62d3d74bf3e543c5aa07407503d3c0e5638495"
+   },
+   {
+    "len": 1265,
+    "ref": "Acts.3.18",
+    "sha256": "6e5075b75f5b11c01989a0f5b219f13d6cf350d0ead4eacda1ae2b30e1b512ad"
+   },
+   {
+    "len": 1224,
+    "ref": "Acts.13.44",
+    "sha256": "438e488e5a77ec8d0072bcc88f7e51452554c2d78388833afc249c9d19ce6ffe"
+   },
+   {
+    "len": 1036,
+    "ref": "Acts.25.1",
+    "sha256": "36008dc8f0bc218e02fbb33bd086d39d674d9eef4cd979d08aafc2b6321b8a44"
+   },
+   {
+    "len": 673,
+    "ref": "Rom.9.31",
+    "sha256": "76043062e419e45d63dadbe18ac45f851abea60050760745a0c12095bd14c028"
+   },
+   {
+    "len": 538,
+    "ref": "1Cor.10.3",
+    "sha256": "ae0f00cbea4bb04da07bb5a75f208358091b2eeea903d9c84b955089eab89416"
+   },
+   {
+    "len": 1428,
+    "ref": "2Cor.8.24",
+    "sha256": "ab175b3228d089343c5af7ef92bd26f7846150142bcffe0ab53a0692ec3597b1"
+   },
+   {
+    "len": 1180,
+    "ref": "Eph.6.1",
+    "sha256": "29bba662122996ca8fbcaa9031a6147c95e836f3638b3eaf0e4604f378acbc88"
+   },
+   {
+    "len": 142,
+    "ref": "1Tim.2.0",
+    "sha256": "66aeeb9355e4b39736fe01c67d882b1e85e02a76938a84eed04ac708b1cd693e"
+   },
+   {
+    "len": 1519,
+    "ref": "Heb.8.1",
+    "sha256": "ceae2240fc74d796331bc41a7efeb2525cc7931ecde5fcf4b83633f21cae43d9"
+   },
+   {
+    "len": 2052,
+    "ref": "1Pet.5.12",
+    "sha256": "eec5191ce9f213c393169706abb4e8361730d647df35a2ea5756e4aa927bb805"
+   },
+   {
+    "len": 1019,
+    "ref": "Rev.9.12",
+    "sha256": "c662b3ec6da7861ea7d1463c8a0dd5bc4dd707a628f0a500fdffe5854b51287a"
+   }
+  ]
+ },
+ "LXX_th": {
+  "empty": 0,
+  "entries": 24112,
+  "errors": 0,
+  "rollup_sha256": "9017633ee1c99237efcbc04a280ceb784bbcbdd9c425f9fb27c4334069e88d04",
+  "sample": [
+   {
+    "len": 1,
+    "ref": "Intro.Bible.0.0",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+   },
+   {
+    "len": 977,
+    "ref": "Gen.16.1",
+    "sha256": "8c0d9a68c68cfbcdd13ece5c505db0bda472a8f4f0623f69b19226800d6c91d9"
+   },
+   {
+    "len": 1700,
+    "ref": "Gen.27.45",
+    "sha256": "e4d1d3d1893a77c413f3b0d9014506ead8c869b0d9f79cbf77c0fd137f61fb71"
+   },
+   {
+    "len": 1408,
+    "ref": "Gen.39.12",
+    "sha256": "25710066c9b9cda2421836d298ced4541b959e6b7363a82badfbc998ac096cfc"
+   },
+   {
+    "len": 1212,
+    "ref": "Exod.1.17",
+    "sha256": "21fd47cbc422ff74c7e71f68df94caa99cb7ec8692841c4f528a1e0d4ff175d7"
+   },
+   {
+    "len": 1635,
+    "ref": "Exod.15.16",
+    "sha256": "4de223457921e9a38eb8d6e1958927e0ef8738f6b65841e73ed7727d84cd63a1"
+   },
+   {
+    "len": 401,
+    "ref": "Exod.28.31",
+    "sha256": "2e34259a5c412ea8eef683f4faa8cc024d113ee92792d98a000639a7f71ebc0a"
+   },
+   {
+    "len": 828,
+    "ref": "Exod.40.6",
+    "sha256": "7139658511658e88ec10cc1d1ae30f4bfeae9bfc05e5349f9345c580358779b8"
+   },
+   {
+    "len": 1317,
+    "ref": "Lev.13.48",
+    "sha256": "0970ecdd88df49877e15ce9e2f5bb306f0ddb74f9f461f73c0701e156b54186e"
+   },
+   {
+    "len": 1188,
+    "ref": "Lev.25.20",
+    "sha256": "2cdbdc3cba5f70f015c3e2b47245af74b2b983eaf92ace1034ea126ee3bcbc66"
+   },
+   {
+    "len": 691,
+    "ref": "Num.7.30",
+    "sha256": "8b5a9fc16e7977adf86eb25056f07c135d484db20592102229a61f1bed73e3e5"
+   },
+   {
+    "len": 1360,
+    "ref": "Num.18.13",
+    "sha256": "254562f18154ddbacf4f25a3bbd1fad8f733f2ea8b856872bc8e0a53ff737b7f"
+   },
+   {
+    "len": 2052,
+    "ref": "Num.30.11",
+    "sha256": "c68a62f0cd1d2cdb158590cf3b7108ec82e14f4f6176422fdf6f9ed7c442efad"
+   },
+   {
+    "len": 1446,
+    "ref": "Deut.4.45",
+    "sha256": "610b941005c1f530229a1f476b1e50f5362951b4de2c363df94cb1f07925113a"
+   },
+   {
+    "len": 1788,
+    "ref": "Deut.20.7",
+    "sha256": "a6100563416b7791780c726602cca48f969e8b681c03d70be53854d5b3c4c254"
+   },
+   {
+    "len": 1591,
+    "ref": "Deut.33.12",
+    "sha256": "1f10a0eafb3e82885b5348d69e9ca9a6bf2fab825e6a518cb9b26e6d2e4e2d90"
+   },
+   {
+    "len": 1589,
+    "ref": "Josh.15.4",
+    "sha256": "847b96a55b872ff5b3c98ad769fd6531d4c8b12b615b64dc8766d95401e9645f"
+   },
+   {
+    "len": 1262,
+    "ref": "Judg.3.26",
+    "sha256": "befc1d2640596bf7456a0c50c3b53e277259811715047d5c48c329a6fdea9deb"
+   },
+   {
+    "len": 617,
+    "ref": "Judg.17.1",
+    "sha256": "a14aa2bc0a014e362f18a90b8c82a3561e9ae2c1278ac32541c025fa934bd542"
+   },
+   {
+    "len": 1604,
+    "ref": "1Sam.7.13",
+    "sha256": "534cc5923effc8c4f79af0238b4107ace0f99d008db5e95c4bef12ac9c6ec8cd"
+   },
+   {
+    "len": 1095,
+    "ref": "1Sam.20.23",
+    "sha256": "e04b6bd637a4e4bc7cd715845292dd810888bb1b802915e0443a16ac0e8e41bd"
+   },
+   {
+    "len": 1443,
+    "ref": "2Sam.5.5",
+    "sha256": "7f571863946b08c6aa519d748e7790a7bc5e20a4742b33871fef7404324f0cee"
+   },
+   {
+    "len": 2048,
+    "ref": "2Sam.19.13",
+    "sha256": "e80fa568b174ce060f250c920c2fa5276972acfcc18e559898e266162d7bb159"
+   },
+   {
+    "len": 502,
+    "ref": "1Kgs.6.17",
+    "sha256": "f96cc5b19c895e741cc9c09cac6271785fe57428b8b0516e228fd08cbfc7f28f"
+   },
+   {
+    "len": 1508,
+    "ref": "1Kgs.16.21",
+    "sha256": "073770804b16e6e4cd2e732fe39487146f9b08a8ac2a70b15bdc08a0ad31f1a3"
+   },
+   {
+    "len": 1598,
+    "ref": "2Kgs.6.18",
+    "sha256": "77451c3b4fe668e6534c50562388c2793f02a6ae886e4df811eee3e8a5a19138"
+   },
+   {
+    "len": 1467,
+    "ref": "2Kgs.19.19",
+    "sha256": "0ba7d0a9f1e50957d124b71abc0a58600a3dafd56bd36bb81ea804750373b945"
+   },
+   {
+    "len": 677,
+    "ref": "1Chr.6.14",
+    "sha256": "8239a495991082470e926c676458be939cb4eaac565187ac49f9ef8d8d62dfc9"
+   },
+   {
+    "len": 1172,
+    "ref": "1Chr.16.39",
+    "sha256": "80556e144d6d73cbdb20fb9260cd477b41b690e1c2ba82fea42e56457c939447"
+   },
+   {
+    "len": 1082,
+    "ref": "2Chr.3.14",
+    "sha256": "dc7f71de8efa62c88422878cee65df4c7d2c78edc03abde76cb79ba8611b53ee"
+   },
+   {
+    "len": 1445,
+    "ref": "2Chr.21.2",
+    "sha256": "f699436bfc236834b489808dd67558bd08cbb1b8f4f1f2de436beac048c044f1"
+   },
+   {
+    "len": 1461,
+    "ref": "2Chr.36.19",
+    "sha256": "23851a9d5c6d2c2f1a4520bdf5beede61d28e43228193eeac5760d7b9cf3130b"
+   },
+   {
+    "len": 2174,
+    "ref": "Neh.5.14",
+    "sha256": "0ab39cded7bb833528873b55d167e854a2843257a7f7b2f215db77b855eb1caf"
+   },
+   {
+    "len": 544,
+    "ref": "Esth.5.7",
+    "sha256": "130abc3f7fbc31723ab93a1c7d301df5edb7d3e050ba0f27fe65e6b876defb0f"
+   },
+   {
+    "len": 943,
+    "ref": "Job.13.15",
+    "sha256": "2756f9c93a0712ecbd46bff514a991308d0d79abf5d8364a5a9c124eb724b9c6"
+   },
+   {
+    "len": 581,
+    "ref": "Job.29.21",
+    "sha256": "71bb19c36c4b305c75e7145c03cf9271176abef5661fe8e1a762832cc9ee6af7"
+   },
+   {
+    "len": 1,
+    "ref": "Ps.1.0",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+   },
+   {
+    "len": 536,
+    "ref": "Ps.29.4",
+    "sha256": "f3e89c2116d44c1ff2963c2bae1b20e58917cb4504b1fff6f0cfd157c3ba475e"
+   },
+   {
+    "len": 1,
+    "ref": "Ps.51.0",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+   },
+   {
+    "len": 767,
+    "ref": "Ps.74.21",
+    "sha256": "92d6fee69cbea5fcde9ace59dcca0285fd09ac295211af48eda7fbcf4daa4373"
+   },
+   {
+    "len": 1130,
+    "ref": "Ps.94.19",
+    "sha256": "40d08e32c2e24a1be416ad1d02b2eab0292981070249df41bf55e3f5d8c446e0"
+   },
+   {
+    "len": 1,
+    "ref": "Ps.115.0",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+   },
+   {
+    "len": 890,
+    "ref": "Ps.136.14",
+    "sha256": "771f5922f1e0116e1c05b822fd245162c2e0c7dc27369fa0b24d6b031a8b2204"
+   },
+   {
+    "len": 578,
+    "ref": "Prov.7.14",
+    "sha256": "09bfd173294d6277a0073da4d91e92153c9c98fd77bf334b496acf7f59b9d26e"
+   },
+   {
+    "len": 702,
+    "ref": "Prov.20.23",
+    "sha256": "75f601df6d11937c16a82a339683b2aeb761c2975b3e7bab225bcf67cf09f18f"
+   },
+   {
+    "len": 890,
+    "ref": "Eccl.3.4",
+    "sha256": "524f391a12b17ae2fef5669f530a9ca863e7359f092938435d3147f02826b145"
+   },
+   {
+    "len": 1190,
+    "ref": "Isa.5.1",
+    "sha256": "52352c38489249b911dacafcedc352e73f26abeedeccf77abc965d5cd2876528"
+   },
+   {
+    "len": 894,
+    "ref": "Isa.25.3",
+    "sha256": "6f3961d80b2301d85d6f4e18a58e5dfa384e853a53c3982b61b875c83820a4bf"
+   },
+   {
+    "len": 1603,
+    "ref": "Isa.42.25",
+    "sha256": "700efbfb26c2d983ad60c707cfaad2dec65befc38632258d10fcf34e3cbb490d"
+   },
+   {
+    "len": 1683,
+    "ref": "Isa.63.19",
+    "sha256": "6a4ef8ea028aa18b0f39c4ff77299354d24d5f49a14dcbb49ca51a54b7b19286"
+   },
+   {
+    "len": 436,
+    "ref": "Jer.13.3",
+    "sha256": "f44a88840a30342f37371820abaf62b174f2c1c39d3e1a00e14fa720d9b358c3"
+   },
+   {
+    "len": 1,
+    "ref": "Jer.29.19",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+   },
+   {
+    "len": 2525,
+    "ref": "Jer.44.30",
+    "sha256": "becd3e9e0c317d5598b0b7679757431a086021df6870cc95c3767201f7617cff"
+   },
+   {
+    "len": 1436,
+    "ref": "Lam.4.8",
+    "sha256": "6ce48dc6f5e56e4b3906eb9bbbe12fc1b44c81e8f163a4cfb29723e97d3aabf0"
+   },
+   {
+    "len": 2297,
+    "ref": "Ezek.16.49",
+    "sha256": "8ad27d23f42dc5be916bbd3a6f50d25817588d7c340fd78fdd470e06e20c91e5"
+   },
+   {
+    "len": 1410,
+    "ref": "Ezek.29.16",
+    "sha256": "1ae3c3a7f1fd9d74f130202a403060833b65f88d6c9e94f22be6b1b4a1adcf16"
+   },
+   {
+    "len": 2244,
+    "ref": "Ezek.43.14",
+    "sha256": "f38bc84f203301225f85a3e425171eb156033a06808a7117c6c272c3b2e0142a"
+   },
+   {
+    "len": 953,
+    "ref": "Dan.8.12",
+    "sha256": "fa5464f80e8c8472dbe1777048067cb846445a5816fc602ab56869b8522f596d"
+   },
+   {
+    "len": 1624,
+    "ref": "Joel.3.8",
+    "sha256": "9944f4f61ea8a7be5ed47d4edb98596e7ad39e320064722a8946d16dd42044a9"
+   },
+   {
+    "len": 829,
+    "ref": "Nah.3.11",
+    "sha256": "5b1ea94c4d974677f2bb2c5ba27789c52c17e695fc26a65eebcc4a7cdafae8b1"
+   },
+   {
+    "len": 1728,
+    "ref": "Mal.1.7",
+    "sha256": "ad9b96fe6a93c82f46599f03b355673019883cd9f680f24c53563c807edc92f0"
+   }
+  ]
+ },
+ "MorphGNT": {
+  "empty": 0,
+  "entries": 8216,
+  "errors": 0,
+  "rollup_sha256": "3de49dc179e5c1a5886a1d7cd2d6c19694a8e4f46df21ae74f0593bebb257de5",
+  "sample": [
+   {
+    "len": 68,
+    "ref": "Intro.NT.0.0",
+    "sha256": "acb96a8b0735fcf3ff14f50f4cc405aae5504cccaf67564ad90d96b35ed6f090"
+   },
+   {
+    "len": 1682,
+    "ref": "Matt.12.43",
+    "sha256": "3b8454baca06982f398869a9fb99e98360db0fc418b72216d82e6943783ce2f3"
+   },
+   {
+    "len": 1138,
+    "ref": "Matt.23.6",
+    "sha256": "80b10e1e17771c406ad71a03182e5062d7799a3d9a4923ba1742e51d65b9853a"
+   },
+   {
+    "len": 1784,
+    "ref": "Mark.3.29",
+    "sha256": "d6020a673a792bab29e337a300965934458d938c8f98bcbedf8ca4d8017d075d"
+   },
+   {
+    "len": 1339,
+    "ref": "Mark.12.40",
+    "sha256": "93e6d00776a71462e7c705fa1e8e46994add2ead2bf6639e13159068a2445dbc"
+   },
+   {
+    "len": 1850,
+    "ref": "Luke.4.43",
+    "sha256": "af587f091022879bd5df07f5f23b8f4153de30bec073833b5d3a58804dd0df6e"
+   },
+   {
+    "len": 1241,
+    "ref": "Luke.12.40",
+    "sha256": "208416b98b95b82e8dc678ffa02d0f5c23a26e8f3542c09297c9dacb20b7267b"
+   },
+   {
+    "len": 1786,
+    "ref": "Luke.22.27",
+    "sha256": "7b18dd8e05ce7df206a7744f58177521f3c24d7040c52fbfef19f154a60da579"
+   },
+   {
+    "len": 1068,
+    "ref": "John.6.28",
+    "sha256": "9c3449cda7661f6cf547337a0d185b1946a1e218caa1fc34e17dd54c07d185ad"
+   },
+   {
+    "len": 2563,
+    "ref": "John.14.21",
+    "sha256": "0556d6b0e450bf32c82df75724122b2297aa5707c1fc8023fd9f0eaeb2d10dd7"
+   },
+   {
+    "len": 1169,
+    "ref": "Acts.5.18",
+    "sha256": "7f7009c9da62d9ac90113a0cef92f61f74deb32d021583951cf7eae828de447d"
+   },
+   {
+    "len": 1101,
+    "ref": "Acts.15.27",
+    "sha256": "ef3c98aee77ef72e93eb536fe420ae203e991bd96bf9b7730a3469ec617e95a5"
+   },
+   {
+    "len": 1304,
+    "ref": "Acts.27.6",
+    "sha256": "d45c98cd3af0f2684b08fc2f2bfe196fc00294c95b42042270898ee6f49d25e0"
+   },
+   {
+    "len": 1464,
+    "ref": "Rom.12.4",
+    "sha256": "db8bf4396a23f8fcccd1c47137f8b94011ff1f1803024cc57c86dbfa4a3e0850"
+   },
+   {
+    "len": 1187,
+    "ref": "1Cor.12.2",
+    "sha256": "8f5075b473e33e77755dda4900a8d85cf17c748d7b2022d74c5e432e11294ff6"
+   },
+   {
+    "len": 1176,
+    "ref": "2Cor.11.32",
+    "sha256": "231c4e91f1cd8e417676412ae603294a32dae0e5cbb31ac15bd9bc61a968641f"
+   },
+   {
+    "len": 1352,
+    "ref": "Phil.2.13",
+    "sha256": "21dcbb8f6398bf7f27cc90a5e08cd5ec714269df49ebd07d90921e4f03e76776"
+   },
+   {
+    "len": 1178,
+    "ref": "1Tim.5.19",
+    "sha256": "a68527bbd915c87338bdd318bf0565e5cd40101416a5b6247b2f39e5ae92ce0d"
+   },
+   {
+    "len": 1070,
+    "ref": "Heb.10.27",
+    "sha256": "aae45abd3b25eec986b60baf35e0510a238441fc11660d23d8920f6f51be1705"
+   },
+   {
+    "len": 41,
+    "ref": "1John.1.0",
+    "sha256": "1fc2fdf51824c05b6306e4e91d06e1f051e6e0c54c5087661a9a84844179a6fb"
+   },
+   {
+    "len": 2104,
+    "ref": "Rev.13.7",
+    "sha256": "7ad8541b1b67212319987ef9154267185213339b94fae8bdcf2b7fb500a6bf50"
+   }
+  ]
+ },
+ "OSHB": {
+  "empty": 0,
+  "entries": 24182,
+  "errors": 0,
+  "rollup_sha256": "1f783c0c7465c38f86bdaf1445ab145b36c6dcd5f033f90c02a564d092ac728c",
+  "sample": [
+   {
+    "len": 83,
+    "ref": "Intro.OT.0.0",
+    "sha256": "a50185c77e9f877c66c2eb850a6e0b2ebe39b3b980ff11c47b3123f4e2c4c31a"
+   },
+   {
+    "len": 1490,
+    "ref": "Gen.16.2",
+    "sha256": "be8548db7765d81882edc34f5b54caa699588aa20b9adbc577ecfc6807b8865f"
+   },
+   {
+    "len": 1506,
+    "ref": "Gen.27.46",
+    "sha256": "6d8b8120ed5ab50e33f60a2962ccb3ab1c254e0b0c1ac249e65d489e61a59c7d"
+   },
+   {
+    "len": 626,
+    "ref": "Gen.39.13",
+    "sha256": "9ebe2f68df590283f8f3805e4bb7473c6a7ec8db4c8994613e9fdf17e7731116"
+   },
+   {
+    "len": 984,
+    "ref": "Exod.1.18",
+    "sha256": "619043fa05e6e77c231336cb861d208b685436ba340b99c63f9c941cc7d8ea4f"
+   },
+   {
+    "len": 907,
+    "ref": "Exod.15.17",
+    "sha256": "3d011daf2fe0531c69c0021154039538dc28d206e292692e1c07cd1dd2967cd8"
+   },
+   {
+    "len": 1139,
+    "ref": "Exod.28.32",
+    "sha256": "16f29f9bf4a522100deb8cb7813353d8393d3c2b3b1596c3562ccfb96c68f8cf"
+   },
+   {
+    "len": 801,
+    "ref": "Exod.40.7",
+    "sha256": "0e7909238797baed20995119a9b25e55ac7aad435b072ac47cc147f4f2323027"
+   },
+   {
+    "len": 1596,
+    "ref": "Lev.13.49",
+    "sha256": "3bc7209057f0e423a2b085227f295aaa173a3bc577884d05ca2514a0cada4afa"
+   },
+   {
+    "len": 848,
+    "ref": "Lev.25.21",
+    "sha256": "699d517ebb3ef7668b2b8ed28daeaca290819226e9c9807ff4905a8f084f0a5e"
+   },
+   {
+    "len": 1470,
+    "ref": "Num.7.31",
+    "sha256": "ee899c4a58c16425fdf5e1562813ce20843bcce20d9ae87339dbb2a6b7b40624"
+   },
+   {
+    "len": 374,
+    "ref": "Num.18.14",
+    "sha256": "0f02e6d880a8108a14b45e0493e06abc2fb1d11308e7eed438839234ba76dd95"
+   },
+   {
+    "len": 1273,
+    "ref": "Num.30.12",
+    "sha256": "dc2d0163859bda1481e822e297609d6ec540fbaa6158d0bad9af19c4b0e85e89"
+   },
+   {
+    "len": 889,
+    "ref": "Deut.4.45",
+    "sha256": "35ae00912f64972262539ca298dd66fd1e403e65e0c4531e1d4d4e11f5ab6359"
+   },
+   {
+    "len": 1189,
+    "ref": "Deut.20.7",
+    "sha256": "259a5a38b01971afdb089f1d48e1ac0d7169d0cbdd99e2e620de6e66fb4169c6"
+   },
+   {
+    "len": 1016,
+    "ref": "Deut.33.12",
+    "sha256": "2f3cad37f24c0addfdb062b3de5bfe9a87cb303cc51f7f7009c99ce36d0b6bb3"
+   },
+   {
+    "len": 1141,
+    "ref": "Josh.15.4",
+    "sha256": "2f698064147fd6e2d58803bedbfa5848b0da375dd5aa5bae135c223ee961c964"
+   },
+   {
+    "len": 751,
+    "ref": "Judg.3.26",
+    "sha256": "dc26f0c65003ac597d84ed679baa6eae68537fce9e60a75de23e162c9400c817"
+   },
+   {
+    "len": 493,
+    "ref": "Judg.17.1",
+    "sha256": "f1529e20b3b558d9623b42069a91a008b5c69d8195b30057650b0f31095fc22a"
+   },
+   {
+    "len": 1080,
+    "ref": "1Sam.11.6",
+    "sha256": "e52a041a0c10e3242bfc3ce4c653180c9932eade69f587ce2a1ddd594d49f229"
+   },
+   {
+    "len": 42,
+    "ref": "1Sam.24.0",
+    "sha256": "935234ed9c6622612830e3d319de23e52ff42661327baabed8c20e5f9bd6e7cb"
+   },
+   {
+    "len": 1336,
+    "ref": "2Sam.8.14",
+    "sha256": "aeeac04cd060e35dc0e121dbb39bf04f03626d595b614afe47a71967038a49dd"
+   },
+   {
+    "len": 1180,
+    "ref": "2Sam.22.8",
+    "sha256": "d61738976bcc502e608421b2997ee81ac472bf4d47c23fbfe46b8dfb36039e33"
+   },
+   {
+    "len": 956,
+    "ref": "1Kgs.8.15",
+    "sha256": "30baec1fe3d1a35d84a58ea6cd96c418763b725dbe60fca607887138008e3c75"
+   },
+   {
+    "len": 1009,
+    "ref": "1Kgs.19.3",
+    "sha256": "0e967068facbe7646966860cd46dcd576e731436d8e67660bffb0a2ed830e830"
+   },
+   {
+    "len": 1567,
+    "ref": "2Kgs.9.21",
+    "sha256": "8fe76ed73caeaa077d83419d94076e9cebb9f20eecfc1bf3ea43c02ade679b35"
+   },
+   {
+    "len": 1843,
+    "ref": "2Kgs.22.20",
+    "sha256": "8c08c31521bd9839ba1406300f3059ab7f79a10f22a72249ebc1aa26dfbc737f"
+   },
+   {
+    "len": 924,
+    "ref": "Isa.14.22",
+    "sha256": "6848b9723b4e42421e7e8885689c206a6af10be956f3877abcf78979a3a8af6b"
+   },
+   {
+    "len": 1222,
+    "ref": "Isa.35.10",
+    "sha256": "5f78f6215137d63240909abc8106ea43590f938acf9805d79dd7db90816d833a"
+   },
+   {
+    "len": 1107,
+    "ref": "Isa.53.2",
+    "sha256": "cea22a4512934709e257a798776b58105e7917fc0ff8b916dc619243728459e9"
+   },
+   {
+    "len": 1174,
+    "ref": "Jer.6.6",
+    "sha256": "094382016a24e27fce3b00ece3b7e7e42204b89c7d16a790ccd525f3d6ca89d5"
+   },
+   {
+    "len": 1071,
+    "ref": "Jer.22.26",
+    "sha256": "63a186c96d40bb8e0aeff43254ebb767fce998ad8f5d8936cafa3d20cf103dc9"
+   },
+   {
+    "len": 941,
+    "ref": "Jer.36.25",
+    "sha256": "3d303806634c33dcc04591bf4cbd40900d4b52c98e9129abf23715d0b71766f4"
+   },
+   {
+    "len": 863,
+    "ref": "Jer.51.41",
+    "sha256": "5d6699f118cc7cf97e2d493f798b8818df508d5ac5f195e22e66b5f2f947d38b"
+   },
+   {
+    "len": 739,
+    "ref": "Ezek.16.28",
+    "sha256": "bda357ce0cede05683c0c575ba5c92cc3105b638788add2268c49b36c38f5a1f"
+   },
+   {
+    "len": 1347,
+    "ref": "Ezek.28.22",
+    "sha256": "9f69bb7873517bb94228a6c11df66825fba838e6968e7d0cf393d963169457d3"
+   },
+   {
+    "len": 1926,
+    "ref": "Ezek.42.14",
+    "sha256": "3f485fdbdcac5de83811faa5b99e028fb4510744a369a66138cb0c93b7ac3d65"
+   },
+   {
+    "len": 751,
+    "ref": "Joel.1.10",
+    "sha256": "166b15f6696851a4f869544fb7f3d46f6e25213a2c5af2d28705b39c27250773"
+   },
+   {
+    "len": 1205,
+    "ref": "Mic.7.10",
+    "sha256": "4d5b7f88a3b4a56d589991c6951ac0e423d333286c31703e804a666135340202"
+   },
+   {
+    "len": 1246,
+    "ref": "Zech.12.2",
+    "sha256": "a8af96869f9b0a1c9943111df237959c02a25e6711c9c67bd8ae364e6702f3ce"
+   },
+   {
+    "len": 578,
+    "ref": "Ps.21.13",
+    "sha256": "48e8d0f67cb5c8b5626d0b3121a9a301e7b66d68b716d121b8289e5a05c99529"
+   },
+   {
+    "len": 41,
+    "ref": "Ps.44.0",
+    "sha256": "b46b717790ab251c7ecda9268c1131bd1fabc494b475cc38b7934363a7bb69f1"
+   },
+   {
+    "len": 702,
+    "ref": "Ps.68.22",
+    "sha256": "7210fe253c05b78f88589354ad345023a895ab782e84c3b0a7f6d9407b119de9"
+   },
+   {
+    "len": 594,
+    "ref": "Ps.86.10",
+    "sha256": "93215981ac64751e7da184e1f42fef22bd437590a3a99418a93cc0544ec48250"
+   },
+   {
+    "len": 531,
+    "ref": "Ps.106.20",
+    "sha256": "92f18d7b736e9218184a15248fa2db6b760cbea17059380ebb537a9055ebe01d"
+   },
+   {
+    "len": 565,
+    "ref": "Ps.119.160",
+    "sha256": "27841cc1b755302252d2e376ed4c978dbc8338d96ae04b4b3815eb1e5d191f33"
+   },
+   {
+    "len": 1123,
+    "ref": "Job.2.1",
+    "sha256": "a52fae6f2b72db4c3620e61affebe6697e7e585865fcbb313d4021562b3c506c"
+   },
+   {
+    "len": 315,
+    "ref": "Job.18.1",
+    "sha256": "fc7b75e3e74ef9588c9323de39580ba3fa4faff4593bc1a2fc29ffd5e4334e85"
+   },
+   {
+    "len": 599,
+    "ref": "Job.33.13",
+    "sha256": "8b91548d058a47617674541311e437eed31d66008ba965896e3dcaf18a8e54cd"
+   },
+   {
+    "len": 484,
+    "ref": "Prov.4.21",
+    "sha256": "4cf082c0b1ccbc225526db30bd3951b7d23e6aeb65bfe7c6e6dfe0199689511e"
+   },
+   {
+    "len": 653,
+    "ref": "Prov.17.26",
+    "sha256": "f1ca8f1b0a63c1e9437bb319944ef84adfd9381661cc6929d8e8647b2692f417"
+   },
+   {
+    "len": 650,
+    "ref": "Prov.31.2",
+    "sha256": "b8df1161f40b1313016a14b46f90d23b17c0dd28f94ef6c4688c0bb93c6ac7db"
+   },
+   {
+    "len": 679,
+    "ref": "Eccl.8.4",
+    "sha256": "a73aadd9fdc7a22934dfa1442ce00259bb856625a9bbd2339562fc9e2103be83"
+   },
+   {
+    "len": 1327,
+    "ref": "Esth.9.20",
+    "sha256": "438c812aaff474767f174f14a8eca60f689a612000d9ed9dbfc1355c8b150ebf"
+   },
+   {
+    "len": 1449,
+    "ref": "Ezra.2.1",
+    "sha256": "3a9047f6b207a167d69bb04a289af0de59ead4021a48c59a495d1f5db46eea37"
+   },
+   {
+    "len": 1029,
+    "ref": "Neh.6.13",
+    "sha256": "18530c43973231461cf6a4d44f475b11ff642833dea807152090b280d4fa8adb"
+   },
+   {
+    "len": 806,
+    "ref": "1Chr.2.50",
+    "sha256": "c5815b475771e3407522c270bc2322399537da4a1d5202571b9b5b140d445687"
+   },
+   {
+    "len": 572,
+    "ref": "1Chr.12.27",
+    "sha256": "093046840568f897a532d15f240a2bfd62cfbf67444890e37a379fa8b38e0d8c"
+   },
+   {
+    "len": 1156,
+    "ref": "1Chr.27.23",
+    "sha256": "7e01704e1e5e4c8cb1448c6668b05f5cf758850d875f123a8f798f35d16ab3ba"
+   },
+   {
+    "len": 802,
+    "ref": "2Chr.16.5",
+    "sha256": "08cc19c234cabe15cff721de69df1570c9019b463dc0ecd15322bb885ebb9ddd"
+   },
+   {
+    "len": 980,
+    "ref": "2Chr.32.24",
+    "sha256": "6c96cf70aa2ae690b218bf4a64dbdbe9d79a93be1ba0c464891f57ecb4320156"
+   }
+  ]
+ },
+ "SBLGNT": {
+  "empty": 0,
+  "entries": 8212,
+  "errors": 0,
+  "rollup_sha256": "a42f70ffea08039d6db34b09580a617b1713e6a58ab22a36273782f5ce079846",
+  "sample": [
+   {
+    "len": 68,
+    "ref": "Intro.NT.0.0",
+    "sha256": "d11f35592cabbc14b55c50c01b2449ff080a1b02d81cf8079f3ced045c5e49dc"
+   },
+   {
+    "len": 433,
+    "ref": "Matt.12.43",
+    "sha256": "a15f9cde36166869a075c98f3547de471b9800b2cfef61003beac28f100ace10"
+   },
+   {
+    "len": 288,
+    "ref": "Matt.23.6",
+    "sha256": "61c0f75cab00f22e36dc52538e3e42f4075cd289533c56cb027625c90609c31b"
+   },
+   {
+    "len": 470,
+    "ref": "Mark.3.29",
+    "sha256": "193fc52b17985ee1593b52030704e52f3940d249b581e96a93cf1be785c23b7e"
+   },
+   {
+    "len": 429,
+    "ref": "Mark.12.40",
+    "sha256": "ec29abd76e8caac370bfd60f88ca8bd8691819bb020d9be00cdf4d91837d0c89"
+   },
+   {
+    "len": 495,
+    "ref": "Luke.4.43",
+    "sha256": "a5f304f2580d8c34f19ca9b7af73a1f400741129cf4491814b810e29edbd2440"
+   },
+   {
+    "len": 403,
+    "ref": "Luke.12.40",
+    "sha256": "e23d7e2c05c8ca4eb7c95bc8fc452418463875d2639ec60393238856db2dd5e1"
+   },
+   {
+    "len": 551,
+    "ref": "Luke.22.27",
+    "sha256": "f80a274c469eb6752b0860e2d85ccd0d9db9f701c17aedd26709a2864dee2fa3"
+   },
+   {
+    "len": 265,
+    "ref": "John.6.28",
+    "sha256": "7d9db37e1906132dd09634b8cf2d4cb3fae42dcf7d7b8d2197dc9e4c09b14799"
+   },
+   {
+    "len": 643,
+    "ref": "John.14.23",
+    "sha256": "c8db38cb5a4ec9e124986b23b5387e5d2295dafe1267c9df0507569935b2d37b"
+   },
+   {
+    "len": 292,
+    "ref": "Acts.5.20",
+    "sha256": "f4f93e382e97c6b9c4b63207daef3a93c365c1a05774afb803c8744dbcd9a704"
+   },
+   {
+    "len": 495,
+    "ref": "Acts.15.29",
+    "sha256": "1bc050d4b76b05c5a80f0cd6c0ff5e1e4ce9ba56d9afca4be75b18935222f3be"
+   },
+   {
+    "len": 466,
+    "ref": "Acts.27.8",
+    "sha256": "9fad4d0015bd71ed76037085e8387966b651e632e4f5670f3f18cd59f15bffb2"
+   },
+   {
+    "len": 386,
+    "ref": "Rom.12.6",
+    "sha256": "bff0838563d93ad5cde68d536762da785e083fceaa3a3ba9eb43a0042eef361c"
+   },
+   {
+    "len": 207,
+    "ref": "1Cor.12.4",
+    "sha256": "606a45558aebeae6a1d986bb33b9a3fa6f703044708faf887471474fa78ae17b"
+   },
+   {
+    "len": 95,
+    "ref": "2Cor.12.0",
+    "sha256": "aa64b5bcd85677a3b1c5d8de8e0a92020ee3dd34ca44fc879ecf87df646cb8ff"
+   },
+   {
+    "len": 472,
+    "ref": "Phil.2.15",
+    "sha256": "4aae7273bda88c8dc847e6d92dc6466168b9886b00f9ac9993c3435bef13d474"
+   },
+   {
+    "len": 525,
+    "ref": "1Tim.5.21",
+    "sha256": "50d8dfc31df5472aefb359e31062c5d99f220d57dc6134725fa2d61817ad374a"
+   },
+   {
+    "len": 599,
+    "ref": "Heb.10.29",
+    "sha256": "c40d4455019635af4929c9e13ee65a5b05aad03596ae4767a1b70502a79d0b12"
+   },
+   {
+    "len": 489,
+    "ref": "1John.1.2",
+    "sha256": "08171271d7f37b666c2c65caea56040a3ee47ab089473c9e8c93321d87c47892"
+   },
+   {
+    "len": 398,
+    "ref": "Rev.13.11",
+    "sha256": "e415ddc53c41bdbbac91636b0a4af2ff58711f11946dae0b9a12d31d69ff132e"
+   }
+  ]
+ },
+ "StrongsGreek": {
+  "empty": 0,
+  "entries": 5742,
+  "errors": 0,
+  "rollup_sha256": "87a561bacc97044af48fc83ed11469c752c02e8cd719b2db2cf38fae56736f97",
+  "sample": [
+   {
+    "len": 2829,
+    "ref": "00000",
+    "sha256": "00c98d7485f782e39644f87264fbe20a6c39fabe2e9f68e3647fd6e0087180ad"
+   },
+   {
+    "len": 321,
+    "ref": "00397",
+    "sha256": "692a5123aeaba8754a9fe0d189cd1e21232772a87d100e6e53dacfb054408d02"
+   },
+   {
+    "len": 279,
+    "ref": "00796",
+    "sha256": "f2cc921a564c723270514d47deee7fb9e3bdc4fe5cd2bbb0d025e66a1e614b89"
+   },
+   {
+    "len": 231,
+    "ref": "01191",
+    "sha256": "8f207cc3fda61d44d1df58e4f81c5dd5830f961c744c05a1ccf32c1e45192377"
+   },
+   {
+    "len": 289,
+    "ref": "01584",
+    "sha256": "2fcde5cb6ad5acccd225ecc76faa13b78739f502ae3ac707c83243259130d109"
+   },
+   {
+    "len": 361,
+    "ref": "01979",
+    "sha256": "b26a13db5ef89e4ab7c07af1ea81d4ad36907a03b644772196a27163f5c2fdcd"
+   },
+   {
+    "len": 290,
+    "ref": "02378",
+    "sha256": "6c1f190d6b3271b788a01fdb38084470ae60bcf64113c90540002d8d6883518f"
+   },
+   {
+    "len": 300,
+    "ref": "02775",
+    "sha256": "96c89fa108676357b24b4afb03c8187e3059b688ec098bb15eb08e1544f5c9d0"
+   },
+   {
+    "len": 244,
+    "ref": "03171",
+    "sha256": "7b865898f8efd3690c24b6ebfdfce2e49da45539b3710d91c182739055d52d20"
+   },
+   {
+    "len": 393,
+    "ref": "03670",
+    "sha256": "a5499e4b89a6a6bde5bd9cb0258916f4e3c6fcd7c0f63c2279c9f6ca367f12e5"
+   },
+   {
+    "len": 359,
+    "ref": "04072",
+    "sha256": "e73b8f33f1b30bb861f6f9d850a49ebad89a50de7de707bd55125ab1e8c1562e"
+   },
+   {
+    "len": 294,
+    "ref": "04475",
+    "sha256": "4b2397e365d881033f3937a8d102cc8fca6b11d3d79d50ddfd7237df39af86c8"
+   },
+   {
+    "len": 421,
+    "ref": "04874",
+    "sha256": "779f2c9b327cebb4b806156c23f9b10b6113f27160bd6d50233d207dfd47761a"
+   },
+   {
+    "len": 154,
+    "ref": "05274B",
+    "sha256": "594497a76a1151446b12485338d89dbc5fa7d0cccd5accafe34072aab275c954"
+   },
+   {
+    "len": 35,
+    "ref": "05738",
+    "sha256": "c6af539902679d027be36d61c123c60c9f6841ff52819db41dfe3ab9fe290572"
+   }
+  ]
+ },
+ "StrongsHebrew": {
+  "empty": 1,
+  "entries": 8675,
+  "errors": 1,
+  "rollup_sha256": "09c5d70a552b7f4b83f1d7770e9048a2b39fdfbe13c95be3a9d95ab22569b86f",
+  "sample": [
+   {
+    "len": 0,
+    "ref": "Dictionaries of Hebrew and Greek Words",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "len": 129,
+    "ref": "00401",
+    "sha256": "a418c246fd5706903d51de2855aeea26a9bcbe62a651244204502fb0866336c4"
+   },
+   {
+    "len": 322,
+    "ref": "00802",
+    "sha256": "fa8e89ff517489697dd5250ac215f66a47cab073e55be385ab8bd48122f36ad8"
+   },
+   {
+    "len": 216,
+    "ref": "01203",
+    "sha256": "f43f189aef63848a2e8fb114308d9df06192fcf3bb26c13f2a9fa7200498dd96"
+   },
+   {
+    "len": 80,
+    "ref": "01604",
+    "sha256": "b4e63e57ea570a605f44239a629645f8df9e4204a6fe2a4e16f3ef5d95d89be7"
+   },
+   {
+    "len": 107,
+    "ref": "02005",
+    "sha256": "c62a9c98c474ad313f10e672619b8504eab31e60729d7d7f1bd4194f72c86abc"
+   },
+   {
+    "len": 107,
+    "ref": "02406",
+    "sha256": "d89e53322b29cf627db7e042317fcf2f8adb7f584559ab6dc0d7f48ae43c3aca"
+   },
+   {
+    "len": 115,
+    "ref": "02807",
+    "sha256": "3abd98dbe3fbb01c8b7cce223f3a86518c92754af936087fc487335b7e80413a"
+   },
+   {
+    "len": 119,
+    "ref": "03208",
+    "sha256": "2f14a70a3b9ad18c2cd1d5a27073ee1433526259b9aee64f0f4b31cfb23f7273"
+   },
+   {
+    "len": 157,
+    "ref": "03609",
+    "sha256": "d6be55a15a2d8806044d62c001f4310c1c3e302bdfdec3e2f0819d5a859db550"
+   },
+   {
+    "len": 121,
+    "ref": "04010",
+    "sha256": "0a855ed26beeca3f93bfe5cf434adfaacb819de8b2934483f5c2658ccab597c5"
+   },
+   {
+    "len": 152,
+    "ref": "04411",
+    "sha256": "0461280c02629c5ac0ca9a73611875f246a736156520a61952865299fc86ce75"
+   },
+   {
+    "len": 135,
+    "ref": "04812",
+    "sha256": "763789d94f1582af9e5845341733299719bbfbfb6daedb8b8236c1be667d606b"
+   },
+   {
+    "len": 83,
+    "ref": "05213",
+    "sha256": "a2e2cfd8f77dda8e500559aed5a285afe62f6409bc5485e2bc9c15280eafc194"
+   },
+   {
+    "len": 98,
+    "ref": "05614",
+    "sha256": "938699cb97f0e93927bd6812545489bf21b19208570da47975e6934c6937a62e"
+   },
+   {
+    "len": 92,
+    "ref": "06015",
+    "sha256": "a35d31978276b8d134cf6a167c11a65669253d6b330184d9b7b530af8e736591"
+   },
+   {
+    "len": 82,
+    "ref": "06416",
+    "sha256": "4d64507f6f623e0529cb2965ec3da80bfab6b01df1c64d02ffd40cd57b943e91"
+   },
+   {
+    "len": 168,
+    "ref": "06817",
+    "sha256": "1701feef4ad41530a744a9bcd2be61bef29245e842435a8808756d91911b669e"
+   },
+   {
+    "len": 423,
+    "ref": "07218",
+    "sha256": "8a248e803a067a4446c9c8bf09aeca1f6a33e87dd979088bdb3a6ce2deac4961"
+   },
+   {
+    "len": 268,
+    "ref": "07619",
+    "sha256": "78fdfdfb19cd08373ea53f4b3ec13b07e39f2918b9556e8b154e20bfa8fc0d59"
+   },
+   {
+    "len": 139,
+    "ref": "08020",
+    "sha256": "ecde379efe9c44dc13c8044147f3a39d04e0174a6e3e9e6f773815d8d3afa0d8"
+   },
+   {
+    "len": 179,
+    "ref": "08421",
+    "sha256": "eac182b89631596e6297b63cb776d237a3b6d147cc708db5f7c7a379fcf23df1"
+   }
+  ]
+ },
+ "THOT": {
+  "empty": 0,
+  "entries": 24182,
+  "errors": 0,
+  "rollup_sha256": "83ac485d1560e8b1ce6308aafb9c8307d5104dd4d27ee05859e567b9d5340ecf",
+  "sample": [
+   {
+    "len": 83,
+    "ref": "Intro.OT.0.0",
+    "sha256": "a50185c77e9f877c66c2eb850a6e0b2ebe39b3b980ff11c47b3123f4e2c4c31a"
+   },
+   {
+    "len": 1914,
+    "ref": "Gen.16.2",
+    "sha256": "516134e064a30acf92a68bf3c7c1b161b01bc231f6dafba523750d3681248753"
+   },
+   {
+    "len": 2199,
+    "ref": "Gen.27.46",
+    "sha256": "9b4f0646f886e25e5db5f7a3095e4061c1a2705ee9d7087b24c2d9b5f924bb05"
+   },
+   {
+    "len": 1072,
+    "ref": "Gen.39.13",
+    "sha256": "6ad2429d5e7da4f0af650b882306c7eb921323d9dd56215d95222056d8a6f981"
+   },
+   {
+    "len": 1388,
+    "ref": "Exod.1.18",
+    "sha256": "9e63ca40f8be64f55659b3b5668305b540ef9b2b859bb1f740d8103c67d1aced"
+   },
+   {
+    "len": 1405,
+    "ref": "Exod.15.17",
+    "sha256": "16f8df31110d3f0931ccf214c4ece3a09870d0f2f76fc75ef59e49003953b5c0"
+   },
+   {
+    "len": 1669,
+    "ref": "Exod.28.32",
+    "sha256": "fded079f7d6ed3f00896216284df036c27cffe3fb2f788c3f738f2d695dd73b8"
+   },
+   {
+    "len": 1090,
+    "ref": "Exod.40.7",
+    "sha256": "47951cf1d897f968a558f983a006dc06809d45b909789093835fb7fc3815bda5"
+   },
+   {
+    "len": 2248,
+    "ref": "Lev.13.49",
+    "sha256": "87c42a7595b7e6e472cb63b09550b93df157891d1d59070d9d13eb01e79e7ee2"
+   },
+   {
+    "len": 1342,
+    "ref": "Lev.25.21",
+    "sha256": "d47ef59db83b4ffaf34d8bc8ee746f6143f2636ea5033dc5e358ee11016df6ac"
+   },
+   {
+    "len": 2070,
+    "ref": "Num.7.31",
+    "sha256": "fe50157c72e0cba8520f73c2133d53d5e5d4738f06c08ec67157b9c308c596a3"
+   },
+   {
+    "len": 560,
+    "ref": "Num.18.14",
+    "sha256": "8b702e0bcbb0568ba34f7da5b5b5a78b3fe30ca0d2a50f7a4fd3515cd1b1c80f"
+   },
+   {
+    "len": 1869,
+    "ref": "Num.30.12",
+    "sha256": "7dd3193be89bc2f24e487f14d3ab7a1ddb31da99fc7b795ed0f2ee1841eadd05"
+   },
+   {
+    "len": 1418,
+    "ref": "Deut.4.45",
+    "sha256": "ee6693f01ef1c9a399a1482dcb5b2d799a4fa7cc4b685c4952cc75424d1c5c50"
+   },
+   {
+    "len": 1885,
+    "ref": "Deut.20.7",
+    "sha256": "d5f9ef1536d1fb6a62bc8157d6d20b7fc553ce85e75f651564e12f0c3b943e7b"
+   },
+   {
+    "len": 1534,
+    "ref": "Deut.33.12",
+    "sha256": "8808bf08cac69e9cee76864515f6c02f42af96a9adf9342d984668b40989e93b"
+   },
+   {
+    "len": 1440,
+    "ref": "Josh.15.4",
+    "sha256": "6d7bc71d9a57cea7820e622687df93d8154d2d0e67aa203f062a71daa404a0d0"
+   },
+   {
+    "len": 1161,
+    "ref": "Judg.3.26",
+    "sha256": "047494070b8bfd2ff2be7f331622bbf121744a765a28492dd0132d9df1f8584b"
+   },
+   {
+    "len": 741,
+    "ref": "Judg.17.1",
+    "sha256": "9e0e766435cc50784ffc157b3cf92401f3fd62720111b359d7360cee647c6c69"
+   },
+   {
+    "len": 1458,
+    "ref": "1Sam.11.6",
+    "sha256": "58eed36becb09628a47e8d1789efa8bd678e5d1b2a78220ad4b61747b8c9462c"
+   },
+   {
+    "len": 41,
+    "ref": "1Sam.24.0",
+    "sha256": "54164c80b9821934e98ec159f5abff532d750e5359a8d91b72f5792e9a66666e"
+   },
+   {
+    "len": 1753,
+    "ref": "2Sam.8.14",
+    "sha256": "c5b0d7fe7deac882c3f724b47621551b5fde802a4fcd93ea6f89507d4ea98119"
+   },
+   {
+    "len": 1162,
+    "ref": "2Sam.22.8",
+    "sha256": "2ccd124c464f565da8bc6e03af22512aaf73745f37c2e3d39a6e5e4652fca899"
+   },
+   {
+    "len": 1432,
+    "ref": "1Kgs.8.15",
+    "sha256": "133a9e20fece77673ad985edb6d9cc63f4ef26d22e92644d1d7a099aeca27a28"
+   },
+   {
+    "len": 1311,
+    "ref": "1Kgs.19.3",
+    "sha256": "39a24887789b3da9e206b08d36d8c06c4c56b12122840550f7400c996d009c7b"
+   },
+   {
+    "len": 2173,
+    "ref": "2Kgs.9.21",
+    "sha256": "409d3b773fa093ae1ff35713d869b1ece86f46fea04edbf7c7e9cd2fa004a64f"
+   },
+   {
+    "len": 2805,
+    "ref": "2Kgs.22.20",
+    "sha256": "0d8f8c300fbd73c7b9a48efa1143d8a1b993504eb10c0c643cd3ad9e2328d9f1"
+   },
+   {
+    "len": 1306,
+    "ref": "Isa.14.22",
+    "sha256": "ba90267a7b0783c0f4aab13e411c8bc09aab421842da11a257e40604c6e7412f"
+   },
+   {
+    "len": 1743,
+    "ref": "Isa.35.10",
+    "sha256": "09826d3c7126517d48cfaa893ffd472a7ef6984cb8c0afa1a3f4cb455793f0c4"
+   },
+   {
+    "len": 1929,
+    "ref": "Isa.53.2",
+    "sha256": "8f29e23d0a2e7c231d80bbf9753ac547575d894bccaf52504ae22e059b4d3fe4"
+   },
+   {
+    "len": 1592,
+    "ref": "Jer.6.6",
+    "sha256": "4fbb37455c9bc5d84f8db991f65e860cd48008ca7609a05b1815855c0c593516"
+   },
+   {
+    "len": 1541,
+    "ref": "Jer.22.26",
+    "sha256": "51bf10bea64a6a04e1bfba9b27fbdab172f74696e4e34542526fdd282ca9dbd1"
+   },
+   {
+    "len": 1478,
+    "ref": "Jer.36.25",
+    "sha256": "1deb2a1a20b19c78bd4b11fb2449ba3f8e71c24cd22043bb2c596d23d2fe575b"
+   },
+   {
+    "len": 1142,
+    "ref": "Jer.51.41",
+    "sha256": "7cba1b2b7bc2877b8456e4f8bb8b423a5fe686b0cee92bae64f11dd43d16ff24"
+   },
+   {
+    "len": 1047,
+    "ref": "Ezek.16.28",
+    "sha256": "8d475fa8b7b9f45760c05fccc5e1bd4c3da61b6eb8840eae98a18c9c75d50770"
+   },
+   {
+    "len": 1939,
+    "ref": "Ezek.28.22",
+    "sha256": "10bccf35eb8526a70f256aa4ed4502e7ed6c44cd8a2c465eb6ec24c21ff3e569"
+   },
+   {
+    "len": 2808,
+    "ref": "Ezek.42.14",
+    "sha256": "2b0c30430661be959ba835c0aedc5d6d782e53dd72956de0fc4d6947a2afbce8"
+   },
+   {
+    "len": 853,
+    "ref": "Joel.1.10",
+    "sha256": "b293dda2cf035baf20eed8f33f64d6daa64548065a8a275639e55f163f7149e8"
+   },
+   {
+    "len": 1961,
+    "ref": "Mic.7.10",
+    "sha256": "bd3c6ad3a5780f3aa78b91293aa1271c0f55f81b4031b2542e5bf1ede90f2e42"
+   },
+   {
+    "len": 1690,
+    "ref": "Zech.12.2",
+    "sha256": "883b2c7dae742afbf6fd0f56ba744e2f053530f4b5b43f172d232cba1385f2d3"
+   },
+   {
+    "len": 931,
+    "ref": "Ps.21.13",
+    "sha256": "7641b7baf7abb970402ce38cfd730a557b5246e927b93c71a1f8d87ce2891223"
+   },
+   {
+    "len": 39,
+    "ref": "Ps.44.0",
+    "sha256": "35ea6da3934a02dd415b3f74bb1254b97afe344b33bdc2e9824b636d83d53a36"
+   },
+   {
+    "len": 1017,
+    "ref": "Ps.68.22",
+    "sha256": "dcda807113e28770af87cb9b60ce785c52359773be5f67de30bf7695c54983ee"
+   },
+   {
+    "len": 850,
+    "ref": "Ps.86.10",
+    "sha256": "bc80573797c50e65aecbe155d1ce478e1ba6709e99b3e683629524bfbc270d95"
+   },
+   {
+    "len": 715,
+    "ref": "Ps.106.20",
+    "sha256": "7d9f512bbf6169b18a62221e8c7a99529bae8b06281c132db7208b9510e57cc7"
+   },
+   {
+    "len": 871,
+    "ref": "Ps.119.160",
+    "sha256": "f40535f52df36b3e318164770ab5a8dbcc55346d8840048be694899e10502967"
+   },
+   {
+    "len": 1658,
+    "ref": "Job.2.1",
+    "sha256": "57bc132586e0deb6bcb0a948703ed1d34ae15547d8209332ba28a618590e8273"
+   },
+   {
+    "len": 409,
+    "ref": "Job.18.1",
+    "sha256": "797d39c6019a477107d0b9cc7fdcbaf1dd6939d98dbac014a12e15c1268b416c"
+   },
+   {
+    "len": 815,
+    "ref": "Job.33.13",
+    "sha256": "c3ddd7e4d69433d9c597ca5bf306f8b4d4301a9dba145e8d3dd9d915133e7e18"
+   },
+   {
+    "len": 814,
+    "ref": "Prov.4.21",
+    "sha256": "b4fab84f9611b61bc93c870df3e781bc8ac74e5e727f5d111d13c34bf5511f67"
+   },
+   {
+    "len": 875,
+    "ref": "Prov.17.26",
+    "sha256": "891c549ed30a631cd07e853c0b405e940e546793774492b2faa1549d67cf1ef6"
+   },
+   {
+    "len": 1049,
+    "ref": "Prov.31.2",
+    "sha256": "c664242cb0a71d73a8396b1b5fd42ebe144865f963f4089a81e0999a1aa79159"
+   },
+   {
+    "len": 984,
+    "ref": "Eccl.8.4",
+    "sha256": "6bf7cc1c481c6e03fd89e2a5ed03cc348e7c26e0a4edc6052bd6037ad65144c0"
+   },
+   {
+    "len": 1941,
+    "ref": "Esth.9.20",
+    "sha256": "7ea4661900f08afcfbced3c45c7f44231ae7f0b143ea294fa92c96864829f499"
+   },
+   {
+    "len": 2111,
+    "ref": "Ezra.2.1",
+    "sha256": "f3ce9ff109556498f86f2e2f969e08180fb37d2138418bb2f1aba4f5fb307463"
+   },
+   {
+    "len": 1423,
+    "ref": "Neh.6.13",
+    "sha256": "5da04709cd143470b56a0ec6e106020af1018af503a7b7296031f853bcf24c04"
+   },
+   {
+    "len": 937,
+    "ref": "1Chr.2.50",
+    "sha256": "29b88637f15e100c571bb056d0d8e4c9362ebb20987ec7e329501f309fb4a4c0"
+   },
+   {
+    "len": 847,
+    "ref": "1Chr.12.27",
+    "sha256": "032237bf687043ff171140f0edc42c05f8b1e13f026b7c1b429afae72b6266bd"
+   },
+   {
+    "len": 1789,
+    "ref": "1Chr.27.23",
+    "sha256": "0f9d2cd622398985df60dc17b746dfce315884dd3ce2a2bb926a78b236ec8761"
+   },
+   {
+    "len": 1146,
+    "ref": "2Chr.16.5",
+    "sha256": "87e0b3aa7afc5749d874750b13ba17d0472019da8c721d3cf14599d8647eec96"
+   },
+   {
+    "len": 1459,
+    "ref": "2Chr.32.24",
+    "sha256": "3c82eaf620e2cea5b0755970c7d1b6ec7e65c07e8fbc174b453c5d2aaac29412"
+   }
+  ]
+ },
+ "TSK": {
+  "empty": 0,
+  "entries": 31154,
+  "errors": 0,
+  "rollup_sha256": "a23472c670b60d421c448a46146d8a083ff769181ebdb515e87bf932981a3565",
+  "sample": [
+   {
+    "len": 1419,
+    "ref": "Gen.1.1",
+    "sha256": "4b8f903026c16d0057af53b617a91f6f9d5ea945359d5f9aa6c965feab240bc9"
+   },
+   {
+    "len": 219,
+    "ref": "Gen.17.4",
+    "sha256": "2af45556fc8bddc2d95b070979c546929cf38296cc309df58d70ce7180da9e8b"
+   },
+   {
+    "len": 109,
+    "ref": "Gen.29.7",
+    "sha256": "cdec13711f5c2fbff7871ceb1d52d8813e59045041ab5862edd1eec1858443a2"
+   },
+   {
+    "len": 1078,
+    "ref": "Gen.41.8",
+    "sha256": "b1790d134bd93e2eea97ab4893cec7c2d0ba64e802ac11e7f314eaac9009a08c"
+   },
+   {
+    "len": 95,
+    "ref": "Exod.4.2",
+    "sha256": "fd1484c6090dbff26c738be09f3ed2f837f4b189c351c08c5dae6cb13f8eb319"
+   },
+   {
+    "len": 64,
+    "ref": "Exod.18.5",
+    "sha256": "2824c39f0f9be1149d0dbcb319835fc71cda4b04fd7eb8421ad7d68c2f82bba3"
+   },
+   {
+    "len": 1198,
+    "ref": "Exod.30.23",
+    "sha256": "178be4c8504747a41b2db9a92e14a735beccf66878d53d0c4b45924ad99dc90e"
+   },
+   {
+    "len": 30,
+    "ref": "Lev.4.10",
+    "sha256": "c17983d9e71c56013c8277bf0a0e09d67c34e6ff05c9feb69a79f7dd68971db2"
+   },
+   {
+    "len": 148,
+    "ref": "Lev.16.5",
+    "sha256": "fb4b778b36e645c917e3a697a573504405ec52565e51c152981f5e7a0d66a9b5"
+   },
+   {
+    "len": 454,
+    "ref": "Num.1.2",
+    "sha256": "d36723af52327e00b5c69337c3914128e238a6f23130e2cf347c572ef7e5e72c"
+   },
+   {
+    "len": 50,
+    "ref": "Num.10.19",
+    "sha256": "64ba671f7b69976477bb9b05fff9472dce74d6c067d02598fa5c48ccf37d0bbc"
+   },
+   {
+    "len": 70,
+    "ref": "Num.22.33",
+    "sha256": "70aa92dcab5038fc486250bead6b117315d41e620b079f98ccee96aa337813a8"
+   },
+   {
+    "len": 408,
+    "ref": "Num.33.49",
+    "sha256": "be18540ab62fc83cacb734ba0603f971c904ffd5bf9f42ce9a30283bb815beb2"
+   },
+   {
+    "len": 866,
+    "ref": "Deut.11.1",
+    "sha256": "c2727cdf465120cc264527a7b39cee668d4532b1accd3ac5e4f20fb7edd3f144"
+   },
+   {
+    "len": 158,
+    "ref": "Deut.27.25",
+    "sha256": "0a269c2e4fdb8c2920b212642408b78987c033a3c5ccca95ec76297dd2ad4081"
+   },
+   {
+    "len": 126,
+    "ref": "Josh.8.8",
+    "sha256": "a11f906d9bcc8b7ca7a6688d04bf706726bc8a2ca9fcf83a4176c7e3ccba55a7"
+   },
+   {
+    "len": 92,
+    "ref": "Josh.21.31",
+    "sha256": "268311fe33bf1e3fbf61686a93abea3e3a4c3a3387ba507e4c30ecf079c51c42"
+   },
+   {
+    "len": 637,
+    "ref": "Judg.10.1",
+    "sha256": "4938ec6c07c3382256d318b4236c6a3d93bd12b8ec02d7d636e43d14952be92b"
+   },
+   {
+    "len": 3713,
+    "ref": "Ruth.4.22",
+    "sha256": "9de40bb34bd5072506c51114e7ba63ef4dc0d795cf2298a38aec817999d713fa"
+   },
+   {
+    "len": 30,
+    "ref": "1Sam.16.17",
+    "sha256": "83dfbef300428600ceb1eeb4ff1dbed832e3be5e9bfec595e6501b7405158c9d"
+   },
+   {
+    "len": 524,
+    "ref": "1Sam.31.4",
+    "sha256": "77c000066980d06f2d881cf19a3d2e29ad2fd68ef61a5045ea7221848983fb23"
+   },
+   {
+    "len": 244,
+    "ref": "2Sam.15.24",
+    "sha256": "f786b3886691def814bf32123ae7034888a565e3784fcd0a13c522beba450e5f"
+   },
+   {
+    "len": 131,
+    "ref": "1Kgs.2.43",
+    "sha256": "84bdc6db791d7dee2e7215ca03cc64cd645f13d4facc3e8ad3c36e2c7d8e32f9"
+   },
+   {
+    "len": 71,
+    "ref": "1Kgs.13.30",
+    "sha256": "38ebfc44eb848c3c40faad3d47ea91f8bd5324d7f534a370335acda478588a1d"
+   },
+   {
+    "len": 30,
+    "ref": "2Kgs.4.11",
+    "sha256": "17bbc2c53c89af5dcc3c10d4e40f2bc94932662e13cf62ff36e531383f717f3b"
+   },
+   {
+    "len": 135,
+    "ref": "2Kgs.17.32",
+    "sha256": "39adc0cbb23d3c9a8b54a397f3794570814629bf9a181b5c6141e820a352a4e4"
+   },
+   {
+    "len": 146,
+    "ref": "1Chr.4.30",
+    "sha256": "898294dffb4e753a99f71ba75c572197ffc184d2701829a844656bcd05a7d6f8"
+   },
+   {
+    "len": 360,
+    "ref": "1Chr.15.25",
+    "sha256": "5d00c14d6cd46bff865dbe193353202ac91ba51a835bfd27bf6c5c5f735066db"
+   },
+   {
+    "len": 60,
+    "ref": "2Chr.2.15",
+    "sha256": "798a9df40043da0ef20dc8f7d0ddd4ff9277558af58c6e25d890a3759a8bf66e"
+   },
+   {
+    "len": 394,
+    "ref": "2Chr.21.3",
+    "sha256": "1003350a43f6fff0232a1f2dec67223401dcd703bf97155367c82ca229150915"
+   },
+   {
+    "len": 1081,
+    "ref": "Ezra.1.11",
+    "sha256": "d54b4e015f58afb4f9318de9c467b8f19fcd15d681ab3057264e1ee49216b4da"
+   },
+   {
+    "len": 555,
+    "ref": "Neh.7.7",
+    "sha256": "1a9f6b160935904041ab70e1b77374fa29c91d8c8b480167ffe76ff0cef764f7"
+   },
+   {
+    "len": 571,
+    "ref": "Esth.8.10",
+    "sha256": "6a1e8ca5759e1093c49e0843a936e3a518c8e4ac480ff90d3231eafa3dd65792"
+   },
+   {
+    "len": 156,
+    "ref": "Job.15.24",
+    "sha256": "f415b90cf79a639948053ed2a41c43ecb0db7a4799adac1e7dd4a6301b48c4b7"
+   },
+   {
+    "len": 213,
+    "ref": "Job.31.40",
+    "sha256": "2ea83ae7f93f655accb71625d0e96d709c116d1cc3e62082a4ec5627cde2e207"
+   },
+   {
+    "len": 149,
+    "ref": "Ps.9.7",
+    "sha256": "f350227434f80804dbb02129442180c2f5100d0bc37e43dc51087f68b2a7045e"
+   },
+   {
+    "len": 309,
+    "ref": "Ps.35.19",
+    "sha256": "d9c7184cdef17ee4bb4b42987361d6d807eaa998903a11d4dfe57968c4ca3d6f"
+   },
+   {
+    "len": 279,
+    "ref": "Ps.62.3",
+    "sha256": "2daad9870964d472a7a55902bd5ed33554c528ae11805096547dd1062d6002b6"
+   },
+   {
+    "len": 133,
+    "ref": "Ps.81.14",
+    "sha256": "007e27f9ff6babc8f1f080c6578e9f203ba8bc3ed4e86474f31f8be2e8111c22"
+   },
+   {
+    "len": 252,
+    "ref": "Ps.105.26",
+    "sha256": "f256e4ba90e30c0eefccb2242ff72b898178678784c8a13432b0e9bf0a96621e"
+   },
+   {
+    "len": 172,
+    "ref": "Ps.119.135",
+    "sha256": "5eb016fe0fcbeb8c3c375e3d2557a98cb69b1f47614a095e4f355716ec116c1c"
+   },
+   {
+    "len": 248,
+    "ref": "Prov.1.33",
+    "sha256": "af5d2c62a47a49256eec74d8295a05eb36b786361473344b6b66c54593cc78ae"
+   },
+   {
+    "len": 280,
+    "ref": "Prov.15.27",
+    "sha256": "3b39a46b3f77a4f1a541034d2a06e976e339a40ff150d114a1008611004388ec"
+   },
+   {
+    "len": 72,
+    "ref": "Prov.29.11",
+    "sha256": "6abeb849ee654fa638ed6c3d0100a5db0c71bbe718cce264dbe798fe10944932"
+   },
+   {
+    "len": 159,
+    "ref": "Song.7.7",
+    "sha256": "9e24bcec0ec7501077ec95b6f8f4c58254659867f2b1f6e9c3eb8fb1a033eda7"
+   },
+   {
+    "len": 156,
+    "ref": "Isa.20.5",
+    "sha256": "13f496b5f09e3cf2dc76d3373af430f68fe6ed87916106860cfbc691d9bd6884"
+   },
+   {
+    "len": 170,
+    "ref": "Isa.40.15",
+    "sha256": "ff16c539842030db23014f1b34d9907a4df197b7c3773412abfad31914c6d709"
+   },
+   {
+    "len": 166,
+    "ref": "Isa.60.15",
+    "sha256": "1af40f77e79c72d6753d131eac1d2bbd98a65c3c51acceb7291361de0766bd18"
+   },
+   {
+    "len": 361,
+    "ref": "Jer.11.10",
+    "sha256": "db71ec8fe74d9f704da20fda5d292e362f5820e58c3e34a6493c6dd216c2bb49"
+   },
+   {
+    "len": 265,
+    "ref": "Jer.29.2",
+    "sha256": "ed6cdf0fda5cac496abb264667c1ec9be47d46262fbca54d97feed93584bb791"
+   },
+   {
+    "len": 291,
+    "ref": "Jer.44.28",
+    "sha256": "88fe91464cc66212ac2627f8b9c2394c39693b63576ca63897349e9eaa7bc2b7"
+   },
+   {
+    "len": 241,
+    "ref": "Lam.4.18",
+    "sha256": "2adf6f135b4478337dec0fd84cbaf33f6a48497dfe75a866cd51a30a4b69aad8"
+   },
+   {
+    "len": 243,
+    "ref": "Ezek.17.13",
+    "sha256": "8a1ae44cd6000b617ab88863700d2aa9aec6e82bf19b024bc065be453ed21a23"
+   },
+   {
+    "len": 292,
+    "ref": "Ezek.31.9",
+    "sha256": "f43d543e99d711fa2cbb3cb520da29185d3f3baff6c0aa67e3c2fce21d6729d7"
+   },
+   {
+    "len": 91,
+    "ref": "Ezek.45.10",
+    "sha256": "8cd116f010506d8de1def8c929774228c930f0258bec56e4238d2954e6a1867d"
+   },
+   {
+    "len": 274,
+    "ref": "Dan.11.4",
+    "sha256": "d2dc6fbf4e607cb52f21d7be6fb65dd6030507530090019cb2985967e4e3c4c2"
+   },
+   {
+    "len": 454,
+    "ref": "Amos.5.15",
+    "sha256": "9cebd98127ab64689b075be5a2787e2e73b5e007cb33dd3a2829629c835ba343"
+   },
+   {
+    "len": 565,
+    "ref": "Zeph.3.13",
+    "sha256": "130f0cc414dd16ac889324eb6ff9970fe23c622fb753375454948b462282da4b"
+   },
+   {
+    "len": 86,
+    "ref": "Matt.4.22",
+    "sha256": "159eb108fb52fda96d4e3bd7a98a84d3a5d0d7f8f3147c3a689fcb21c3eb7924"
+   },
+   {
+    "len": 69,
+    "ref": "Matt.14.35",
+    "sha256": "62027a8c1191d18f7cd0f9036f5b287cf54a7340d80de96a673261cbb6116ea4"
+   },
+   {
+    "len": 88,
+    "ref": "Matt.25.25",
+    "sha256": "64b6d09055eacab01477da2cfa1b87597b397d3599045dba2b6bda60df3b751d"
+   },
+   {
+    "len": 49,
+    "ref": "Mark.6.26",
+    "sha256": "2292bdba6027b8ed7b4f1d5fccb6851705851372a0793b73e48db166cb09f038"
+   },
+   {
+    "len": 29,
+    "ref": "Mark.15.8",
+    "sha256": "7694faaf01b71ddd470649b3a27aa1fe2f95fb7a46441ce308d3ca86e52e897a"
+   },
+   {
+    "len": 273,
+    "ref": "Luke.7.39",
+    "sha256": "abaca7a4df57e84f35c8ce38476013c1827d7ccc0b585eb8067ac65aadd5ae23"
+   },
+   {
+    "len": 460,
+    "ref": "Luke.16.15",
+    "sha256": "63b279319a4c4960ad7cb99ac822a4719267ffced748dd420897213aa1a62a76"
+   },
+   {
+    "len": 157,
+    "ref": "Luke.24.45",
+    "sha256": "8222c4506291a31c5fa1eadf79fb33fa6b5dc513962866e8e353e7172ea0aca7"
+   },
+   {
+    "len": 338,
+    "ref": "John.8.55",
+    "sha256": "001e8cb3f3c97833e25b837ad2581f7044d723e907134ddea198a5bc0a7fac04"
+   },
+   {
+    "len": 134,
+    "ref": "John.19.12",
+    "sha256": "8419fd464871f0d28621f469cf4289f2ead93f31103260df2665ac8fe35eefc8"
+   },
+   {
+    "len": 259,
+    "ref": "Acts.9.21",
+    "sha256": "0bf16e3a36ce19b7ee0dc2273e15168dc4b77cc9cd5b81945918bbc123f84f2e"
+   },
+   {
+    "len": 140,
+    "ref": "Acts.20.12",
+    "sha256": "15a1dbe26b9080ec00616ae0f853fe50eca21ce859e3386cc13cb17a8dc55eaa"
+   },
+   {
+    "len": 254,
+    "ref": "Rom.4.16",
+    "sha256": "0f713162c7c70826ad171373ab77a4df956a3b405692eabfa72317848a7c8832"
+   },
+   {
+    "len": 477,
+    "ref": "1Cor.4.5",
+    "sha256": "4acffdff873c11769fc5ea7ede4b8c080779e8accf839b1927468e380aa677ff"
+   },
+   {
+    "len": 240,
+    "ref": "2Cor.2.14",
+    "sha256": "5385bc846ff73a9ea6c94544425da7dd7b5fe13939bb44b0f0a79e19c1f71e38"
+   },
+   {
+    "len": 452,
+    "ref": "Eph.2.8",
+    "sha256": "430268e92f5c5b00923879b35b795a135570090da2ffb1802f4210c9c932d888"
+   },
+   {
+    "len": 722,
+    "ref": "1Thess.5.14",
+    "sha256": "46353d2fa567e44746f1879f4b51ffe2cd4aaef0ed55eee3060a7d6f0bb7352b"
+   },
+   {
+    "len": 263,
+    "ref": "Heb.4.16",
+    "sha256": "4029ae0c5e203da3bea3b7f6308665c5ec3744795de2bb0dde1e6532474d4bbb"
+   },
+   {
+    "len": 240,
+    "ref": "1Pet.3.5",
+    "sha256": "21ddbb24e92c71c8a564f02811c039633213a702d81041b97d0efdf2f8bbb383"
+   },
+   {
+    "len": 371,
+    "ref": "Rev.7.14",
+    "sha256": "ccd9e7679dc7a3ee6c4233c5151eadcafda4bfd2c731fe5a517712509f399cf7"
+   }
+  ]
+ }
+}

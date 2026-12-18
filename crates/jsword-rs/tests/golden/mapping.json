@@ -1,0 +1,10604 @@
+{
+"Calvin>Catholic": {
+"changed": 369,
+"empty": 212,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "1c292bc7d95f90c1f6b32634f1d8c998b43cd8b354b798d964eb062bb4e0fa11",
+"same": 32056,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.68",
+""
+],
+[
+"Ps.30.13",
+""
+],
+[
+"Ps.70.6",
+""
+],
+[
+"Joel.3.6",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>Catholic2": {
+"changed": 369,
+"empty": 212,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "1c292bc7d95f90c1f6b32634f1d8c998b43cd8b354b798d964eb062bb4e0fa11",
+"same": 32056,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.68",
+""
+],
+[
+"Ps.30.13",
+""
+],
+[
+"Ps.70.6",
+""
+],
+[
+"Joel.3.6",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>DarbyFr": {
+"changed": 253,
+"empty": 99,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "adcc11fd2204223e5e9d62940e11b64542664a42e42c77ac8d5d5880db71bb56",
+"same": 32172,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.0.0",
+"Ps.0"
+],
+[
+"Ps.45.18",
+""
+],
+[
+"Ps.69.2",
+"Ps.69.1"
+],
+[
+"Ezek.21.36",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>German": {
+"changed": 2139,
+"empty": 92,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d3cb982392766f00c1e7a30e2f6f42b971e2eafda2695d190f3ea40e0d2f247e",
+"same": 30286,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.11",
+"1Chr.5.37"
+],
+[
+"Ps.20.4",
+"Ps.20.5"
+],
+[
+"Ps.59.4",
+"Ps.59.5"
+],
+[
+"Ps.108.7",
+"Ps.108.8"
+]
+],
+"verses": 32425
+},
+"Calvin>KJV": {
+"changed": 253,
+"empty": 91,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "276b9ae1338b6087e45a89d13e45e0b4678af2211af5ec15340436e3db5b3c9d",
+"same": 32172,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.2",
+"Ps.4.1"
+],
+[
+"Ps.48.2",
+"Ps.48.1"
+],
+[
+"Ps.75.11",
+""
+],
+[
+"Hos.0.0",
+"Hos.0"
+]
+],
+"verses": 32425
+},
+"Calvin>KJVA": {
+"changed": 253,
+"empty": 91,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "276b9ae1338b6087e45a89d13e45e0b4678af2211af5ec15340436e3db5b3c9d",
+"same": 32172,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.2",
+"Ps.4.1"
+],
+[
+"Ps.48.2",
+"Ps.48.1"
+],
+[
+"Ps.75.11",
+""
+],
+[
+"Hos.0.0",
+"Hos.0"
+]
+],
+"verses": 32425
+},
+"Calvin>KJVAPlus": {
+"changed": 253,
+"empty": 91,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "276b9ae1338b6087e45a89d13e45e0b4678af2211af5ec15340436e3db5b3c9d",
+"same": 32172,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.2",
+"Ps.4.1"
+],
+[
+"Ps.48.2",
+"Ps.48.1"
+],
+[
+"Ps.75.11",
+""
+],
+[
+"Hos.0.0",
+"Hos.0"
+]
+],
+"verses": 32425
+},
+"Calvin>LXX": {
+"changed": 1022,
+"empty": 860,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "9c0de8ef4f960c6f8d52031a1cc248facee93e07449e721da52da7b5462c7972",
+"same": 31403,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.17",
+""
+],
+[
+"Ps.69.32",
+""
+],
+[
+"Ps.102.25",
+""
+],
+[
+"Ps.119.129",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>Leningrad": {
+"changed": 10401,
+"empty": 8335,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "66ccf032a11d2963f4ab0d54416e3cc4c204e36188b5a8e67ee97386cb30539a",
+"same": 22024,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Joel.3.20",
+"Joel.4.20"
+],
+[
+"Luke.4.32",
+""
+],
+[
+"Acts.7.9",
+""
+],
+[
+"Gal.4.4",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>Luther": {
+"changed": 2139,
+"empty": 92,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d3cb982392766f00c1e7a30e2f6f42b971e2eafda2695d190f3ea40e0d2f247e",
+"same": 30286,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.11",
+"1Chr.5.37"
+],
+[
+"Ps.20.4",
+"Ps.20.5"
+],
+[
+"Ps.59.4",
+"Ps.59.5"
+],
+[
+"Ps.108.7",
+"Ps.108.8"
+]
+],
+"verses": 32425
+},
+"Calvin>MT": {
+"changed": 10401,
+"empty": 8335,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "66ccf032a11d2963f4ab0d54416e3cc4c204e36188b5a8e67ee97386cb30539a",
+"same": 22024,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Joel.3.20",
+"Joel.4.20"
+],
+[
+"Luke.4.32",
+""
+],
+[
+"Acts.7.9",
+""
+],
+[
+"Gal.4.4",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>NRSV": {
+"changed": 255,
+"empty": 91,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a1211fd700d2082845d3cb051fd15876498837383fc7deaf72bd51314730981a",
+"same": 32170,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.9",
+""
+],
+[
+"Ps.49.2",
+"Ps.49.1"
+],
+[
+"Ps.77.2",
+"Ps.77.1"
+],
+[
+"Joel.0.0",
+"Joel.0"
+]
+],
+"verses": 32425
+},
+"Calvin>NRSVA": {
+"changed": 255,
+"empty": 91,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a1211fd700d2082845d3cb051fd15876498837383fc7deaf72bd51314730981a",
+"same": 32170,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.9",
+""
+],
+[
+"Ps.49.2",
+"Ps.49.1"
+],
+[
+"Ps.77.2",
+"Ps.77.1"
+],
+[
+"Joel.0.0",
+"Joel.0"
+]
+],
+"verses": 32425
+},
+"Calvin>Orthodox": {
+"changed": 1022,
+"empty": 860,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "9c0de8ef4f960c6f8d52031a1cc248facee93e07449e721da52da7b5462c7972",
+"same": 31403,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.17",
+""
+],
+[
+"Ps.69.32",
+""
+],
+[
+"Ps.102.25",
+""
+],
+[
+"Ps.119.129",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>Segond": {
+"changed": 1535,
+"empty": 91,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "86388566563dcd7b72bd96a19043d327fd6c641c1d4524336550382be5f534e5",
+"same": 30890,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.8.7",
+"Ps.8.8"
+],
+[
+"Ps.42.10",
+"Ps.42.11"
+],
+[
+"Ps.67.1",
+"Ps.67.1-Ps.67.2"
+],
+[
+"Ps.102.7",
+"Ps.102.8"
+]
+],
+"verses": 32425
+},
+"Calvin>Synodal": {
+"changed": 2966,
+"empty": 93,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a6f94f755ea3c0bbd04720d75c049772a40e9367dae96efccec23dd51dde11cd",
+"same": 29459,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.1",
+"Ps.30.2"
+],
+[
+"Ps.65.1",
+"Ps.64.2"
+],
+[
+"Ps.92.3",
+"Ps.91.4"
+],
+[
+"Ps.119.98",
+"Ps.118.98"
+]
+],
+"verses": 32425
+},
+"Calvin>SynodalProt": {
+"changed": 1023,
+"empty": 866,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cc7b4a7ccf1281eb54a3289d60102e8a7b81e84da0cdbbcbe08b319739336011",
+"same": 31402,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.2",
+"Ps.36.1"
+],
+[
+"Ps.74.19",
+""
+],
+[
+"Ps.107.29",
+""
+],
+[
+"Ps.119.145",
+""
+]
+],
+"verses": 32425
+},
+"Calvin>Vulg": {
+"changed": 2775,
+"empty": 130,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2ca8df619c2864ee00f39805a615a5f78e15662ed26b2e61120dc30df83228c9",
+"same": 29650,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.8",
+"Ps.34.8"
+],
+[
+"Ps.68.9",
+"Ps.67.10"
+],
+[
+"Ps.93.2",
+"Ps.92.2"
+],
+[
+"Ps.119.80",
+"Ps.118.80"
+]
+],
+"verses": 32425
+},
+"Catholic2>Calvin": {
+"changed": 4955,
+"empty": 4801,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "bca031fc543715d2a73b035a4064676f75dca1e1138d508b00ae7a669a04788c",
+"same": 32062,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.3.18",
+""
+],
+[
+"2Macc.6.13",
+""
+],
+[
+"Wis.19.22",
+""
+],
+[
+"Sir.35.5",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Catholic": {
+"changed": 622,
+"empty": 549,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d18e5ca97f2a1cbbff9687f73162f8790a971c516862256ace49717564a0fe0a",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.11.10",
+""
+],
+[
+"Ps.12.9",
+""
+],
+[
+"Dan.3.44",
+""
+],
+[
+"Dan.14.1",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>DarbyFr": {
+"changed": 4889,
+"empty": 4798,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "0202f07e5a38bab4ef817a47962320855633f337816ca2efc2ca33c364192fdc",
+"same": 32128,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.3.0",
+""
+],
+[
+"2Macc.5.9",
+""
+],
+[
+"Sir.1.14",
+""
+],
+[
+"Sir.35.7",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>German": {
+"changed": 6782,
+"empty": 4794,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "f3b07e04d8e858d569b19c681fd07ebb64b42e20d9d4bad75d33269098e1fb06",
+"same": 30235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.16.5",
+""
+],
+[
+"2Macc.11.22",
+""
+],
+[
+"Eccl.5.12",
+"Eccl.5.11"
+],
+[
+"Sir.31.12",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>KJV": {
+"changed": 4860,
+"empty": 4794,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "d8dacb5f7c1692b0d0110dd8328ba3b85c2976633900503159a3924fa4c6cf43",
+"same": 32157,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.3.5",
+""
+],
+[
+"2Macc.5.9",
+""
+],
+[
+"Sir.1.21",
+""
+],
+[
+"Sir.35.9",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>KJVA": {
+"changed": 622,
+"empty": 549,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d18e5ca97f2a1cbbff9687f73162f8790a971c516862256ace49717564a0fe0a",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.11.10",
+""
+],
+[
+"Ps.12.9",
+""
+],
+[
+"Dan.3.44",
+""
+],
+[
+"Dan.14.1",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>KJVAPlus": {
+"changed": 622,
+"empty": 549,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d18e5ca97f2a1cbbff9687f73162f8790a971c516862256ace49717564a0fe0a",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.11.10",
+""
+],
+[
+"Ps.12.9",
+""
+],
+[
+"Dan.3.44",
+""
+],
+[
+"Dan.14.1",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>LXX": {
+"changed": 1464,
+"empty": 1391,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "735dc290f7e94504e25d125dd6a3bded0bd4f0cb4a4fe52eff90d600f64c6431",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.16",
+""
+],
+[
+"Ps.78.14",
+""
+],
+[
+"Ps.119.57",
+""
+],
+[
+"Bar.6.47",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Leningrad": {
+"changed": 15052,
+"empty": 13037,
+"errors": 0,
+"phantom": 34,
+"rollup_sha256": "1305a298fd6f8b58beb25a72e4668e02f0c26486fd1f7334431de2bbcf588d47",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.8.4",
+"Ps.8.5"
+],
+[
+"Sir.50.2",
+""
+],
+[
+"Luke.9.12",
+""
+],
+[
+"Rom.11.35",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Luther": {
+"changed": 2594,
+"empty": 599,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f75ea6fb4333a720e738eeccbd35be5182436603b00e2bb3ee040aa083c1020c",
+"same": 34423,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.12.19",
+"1Chr.12.20"
+],
+[
+"Ps.19.13",
+"Ps.19.14"
+],
+[
+"Ps.63.6",
+"Ps.63.7"
+],
+[
+"Isa.9.20",
+"Isa.9.19"
+]
+],
+"verses": 37017
+},
+"Catholic2>MT": {
+"changed": 15052,
+"empty": 13037,
+"errors": 0,
+"phantom": 34,
+"rollup_sha256": "1305a298fd6f8b58beb25a72e4668e02f0c26486fd1f7334431de2bbcf588d47",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.8.4",
+"Ps.8.5"
+],
+[
+"Sir.50.2",
+""
+],
+[
+"Luke.9.12",
+""
+],
+[
+"Rom.11.35",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>NRSV": {
+"changed": 4862,
+"empty": 4794,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "a3ea61d908073e3eff2b2b08d16624b0fc643ff517dae07924e4fe85e857595e",
+"same": 32155,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.3.5",
+""
+],
+[
+"2Macc.5.9",
+""
+],
+[
+"Sir.1.21",
+""
+],
+[
+"Sir.35.9",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>NRSVA": {
+"changed": 631,
+"empty": 556,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "5dd41b6078e9608ec604f7c043d2a60af9af14ebb08a36a8ac15ed4c682a238f",
+"same": 36386,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.11.9",
+""
+],
+[
+"Ps.18.51",
+""
+],
+[
+"Dan.3.43",
+""
+],
+[
+"Dan.14.2",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Orthodox": {
+"changed": 1464,
+"empty": 1391,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "735dc290f7e94504e25d125dd6a3bded0bd4f0cb4a4fe52eff90d600f64c6431",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.16",
+""
+],
+[
+"Ps.78.14",
+""
+],
+[
+"Ps.119.57",
+""
+],
+[
+"Bar.6.47",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Segond": {
+"changed": 6234,
+"empty": 4794,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "1d423a826d25827a295a5ab60c1dd508dbb5048c3cd1992024af3909d2ee42dd",
+"same": 30783,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.5.39",
+""
+],
+[
+"Job.39.18",
+"Job.39.21"
+],
+[
+"Wis.4.7",
+""
+],
+[
+"Sir.30.23",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Synodal": {
+"changed": 3507,
+"empty": 633,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cfecd50224233b06eb5dce50f95ea4fca27d18287ff9b78d875739da0807c3ad",
+"same": 33510,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.22.27",
+"Ps.21.28"
+],
+[
+"Ps.64.8",
+"Ps.63.9"
+],
+[
+"Ps.101.0",
+"Ps.100.1"
+],
+[
+"Ps.135.16",
+"Ps.134.16"
+]
+],
+"verses": 37017
+},
+"Catholic2>SynodalProt": {
+"changed": 5626,
+"empty": 5560,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "9f10f0d3be279e4a5b0dd2992df722ea4da03363ea49aa453313630d5f083211",
+"same": 31391,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.5.32",
+""
+],
+[
+"2Macc.13.17",
+""
+],
+[
+"Wis.8.13",
+""
+],
+[
+"Sir.30.10",
+""
+]
+],
+"verses": 37017
+},
+"Catholic2>Vulg": {
+"changed": 3246,
+"empty": 617,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "169ad7bc8f9c3ec37d7750769317f2446ff0560b9ff01918cbfb16637f5b04ab",
+"same": 33771,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.27.7",
+"Ps.26.7"
+],
+[
+"Ps.65.12",
+"Ps.64.13"
+],
+[
+"Ps.97.2",
+"Ps.96.2"
+],
+[
+"Ps.126.1",
+"Ps.125.1"
+]
+],
+"verses": 37017
+},
+"Catholic>Calvin": {
+"changed": 4841,
+"empty": 4687,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "b5cada074f19c66d01ff403ccc63c382ce184823061a738b3b211713f3e69c3c",
+"same": 32062,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.4.48",
+""
+],
+[
+"2Macc.8.6",
+""
+],
+[
+"Sir.2.12",
+""
+],
+[
+"Sir.36.0",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>Catholic2": {
+"changed": 508,
+"empty": 435,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "61e618aeb93bee36ca1a669acc54f55906facd9294b0d918bfc448da818497c7",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jdt.0.0",
+"Jdt.0"
+],
+[
+"Wis.9.19",
+""
+],
+[
+"Dan.3.89",
+""
+],
+[
+"Dan.14.23",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>DarbyFr": {
+"changed": 4775,
+"empty": 4684,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "0b69e1dc5196ac3277fb9e2ff71e87666c0e4bc0ad75dad4d88a3042705bad25",
+"same": 32128,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.4.31",
+""
+],
+[
+"2Macc.7.19",
+""
+],
+[
+"Sir.3.12",
+""
+],
+[
+"Sir.36.6",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>German": {
+"changed": 6668,
+"empty": 4680,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "a34945ab4512b2e6a0b589d565eb72ecfdc67f60a2562d3e013494a302763583",
+"same": 30235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.2.5",
+""
+],
+[
+"2Macc.13.4",
+""
+],
+[
+"Wis.2.2",
+""
+],
+[
+"Sir.32.2",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>KJV": {
+"changed": 4746,
+"empty": 4680,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "5301f6eaad92d6a3fbda9b96cb8540c35c5435f7c74a36b6e353831a88b95b1c",
+"same": 32157,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.4.35",
+""
+],
+[
+"2Macc.7.17",
+""
+],
+[
+"Sir.3.16",
+""
+],
+[
+"Sir.36.4",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>KJVA": {
+"changed": 508,
+"empty": 435,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "61e618aeb93bee36ca1a669acc54f55906facd9294b0d918bfc448da818497c7",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jdt.0.0",
+"Jdt.0"
+],
+[
+"Wis.9.19",
+""
+],
+[
+"Dan.3.89",
+""
+],
+[
+"Dan.14.23",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>KJVAPlus": {
+"changed": 508,
+"empty": 435,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "61e618aeb93bee36ca1a669acc54f55906facd9294b0d918bfc448da818497c7",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jdt.0.0",
+"Jdt.0"
+],
+[
+"Wis.9.19",
+""
+],
+[
+"Dan.3.89",
+""
+],
+[
+"Dan.14.23",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>LXX": {
+"changed": 1350,
+"empty": 1277,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d1bb4a5810c6d4713bcbcc581af5ebf62e77371662b38dacfe5114246a67d8a2",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.19",
+""
+],
+[
+"Ps.81.17",
+""
+],
+[
+"Ps.119.105",
+""
+],
+[
+"Ezek.0.0",
+"Ezek.0"
+]
+],
+"verses": 36903
+},
+"Catholic>Leningrad": {
+"changed": 14938,
+"empty": 12923,
+"errors": 0,
+"phantom": 34,
+"rollup_sha256": "77e1911b35dd18c6b94076845f368bee12d5437173f1813c3ce7501f7bd4b79e",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.41",
+"Ps.18.42"
+],
+[
+"Isa.9.7",
+"Isa.9.6"
+],
+[
+"Luke.9.57",
+""
+],
+[
+"Rom.12.20",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>Luther": {
+"changed": 2480,
+"empty": 485,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "75ed72081afb9242c497bd6a178570912c4d0c03bdea3187b46d4c06f1d88530",
+"same": 34423,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.60",
+"1Chr.6.45"
+],
+[
+"Ps.30.8",
+"Ps.30.9"
+],
+[
+"Ps.68.5",
+"Ps.68.6"
+],
+[
+"Jer.9.11",
+"Jer.9.10"
+]
+],
+"verses": 36903
+},
+"Catholic>MT": {
+"changed": 14938,
+"empty": 12923,
+"errors": 0,
+"phantom": 34,
+"rollup_sha256": "77e1911b35dd18c6b94076845f368bee12d5437173f1813c3ce7501f7bd4b79e",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.41",
+"Ps.18.42"
+],
+[
+"Isa.9.7",
+"Isa.9.6"
+],
+[
+"Luke.9.57",
+""
+],
+[
+"Rom.12.20",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>NRSV": {
+"changed": 4748,
+"empty": 4680,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "104fa9953f5a07f6746c0384114e088d455faa4752f89c5e472e7087a6ef31dc",
+"same": 32155,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.4.35",
+""
+],
+[
+"2Macc.7.17",
+""
+],
+[
+"Sir.3.16",
+""
+],
+[
+"Sir.36.4",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>NRSVA": {
+"changed": 517,
+"empty": 442,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d11b8eaea77840d72e1f1b77ed6f44ab5e5d10690c098c1703a3d09f22a04d80",
+"same": 36386,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Tob.13.18",
+""
+],
+[
+"Sir.0.0",
+"Sir.0"
+],
+[
+"Dan.3.88",
+""
+],
+[
+"Dan.14.24",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>Orthodox": {
+"changed": 1350,
+"empty": 1277,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d1bb4a5810c6d4713bcbcc581af5ebf62e77371662b38dacfe5114246a67d8a2",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.19",
+""
+],
+[
+"Ps.81.17",
+""
+],
+[
+"Ps.119.105",
+""
+],
+[
+"Ezek.0.0",
+"Ezek.0"
+]
+],
+"verses": 36903
+},
+"Catholic>Segond": {
+"changed": 6120,
+"empty": 4680,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "1c8ff8731e63961353f8c81306979d95ce29ba93e02c1795f63faffda4e43d3b",
+"same": 30783,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.6.62",
+""
+],
+[
+"Job.41.24",
+"Job.41.15"
+],
+[
+"Wis.6.10",
+""
+],
+[
+"Sir.31.23",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>Synodal": {
+"changed": 3393,
+"empty": 519,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2a06ab4b24ed2926f30b8f3de61614a0589c0927d6ed5c5d6e18ac78c555adfe",
+"same": 33510,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.29.6",
+"Ps.28.6"
+],
+[
+"Ps.68.19",
+"Ps.67.20"
+],
+[
+"Ps.103.5",
+"Ps.102.5"
+],
+[
+"Ps.136.17",
+"Ps.135.17"
+]
+],
+"verses": 36903
+},
+"Catholic>SynodalProt": {
+"changed": 5512,
+"empty": 5446,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "a693e10b08732e55b91ec473cb708eaabed634301b48af966ba7f267217b7491",
+"same": 31391,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.6.54",
+""
+],
+[
+"2Macc.15.11",
+""
+],
+[
+"Wis.10.16",
+""
+],
+[
+"Sir.31.6",
+""
+]
+],
+"verses": 36903
+},
+"Catholic>Vulg": {
+"changed": 3132,
+"empty": 503,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "96e0449395ce3b86c332a81bc997ef3393685c99bd163406b4ce59dc86096a90",
+"same": 33771,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.33.11",
+"Ps.32.11"
+],
+[
+"Ps.68.35",
+"Ps.67.36"
+],
+[
+"Ps.102.4",
+"Ps.101.5"
+],
+[
+"Ps.129.3",
+"Ps.128.3"
+]
+],
+"verses": 36903
+},
+"DarbyFr>Calvin": {
+"changed": 185,
+"empty": 33,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2b6e71e577f701bc5f1037f6704347e481b7f5c60b3f0b6123bb06949667bc88",
+"same": 32177,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Job.39.32",
+""
+],
+[
+"Ps.45.1",
+"Ps.45.2"
+],
+[
+"Ps.140.1",
+"Ps.140.2"
+],
+[
+"Mark.9.50",
+"Mark.9.51"
+]
+],
+"verses": 32362
+},
+"DarbyFr>Catholic": {
+"changed": 233,
+"empty": 143,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "c8ed9fba6fdfbef2583b71d0020ef54761986295c97e4558c3893cb3f8f78a36",
+"same": 32129,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Judg.0.0",
+"Judg.0"
+],
+[
+"2Chr.14.15",
+""
+],
+[
+"Ezek.21.36",
+""
+],
+[
+"Hab.0.0",
+"Hab.0"
+]
+],
+"verses": 32362
+},
+"DarbyFr>Catholic2": {
+"changed": 233,
+"empty": 143,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "c8ed9fba6fdfbef2583b71d0020ef54761986295c97e4558c3893cb3f8f78a36",
+"same": 32129,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Judg.0.0",
+"Judg.0"
+],
+[
+"2Chr.14.15",
+""
+],
+[
+"Ezek.21.36",
+""
+],
+[
+"Hab.0.0",
+"Hab.0"
+]
+],
+"verses": 32362
+},
+"DarbyFr>German": {
+"changed": 2126,
+"empty": 29,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cf3b86f8ddafd4fb4bffa8c96535f25d9cc3447c871c35fb0a8b2457c7bb645d",
+"same": 30236,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.8",
+"1Chr.5.34"
+],
+[
+"Ps.19.14",
+"Ps.19.15"
+],
+[
+"Ps.59.3",
+"Ps.59.4"
+],
+[
+"Ps.108.6",
+"Ps.108.7"
+]
+],
+"verses": 32362
+},
+"DarbyFr>KJV": {
+"changed": 123,
+"empty": 28,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "474bf2eee3a930243f26123e9530bb4b9db96f28e7862e123e96020efdb4d54e",
+"same": 32239,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.20.43",
+"1Sam.20.42"
+],
+[
+"Job.39.38",
+""
+],
+[
+"Hos.0.0",
+"Hos.0"
+],
+[
+"John.1.52",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>KJVA": {
+"changed": 123,
+"empty": 28,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "474bf2eee3a930243f26123e9530bb4b9db96f28e7862e123e96020efdb4d54e",
+"same": 32239,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.20.43",
+"1Sam.20.42"
+],
+[
+"Job.39.38",
+""
+],
+[
+"Hos.0.0",
+"Hos.0"
+],
+[
+"John.1.52",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>KJVAPlus": {
+"changed": 123,
+"empty": 28,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "474bf2eee3a930243f26123e9530bb4b9db96f28e7862e123e96020efdb4d54e",
+"same": 32239,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.20.43",
+"1Sam.20.42"
+],
+[
+"Job.39.38",
+""
+],
+[
+"Hos.0.0",
+"Hos.0"
+],
+[
+"John.1.52",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>LXX": {
+"changed": 892,
+"empty": 797,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3b4f062173b75069b27c90adf3a9b03f359a1e9889b70445ace9e3aece2ad327",
+"same": 31470,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.27.14",
+""
+],
+[
+"Ps.78.25",
+""
+],
+[
+"Ps.107.43",
+""
+],
+[
+"Ps.119.143",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>Leningrad": {
+"changed": 10397,
+"empty": 8275,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "184a5832afaf96c217ce1d16f8d39b9cffa98467b18178e4aa72a204b5a95388",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jonah.2.3",
+"Jonah.2.4"
+],
+[
+"Luke.4.38",
+""
+],
+[
+"Acts.7.13",
+""
+],
+[
+"Gal.4.4",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>Luther": {
+"changed": 2126,
+"empty": 29,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cf3b86f8ddafd4fb4bffa8c96535f25d9cc3447c871c35fb0a8b2457c7bb645d",
+"same": 30236,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.8",
+"1Chr.5.34"
+],
+[
+"Ps.19.14",
+"Ps.19.15"
+],
+[
+"Ps.59.3",
+"Ps.59.4"
+],
+[
+"Ps.108.6",
+"Ps.108.7"
+]
+],
+"verses": 32362
+},
+"DarbyFr>MT": {
+"changed": 10397,
+"empty": 8275,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "184a5832afaf96c217ce1d16f8d39b9cffa98467b18178e4aa72a204b5a95388",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jonah.2.3",
+"Jonah.2.4"
+],
+[
+"Luke.4.38",
+""
+],
+[
+"Acts.7.13",
+""
+],
+[
+"Gal.4.4",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>NRSV": {
+"changed": 125,
+"empty": 28,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "4e3ed6c3a008d067e1d166a037eb4312f080c369a6ad4f356e394844192ac3e4",
+"same": 32237,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.24.1",
+"1Sam.23.29"
+],
+[
+"Job.40.20",
+"Job.41.1"
+],
+[
+"Hos.12.15",
+""
+],
+[
+"2Cor.0.0",
+"2Cor.0"
+]
+],
+"verses": 32362
+},
+"DarbyFr>NRSVA": {
+"changed": 125,
+"empty": 28,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "4e3ed6c3a008d067e1d166a037eb4312f080c369a6ad4f356e394844192ac3e4",
+"same": 32237,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.24.1",
+"1Sam.23.29"
+],
+[
+"Job.40.20",
+"Job.41.1"
+],
+[
+"Hos.12.15",
+""
+],
+[
+"2Cor.0.0",
+"2Cor.0"
+]
+],
+"verses": 32362
+},
+"DarbyFr>Orthodox": {
+"changed": 892,
+"empty": 797,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3b4f062173b75069b27c90adf3a9b03f359a1e9889b70445ace9e3aece2ad327",
+"same": 31470,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.27.14",
+""
+],
+[
+"Ps.78.25",
+""
+],
+[
+"Ps.107.43",
+""
+],
+[
+"Ps.119.143",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>Segond": {
+"changed": 1474,
+"empty": 28,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "7d58bf5ee5a55d18194f4c1e62d19093cf31c820e3c1ffcca1c8efd545c712b3",
+"same": 30888,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.14",
+"Ps.7.15"
+],
+[
+"Ps.42.2",
+"Ps.42.3"
+],
+[
+"Ps.67.6",
+"Ps.67.7"
+],
+[
+"Ps.102.14",
+"Ps.102.15"
+]
+],
+"verses": 32362
+},
+"DarbyFr>Synodal": {
+"changed": 2909,
+"empty": 30,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "22272887841fa6f051deefa4e02048ce57b8aa99f6480733bdf842c0120ba0cf",
+"same": 29453,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.29.10",
+"Ps.28.10"
+],
+[
+"Ps.65.5",
+"Ps.64.6"
+],
+[
+"Ps.92.10",
+"Ps.91.11"
+],
+[
+"Ps.119.96",
+"Ps.118.96"
+]
+],
+"verses": 32362
+},
+"DarbyFr>SynodalProt": {
+"changed": 895,
+"empty": 804,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "60d10fb84320f89475a4298f82ec50764de0e3a9cd5653b041d2f198651142cf",
+"same": 31467,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.26",
+""
+],
+[
+"Ps.78.50",
+""
+],
+[
+"Ps.115.11",
+""
+],
+[
+"Ps.119.162",
+""
+]
+],
+"verses": 32362
+},
+"DarbyFr>Vulg": {
+"changed": 2715,
+"empty": 68,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "5b291d19be0d8de708f4741392ec895b7d51ab95b43a3ff6f698e29f87a77610",
+"same": 29647,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.22",
+"Ps.33.23"
+],
+[
+"Ps.68.20",
+"Ps.67.21"
+],
+[
+"Ps.94.10",
+"Ps.93.10"
+],
+[
+"Ps.119.83",
+"Ps.118.83"
+]
+],
+"verses": 32362
+},
+"German>Calvin": {
+"changed": 2072,
+"empty": 21,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "bc9cb22e6315d4dbdd670e5b13fdf2b31b91f7a46891d10e97e12ca4292d9853",
+"same": 30355,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.28",
+"1Chr.6.2"
+],
+[
+"Ps.19.4",
+"Ps.19.3"
+],
+[
+"Ps.59.4",
+"Ps.59.3"
+],
+[
+"Ps.140.4",
+"Ps.140.3"
+]
+],
+"verses": 32427
+},
+"German>Catholic": {
+"changed": 2119,
+"empty": 133,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "feb942ec47117baff8f847891e8dce17c8f2027f0583483166c1da8fb71b1794",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>Catholic2": {
+"changed": 2119,
+"empty": 133,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "feb942ec47117baff8f847891e8dce17c8f2027f0583483166c1da8fb71b1794",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>DarbyFr": {
+"changed": 2121,
+"empty": 22,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "886d3845254105985f3e98c415bb19250fd608c8367bbf9fd912eaf5420f8694",
+"same": 30306,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.41",
+"1Chr.6.15"
+],
+[
+"Ps.20.3",
+"Ps.20.2"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.4",
+"Ps.108.3"
+]
+],
+"verses": 32427
+},
+"German>KJV": {
+"changed": 2119,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "027fd6ebc63b5a6e2919444533c95ca09666b15a8bdb1aa07fec3f1138563e28",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>KJVA": {
+"changed": 2119,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "027fd6ebc63b5a6e2919444533c95ca09666b15a8bdb1aa07fec3f1138563e28",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>KJVAPlus": {
+"changed": 2119,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "027fd6ebc63b5a6e2919444533c95ca09666b15a8bdb1aa07fec3f1138563e28",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>LXX": {
+"changed": 2654,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "912cc93de7566f2803842275941a77fb0e57509c2047c5d0dbd19a58c84d8da6",
+"same": 29773,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.12.11",
+"1Chr.12.10"
+],
+[
+"Ps.37.40",
+""
+],
+[
+"Ps.76.12",
+"Ps.76.11"
+],
+[
+"Ps.119.135",
+""
+]
+],
+"verses": 32427
+},
+"German>Leningrad": {
+"changed": 8473,
+"empty": 8244,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "169aa4fd21f858881866b497197fb627fae1b26c14fbd77e9b06c4033d54d948",
+"same": 23954,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Mark.9.33",
+""
+],
+[
+"John.5.17",
+""
+],
+[
+"Acts.27.23",
+""
+],
+[
+"Col.2.8",
+""
+]
+],
+"verses": 32427
+},
+"German>Luther": {
+"changed": 187,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "56ba16ec1f3d4d38d1f08346415ac3a23984a21cb85abea3d71c77594a1b0d0a",
+"same": 32240,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.12.4",
+"1Chr.12.5"
+],
+[
+"Ps.41.0",
+"Ps.41.1"
+],
+[
+"Ps.92.0",
+"Ps.92.1"
+],
+[
+"Mic.5.0",
+"Mic.5.0-Mic.5.1"
+]
+],
+"verses": 32427
+},
+"German>MT": {
+"changed": 8473,
+"empty": 8244,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "169aa4fd21f858881866b497197fb627fae1b26c14fbd77e9b06c4033d54d948",
+"same": 23954,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Mark.9.33",
+""
+],
+[
+"John.5.17",
+""
+],
+[
+"Acts.27.23",
+""
+],
+[
+"Col.2.8",
+""
+]
+],
+"verses": 32427
+},
+"German>NRSV": {
+"changed": 2119,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3f50a370aa1704e3532d6b1b51f55e97135ea76f8099dc2a75c5d42111226f94",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>NRSVA": {
+"changed": 2119,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3f50a370aa1704e3532d6b1b51f55e97135ea76f8099dc2a75c5d42111226f94",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.5.38",
+"1Chr.6.12"
+],
+[
+"Ps.20.4",
+"Ps.20.3"
+],
+[
+"Ps.59.3",
+"Ps.59.2"
+],
+[
+"Ps.108.3",
+"Ps.108.2"
+]
+],
+"verses": 32427
+},
+"German>Orthodox": {
+"changed": 2654,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "912cc93de7566f2803842275941a77fb0e57509c2047c5d0dbd19a58c84d8da6",
+"same": 29773,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.12.11",
+"1Chr.12.10"
+],
+[
+"Ps.37.40",
+""
+],
+[
+"Ps.76.12",
+"Ps.76.11"
+],
+[
+"Ps.119.135",
+""
+]
+],
+"verses": 32427
+},
+"German>Segond": {
+"changed": 979,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "5cff049720eddc2ec113da3d1eeb745f6d7030d1486059209e1d007c70b5cc68",
+"same": 31448,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.21.13",
+"1Sam.21.12"
+],
+[
+"1Chr.12.8",
+"1Chr.12.7"
+],
+[
+"Job.41.4",
+"Job.41.3"
+],
+[
+"Jer.9.7",
+"Jer.9.8"
+]
+],
+"verses": 32427
+},
+"German>Synodal": {
+"changed": 3533,
+"empty": 2,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3497101e15ec2222ba68efd462155628f4b2f36499ff3820742c0ba0dc5f1b0f",
+"same": 28894,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.10.3",
+"Ps.9.24"
+],
+[
+"Ps.50.23",
+"Ps.49.23"
+],
+[
+"Ps.89.1",
+"Ps.88.1"
+],
+[
+"Ps.119.121",
+"Ps.118.121"
+]
+],
+"verses": 32427
+},
+"German>SynodalProt": {
+"changed": 2648,
+"empty": 784,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "31b44347769cdacf763b6940d2e5f91c25788dd23bccbdc035dd8b3713c92b3c",
+"same": 29779,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.12.37",
+"1Chr.12.36"
+],
+[
+"Ps.38.23",
+""
+],
+[
+"Ps.77.21",
+"Ps.77.20"
+],
+[
+"Ps.119.148",
+""
+]
+],
+"verses": 32427
+},
+"German>Vulg": {
+"changed": 3594,
+"empty": 48,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "8f03d455ca06b598942cefc1060768117cfd6fbbee41fecc8b634eb125aaabe7",
+"same": 28833,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.10.16",
+"Ps.9.37"
+],
+[
+"Ps.52.3",
+"Ps.51.3"
+],
+[
+"Ps.89.39",
+"Ps.88.39"
+],
+[
+"Ps.119.176",
+"Ps.118.176"
+]
+],
+"verses": 32427
+},
+"KJV>Calvin": {
+"changed": 179,
+"empty": 20,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "95d3bdf153b581aab702d992368069de9a68110e08db51c46d2014220ea4c8f7",
+"same": 32178,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Job.41.27",
+""
+],
+[
+"Ps.48.1",
+"Ps.48.2"
+],
+[
+"Ps.142.1",
+"Ps.142.2"
+],
+[
+"Zech.0.0",
+"Zech.0"
+]
+],
+"verses": 32357
+},
+"KJV>Catholic": {
+"changed": 200,
+"empty": 134,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b0d369e10ddbc2c7145a2941104cd3655a237561ac189b4eca1abb337c0832de",
+"same": 32157,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.0.0",
+"1Sam.0"
+],
+[
+"Ezra.0.0",
+"Ezra.0"
+],
+[
+"Dan.5.31",
+""
+],
+[
+"Zech.1.18",
+""
+]
+],
+"verses": 32357
+},
+"KJV>Catholic2": {
+"changed": 200,
+"empty": 134,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b0d369e10ddbc2c7145a2941104cd3655a237561ac189b4eca1abb337c0832de",
+"same": 32157,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.0.0",
+"1Sam.0"
+],
+[
+"Ezra.0.0",
+"Ezra.0"
+],
+[
+"Dan.5.31",
+""
+],
+[
+"Zech.1.18",
+""
+]
+],
+"verses": 32357
+},
+"KJV>DarbyFr": {
+"changed": 119,
+"empty": 23,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "4e54cb11b628f7be8b957de7f6280c033f4e62a4896cba0eae349804338b53d5",
+"same": 32238,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.20.42",
+"1Sam.20.43"
+],
+[
+"Job.41.27",
+""
+],
+[
+"Ezek.21.1",
+"Ezek.21.6"
+],
+[
+"John.1.38",
+"John.1.39"
+]
+],
+"verses": 32357
+},
+"KJV>German": {
+"changed": 2122,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b2d5cf3bd28c8d277f7762e24fc22b66a032b7e647deb28c25cb0bbf326191e5",
+"same": 30235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.8",
+"1Chr.5.34"
+],
+[
+"Ps.20.4",
+"Ps.20.5"
+],
+[
+"Ps.59.7",
+"Ps.59.8"
+],
+[
+"Ps.108.9",
+"Ps.108.10"
+]
+],
+"verses": 32357
+},
+"KJV>KJVA": {
+"changed": 66,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3abd9c04db79a015872be59c1557e5a880b3081f7de8234821001c1ec5cfad7c",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32357
+},
+"KJV>KJVAPlus": {
+"changed": 66,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3abd9c04db79a015872be59c1557e5a880b3081f7de8234821001c1ec5cfad7c",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32357
+},
+"KJV>LXX": {
+"changed": 835,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "98e6edc9fb9cd777cf7c1b67f01825b4850e0019981cea5c9b0aa68d684b1d7e",
+"same": 31522,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.27",
+""
+],
+[
+"Ps.78.41",
+""
+],
+[
+"Ps.109.12",
+""
+],
+[
+"Ps.119.137",
+""
+]
+],
+"verses": 32357
+},
+"KJV>Leningrad": {
+"changed": 10392,
+"empty": 8245,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "517ecd2b4e1ce4d0a532a5b203051a86db4bd8f06f00cd9e28c273c72e4a70f6",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jonah.2.3",
+"Jonah.2.4"
+],
+[
+"Luke.4.39",
+""
+],
+[
+"Acts.7.14",
+""
+],
+[
+"Gal.4.3",
+""
+]
+],
+"verses": 32357
+},
+"KJV>Luther": {
+"changed": 2122,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b2d5cf3bd28c8d277f7762e24fc22b66a032b7e647deb28c25cb0bbf326191e5",
+"same": 30235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.8",
+"1Chr.5.34"
+],
+[
+"Ps.20.4",
+"Ps.20.5"
+],
+[
+"Ps.59.7",
+"Ps.59.8"
+],
+[
+"Ps.108.9",
+"Ps.108.10"
+]
+],
+"verses": 32357
+},
+"KJV>MT": {
+"changed": 10392,
+"empty": 8245,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "517ecd2b4e1ce4d0a532a5b203051a86db4bd8f06f00cd9e28c273c72e4a70f6",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jonah.2.3",
+"Jonah.2.4"
+],
+[
+"Luke.4.39",
+""
+],
+[
+"Acts.7.14",
+""
+],
+[
+"Gal.4.3",
+""
+]
+],
+"verses": 32357
+},
+"KJV>NRSV": {
+"changed": 68,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "7ac446576f94717c233f113efc2f5f7754f5fa029c759e060fe04026a46772e0",
+"same": 32289,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32357
+},
+"KJV>NRSVA": {
+"changed": 68,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "7ac446576f94717c233f113efc2f5f7754f5fa029c759e060fe04026a46772e0",
+"same": 32289,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32357
+},
+"KJV>Orthodox": {
+"changed": 835,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "98e6edc9fb9cd777cf7c1b67f01825b4850e0019981cea5c9b0aa68d684b1d7e",
+"same": 31522,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.27",
+""
+],
+[
+"Ps.78.41",
+""
+],
+[
+"Ps.109.12",
+""
+],
+[
+"Ps.119.137",
+""
+]
+],
+"verses": 32357
+},
+"KJV>Segond": {
+"changed": 1477,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "113e93d98ae6d2681b75d04960a11dcf8b3bff2f14e0718bcb0685641275e626",
+"same": 30880,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.14",
+"Ps.7.15"
+],
+[
+"Ps.42.4",
+"Ps.42.5"
+],
+[
+"Ps.68.3",
+"Ps.68.4"
+],
+[
+"Ps.102.18",
+"Ps.102.19"
+]
+],
+"verses": 32357
+},
+"KJV>Synodal": {
+"changed": 2887,
+"empty": 2,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2ee3206cfac0a86b801a2d714b2c33dd276112ed91effc81b6930322badda17c",
+"same": 29470,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.30.5",
+"Ps.29.6"
+],
+[
+"Ps.65.8",
+"Ps.64.9"
+],
+[
+"Ps.92.9",
+"Ps.91.10"
+],
+[
+"Ps.119.91",
+"Ps.118.91"
+]
+],
+"verses": 32357
+},
+"KJV>SynodalProt": {
+"changed": 850,
+"empty": 784,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0a85049324a44399f0693f8a6cf6aa9dbd2d4a9e7bb4a81289c05282c1e8e461",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.37.40",
+""
+],
+[
+"Ps.78.60",
+""
+],
+[
+"Ps.115.12",
+""
+],
+[
+"Ps.119.154",
+""
+]
+],
+"verses": 32357
+},
+"KJV>Vulg": {
+"changed": 2673,
+"empty": 48,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "416214df713f82194bae6aa7e271b15e675b462dd0ffcb2a87602da6540727af",
+"same": 29684,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.15",
+"Ps.34.15"
+],
+[
+"Ps.68.27",
+"Ps.67.28"
+],
+[
+"Ps.94.8",
+"Ps.93.8"
+],
+[
+"Ps.119.72",
+"Ps.118.72"
+]
+],
+"verses": 32357
+},
+"KJVA>Calvin": {
+"changed": 6092,
+"empty": 5933,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "175c4fba5b3c9d5fbcf4a02ff48275ec0c511e372e0fba6b9704c6b701406d3c",
+"same": 32178,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.12.30",
+""
+],
+[
+"Wis.9.9",
+""
+],
+[
+"Sir.34.9",
+""
+],
+[
+"1Macc.6.0",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Catholic": {
+"changed": 1875,
+"empty": 1802,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "364cfaeb506d2268dfb9a0b48031b2007caf1094e00f70102c0f00b2d1872855",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.5.23",
+""
+],
+[
+"2Esd.3.29",
+""
+],
+[
+"2Esd.10.14",
+""
+],
+[
+"2Esd.16.58",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Catholic2": {
+"changed": 1875,
+"empty": 1802,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "364cfaeb506d2268dfb9a0b48031b2007caf1094e00f70102c0f00b2d1872855",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.5.23",
+""
+],
+[
+"2Esd.3.29",
+""
+],
+[
+"2Esd.10.14",
+""
+],
+[
+"2Esd.16.58",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>DarbyFr": {
+"changed": 6032,
+"empty": 5936,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "e98403f051c984db7a9888688c6ce77716ed3897a003a193491fc845cdb8541b",
+"same": 32238,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.13.21",
+""
+],
+[
+"Wis.10.21",
+""
+],
+[
+"Sir.35.1",
+""
+],
+[
+"1Macc.6.7",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>German": {
+"changed": 8035,
+"empty": 5914,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "c432c96aefb4aad11e2a16f96c0bbe81a9b751b021becd4f7cca00641eef8a92",
+"same": 30235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.89.18",
+"Ps.89.19"
+],
+[
+"2Esd.13.26",
+""
+],
+[
+"Sir.7.8",
+""
+],
+[
+"Sus.1.49",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>KJV": {
+"changed": 5979,
+"empty": 5913,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "3cb514d7310662d60378d9a5ef1d2c3e7c872a72efe056e481e4a2bd255f0d91",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.13.58",
+""
+],
+[
+"Wis.11.25",
+""
+],
+[
+"Sir.35.16",
+""
+],
+[
+"1Macc.6.11",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>KJVAPlus": {
+"changed": 90,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "df483c64fe695f23dcfa4c8b753f1f7f892ce83d580e43eef8c6c441e7160df2",
+"same": 38180,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.0.0",
+"Ps.0"
+],
+[
+"Hag.0.0",
+"Hag.0"
+],
+[
+"Sir.0.0",
+"Sir.0"
+],
+[
+"Eph.0.0",
+"Eph.0"
+]
+],
+"verses": 38270
+},
+"KJVA>LXX": {
+"changed": 1946,
+"empty": 1868,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "c770856ce89133822a30eb6df974ec2bc6179f4376254a71dd22b7cca85edb99",
+"same": 36324,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.86.16",
+""
+],
+[
+"Ps.145.20",
+""
+],
+[
+"2Esd.7.60",
+""
+],
+[
+"2Esd.14.48",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Leningrad": {
+"changed": 16305,
+"empty": 14158,
+"errors": 0,
+"phantom": 41,
+"rollup_sha256": "0b534d1074893c903631f91165490c907360e7be5eb9e6121426720dc234707e",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.13.15",
+""
+],
+[
+"Bel.1.19",
+""
+],
+[
+"Mark.14.69",
+""
+],
+[
+"Rom.3.11",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Luther": {
+"changed": 3829,
+"empty": 1699,
+"errors": 0,
+"phantom": 5,
+"rollup_sha256": "092ab7b4d3c30c4ae9a8a59a5a66af345720ef279f24884dfd086089fea4923d",
+"same": 34441,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.12.2",
+"Ps.12.3"
+],
+[
+"Ps.83.6",
+"Ps.83.7"
+],
+[
+"1Esd.5.25",
+""
+],
+[
+"2Esd.10.31",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>MT": {
+"changed": 16305,
+"empty": 14158,
+"errors": 0,
+"phantom": 41,
+"rollup_sha256": "0b534d1074893c903631f91165490c907360e7be5eb9e6121426720dc234707e",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.13.15",
+""
+],
+[
+"Bel.1.19",
+""
+],
+[
+"Mark.14.69",
+""
+],
+[
+"Rom.3.11",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>NRSV": {
+"changed": 5981,
+"empty": 5913,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "890a5fca46f7df3f4bf91403dc4583c7cdd1150d62054f91f17e7b853589f257",
+"same": 32289,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.14.0",
+""
+],
+[
+"Wis.12.0",
+""
+],
+[
+"Sir.35.19",
+""
+],
+[
+"1Macc.6.15",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>NRSVA": {
+"changed": 223,
+"empty": 142,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "269bfbb88cc8967e28d343f5de8b5b6dcdefd0baa14b35ec95afcf43f4a023ba",
+"same": 38047,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Tob.11.19",
+""
+],
+[
+"AddEsth.11.8",
+""
+],
+[
+"AddEsth.14.13",
+""
+],
+[
+"AddEsth.16.20",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Orthodox": {
+"changed": 2015,
+"empty": 1938,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "d0b5f6307b4a55b3e485fedff57f4595f3a829127a9e527dac38fa214ba2f44b",
+"same": 36255,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.89.30",
+""
+],
+[
+"Zech.0.0",
+"Zech.0"
+],
+[
+"2Esd.8.31",
+""
+],
+[
+"2Esd.15.55",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Segond": {
+"changed": 7390,
+"empty": 5913,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "56fe65e17d1364d5f044be62797158e87ef3d2d6f87f237ca00a0f57a35741da",
+"same": 30880,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.1.34",
+""
+],
+[
+"Tob.9.3",
+""
+],
+[
+"Sir.16.30",
+""
+],
+[
+"1Macc.2.2",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Synodal": {
+"changed": 3302,
+"empty": 407,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "f5606f65b4977ea6d0040942e09c09464bbba1e4d1a77ee6349fb73aa774d869",
+"same": 34968,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.16",
+"Ps.33.17"
+],
+[
+"Ps.73.7",
+"Ps.72.7"
+],
+[
+"Ps.106.13",
+"Ps.105.13"
+],
+[
+"Ps.143.7",
+"Ps.142.7"
+]
+],
+"verses": 38270
+},
+"KJVA>SynodalProt": {
+"changed": 6763,
+"empty": 6697,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "08e90754f2e66ae140e9ad28a846da8238dbcf4d82dee294bb3f6ce0fb7d713b",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.2.35",
+""
+],
+[
+"Jdt.13.4",
+""
+],
+[
+"Sir.24.30",
+""
+],
+[
+"1Macc.3.53",
+""
+]
+],
+"verses": 38270
+},
+"KJVA>Vulg": {
+"changed": 3034,
+"empty": 399,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "0e2c6cafbafa2d31410e3c6ef224a8936c29b42d997f0f202666a2e03d769514",
+"same": 35236,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.38.4",
+"Ps.37.5"
+],
+[
+"Ps.74.18",
+"Ps.73.18"
+],
+[
+"Ps.106.4",
+"Ps.105.4"
+],
+[
+"Ps.139.2",
+"Ps.138.2"
+]
+],
+"verses": 38270
+},
+"KJVAPlus>Calvin": {
+"changed": 13476,
+"empty": 13317,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "adc8d27f7242c7de0659ff0bf94f8e5bcbcb3e6937f3455a611a01b37cc0b044",
+"same": 32178,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.19.22",
+""
+],
+[
+"1Macc.14.23",
+""
+],
+[
+"1En.71.17",
+""
+],
+[
+"T12Patr.2.1",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Catholic": {
+"changed": 9259,
+"empty": 9186,
+"errors": 0,
+"phantom": 23,
+"rollup_sha256": "74ca9378ed20ab9a0db35a533fc8a84ba0cb68801ed9114b9a5e5c3a88417156",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"EsthGr.1.3",
+""
+],
+[
+"1En.57.3",
+""
+],
+[
+"1Meq.17.5",
+""
+],
+[
+"Jub.24.2",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Catholic2": {
+"changed": 9259,
+"empty": 9186,
+"errors": 0,
+"phantom": 23,
+"rollup_sha256": "74ca9378ed20ab9a0db35a533fc8a84ba0cb68801ed9114b9a5e5c3a88417156",
+"same": 36395,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"EsthGr.1.3",
+""
+],
+[
+"1En.57.3",
+""
+],
+[
+"1Meq.17.5",
+""
+],
+[
+"Jub.24.2",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>DarbyFr": {
+"changed": 13416,
+"empty": 13320,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "f8a1048c5b3e2688f60e7507f74f8ead59df60b21a4361e1000070c101a6de7c",
+"same": 32238,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.2.10",
+""
+],
+[
+"1Macc.15.4",
+""
+],
+[
+"1En.72.18",
+""
+],
+[
+"T12Patr.2.8",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>German": {
+"changed": 15419,
+"empty": 13298,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "89f38bf77464f00b3ba047762048b13140be4e0e1ac577b6411ecfe96f8af288",
+"same": 30235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.10.54",
+""
+],
+[
+"Bar.3.18",
+""
+],
+[
+"4Macc.15.17",
+""
+],
+[
+"2Meq.13.11",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>KJV": {
+"changed": 13363,
+"empty": 13297,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "9e43f3b2b8aa87a5522bf16f90d5440e90d0af44a468d9e61db011eac09c036e",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.3.28",
+""
+],
+[
+"1Macc.15.30",
+""
+],
+[
+"1En.72.33",
+""
+],
+[
+"T12Patr.3.2",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>KJVA": {
+"changed": 7474,
+"empty": 7384,
+"errors": 0,
+"phantom": 16,
+"rollup_sha256": "e9c50b54b075d0ab93e60f378a2eba4ca7682f6e4aa643250f541130f0a20dbd",
+"same": 38180,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1En.5.0",
+""
+],
+[
+"Odes.9.51",
+""
+],
+[
+"2Meq.17.11",
+""
+],
+[
+"Jub.36.15",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>LXX": {
+"changed": 6443,
+"empty": 6356,
+"errors": 0,
+"phantom": 13,
+"rollup_sha256": "3f5ff600beb4a092b41b8f84d19ed5195683f3e204ef4ca076af64d9ebf59e46",
+"same": 39211,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Esd.9.46",
+""
+],
+[
+"1Meq.9.0",
+""
+],
+[
+"T12Patr.10.5",
+""
+],
+[
+"Jub.44.33",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Leningrad": {
+"changed": 23689,
+"empty": 21542,
+"errors": 0,
+"phantom": 57,
+"rollup_sha256": "30b041d2154e66743237a64c32f4b69526e3db1190974b56f9ef82f6f78596d0",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.2.3",
+""
+],
+[
+"1En.1.8",
+""
+],
+[
+"Jub.46.11",
+""
+],
+[
+"John.11.42",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Luther": {
+"changed": 11213,
+"empty": 9083,
+"errors": 0,
+"phantom": 21,
+"rollup_sha256": "fe752252e09c9996571cb24d215f56a6fbb4557949abae5928dfcf18aa0fdee7",
+"same": 34441,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.4.36",
+""
+],
+[
+"3Macc.3.21",
+""
+],
+[
+"Odes.9.55",
+""
+],
+[
+"Jub.10.8",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>MT": {
+"changed": 23689,
+"empty": 21542,
+"errors": 0,
+"phantom": 57,
+"rollup_sha256": "30b041d2154e66743237a64c32f4b69526e3db1190974b56f9ef82f6f78596d0",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.2.3",
+""
+],
+[
+"1En.1.8",
+""
+],
+[
+"Jub.46.11",
+""
+],
+[
+"John.11.42",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>NRSV": {
+"changed": 13365,
+"empty": 13297,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "7aaaeb375537663d810cd1021d7da9e2b4eee94578302715359c7532d4634d49",
+"same": 32289,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.3.29",
+""
+],
+[
+"1Macc.15.32",
+""
+],
+[
+"1En.72.36",
+""
+],
+[
+"T12Patr.3.6",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>NRSVA": {
+"changed": 6576,
+"empty": 6491,
+"errors": 0,
+"phantom": 13,
+"rollup_sha256": "1b1bfefb23935b569d3d5e696cebc52163cb76accc2e1770985e3effcb66446c",
+"same": 39078,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1En.79.3",
+""
+],
+[
+"1Meq.6.32",
+""
+],
+[
+"T12Patr.5.1",
+""
+],
+[
+"Jub.44.10",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Orthodox": {
+"changed": 8664,
+"empty": 8585,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "f69f350c3374f816aaf274df86f172a38f8dbc678b61b0f52376b0ce81d4c602",
+"same": 36990,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"AddEsth.10.11",
+""
+],
+[
+"1En.84.2",
+""
+],
+[
+"1Meq.30.9",
+""
+],
+[
+"Jub.27.26",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Segond": {
+"changed": 14774,
+"empty": 13297,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "14a71acf0f44c335eb1f2d982cd7e849214bffe824082d73120b0b79aeaf78c7",
+"same": 30880,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Tob.9.1",
+""
+],
+[
+"1Macc.1.63",
+""
+],
+[
+"1En.12.5",
+""
+],
+[
+"2Meq.20.8",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Synodal": {
+"changed": 10499,
+"empty": 7603,
+"errors": 0,
+"phantom": 19,
+"rollup_sha256": "bf9180894e9a5cab1ece0f0be0a509bd74c61150cb0e7672172bbdf0d48ebb8f",
+"same": 35155,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.109.26",
+"Ps.108.26"
+],
+[
+"4Macc.10.7",
+""
+],
+[
+"Odes.14.4",
+""
+],
+[
+"Jub.15.3",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>SynodalProt": {
+"changed": 14147,
+"empty": 14081,
+"errors": 0,
+"phantom": 30,
+"rollup_sha256": "1e60734801462db21b8ea13317e10f4bc3c00df82e0ca2018e46d3d046c88446",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"AddEsth.12.2",
+""
+],
+[
+"1Macc.7.47",
+""
+],
+[
+"1En.43.4",
+""
+],
+[
+"3Meq.4.28",
+""
+]
+],
+"verses": 45654
+},
+"KJVAPlus>Vulg": {
+"changed": 10389,
+"empty": 7752,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "fda4d688b7a1ded74dff7d130581b5fba1a0db9376658fe34fd68d7764ad4e62",
+"same": 35265,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.119.13",
+"Ps.118.13"
+],
+[
+"4Macc.11.22",
+""
+],
+[
+"Odes.14.27",
+""
+],
+[
+"Jub.15.4",
+""
+]
+],
+"verses": 45654
+},
+"LXX>Calvin": {
+"changed": 9781,
+"empty": 9622,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "697475fbd707d7699761d9a2fc888afd8d56bacaf3a39fad83292e5285e28451",
+"same": 31409,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.9.2",
+""
+],
+[
+"Ps.36.23",
+""
+],
+[
+"Sir.21.12",
+""
+],
+[
+"Dan.3.80",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Catholic": {
+"changed": 5637,
+"empty": 5564,
+"errors": 0,
+"phantom": 11,
+"rollup_sha256": "344b55f0f33b2523546ed3e64352dc259dbcd197931c70f38d75d554e875171c",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"3Macc.6.23",
+""
+],
+[
+"Ps.114.17",
+""
+],
+[
+"Jer.45.12",
+""
+],
+[
+"1En.81.0",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Catholic2": {
+"changed": 5637,
+"empty": 5564,
+"errors": 0,
+"phantom": 11,
+"rollup_sha256": "344b55f0f33b2523546ed3e64352dc259dbcd197931c70f38d75d554e875171c",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"3Macc.6.23",
+""
+],
+[
+"Ps.114.17",
+""
+],
+[
+"Jer.45.12",
+""
+],
+[
+"1En.81.0",
+""
+]
+],
+"verses": 41190
+},
+"LXX>DarbyFr": {
+"changed": 9721,
+"empty": 9625,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "f4937cb46ef151cddfc2c5ed93aa0d655bb81414e8385488203e6970aebcb0e6",
+"same": 31469,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.8.13",
+""
+],
+[
+"Ps.32.21",
+""
+],
+[
+"Sir.21.28",
+""
+],
+[
+"Dan.3.87",
+""
+]
+],
+"verses": 41190
+},
+"LXX>German": {
+"changed": 11490,
+"empty": 9603,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "a832cd9397946de3d41a9ffa7f116bf0a5ad45378f262fef9c12ceff98925ba2",
+"same": 29700,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.4.12",
+""
+],
+[
+"Ps.21.31",
+""
+],
+[
+"Sir.7.24",
+""
+],
+[
+"EpJer.1.28",
+""
+]
+],
+"verses": 41190
+},
+"LXX>KJV": {
+"changed": 9668,
+"empty": 9602,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "8bb53223579925b1ca5598f577e31cef689514a4ebaab87ca85b220441fb9cc6",
+"same": 31522,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.8.20",
+""
+],
+[
+"Ps.32.19",
+""
+],
+[
+"Sir.22.4",
+""
+],
+[
+"Dan.3.91",
+""
+]
+],
+"verses": 41190
+},
+"LXX>KJVA": {
+"changed": 4867,
+"empty": 4788,
+"errors": 0,
+"phantom": 6,
+"rollup_sha256": "24abcd22fcc44b30ca1402b7d84f1cfbeab6b3f1edebc7252e01b0bc70e3f3c3",
+"same": 36323,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"4Macc.12.9",
+""
+],
+[
+"Ps.135.24",
+""
+],
+[
+"Dan.3.36",
+""
+],
+[
+"1En.89.75",
+""
+]
+],
+"verses": 41190
+},
+"LXX>KJVAPlus": {
+"changed": 1979,
+"empty": 1892,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "f03bc469ac4a7b422e54d4ad880ced1ce069441d7e6902d3c9f568f496e6328b",
+"same": 39211,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Tob.6.19",
+""
+],
+[
+"Ps.77.63",
+""
+],
+[
+"Ps.131.13",
+""
+],
+[
+"Jer.25.39",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Leningrad": {
+"changed": 19760,
+"empty": 17847,
+"errors": 0,
+"phantom": 45,
+"rollup_sha256": "fc66c9c70c6ce78993bd3f193622d9d4757d237ed0b74ef2cb3bdbc43e733bf9",
+"same": 21430,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"4Macc.4.24",
+""
+],
+[
+"Sir.39.16",
+""
+],
+[
+"Matt.11.21",
+""
+],
+[
+"Acts.12.0",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Luther": {
+"changed": 7372,
+"empty": 5477,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "1ed08b98ec7848238642634b134af1471e8ec311025d0258436d75e0b6739d81",
+"same": 33818,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jdt.2.21",
+""
+],
+[
+"Ps.57.1",
+"Ps.57.2"
+],
+[
+"PssSol.10.1",
+""
+],
+[
+"1En.53.3",
+""
+]
+],
+"verses": 41190
+},
+"LXX>MT": {
+"changed": 19760,
+"empty": 17847,
+"errors": 0,
+"phantom": 45,
+"rollup_sha256": "fc66c9c70c6ce78993bd3f193622d9d4757d237ed0b74ef2cb3bdbc43e733bf9",
+"same": 21430,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"4Macc.4.24",
+""
+],
+[
+"Sir.39.16",
+""
+],
+[
+"Matt.11.21",
+""
+],
+[
+"Acts.12.0",
+""
+]
+],
+"verses": 41190
+},
+"LXX>NRSV": {
+"changed": 9670,
+"empty": 9602,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "4e51df64e8ade1a7c039971e4062d23b94ec7a05d7145dd9064d99b81292bf08",
+"same": 31520,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.8.21",
+""
+],
+[
+"Ps.32.21",
+""
+],
+[
+"Sir.22.7",
+""
+],
+[
+"Dan.3.95",
+""
+]
+],
+"verses": 41190
+},
+"LXX>NRSVA": {
+"changed": 4141,
+"empty": 4059,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "1c6a7b118e7cb8ca4a2cc328deac9276421062cf5b760d209425e6ef5fb80f4c",
+"same": 37049,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.87.8",
+""
+],
+[
+"PssSol.8.36",
+""
+],
+[
+"1En.24.5",
+""
+],
+[
+"1En.98.8",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Orthodox": {
+"changed": 4200,
+"empty": 4120,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "f74cdce2bed440e6a7dcd7eb252c9ee8648db03af75cc70704d222ca9e55306b",
+"same": 36990,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.88.23",
+""
+],
+[
+"PssSol.10.6",
+""
+],
+[
+"1En.22.0",
+""
+],
+[
+"1En.97.6",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Segond": {
+"changed": 10845,
+"empty": 9602,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "5f955bfb21a65bc4e64224937feb9280c1fcd69c0624d3fbfdfa1b309e2aef8b",
+"same": 30345,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.10.18",
+""
+],
+[
+"Ps.44.18",
+"Ps.44.19"
+],
+[
+"Sir.11.13",
+""
+],
+[
+"Ezek.21.9",
+"Ezek.21.14"
+]
+],
+"verses": 41190
+},
+"LXX>Synodal": {
+"changed": 6963,
+"empty": 4798,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "c3087e1eb253296e5f7219b26ab86452fe8bbe5ef355455cd66290116cd9a95a",
+"same": 34227,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.23.0",
+"Ps.22.1"
+],
+[
+"Ps.100.1",
+"Ps.99.1"
+],
+[
+"PssSol.6.4",
+""
+],
+[
+"1En.61.12",
+""
+]
+],
+"verses": 41190
+},
+"LXX>SynodalProt": {
+"changed": 9721,
+"empty": 9655,
+"errors": 0,
+"phantom": 18,
+"rollup_sha256": "5ce6e149898f9d46c45aedde75ebc88b9641059a7de7363ae020af8d33f3879d",
+"same": 31469,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.8.26",
+""
+],
+[
+"Ps.36.17",
+""
+],
+[
+"Sir.21.25",
+""
+],
+[
+"Dan.3.91",
+""
+]
+],
+"verses": 41190
+},
+"LXX>Vulg": {
+"changed": 6955,
+"empty": 5048,
+"errors": 0,
+"phantom": 9,
+"rollup_sha256": "a7b9280be5e55514ae37ffd3e75574f07551bcaf7f4c77270c5f321f27b735d1",
+"same": 34235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.17.24",
+""
+],
+[
+"Ps.90.13",
+"Ps.89.13"
+],
+[
+"PssSol.4.18",
+""
+],
+[
+"1En.62.2",
+""
+]
+],
+"verses": 41190
+},
+"Leningrad>Calvin": {
+"changed": 2093,
+"empty": 18,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "8a9922d358c331cc2171aacd85cdc7b48f39f49f0d6fc16cafabbddd69621831",
+"same": 22088,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.6",
+"Isa.9.7"
+],
+[
+"Ps.5.4",
+"Ps.5.3"
+],
+[
+"Ps.47.7",
+"Ps.47.6"
+],
+[
+"Ps.84.7",
+"Ps.84.6"
+]
+],
+"verses": 24181
+},
+"Leningrad>Catholic": {
+"changed": 2146,
+"empty": 133,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f93fa316dddb7439b37b48f05d0f7b41a67d6728d21e7ed00e59696b8700118e",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>Catholic2": {
+"changed": 2146,
+"empty": 133,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f93fa316dddb7439b37b48f05d0f7b41a67d6728d21e7ed00e59696b8700118e",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>DarbyFr": {
+"changed": 2146,
+"empty": 24,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f5e7a436ca719b5ee7635802656a4c02c98a486d4101753c48fe1ce8dce9d4c4",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.18",
+"Isa.9.19"
+],
+[
+"Ps.6.11",
+"Ps.6.10"
+],
+[
+"Ps.48.6",
+"Ps.48.5"
+],
+[
+"Ps.84.2",
+"Ps.84.1"
+]
+],
+"verses": 24181
+},
+"Leningrad>German": {
+"changed": 228,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "7960eebca8960d85b89c1a0c236f3228bc1c93bec4bb7fec4255777ce1168e86",
+"same": 23953,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Hos.2.0",
+"Hos.2.3"
+],
+[
+"Ps.17.1",
+"Ps.17.0-Ps.17.1"
+],
+[
+"Ps.57.0",
+"Ps.57.1"
+],
+[
+"Ps.121.1",
+"Ps.121.0-Ps.121.1"
+]
+],
+"verses": 24181
+},
+"Leningrad>KJV": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "90151db1b4d212566f97c61743ada75627a5be9d7d712f212ec7a3e5068ba173",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>KJVA": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "90151db1b4d212566f97c61743ada75627a5be9d7d712f212ec7a3e5068ba173",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>KJVAPlus": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "90151db1b4d212566f97c61743ada75627a5be9d7d712f212ec7a3e5068ba173",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>LXX": {
+"changed": 2681,
+"empty": 770,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "bff4b93285c48531337cdc3c5a020fc17322c1d464b9fe5e64e497414a91bc6e",
+"same": 21500,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ezek.21.24",
+"Ezek.21.19"
+],
+[
+"Ps.22.1",
+"Ps.22.0"
+],
+[
+"Ps.64.11",
+"Ps.64.10"
+],
+[
+"Ps.109.11",
+""
+]
+],
+"verses": 24181
+},
+"Leningrad>Luther": {
+"changed": 228,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "7960eebca8960d85b89c1a0c236f3228bc1c93bec4bb7fec4255777ce1168e86",
+"same": 23953,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Hos.2.0",
+"Hos.2.3"
+],
+[
+"Ps.17.1",
+"Ps.17.0-Ps.17.1"
+],
+[
+"Ps.57.0",
+"Ps.57.1"
+],
+[
+"Ps.121.1",
+"Ps.121.0-Ps.121.1"
+]
+],
+"verses": 24181
+},
+"Leningrad>MT": {
+"changed": 262,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "4a6dac691131c5d9d34b2f4bd8590de18d29e9801880bb1a417bd6bdfce32972",
+"same": 23919,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Nah.0.0",
+"Nah.0"
+],
+[
+"Ps.27.1",
+"Ps.27.0-Ps.27.1"
+],
+[
+"Ps.73.1",
+"Ps.73.0-Ps.73.1"
+],
+[
+"Ps.126.0",
+"Ps.126.1"
+]
+],
+"verses": 24181
+},
+"Leningrad>NRSV": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "90151db1b4d212566f97c61743ada75627a5be9d7d712f212ec7a3e5068ba173",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>NRSVA": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "90151db1b4d212566f97c61743ada75627a5be9d7d712f212ec7a3e5068ba173",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.6.6",
+"Ps.6.5"
+],
+[
+"Ps.48.1",
+"Ps.48.0"
+],
+[
+"Ps.83.16",
+"Ps.83.15"
+]
+],
+"verses": 24181
+},
+"Leningrad>Orthodox": {
+"changed": 2681,
+"empty": 770,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "bff4b93285c48531337cdc3c5a020fc17322c1d464b9fe5e64e497414a91bc6e",
+"same": 21500,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ezek.21.24",
+"Ezek.21.19"
+],
+[
+"Ps.22.1",
+"Ps.22.0"
+],
+[
+"Ps.64.11",
+"Ps.64.10"
+],
+[
+"Ps.109.11",
+""
+]
+],
+"verses": 24181
+},
+"Leningrad>Segond": {
+"changed": 1004,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cb4d94f8c35483fdb736dd7dea0a9a74c8f0b3f8b25ae72615733daf72ba0c15",
+"same": 23177,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Sam.19.1",
+"2Sam.18.33"
+],
+[
+"Zech.2.12",
+"Zech.2.8"
+],
+[
+"Ps.30.1",
+"Ps.30.0"
+],
+[
+"Job.40.19",
+"Job.40.14"
+]
+],
+"verses": 24181
+},
+"Leningrad>Synodal": {
+"changed": 3504,
+"empty": 2,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cb37718c40a310e946dc4fe974118dde026309d3e8414a7b6ee3f0c50f1bbfbb",
+"same": 20677,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.5",
+"1Chr.6.20"
+],
+[
+"Ps.41.14",
+"Ps.40.14"
+],
+[
+"Ps.79.1",
+"Ps.79.0-Ps.79.1"
+],
+[
+"Ps.116.8",
+"Ps.114.8"
+]
+],
+"verses": 24181
+},
+"Leningrad>SynodalProt": {
+"changed": 2671,
+"empty": 779,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "54c0a25c7ff5e91dadeb2183aed5ddb32888be3c8b5f8d79f1cdcda577b2ba7c",
+"same": 21510,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Hos.2.18",
+"Hos.2.16"
+],
+[
+"Ps.22.29",
+""
+],
+[
+"Ps.66.19",
+""
+],
+[
+"Ps.115.12",
+""
+]
+],
+"verses": 24181
+},
+"Leningrad>Vulg": {
+"changed": 3564,
+"empty": 42,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "590a6f21ca1382d545c4659bab019a9d515be17aff6192dbb68e6a17de7cb0ba",
+"same": 20617,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.21",
+"1Chr.6.36"
+],
+[
+"Ps.43.4",
+"Ps.42.4"
+],
+[
+"Ps.80.16",
+"Ps.79.16"
+],
+[
+"Ps.119.4",
+"Ps.118.4"
+]
+],
+"verses": 24181
+},
+"Luther>Calvin": {
+"changed": 6827,
+"empty": 4776,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "6d38defb2d68bf16af3ca175f8549723534bf113cb2137d0d001e2d6a96b2b83",
+"same": 30355,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.68.35",
+"Ps.68.34"
+],
+[
+"Wis.15.19",
+""
+],
+[
+"Sir.30.20",
+""
+],
+[
+"1Macc.8.15",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Catholic": {
+"changed": 2686,
+"empty": 693,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "15a01714b7c9b05e943172977bb286345d8b7d9e3118a03eca4a3e6c533ce92c",
+"same": 34496,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.4",
+"2Chr.2.5"
+],
+[
+"Ps.44.21",
+"Ps.44.20"
+],
+[
+"Ps.89.20",
+"Ps.89.19"
+],
+[
+"Tob.5.29",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Catholic2": {
+"changed": 2686,
+"empty": 693,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "15a01714b7c9b05e943172977bb286345d8b7d9e3118a03eca4a3e6c533ce92c",
+"same": 34496,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.4",
+"2Chr.2.5"
+],
+[
+"Ps.44.21",
+"Ps.44.20"
+],
+[
+"Ps.89.20",
+"Ps.89.19"
+],
+[
+"Tob.5.29",
+""
+]
+],
+"verses": 37182
+},
+"Luther>DarbyFr": {
+"changed": 6876,
+"empty": 4777,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "3b9d3862be847dc25df731b23c825767d319242515a8f5721083a3b6a0bc7153",
+"same": 30306,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.68.7",
+"Ps.68.6"
+],
+[
+"Wis.14.17",
+""
+],
+[
+"Sir.29.32",
+""
+],
+[
+"1Macc.8.1",
+""
+]
+],
+"verses": 37182
+},
+"Luther>German": {
+"changed": 4942,
+"empty": 4756,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "b4c8df34a08efa27f3e6c821a42fc01793a9d07bd89aeb649ba923026ca97294",
+"same": 32240,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Tob.2.5",
+""
+],
+[
+"Sir.23.27",
+""
+],
+[
+"Bar.3.3",
+""
+],
+[
+"1Macc.14.0",
+""
+]
+],
+"verses": 37182
+},
+"Luther>KJV": {
+"changed": 6874,
+"empty": 4755,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "b5e07abf8d3cef56ead6a1c9eaf2c6ae8ca41951600848ef48d36618e13c9926",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.68.9",
+"Ps.68.8"
+],
+[
+"Wis.14.15",
+""
+],
+[
+"Sir.29.29",
+""
+],
+[
+"1Macc.7.48",
+""
+]
+],
+"verses": 37182
+},
+"Luther>KJVA": {
+"changed": 2676,
+"empty": 540,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "4fa9e36ba1b10627548a2ef9639bf263e464059ff7efa48052aef4516e12e88a",
+"same": 34506,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.2",
+"2Chr.2.3"
+],
+[
+"Ps.44.17",
+"Ps.44.16"
+],
+[
+"Ps.89.14",
+"Ps.89.13"
+],
+[
+"Tob.3.25",
+""
+]
+],
+"verses": 37182
+},
+"Luther>KJVAPlus": {
+"changed": 2676,
+"empty": 540,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "4fa9e36ba1b10627548a2ef9639bf263e464059ff7efa48052aef4516e12e88a",
+"same": 34506,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.2",
+"2Chr.2.3"
+],
+[
+"Ps.44.17",
+"Ps.44.16"
+],
+[
+"Ps.89.14",
+"Ps.89.13"
+],
+[
+"Tob.3.25",
+""
+]
+],
+"verses": 37182
+},
+"Luther>LXX": {
+"changed": 3291,
+"empty": 1398,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "7f6ea6600c96dcfd92e501e7820598f994c528a27e82ba9452ff0a6bd0738e2f",
+"same": 33891,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Neh.10.36",
+"Neh.10.35"
+],
+[
+"Ps.55.22",
+""
+],
+[
+"Ps.109.31",
+""
+],
+[
+"Jdt.13.24",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Leningrad": {
+"changed": 13228,
+"empty": 12999,
+"errors": 0,
+"phantom": 37,
+"rollup_sha256": "721b67a9279a35057025e7f93512c178a13a4f9c0c50f246f52e17a5063ccf80",
+"same": 23954,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.41.5",
+""
+],
+[
+"Matt.10.23",
+""
+],
+[
+"Luke.24.34",
+""
+],
+[
+"1Cor.10.25",
+""
+]
+],
+"verses": 37182
+},
+"Luther>MT": {
+"changed": 13228,
+"empty": 12999,
+"errors": 0,
+"phantom": 37,
+"rollup_sha256": "721b67a9279a35057025e7f93512c178a13a4f9c0c50f246f52e17a5063ccf80",
+"same": 23954,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sir.41.5",
+""
+],
+[
+"Matt.10.23",
+""
+],
+[
+"Luke.24.34",
+""
+],
+[
+"1Cor.10.25",
+""
+]
+],
+"verses": 37182
+},
+"Luther>NRSV": {
+"changed": 6874,
+"empty": 4755,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "adbab25d0b68668108ee999ff5d9610a4a00fd47974f6985637e1608cc61e9c7",
+"same": 30308,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.68.9",
+"Ps.68.8"
+],
+[
+"Wis.14.15",
+""
+],
+[
+"Sir.29.29",
+""
+],
+[
+"1Macc.7.48",
+""
+]
+],
+"verses": 37182
+},
+"Luther>NRSVA": {
+"changed": 2690,
+"empty": 563,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "2c8da5b9094ab2db3d82c37c4220bff4a02b52688320522ae8432874d6ca4761",
+"same": 34492,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.5",
+"2Chr.2.6"
+],
+[
+"Ps.44.23",
+"Ps.44.22"
+],
+[
+"Ps.89.23",
+"Ps.89.22"
+],
+[
+"Tob.6.21",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Orthodox": {
+"changed": 3291,
+"empty": 1398,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "7f6ea6600c96dcfd92e501e7820598f994c528a27e82ba9452ff0a6bd0738e2f",
+"same": 33891,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Neh.10.36",
+"Neh.10.35"
+],
+[
+"Ps.55.22",
+""
+],
+[
+"Ps.109.31",
+""
+],
+[
+"Jdt.13.24",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Segond": {
+"changed": 5734,
+"empty": 4756,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "076f54915b2eda447fe7b972eba43703068b712ea51449c2a27f336c317d71a6",
+"same": 31448,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jdt.10.21",
+""
+],
+[
+"Sir.8.2",
+""
+],
+[
+"Sir.43.23",
+""
+],
+[
+"1Macc.11.28",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Synodal": {
+"changed": 4175,
+"empty": 636,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "0df0181d3e64d7db73f78fae2d8754d484d97f1f0c5bc1762e29161d8823b3bf",
+"same": 33007,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.46",
+"Ps.17.46"
+],
+[
+"Ps.68.11",
+"Ps.67.11"
+],
+[
+"Ps.107.5",
+"Ps.106.5"
+],
+[
+"Dan.6.5",
+"Dan.6.4"
+]
+],
+"verses": 37182
+},
+"Luther>SynodalProt": {
+"changed": 7403,
+"empty": 5539,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "a44cc28904fe53dc20d41209b21c3a4e51ee5487fc12757f61b4d57e4b3c6197",
+"same": 29779,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.69.2",
+"Ps.69.1"
+],
+[
+"Wis.1.9",
+""
+],
+[
+"Sir.23.37",
+""
+],
+[
+"1Macc.6.11",
+""
+]
+],
+"verses": 37182
+},
+"Luther>Vulg": {
+"changed": 4161,
+"empty": 607,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "56efa37f8398d00b0b09212d2d36c0a1387e14c3c89e348c18aeafedbf78333b",
+"same": 33021,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.44",
+"Ps.17.44"
+],
+[
+"Ps.68.7",
+"Ps.67.7"
+],
+[
+"Ps.107.3",
+"Ps.106.3"
+],
+[
+"Ezek.21.34",
+"Ezek.21.29"
+]
+],
+"verses": 37182
+},
+"MT>Calvin": {
+"changed": 2093,
+"empty": 18,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "220a57f147720fc13df55ac398380feb6a3bd87df86e6a43b15cf1a32a4398f9",
+"same": 22088,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.6",
+"Isa.9.7"
+],
+[
+"Ps.20.8",
+"Ps.20.7"
+],
+[
+"Ps.59.15",
+"Ps.59.14"
+],
+[
+"Ps.121.1",
+"Ps.121.0-Ps.121.1"
+]
+],
+"verses": 24181
+},
+"MT>Catholic": {
+"changed": 2146,
+"empty": 133,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "07800573d72bf63e14ca7e84954ea8e6dc6a7409d4cebe17dd931e0fe2e372fa",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>Catholic2": {
+"changed": 2146,
+"empty": 133,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "07800573d72bf63e14ca7e84954ea8e6dc6a7409d4cebe17dd931e0fe2e372fa",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>DarbyFr": {
+"changed": 2146,
+"empty": 24,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "8218f38f9d79c2c1796ae8772eb29b969823694502147b51fe483a28046471ca",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.18",
+"Isa.9.19"
+],
+[
+"Ps.21.11",
+"Ps.21.10"
+],
+[
+"Ps.59.15",
+"Ps.59.14"
+],
+[
+"Ps.108.7",
+"Ps.108.6"
+]
+],
+"verses": 24181
+},
+"MT>German": {
+"changed": 228,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a80b693e2e640c3b3000c3dfa3de388d4cc2d2fa2a385ae85960ce8d6afe5587",
+"same": 23953,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Hos.2.0",
+"Hos.2.3"
+],
+[
+"Ps.25.1",
+"Ps.25.0-Ps.25.1"
+],
+[
+"Ps.64.0",
+"Ps.64.1"
+],
+[
+"Ps.130.1",
+"Ps.130.0-Ps.130.1"
+]
+],
+"verses": 24181
+},
+"MT>KJV": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "117489a19822989f5f92507ce459ef8631004f60d3551aad2e462370006fe5e1",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>KJVA": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "117489a19822989f5f92507ce459ef8631004f60d3551aad2e462370006fe5e1",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>KJVAPlus": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "117489a19822989f5f92507ce459ef8631004f60d3551aad2e462370006fe5e1",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>LXX": {
+"changed": 2681,
+"empty": 770,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "e992edda1ea25b530bc5773bb7d084b4977e6f42d511e4fc04d81ec2d134c878",
+"same": 21500,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ezek.21.24",
+"Ezek.21.19"
+],
+[
+"Ps.37.34",
+""
+],
+[
+"Ps.76.7",
+"Ps.76.6"
+],
+[
+"Ps.119.124",
+""
+]
+],
+"verses": 24181
+},
+"MT>Leningrad": {
+"changed": 262,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "cf8ba64c757988f866d3ea2b5200cf3eff128ccb61b5fc1e845422dcce564ba1",
+"same": 23919,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Nah.0.0",
+"Nah.0"
+],
+[
+"Ps.32.1",
+"Ps.32.0-Ps.32.1"
+],
+[
+"Ps.79.0",
+"Ps.79.1"
+],
+[
+"Ps.130.0",
+"Ps.130.1"
+]
+],
+"verses": 24181
+},
+"MT>Luther": {
+"changed": 228,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a80b693e2e640c3b3000c3dfa3de388d4cc2d2fa2a385ae85960ce8d6afe5587",
+"same": 23953,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Hos.2.0",
+"Hos.2.3"
+],
+[
+"Ps.25.1",
+"Ps.25.0-Ps.25.1"
+],
+[
+"Ps.64.0",
+"Ps.64.1"
+],
+[
+"Ps.130.1",
+"Ps.130.0-Ps.130.1"
+]
+],
+"verses": 24181
+},
+"MT>NRSV": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "117489a19822989f5f92507ce459ef8631004f60d3551aad2e462370006fe5e1",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>NRSVA": {
+"changed": 2146,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "117489a19822989f5f92507ce459ef8631004f60d3551aad2e462370006fe5e1",
+"same": 22035,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Isa.9.16",
+"Isa.9.17"
+],
+[
+"Ps.21.6",
+"Ps.21.5"
+],
+[
+"Ps.59.10",
+"Ps.59.9"
+],
+[
+"Ps.108.2",
+"Ps.108.1"
+]
+],
+"verses": 24181
+},
+"MT>Orthodox": {
+"changed": 2681,
+"empty": 770,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "e992edda1ea25b530bc5773bb7d084b4977e6f42d511e4fc04d81ec2d134c878",
+"same": 21500,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ezek.21.24",
+"Ezek.21.19"
+],
+[
+"Ps.37.34",
+""
+],
+[
+"Ps.76.7",
+"Ps.76.6"
+],
+[
+"Ps.119.124",
+""
+]
+],
+"verses": 24181
+},
+"MT>Segond": {
+"changed": 1004,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "1213e6962152ec8ed44543a70badf904b63f295130962db4eccb627681eaf972",
+"same": 23177,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Sam.19.1",
+"2Sam.18.33"
+],
+[
+"Zech.2.12",
+"Zech.2.8"
+],
+[
+"Ps.142.2",
+"Ps.142.1-Ps.142.2"
+],
+[
+"Neh.4.1",
+"Neh.4.7"
+]
+],
+"verses": 24181
+},
+"MT>Synodal": {
+"changed": 3504,
+"empty": 2,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "4ea6c8ece60f4e8b5acda079ccd4cca824801110c312cdc7415c0247b80cea09",
+"same": 20677,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.10.14",
+"Ps.9.35"
+],
+[
+"Ps.51.4",
+"Ps.50.4"
+],
+[
+"Ps.89.0",
+"Ps.88.1"
+],
+[
+"Ps.119.114",
+"Ps.118.114"
+]
+],
+"verses": 24181
+},
+"MT>SynodalProt": {
+"changed": 2671,
+"empty": 779,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "d502b4cda5c5ea6ab8f1f8d70cfd51be6f6075e4c5d6b0d3d4209f9cab3de116",
+"same": 21510,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Hos.2.18",
+"Hos.2.16"
+],
+[
+"Ps.38.22",
+""
+],
+[
+"Ps.77.20",
+"Ps.77.19"
+],
+[
+"Ps.119.140",
+""
+]
+],
+"verses": 24181
+},
+"MT>Vulg": {
+"changed": 3564,
+"empty": 42,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "74e8fc6ba6947d2710ec378db1114a147d0a17b98e403447f7f924fce96cdb82",
+"same": 20617,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.11.2",
+"Ps.10.3"
+],
+[
+"Ps.52.1",
+"Ps.51.1"
+],
+[
+"Ps.89.31",
+"Ps.88.31"
+],
+[
+"Ps.119.162",
+"Ps.118.162"
+]
+],
+"verses": 24181
+},
+"NRSV>Calvin": {
+"changed": 179,
+"empty": 20,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0bdbb80f899a9e0c4f977733d3376cb73da344a5b23a034cd250b9a402811392",
+"same": 32180,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Job.41.27",
+""
+],
+[
+"Ps.48.1",
+"Ps.48.2"
+],
+[
+"Ps.142.1",
+"Ps.142.2"
+],
+[
+"Zech.0.0",
+"Zech.0"
+]
+],
+"verses": 32359
+},
+"NRSV>Catholic": {
+"changed": 202,
+"empty": 134,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f593a10478e9b07a80c03193ae4b11dc3f9d46ce491fac138948b19556f13a36",
+"same": 32157,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.0.0",
+"1Sam.0"
+],
+[
+"Ezra.0.0",
+"Ezra.0"
+],
+[
+"Dan.5.31",
+""
+],
+[
+"Zech.1.18",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>Catholic2": {
+"changed": 202,
+"empty": 134,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f593a10478e9b07a80c03193ae4b11dc3f9d46ce491fac138948b19556f13a36",
+"same": 32157,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.0.0",
+"1Sam.0"
+],
+[
+"Ezra.0.0",
+"Ezra.0"
+],
+[
+"Dan.5.31",
+""
+],
+[
+"Zech.1.18",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>DarbyFr": {
+"changed": 119,
+"empty": 23,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3c665157f7f958727c414e43eab4729576f85e660caaeb3e60fa82abf344a3c3",
+"same": 32240,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.20.42",
+"1Sam.20.43"
+],
+[
+"Job.41.27",
+""
+],
+[
+"Ezek.21.1",
+"Ezek.21.6"
+],
+[
+"John.1.38",
+"John.1.39"
+]
+],
+"verses": 32359
+},
+"NRSV>German": {
+"changed": 2122,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "aceba0e1b1846a45ccf32dadc3bb15cc01ad95fdaea5a0a75f8fe9527ec2e026",
+"same": 30237,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.8",
+"1Chr.5.34"
+],
+[
+"Ps.20.4",
+"Ps.20.5"
+],
+[
+"Ps.59.7",
+"Ps.59.8"
+],
+[
+"Ps.108.9",
+"Ps.108.10"
+]
+],
+"verses": 32359
+},
+"NRSV>KJV": {
+"changed": 68,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f13158e97c8f9924e82570a604b9de82b1a9cead15099cf6430772f770ffb918",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32359
+},
+"NRSV>KJVA": {
+"changed": 68,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f13158e97c8f9924e82570a604b9de82b1a9cead15099cf6430772f770ffb918",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32359
+},
+"NRSV>KJVAPlus": {
+"changed": 68,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f13158e97c8f9924e82570a604b9de82b1a9cead15099cf6430772f770ffb918",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32359
+},
+"NRSV>LXX": {
+"changed": 837,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "410b7d6f8cc0920fe718840d5072c504173c66233b63e9a8485ae9b5029220a6",
+"same": 31522,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.27",
+""
+],
+[
+"Ps.78.41",
+""
+],
+[
+"Ps.109.12",
+""
+],
+[
+"Ps.119.137",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>Leningrad": {
+"changed": 10394,
+"empty": 8247,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "3335a5ebbbfdce094627071d4f6f147b42f87548e187d23ed7c84155a39b2a59",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jonah.2.3",
+"Jonah.2.4"
+],
+[
+"Luke.4.39",
+""
+],
+[
+"Acts.7.14",
+""
+],
+[
+"Gal.4.3",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>Luther": {
+"changed": 2122,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "aceba0e1b1846a45ccf32dadc3bb15cc01ad95fdaea5a0a75f8fe9527ec2e026",
+"same": 30237,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Chr.6.8",
+"1Chr.5.34"
+],
+[
+"Ps.20.4",
+"Ps.20.5"
+],
+[
+"Ps.59.7",
+"Ps.59.8"
+],
+[
+"Ps.108.9",
+"Ps.108.10"
+]
+],
+"verses": 32359
+},
+"NRSV>MT": {
+"changed": 10394,
+"empty": 8247,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "3335a5ebbbfdce094627071d4f6f147b42f87548e187d23ed7c84155a39b2a59",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jonah.2.3",
+"Jonah.2.4"
+],
+[
+"Luke.4.39",
+""
+],
+[
+"Acts.7.14",
+""
+],
+[
+"Gal.4.3",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>NRSVA": {
+"changed": 66,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "6e1698ee0efe9f54eecd54a2b80fcb5793d1e264f0faa0158276848268205c47",
+"same": 32293,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.0.0",
+"2Chr.0"
+],
+[
+"Dan.0.0",
+"Dan.0"
+],
+[
+"Matt.0.0",
+"Matt.0"
+],
+[
+"2Thess.0.0",
+"2Thess.0"
+]
+],
+"verses": 32359
+},
+"NRSV>Orthodox": {
+"changed": 837,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "410b7d6f8cc0920fe718840d5072c504173c66233b63e9a8485ae9b5029220a6",
+"same": 31522,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.27",
+""
+],
+[
+"Ps.78.41",
+""
+],
+[
+"Ps.109.12",
+""
+],
+[
+"Ps.119.137",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>Segond": {
+"changed": 1475,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b0cb9c30691a43f5ba95bad0e82f7309f0a27111be0122bbee27db0402a103b2",
+"same": 30884,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.14",
+"Ps.7.15"
+],
+[
+"Ps.42.4",
+"Ps.42.5"
+],
+[
+"Ps.68.3",
+"Ps.68.4"
+],
+[
+"Ps.102.18",
+"Ps.102.19"
+]
+],
+"verses": 32359
+},
+"NRSV>Synodal": {
+"changed": 2889,
+"empty": 2,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "494bd307c9edd5f0a14865e22c79a63b45b82142463e96e750af2e7a8cde9e54",
+"same": 29470,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.30.5",
+"Ps.29.6"
+],
+[
+"Ps.65.8",
+"Ps.64.9"
+],
+[
+"Ps.92.9",
+"Ps.91.10"
+],
+[
+"Ps.119.91",
+"Ps.118.91"
+]
+],
+"verses": 32359
+},
+"NRSV>SynodalProt": {
+"changed": 852,
+"empty": 784,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f15b2ace727412c559d71e1ecf56a52618e9c2763e914a4c8d4c8e2998677cfa",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.37.40",
+""
+],
+[
+"Ps.78.60",
+""
+],
+[
+"Ps.115.12",
+""
+],
+[
+"Ps.119.154",
+""
+]
+],
+"verses": 32359
+},
+"NRSV>Vulg": {
+"changed": 2675,
+"empty": 48,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0cbceecb3c02d44bbcdb7eb141a6306ecb5635893940413d62157cdc296bbf53",
+"same": 29684,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.35.16",
+"Ps.34.16"
+],
+[
+"Ps.68.29",
+"Ps.67.30"
+],
+[
+"Ps.94.11",
+"Ps.93.11"
+],
+[
+"Ps.119.76",
+"Ps.118.76"
+]
+],
+"verses": 32359
+},
+"NRSVA>Calvin": {
+"changed": 7091,
+"empty": 6932,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "be61e13fc7e9b48c0d2411f67a29fcaf91b782566e0b5f658653e9cca3d8dd6a",
+"same": 32180,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.16.18",
+""
+],
+[
+"Sir.47.6",
+""
+],
+[
+"1Macc.15.20",
+""
+],
+[
+"2Esd.2.38",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Catholic": {
+"changed": 2883,
+"empty": 2808,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "82a7493a9789bfc07972bcc6a5b46ad52000812ac7c511bba84a176674e39493",
+"same": 36388,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sus.1.16",
+""
+],
+[
+"AddPs.1.5",
+""
+],
+[
+"2Esd.7.39",
+""
+],
+[
+"2Esd.16.31",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Catholic2": {
+"changed": 2883,
+"empty": 2808,
+"errors": 0,
+"phantom": 10,
+"rollup_sha256": "82a7493a9789bfc07972bcc6a5b46ad52000812ac7c511bba84a176674e39493",
+"same": 36388,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Sus.1.16",
+""
+],
+[
+"AddPs.1.5",
+""
+],
+[
+"2Esd.7.39",
+""
+],
+[
+"2Esd.16.31",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>DarbyFr": {
+"changed": 7031,
+"empty": 6935,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "cd143951166d42f731544423264d03f1cb0344f7c0d58a47d1f26fc88ad44fca",
+"same": 32240,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.18.9",
+""
+],
+[
+"Sir.48.11",
+""
+],
+[
+"1Macc.15.39",
+""
+],
+[
+"2Esd.2.45",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>German": {
+"changed": 9034,
+"empty": 6913,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "9731780a30aea9163a179e4162839ba33ed24b4cc15ca2365911ce54e9b2a164",
+"same": 30237,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jer.9.10",
+"Jer.9.9"
+],
+[
+"Sir.6.32",
+""
+],
+[
+"1Macc.2.44",
+""
+],
+[
+"1Esd.9.2",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>KJV": {
+"changed": 6980,
+"empty": 6912,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "48607a4556ffdf109f034ddc1084df734fb8c218903f4be998555a8b3e3c64b2",
+"same": 32291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.19.21",
+""
+],
+[
+"Sir.49.13",
+""
+],
+[
+"1Macc.16.15",
+""
+],
+[
+"2Esd.3.4",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>KJVA": {
+"changed": 1223,
+"empty": 1141,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "16bee23e7edaf44e8b0673d4bfb82cab97c9251eb93e166b2d458cc37617f25e",
+"same": 38048,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"EsthGr.11.12",
+""
+],
+[
+"3Macc.4.6",
+""
+],
+[
+"4Macc.2.2",
+""
+],
+[
+"4Macc.10.10",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>KJVAPlus": {
+"changed": 192,
+"empty": 106,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f88ff3a242cd45e2a59fc8707fe03462bf794f63cef431b66170d4de92b0e78c",
+"same": 39079,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Mal.0.0",
+"Mal.0"
+],
+[
+"PrMan.1.3",
+""
+],
+[
+"2Esd.7.93",
+""
+],
+[
+"2Esd.7.131",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>LXX": {
+"changed": 2220,
+"empty": 2138,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "d521ef5aba57a259dc02ae0b8c2409793fafc38a3389224e3ec7f9648971dd94",
+"same": 37051,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.94.19",
+""
+],
+[
+"EsthGr.4.11",
+""
+],
+[
+"2Esd.3.12",
+""
+],
+[
+"2Esd.9.44",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Leningrad": {
+"changed": 17306,
+"empty": 15159,
+"errors": 0,
+"phantom": 44,
+"rollup_sha256": "694e08ea6d1469496436c38889a3ad7dbeba7a9e240c4f711a58ebf6f93126f7",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.18.3",
+""
+],
+[
+"1Esd.1.43",
+""
+],
+[
+"Mark.6.25",
+""
+],
+[
+"Acts.25.14",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Luther": {
+"changed": 4850,
+"empty": 2721,
+"errors": 0,
+"phantom": 9,
+"rollup_sha256": "db68b7f2af184ce4371f0d090485d588e37a56b61b871a3e40c60e6a8838e562",
+"same": 34421,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.9",
+"Ps.36.10"
+],
+[
+"Hos.2.6",
+"Hos.2.8"
+],
+[
+"1Esd.6.18",
+""
+],
+[
+"2Esd.9.21",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>MT": {
+"changed": 17306,
+"empty": 15159,
+"errors": 0,
+"phantom": 44,
+"rollup_sha256": "694e08ea6d1469496436c38889a3ad7dbeba7a9e240c4f711a58ebf6f93126f7",
+"same": 21965,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.18.3",
+""
+],
+[
+"1Esd.1.43",
+""
+],
+[
+"Mark.6.25",
+""
+],
+[
+"Acts.25.14",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>NRSV": {
+"changed": 6978,
+"empty": 6912,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "5a8cea65a8b13ce26864a5fdd130c9b9d70d8ff5890f71eb1c61805f0c4fa33e",
+"same": 32293,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Wis.19.20",
+""
+],
+[
+"Sir.49.11",
+""
+],
+[
+"1Macc.16.12",
+""
+],
+[
+"2Esd.3.0",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Orthodox": {
+"changed": 2289,
+"empty": 2208,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "f5c6aa6fc2c8851761635e798a8d8bde2ac1f4c2a1f9a1410ac8116587442aae",
+"same": 36982,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.102.23",
+""
+],
+[
+"EsthGr.6.4",
+""
+],
+[
+"2Esd.2.31",
+""
+],
+[
+"2Esd.9.27",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Segond": {
+"changed": 8387,
+"empty": 6912,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "af266c6cb26b8b5a475479ad577ac1213a9bef2e7ba90d492a0eeb9a41dbd88a",
+"same": 30884,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Tob.13.11",
+""
+],
+[
+"Sir.20.16",
+""
+],
+[
+"1Macc.6.41",
+""
+],
+[
+"3Macc.2.20",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Synodal": {
+"changed": 4121,
+"empty": 1223,
+"errors": 0,
+"phantom": 6,
+"rollup_sha256": "7d8ec77dbad337ef13a545be59e6dd314c0acea87f522f60de7b335311b88a97",
+"same": 35150,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.42.5",
+"Ps.41.6"
+],
+[
+"Ps.89.13",
+"Ps.88.14"
+],
+[
+"Ps.130.2",
+"Ps.129.2"
+],
+[
+"PrAzar.1.45",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>SynodalProt": {
+"changed": 7764,
+"empty": 7696,
+"errors": 0,
+"phantom": 17,
+"rollup_sha256": "dd6cff6f17130cae84bf8e65f86a06cded606f1d9d718e5460a34796219b8481",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"EsthGr.7.9",
+""
+],
+[
+"Sir.33.13",
+""
+],
+[
+"1Macc.10.70",
+""
+],
+[
+"3Macc.6.7",
+""
+]
+],
+"verses": 39271
+},
+"NRSVA>Vulg": {
+"changed": 4035,
+"empty": 1397,
+"errors": 0,
+"phantom": 6,
+"rollup_sha256": "2b21ac28dcbbe91b43062a1d1cf5302fdb5adbcbb750eb1072b6d40df7a28063",
+"same": 35236,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.50.16",
+"Ps.49.16"
+],
+[
+"Ps.94.20",
+"Ps.93.20"
+],
+[
+"Ps.138.8",
+"Ps.137.8"
+],
+[
+"3Macc.2.6",
+""
+]
+],
+"verses": 39271
+},
+"Orthodox>Calvin": {
+"changed": 7507,
+"empty": 7348,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "5815fb98cecf8b3a01cb765d00b4e442828525406bafb20543b78958e66fdba1",
+"same": 31409,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.1.23",
+""
+],
+[
+"3Macc.1.10",
+""
+],
+[
+"Wis.8.14",
+""
+],
+[
+"Sir.41.27",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Catholic": {
+"changed": 3363,
+"empty": 3290,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "4031e7295f5408a30f6249408fa3f05fbe1f363a8f0a9f8b6179d659220996ce",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.8.69",
+""
+],
+[
+"Ps.36.33",
+""
+],
+[
+"PrMan.0.0",
+""
+],
+[
+"Sus.1.49",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Catholic2": {
+"changed": 3363,
+"empty": 3290,
+"errors": 0,
+"phantom": 7,
+"rollup_sha256": "4031e7295f5408a30f6249408fa3f05fbe1f363a8f0a9f8b6179d659220996ce",
+"same": 35553,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.8.69",
+""
+],
+[
+"Ps.36.33",
+""
+],
+[
+"PrMan.0.0",
+""
+],
+[
+"Sus.1.49",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>DarbyFr": {
+"changed": 7447,
+"empty": 7351,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "d45be40ae373c4925652d97f4450deddabe4aa1b0f600c915eb4173417ff43b2",
+"same": 31469,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.1.1",
+""
+],
+[
+"2Macc.15.17",
+""
+],
+[
+"Wis.9.8",
+""
+],
+[
+"Sir.42.3",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>German": {
+"changed": 9216,
+"empty": 7329,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "979af4acb3a20e20e26f5ea10cabb24ae67bbbdee54a578a5fd74df02b5e288a",
+"same": 29700,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Jdt.12.7",
+""
+],
+[
+"3Macc.3.19",
+""
+],
+[
+"Job.39.33",
+""
+],
+[
+"Sir.40.11",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>KJV": {
+"changed": 7394,
+"empty": 7328,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "a1dbefef89b7cfaadf857a0e1adff7d48eadab355b7eb5ebb58625a485b7287f",
+"same": 31522,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.1.8",
+""
+],
+[
+"2Macc.15.13",
+""
+],
+[
+"Wis.9.13",
+""
+],
+[
+"Sir.41.25",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>KJVA": {
+"changed": 2662,
+"empty": 2584,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "4f875f978378499f568d238bb28a440503301fc4578e5ba22b65ebbaf50e4e5c",
+"same": 36254,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"3Macc.5.11",
+""
+],
+[
+"Ps.87.17",
+""
+],
+[
+"Prov.24.64",
+""
+],
+[
+"4Macc.1.3",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>KJVAPlus": {
+"changed": 1927,
+"empty": 1847,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "df8bfb26249ac154be736c3f1497185ace82295f8d1885b9fd8167068c5df8c9",
+"same": 36989,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.16.11",
+""
+],
+[
+"Ps.77.47",
+""
+],
+[
+"Ps.118.171",
+""
+],
+[
+"Jer.27.28",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>LXX": {
+"changed": 1926,
+"empty": 1846,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "7d894ec9d22718ab5f271b62bfa5131d9349ad9dc6e13be67b9e63d2acdeb0ba",
+"same": 36990,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.16.11",
+""
+],
+[
+"Ps.77.47",
+""
+],
+[
+"Ps.118.171",
+""
+],
+[
+"Jer.27.29",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Leningrad": {
+"changed": 17486,
+"empty": 15573,
+"errors": 0,
+"phantom": 41,
+"rollup_sha256": "1e8f9fec4c38907bc9a31ab68168edfac69f3f0720e26803e9c5fb678c43566f",
+"same": 21430,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Macc.13.3",
+""
+],
+[
+"Sir.26.20",
+""
+],
+[
+"Mark.5.2",
+""
+],
+[
+"Acts.24.10",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Luther": {
+"changed": 5098,
+"empty": 3203,
+"errors": 0,
+"phantom": 6,
+"rollup_sha256": "834d46d0f475abd265428f39452e3e5467a578ba1ae6621145fb897c2a51f528",
+"same": 33818,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.5.52",
+""
+],
+[
+"Ps.26.13",
+""
+],
+[
+"Ps.103.30",
+""
+],
+[
+"Jer.37.23",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>MT": {
+"changed": 17486,
+"empty": 15573,
+"errors": 0,
+"phantom": 41,
+"rollup_sha256": "1e8f9fec4c38907bc9a31ab68168edfac69f3f0720e26803e9c5fb678c43566f",
+"same": 21430,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Macc.13.3",
+""
+],
+[
+"Sir.26.20",
+""
+],
+[
+"Mark.5.2",
+""
+],
+[
+"Acts.24.10",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>NRSV": {
+"changed": 7396,
+"empty": 7328,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "9ab229dc5ae191026a3a27fa5a76028083ab9e6b52b006ff1fb8e91fc19509f0",
+"same": 31520,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.1.9",
+""
+],
+[
+"2Macc.15.15",
+""
+],
+[
+"Wis.9.16",
+""
+],
+[
+"Sir.42.1",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>NRSVA": {
+"changed": 1936,
+"empty": 1855,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "19a92b0376876cccc7e8431646615bae2b984370a41fef08ff02d58579dae6cf",
+"same": 36980,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.16.9",
+""
+],
+[
+"Ps.77.47",
+""
+],
+[
+"Ps.118.173",
+""
+],
+[
+"Jer.27.29",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Segond": {
+"changed": 8571,
+"empty": 7328,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "3dca0d83229629a0ad4f3f6f3bfb9ed4623cb4855d2468ad7806390eeee8d035",
+"same": 30345,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.2.48",
+""
+],
+[
+"Ps.9.7",
+"Ps.9.8"
+],
+[
+"Prov.24.58",
+""
+],
+[
+"Sir.39.15",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Synodal": {
+"changed": 4689,
+"empty": 2524,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "d19f0c0897eeb30b336d6559306f28b6307dbb618db7b16190e65cf228e8aeeb",
+"same": 34227,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.26.2",
+"Ps.25.2"
+],
+[
+"Ps.77.19",
+"Ps.76.20"
+],
+[
+"Ps.118.120",
+""
+],
+[
+"Jer.39.20",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>SynodalProt": {
+"changed": 7447,
+"empty": 7381,
+"errors": 0,
+"phantom": 14,
+"rollup_sha256": "c762625fde0f24e1b4c0ed24f23535c338a6433d10b510dd44ae9b593e760de0",
+"same": 31469,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Macc.1.14",
+""
+],
+[
+"2Macc.15.30",
+""
+],
+[
+"Wis.9.5",
+""
+],
+[
+"Sir.42.0",
+""
+]
+],
+"verses": 38916
+},
+"Orthodox>Vulg": {
+"changed": 4681,
+"empty": 2774,
+"errors": 0,
+"phantom": 5,
+"rollup_sha256": "7da9f40659a7dab81abcb75f21e8b754b3d351ccd7e599d743e4f9b050a5572a",
+"same": 34235,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.19.5",
+"Ps.18.6"
+],
+[
+"Ps.72.10",
+"Ps.71.10"
+],
+[
+"Ps.118.14",
+"Ps.117.14"
+],
+[
+"Jer.31.46",
+""
+]
+],
+"verses": 38916
+},
+"Segond>Calvin": {
+"changed": 1478,
+"empty": 20,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "464cae1fe720d687ae4e3c50e85e6ce0771607ca6f6f5f66f00bde8f6de609f2",
+"same": 30947,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.18",
+"Ps.7.17"
+],
+[
+"Ps.42.6",
+"Ps.42.5"
+],
+[
+"Ps.67.5",
+"Ps.67.4"
+],
+[
+"Ps.102.12",
+"Ps.102.11"
+]
+],
+"verses": 32425
+},
+"Segond>Catholic": {
+"changed": 1579,
+"empty": 134,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b2006ca09e2f3c2a26960be6f46e86ef771f423873db6f1a4173ff224ea353a9",
+"same": 30846,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.6",
+"Ps.4.5"
+],
+[
+"Ps.40.14",
+"Ps.40.13"
+],
+[
+"Ps.67.6",
+"Ps.67.5"
+],
+[
+"Ps.108.7",
+"Ps.108.6"
+]
+],
+"verses": 32425
+},
+"Segond>Catholic2": {
+"changed": 1579,
+"empty": 134,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "b2006ca09e2f3c2a26960be6f46e86ef771f423873db6f1a4173ff224ea353a9",
+"same": 30846,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.4.6",
+"Ps.4.5"
+],
+[
+"Ps.40.14",
+"Ps.40.13"
+],
+[
+"Ps.67.6",
+"Ps.67.5"
+],
+[
+"Ps.108.7",
+"Ps.108.6"
+]
+],
+"verses": 32425
+},
+"Segond>DarbyFr": {
+"changed": 1476,
+"empty": 23,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "3ae5937eb28dcef85b90da7cbb90d9c393df27a0bed1282f16726ce8de985038",
+"same": 30949,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.17",
+"Ps.7.16"
+],
+[
+"Ps.42.3",
+"Ps.42.2"
+],
+[
+"Ps.67.5",
+"Ps.67.4"
+],
+[
+"Ps.102.14",
+"Ps.102.13"
+]
+],
+"verses": 32425
+},
+"Segond>German": {
+"changed": 985,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2bcb9a30e96adf40474e4534b24468bb1a1f5574e30657cf5ad973a64fb6da77",
+"same": 31440,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.21.12",
+"1Sam.21.13"
+],
+[
+"1Chr.12.8",
+"1Chr.12.9"
+],
+[
+"Job.41.8",
+"Job.41.9"
+],
+[
+"Jer.9.12",
+"Jer.9.11"
+]
+],
+"verses": 32425
+},
+"Segond>KJV": {
+"changed": 1482,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "864198ce2d4ba704817147afa132753811e133c0f7177e03d8737778ab46f883",
+"same": 30943,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.16",
+"Ps.7.15"
+],
+[
+"Ps.42.5",
+"Ps.42.4"
+],
+[
+"Ps.67.8",
+"Ps.67.7"
+],
+[
+"Ps.102.18",
+"Ps.102.17"
+]
+],
+"verses": 32425
+},
+"Segond>KJVA": {
+"changed": 1482,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "864198ce2d4ba704817147afa132753811e133c0f7177e03d8737778ab46f883",
+"same": 30943,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.16",
+"Ps.7.15"
+],
+[
+"Ps.42.5",
+"Ps.42.4"
+],
+[
+"Ps.67.8",
+"Ps.67.7"
+],
+[
+"Ps.102.18",
+"Ps.102.17"
+]
+],
+"verses": 32425
+},
+"Segond>KJVAPlus": {
+"changed": 1482,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "864198ce2d4ba704817147afa132753811e133c0f7177e03d8737778ab46f883",
+"same": 30943,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.16",
+"Ps.7.15"
+],
+[
+"Ps.42.5",
+"Ps.42.4"
+],
+[
+"Ps.67.8",
+"Ps.67.7"
+],
+[
+"Ps.102.18",
+"Ps.102.17"
+]
+],
+"verses": 32425
+},
+"Segond>LXX": {
+"changed": 2017,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "85ba9a4e0facbc32a09843644748d318c7f77191c613ff6a1cef3a950328d26f",
+"same": 30408,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.28",
+""
+],
+[
+"Ps.51.21",
+""
+],
+[
+"Ps.81.5",
+"Ps.81.4"
+],
+[
+"Ps.119.122",
+""
+]
+],
+"verses": 32425
+},
+"Segond>Leningrad": {
+"changed": 9252,
+"empty": 8246,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "0c7dc533885b2a12c93a2d79ce114ae748f99f8be6a62c94d8f563ce2b19ec48",
+"same": 23173,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Matt.24.6",
+""
+],
+[
+"Luke.19.40",
+""
+],
+[
+"Acts.18.18",
+""
+],
+[
+"Eph.6.18",
+""
+]
+],
+"verses": 32425
+},
+"Segond>Luther": {
+"changed": 985,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2bcb9a30e96adf40474e4534b24468bb1a1f5574e30657cf5ad973a64fb6da77",
+"same": 31440,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Sam.21.12",
+"1Sam.21.13"
+],
+[
+"1Chr.12.8",
+"1Chr.12.9"
+],
+[
+"Job.41.8",
+"Job.41.9"
+],
+[
+"Jer.9.12",
+"Jer.9.11"
+]
+],
+"verses": 32425
+},
+"Segond>MT": {
+"changed": 9252,
+"empty": 8246,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "0c7dc533885b2a12c93a2d79ce114ae748f99f8be6a62c94d8f563ce2b19ec48",
+"same": 23173,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Matt.24.6",
+""
+],
+[
+"Luke.19.40",
+""
+],
+[
+"Acts.18.18",
+""
+],
+[
+"Eph.6.18",
+""
+]
+],
+"verses": 32425
+},
+"Segond>NRSV": {
+"changed": 1480,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2b02f2db0a1d9c537d71bc26674c3127ddbe2ee57a1637f9dac0dd5b6164ef6f",
+"same": 30945,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.16",
+"Ps.7.15"
+],
+[
+"Ps.42.5",
+"Ps.42.4"
+],
+[
+"Ps.67.8",
+"Ps.67.7"
+],
+[
+"Ps.102.18",
+"Ps.102.17"
+]
+],
+"verses": 32425
+},
+"Segond>NRSVA": {
+"changed": 1480,
+"empty": 0,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "2b02f2db0a1d9c537d71bc26674c3127ddbe2ee57a1637f9dac0dd5b6164ef6f",
+"same": 30945,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.7.16",
+"Ps.7.15"
+],
+[
+"Ps.42.5",
+"Ps.42.4"
+],
+[
+"Ps.67.8",
+"Ps.67.7"
+],
+[
+"Ps.102.18",
+"Ps.102.17"
+]
+],
+"verses": 32425
+},
+"Segond>Orthodox": {
+"changed": 2017,
+"empty": 769,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "85ba9a4e0facbc32a09843644748d318c7f77191c613ff6a1cef3a950328d26f",
+"same": 30408,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.28",
+""
+],
+[
+"Ps.51.21",
+""
+],
+[
+"Ps.81.5",
+"Ps.81.4"
+],
+[
+"Ps.119.122",
+""
+]
+],
+"verses": 32425
+},
+"Segond>Synodal": {
+"changed": 3039,
+"empty": 1,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "17e52f04f6e6b24053f4a3eb2e0a32f10b52ed41b146b542f46e5ab7fafab5b3",
+"same": 29386,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.32.7",
+"Ps.31.7"
+],
+[
+"Ps.68.2",
+"Ps.67.3"
+],
+[
+"Ps.96.8",
+"Ps.95.8"
+],
+[
+"Ps.119.172",
+"Ps.118.172"
+]
+],
+"verses": 32425
+},
+"Segond>SynodalProt": {
+"changed": 2014,
+"empty": 783,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "f958e58480949424d98a91dde726c3c2fb304fce929964beba2893be8441a9cb",
+"same": 30411,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.19.2",
+"Ps.19.1"
+],
+[
+"Ps.54.9",
+"Ps.54.7"
+],
+[
+"Ps.83.11",
+"Ps.83.10"
+],
+[
+"Ps.119.135",
+""
+]
+],
+"verses": 32425
+},
+"Segond>Vulg": {
+"changed": 3038,
+"empty": 48,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "535a96e51a50396d90adb17fd2d4caa73605ed000f3b94e357eebc699568d436",
+"same": 29387,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.10",
+"Ps.30.10"
+],
+[
+"Ps.66.9",
+"Ps.65.9"
+],
+[
+"Ps.94.19",
+"Ps.93.19"
+],
+[
+"Ps.119.154",
+"Ps.118.154"
+]
+],
+"verses": 32425
+},
+"Synodal>Calvin": {
+"changed": 8969,
+"empty": 6142,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "878aa9c7c007c33ba5a8ee4f8f91c81795d3b20966b8d093ecdf05dfe9f67e03",
+"same": 29570,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.22",
+"Ps.37.22"
+],
+[
+"Ps.135.22",
+"Ps.136.22"
+],
+[
+"Sir.37.13",
+""
+],
+[
+"1Macc.14.14",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>Catholic": {
+"changed": 4914,
+"empty": 2093,
+"errors": 1,
+"phantom": 5,
+"rollup_sha256": "3d522827bd0ec2cc07607e25016a999b26ab79ce0f8716206297ff8068b33ad5",
+"same": 33625,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.20.10",
+"Ps.21.9"
+],
+[
+"Ps.77.27",
+"Ps.78.27"
+],
+[
+"Ps.124.2",
+"Ps.125.2"
+],
+[
+"3Macc.5.36",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>Catholic2": {
+"changed": 4914,
+"empty": 2093,
+"errors": 1,
+"phantom": 5,
+"rollup_sha256": "3d522827bd0ec2cc07607e25016a999b26ab79ce0f8716206297ff8068b33ad5",
+"same": 33625,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.20.10",
+"Ps.21.9"
+],
+[
+"Ps.77.27",
+"Ps.78.27"
+],
+[
+"Ps.124.2",
+"Ps.125.2"
+],
+[
+"3Macc.5.36",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>DarbyFr": {
+"changed": 8976,
+"empty": 6144,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "2b715eb0218bc45f4b4109b0f8adbcaf9bdf5437cfc9a3e6d0b17045e9fca1b6",
+"same": 29563,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.6",
+"Ps.37.6"
+],
+[
+"Ps.135.8",
+"Ps.136.8"
+],
+[
+"Sir.37.4",
+""
+],
+[
+"1Macc.14.10",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>German": {
+"changed": 9605,
+"empty": 6123,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "b248e8e5e5b03e58b67f9465c6ee4e05bf6936aa817b69456565a80464500b28",
+"same": 28934,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.1",
+"Ps.19.1"
+],
+[
+"Ps.118.86",
+"Ps.119.86"
+],
+[
+"Sir.34.21",
+""
+],
+[
+"1Macc.11.65",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>KJV": {
+"changed": 8954,
+"empty": 6122,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "70239fc645229649749e4f344a611e427a18e753e03912f64775068993f7b6cd",
+"same": 29585,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.13",
+"Ps.37.13"
+],
+[
+"Ps.135.10",
+"Ps.136.10"
+],
+[
+"Sir.37.1",
+""
+],
+[
+"1Macc.14.9",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>KJVA": {
+"changed": 3457,
+"empty": 614,
+"errors": 1,
+"phantom": 2,
+"rollup_sha256": "295ca24e99545a54ed23cc4f430e403e5dbcf0a1220da12bdeac9b234cefeb95",
+"same": 35082,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.17",
+"Ps.35.17"
+],
+[
+"Ps.75.1",
+"Ps.76.0"
+],
+[
+"Ps.108.6",
+"Ps.109.6"
+],
+[
+"Sir.5.16",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>KJVAPlus": {
+"changed": 3270,
+"empty": 426,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "87099db561ee7cf330b344168b5fd84f9123847a3678f54654f170f41dedf216",
+"same": 35269,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.33.3",
+"Ps.34.2"
+],
+[
+"Ps.71.9",
+"Ps.72.9"
+],
+[
+"Ps.104.45",
+"Ps.105.45"
+],
+[
+"Ps.142.10",
+"Ps.143.10"
+]
+],
+"verses": 38539
+},
+"Synodal>LXX": {
+"changed": 4197,
+"empty": 2085,
+"errors": 1,
+"phantom": 1,
+"rollup_sha256": "6a2e35edc7dcc54d146eb065128ac92cafbc2dcef62569fffb59a01b97fc5752",
+"same": 34342,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.39.18",
+""
+],
+[
+"Ps.88.15",
+"Ps.89.14"
+],
+[
+"Ps.134.1",
+"Ps.135.1"
+],
+[
+"2Esd.2.43",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>Leningrad": {
+"changed": 17870,
+"empty": 14364,
+"errors": 1,
+"phantom": 39,
+"rollup_sha256": "c7a829305483539c9a1f62bf6c194f909816fe5f055229a03e2e346e46b2fe42",
+"same": 20669,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.105.32",
+"Ps.106.32"
+],
+[
+"1Macc.2.47",
+""
+],
+[
+"Matt.28.15",
+""
+],
+[
+"Acts.21.35",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>Luther": {
+"changed": 5492,
+"empty": 2002,
+"errors": 1,
+"phantom": 4,
+"rollup_sha256": "890e94ea123d8822e1900108ffbb44ab3a8636bf29eaa06a01c801982aafab20",
+"same": 33047,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"1Esd.9.28",
+""
+],
+[
+"Ps.68.2",
+"Ps.69.2"
+],
+[
+"Ps.118.107",
+"Ps.119.107"
+],
+[
+"3Macc.1.13",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>MT": {
+"changed": 17870,
+"empty": 14364,
+"errors": 1,
+"phantom": 39,
+"rollup_sha256": "c7a829305483539c9a1f62bf6c194f909816fe5f055229a03e2e346e46b2fe42",
+"same": 20669,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.105.32",
+"Ps.106.32"
+],
+[
+"1Macc.2.47",
+""
+],
+[
+"Matt.28.15",
+""
+],
+[
+"Acts.21.35",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>NRSV": {
+"changed": 8956,
+"empty": 6122,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "edd31162db27e8c035205c0f44db89b2c93e1ca2a6b8e5facd47d292beac8990",
+"same": 29583,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.14",
+"Ps.37.14"
+],
+[
+"Ps.135.12",
+"Ps.136.12"
+],
+[
+"Sir.37.4",
+""
+],
+[
+"1Macc.14.13",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>NRSVA": {
+"changed": 3276,
+"empty": 431,
+"errors": 1,
+"phantom": 1,
+"rollup_sha256": "fb9c80147028f3a015356c11df4f9a39a1d2c5d756b0e5ab6b7809f77a329207",
+"same": 35263,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.33.3",
+"Ps.34.2"
+],
+[
+"Ps.71.10",
+"Ps.72.10"
+],
+[
+"Ps.105.2",
+"Ps.106.2"
+],
+[
+"Ps.143.1",
+"Ps.144.0-Ps.144.1"
+]
+],
+"verses": 38539
+},
+"Synodal>Orthodox": {
+"changed": 4197,
+"empty": 2085,
+"errors": 1,
+"phantom": 1,
+"rollup_sha256": "6a2e35edc7dcc54d146eb065128ac92cafbc2dcef62569fffb59a01b97fc5752",
+"same": 34342,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.39.18",
+""
+],
+[
+"Ps.88.15",
+"Ps.89.14"
+],
+[
+"Ps.134.1",
+"Ps.135.1"
+],
+[
+"2Esd.2.43",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>Segond": {
+"changed": 9049,
+"empty": 6122,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "3d6385534e7023e9ebd90abe2214849de0f13771ab86f8f72cb0a902b4a240d5",
+"same": 29490,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.37.10",
+"Ps.38.10"
+],
+[
+"Ps.138.23",
+"Ps.139.23"
+],
+[
+"Sir.39.18",
+""
+],
+[
+"1Macc.13.46",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>SynodalProt": {
+"changed": 8954,
+"empty": 6904,
+"errors": 1,
+"phantom": 12,
+"rollup_sha256": "41e11d6c13ad1bf86be396c0f1dd461da2a5e96c41e9a6932e1e64508fd78a29",
+"same": 29585,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.36.13",
+"Ps.37.13"
+],
+[
+"Ps.135.10",
+""
+],
+[
+"Sir.37.1",
+""
+],
+[
+"1Macc.14.9",
+""
+]
+],
+"verses": 38539
+},
+"Synodal>Vulg": {
+"changed": 1248,
+"empty": 691,
+"errors": 1,
+"phantom": 2,
+"rollup_sha256": "3f8e85e341ad8676263c1060a7e5d63dfcf31f043c6ffac0d22c80b38e391eb8",
+"same": 37291,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.3.0",
+"Ps.3.1"
+],
+[
+"Song.6.3",
+"Song.6.2"
+],
+[
+"EpJer.1.67",
+""
+],
+[
+"Jonah.2.4",
+"Jonah.2.3"
+]
+],
+"verses": 38539
+},
+"SynodalProt>Calvin": {
+"changed": 1010,
+"empty": 856,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "1fa078c3028c87a73f9033ad781017c12795cc5b3ef99360a03f106713244d3b",
+"same": 31408,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.32.20",
+""
+],
+[
+"Ps.70.20",
+""
+],
+[
+"Ps.101.29",
+""
+],
+[
+"Ps.118.137",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Catholic": {
+"changed": 1027,
+"empty": 961,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "88eece96e418ed1ef65fdf5775a6f4c3df2166a36bbaf8f99555e3f208ac77c5",
+"same": 31391,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.24.11",
+""
+],
+[
+"Ps.70.16",
+""
+],
+[
+"Ps.103.32",
+""
+],
+[
+"Ps.118.152",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Catholic2": {
+"changed": 1027,
+"empty": 961,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "88eece96e418ed1ef65fdf5775a6f4c3df2166a36bbaf8f99555e3f208ac77c5",
+"same": 31391,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.24.11",
+""
+],
+[
+"Ps.70.16",
+""
+],
+[
+"Ps.103.32",
+""
+],
+[
+"Ps.118.152",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>DarbyFr": {
+"changed": 952,
+"empty": 860,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "6cafc1fd4ea22505ccacacd5008b6e0ea74c83f416f1938ea5a1a7ee304050e1",
+"same": 31466,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.30.23",
+""
+],
+[
+"Ps.72.25",
+""
+],
+[
+"Ps.103.30",
+""
+],
+[
+"Ps.118.135",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>German": {
+"changed": 2712,
+"empty": 846,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a8530e70f5214cb97c080e5c5dae2f28cfb19bacb53579fd0fd22ca55daa5363",
+"same": 29706,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.4",
+"2Chr.2.3"
+],
+[
+"Ps.38.7",
+"Ps.38.8"
+],
+[
+"Ps.76.10",
+"Ps.76.11"
+],
+[
+"Ps.118.132",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>KJV": {
+"changed": 911,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "e4cf5ec86ffbd7d5f4b42c5935865f14e8feced03cde76a6646ea2cc7a0cab39",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.28",
+""
+],
+[
+"Ps.76.18",
+""
+],
+[
+"Ps.103.34",
+""
+],
+[
+"Ps.118.131",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>KJVA": {
+"changed": 911,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "e4cf5ec86ffbd7d5f4b42c5935865f14e8feced03cde76a6646ea2cc7a0cab39",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.28",
+""
+],
+[
+"Ps.76.18",
+""
+],
+[
+"Ps.103.34",
+""
+],
+[
+"Ps.118.131",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>KJVAPlus": {
+"changed": 911,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "e4cf5ec86ffbd7d5f4b42c5935865f14e8feced03cde76a6646ea2cc7a0cab39",
+"same": 31507,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.28",
+""
+],
+[
+"Ps.76.18",
+""
+],
+[
+"Ps.103.34",
+""
+],
+[
+"Ps.118.131",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>LXX": {
+"changed": 949,
+"empty": 883,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "eeb14a3b8b421d29b8a0c29f10b31d5327c8847ee50d077643ccd22ac3aa27e2",
+"same": 31469,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.30.20",
+""
+],
+[
+"Ps.72.21",
+""
+],
+[
+"Ps.103.25",
+""
+],
+[
+"Ps.118.129",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Leningrad": {
+"changed": 10978,
+"empty": 9084,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "022c488446602907f6b2972cd0b83a70af7e31a322999399ed1ce14e7d324bee",
+"same": 21440,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.118.121",
+""
+],
+[
+"Mark.14.1",
+""
+],
+[
+"John.21.3",
+""
+],
+[
+"1Cor.10.13",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Luther": {
+"changed": 2712,
+"empty": 846,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "a8530e70f5214cb97c080e5c5dae2f28cfb19bacb53579fd0fd22ca55daa5363",
+"same": 29706,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"2Chr.2.4",
+"2Chr.2.3"
+],
+[
+"Ps.38.7",
+"Ps.38.8"
+],
+[
+"Ps.76.10",
+"Ps.76.11"
+],
+[
+"Ps.118.132",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>MT": {
+"changed": 10978,
+"empty": 9084,
+"errors": 0,
+"phantom": 27,
+"rollup_sha256": "022c488446602907f6b2972cd0b83a70af7e31a322999399ed1ce14e7d324bee",
+"same": 21440,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.118.121",
+""
+],
+[
+"Mark.14.1",
+""
+],
+[
+"John.21.3",
+""
+],
+[
+"1Cor.10.13",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>NRSV": {
+"changed": 913,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0301993fdfb27342576364ebd144cf872dfa357e8e4403619c5f1b015b07cdc5",
+"same": 31505,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.28",
+""
+],
+[
+"Ps.76.18",
+""
+],
+[
+"Ps.103.34",
+""
+],
+[
+"Ps.118.131",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>NRSVA": {
+"changed": 913,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0301993fdfb27342576364ebd144cf872dfa357e8e4403619c5f1b015b07cdc5",
+"same": 31505,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.28",
+""
+],
+[
+"Ps.76.18",
+""
+],
+[
+"Ps.103.34",
+""
+],
+[
+"Ps.118.131",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Orthodox": {
+"changed": 949,
+"empty": 883,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "eeb14a3b8b421d29b8a0c29f10b31d5327c8847ee50d077643ccd22ac3aa27e2",
+"same": 31469,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.30.20",
+""
+],
+[
+"Ps.72.21",
+""
+],
+[
+"Ps.103.25",
+""
+],
+[
+"Ps.118.129",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Segond": {
+"changed": 2071,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "fc981e48c1e4e2cc24dfb9577e4eb6ca0bfa93254621e812c464cebc09249e76",
+"same": 30347,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.18.4",
+"Ps.18.5"
+],
+[
+"Ps.53.2",
+"Ps.53.3"
+],
+[
+"Ps.80.12",
+"Ps.80.13"
+],
+[
+"Ps.118.117",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Synodal": {
+"changed": 2948,
+"empty": 845,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0f68383b751ea0fdf145326f3fc319796a268a93c7275fca51724e05310c5346",
+"same": 29470,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.29.5",
+"Ps.28.5"
+],
+[
+"Ps.62.12",
+"Ps.61.13"
+],
+[
+"Ps.90.1",
+"Ps.89.1"
+],
+[
+"Ps.118.75",
+""
+]
+],
+"verses": 32418
+},
+"SynodalProt>Vulg": {
+"changed": 2741,
+"empty": 870,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "0a8fe2cefe8dadca5c6d07cd55d00e53c787bcf241f110222108a2562ac9357c",
+"same": 29677,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.34.12",
+"Ps.33.13"
+],
+[
+"Ps.67.6",
+"Ps.66.7"
+],
+[
+"Ps.91.8",
+"Ps.90.8"
+],
+[
+"Ps.118.62",
+""
+]
+],
+"verses": 32418
+},
+"Vulg>Calvin": {
+"changed": 8915,
+"empty": 6316,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "11fbe1ea7707f55feec1a234f88743ee6abb2ced8fe96d05e78a64fe16b126eb",
+"same": 29780,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.64.6",
+"Ps.65.5"
+],
+[
+"Wis.10.10",
+""
+],
+[
+"Sir.48.21",
+""
+],
+[
+"2Macc.8.33",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>Catholic": {
+"changed": 4797,
+"empty": 2215,
+"errors": 0,
+"phantom": 5,
+"rollup_sha256": "8dc2bc60a2c480a68526e80915a868e305de54012efc1014bf1dd5deed6184cc",
+"same": 33898,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.43.13",
+"Ps.44.12"
+],
+[
+"Ps.100.1",
+"Ps.101.0-Ps.101.1"
+],
+[
+"Sir.13.29",
+""
+],
+[
+"2Esd.1.31",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>Catholic2": {
+"changed": 4797,
+"empty": 2215,
+"errors": 0,
+"phantom": 5,
+"rollup_sha256": "8dc2bc60a2c480a68526e80915a868e305de54012efc1014bf1dd5deed6184cc",
+"same": 33898,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.43.13",
+"Ps.44.12"
+],
+[
+"Ps.100.1",
+"Ps.101.0-Ps.101.1"
+],
+[
+"Sir.13.29",
+""
+],
+[
+"2Esd.1.31",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>DarbyFr": {
+"changed": 8922,
+"empty": 6320,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "645d965ea1a7ab7c88e2592b9c1d1f3d5a2bb0d1f9dffabdc0b8740ab912120f",
+"same": 29773,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.63.1",
+"Ps.64.0"
+],
+[
+"Wis.9.18",
+""
+],
+[
+"Sir.48.10",
+""
+],
+[
+"2Macc.8.26",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>German": {
+"changed": 9813,
+"empty": 6307,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "89614187e891fa19ba668f7dd60cf039bceba64194753da5b0aa7a5c4dab176f",
+"same": 28882,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.37.4",
+"Ps.38.4"
+],
+[
+"Ps.147.8",
+"Ps.147.19"
+],
+[
+"Sir.45.31",
+""
+],
+[
+"2Macc.4.1",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>KJV": {
+"changed": 8885,
+"empty": 6306,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "e9f49eb91efca6512cb6d7a8b89c86aed00cb4c05eda4eb6832419357eb8dfe8",
+"same": 29810,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.64.8",
+"Ps.65.7"
+],
+[
+"Wis.10.9",
+""
+],
+[
+"Sir.48.14",
+""
+],
+[
+"2Macc.8.32",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>KJVA": {
+"changed": 3334,
+"empty": 744,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "20e07a8b836deda5c3a8f4bb53f69c600babb02ecf9c13e9ac9d79bb08eb95d1",
+"same": 35361,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.32.4",
+"Ps.33.4"
+],
+[
+"Ps.71.2",
+"Ps.72.1-Ps.72.2"
+],
+[
+"Ps.105.14",
+"Ps.106.14"
+],
+[
+"Ps.144.6",
+"Ps.145.6"
+]
+],
+"verses": 38695
+},
+"Vulg>KJVAPlus": {
+"changed": 3305,
+"empty": 713,
+"errors": 0,
+"phantom": 0,
+"rollup_sha256": "da07b361117502fd810843cb73501e92007192c7fd020a46cebad348f90ff5d7",
+"same": 35390,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.31.10",
+"Ps.32.10"
+],
+[
+"Ps.70.16",
+"Ps.71.16"
+],
+[
+"Ps.104.44",
+"Ps.105.44"
+],
+[
+"Ps.143.1",
+"Ps.144.0-Ps.144.1"
+]
+],
+"verses": 38695
+},
+"Vulg>LXX": {
+"changed": 4334,
+"empty": 2472,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "1d4dac43fa64d2a5546e966b3257e31843ec71ab37cabccdc99f3c94d01ec8b9",
+"same": 34361,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.39.11",
+"Ps.40.10"
+],
+[
+"Ps.88.37",
+""
+],
+[
+"Ps.137.1",
+"Ps.138.0-Ps.138.1"
+],
+[
+"2Esd.3.32",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>Leningrad": {
+"changed": 18078,
+"empty": 14544,
+"errors": 0,
+"phantom": 39,
+"rollup_sha256": "e2d8d05139cbf4a80079dd09fbfc5f676117968364a8be5a31c028172457ecbe",
+"same": 20617,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.118.131",
+"Ps.119.131"
+],
+[
+"1Macc.6.52",
+""
+],
+[
+"Luke.14.12",
+""
+],
+[
+"Gal.1.15",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>Luther": {
+"changed": 5625,
+"empty": 2111,
+"errors": 0,
+"phantom": 4,
+"rollup_sha256": "17ef4371b4734504214bce903b00c6268e1354f55b4ffc92691d4e7886b46944",
+"same": 33070,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.21.31",
+"Ps.22.31"
+],
+[
+"Ps.84.2",
+"Ps.85.2"
+],
+[
+"Song.6.10",
+"Song.6.11"
+],
+[
+"1Esd.8.23",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>MT": {
+"changed": 18078,
+"empty": 14544,
+"errors": 0,
+"phantom": 39,
+"rollup_sha256": "e2d8d05139cbf4a80079dd09fbfc5f676117968364a8be5a31c028172457ecbe",
+"same": 20617,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.118.131",
+"Ps.119.131"
+],
+[
+"1Macc.6.52",
+""
+],
+[
+"Luke.14.12",
+""
+],
+[
+"Gal.1.15",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>NRSV": {
+"changed": 8887,
+"empty": 6306,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "269c2ea35b5e4d4d00d541c69a32e312751da99d7e91efb88c9eaa2b887714d2",
+"same": 29808,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.64.8",
+"Ps.65.7"
+],
+[
+"Wis.10.9",
+""
+],
+[
+"Sir.48.14",
+""
+],
+[
+"2Macc.8.32",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>NRSVA": {
+"changed": 3335,
+"empty": 743,
+"errors": 0,
+"phantom": 1,
+"rollup_sha256": "902fbece87645e490df679a16b4ebffc2d7135833ef17c39d9f14443e310432b",
+"same": 35360,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.32.1",
+"Ps.33.1"
+],
+[
+"Ps.70.24",
+"Ps.71.24"
+],
+[
+"Ps.105.13",
+"Ps.106.13"
+],
+[
+"Ps.144.6",
+"Ps.145.6"
+]
+],
+"verses": 38695
+},
+"Vulg>Orthodox": {
+"changed": 4334,
+"empty": 2472,
+"errors": 0,
+"phantom": 3,
+"rollup_sha256": "1d4dac43fa64d2a5546e966b3257e31843ec71ab37cabccdc99f3c94d01ec8b9",
+"same": 34361,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.39.11",
+"Ps.40.10"
+],
+[
+"Ps.88.37",
+""
+],
+[
+"Ps.137.1",
+"Ps.138.0-Ps.138.1"
+],
+[
+"2Esd.3.32",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>Segond": {
+"changed": 9190,
+"empty": 6306,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "a80cf09c6c06e10cdfcbf359e43ba8f2dffe3f19b89f831cd574d742b57dac64",
+"same": 29505,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.57.5",
+"Ps.58.5"
+],
+[
+"Wis.8.12",
+""
+],
+[
+"Sir.49.7",
+""
+],
+[
+"2Macc.7.18",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>Synodal": {
+"changed": 1403,
+"empty": 830,
+"errors": 0,
+"phantom": 2,
+"rollup_sha256": "ba7ad992ffe29dea78437f95f9a2b53d0ae2f65ed5e5725fb0661884819b2c5b",
+"same": 37292,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Esth.14.7",
+""
+],
+[
+"Ps.102.0",
+"Ps.101.1"
+],
+[
+"Sir.40.32",
+""
+],
+[
+"Dan.13.43",
+""
+]
+],
+"verses": 38695
+},
+"Vulg>SynodalProt": {
+"changed": 8892,
+"empty": 7067,
+"errors": 0,
+"phantom": 12,
+"rollup_sha256": "a1688a91f9f50778b67f939a33260ce134020bde1d5b3a0c29e0425b8b06a755",
+"same": 29803,
+"sample": [
+[
+"Gen.0.0",
+"Gen.0"
+],
+[
+"Ps.64.6",
+"Ps.65.5"
+],
+[
+"Wis.10.9",
+""
+],
+[
+"Sir.48.15",
+""
+],
+[
+"2Macc.8.33",
+""
+]
+],
+"verses": 38695
+}
+}

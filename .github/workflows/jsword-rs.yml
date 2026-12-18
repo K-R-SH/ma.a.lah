@@ -1,0 +1,26 @@
+name: jsword-rs
+
+on:
+  push:
+    branches: [main]
+    paths: ['Cargo.toml', 'Cargo.lock', 'crates/**', 'tools/golden/**', '.github/workflows/jsword-rs.yml']
+  pull_request:
+    paths: ['Cargo.toml', 'Cargo.lock', 'crates/**', 'tools/golden/**', '.github/workflows/jsword-rs.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      - name: Check out
+        run: |
+          git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Build the crate on its own (no Tauri, no UI)
+        run: cargo build -p jsword-rs --locked
+      - name: Tests that need no module files
+        run: cargo test -p jsword-rs
+        # The golden tests for modules print a note and pass without JSWORD_RS_MODULES. Verse mapping,
+        # references and passages are compared with Java here, with no module files.
