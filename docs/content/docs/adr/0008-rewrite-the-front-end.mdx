@@ -1,0 +1,31 @@
+---
+title: "0008: Rewrite the front end in React"
+description: Why the app does not reuse STEP's JavaScript front end.
+---
+
+**Status:** Accepted (owner decision, 2026-12-18)
+
+## Context
+
+STEP's web front end is about 56,000 lines of JavaScript (jQuery, Backbone and RequireJS), served by Java Server Pages and fed by STEP's REST API. STEP is BSD-3-Clause, so reuse is allowed by licence. The question is whether the new app should keep that front end inside the Tauri window.
+
+## Options
+
+1. Reuse the STEP front end whole, and rebuild the REST API it expects on top of the Rust core.
+2. Run both in M2: keep STEP's reader and search screens, and replace them screen by screen.
+3. Rewrite the front end in React and shadcn, and take only rules, tables and strings from STEP's code.
+
+## Decision
+
+Option 3. The [design](/docs/design) (14 components, eight screens, desktop and phone) is the target. From STEP we take:
+
+- Rule tables and logic that are plain functions, such as colour coding rules and the copy-text options.
+- UI translation strings.
+- The behaviour of each screen, as a parity checklist from the [inventory](/docs/inventory).
+
+## Consequences
+
+- The core returns a typed [document tree](/docs/adr/0003-typed-document-tree-no-xslt), so there is no HTML-producing API to rebuild.
+- No second UI system to maintain, and the phone layout in M4 starts from React components.
+- More front-end work in M2 and M3: about 27,000 lines of STEP JavaScript are re-implemented, see [coverage](/docs/inventory/coverage).
+- When code is copied from STEP, its BSD-3-Clause notice must be kept.
