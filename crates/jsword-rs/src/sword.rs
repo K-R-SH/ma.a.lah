@@ -173,6 +173,29 @@ impl Module {
         self.read_ordinal(self.v11n.ordinal(osis, chapter, verse))
     }
 
+    /// The verse as a document tree. Only modules whose `SourceType` is OSIS are read here; ThML, GBF
+    /// and plain-text modules give [`Error::Unsupported`] until their own parsers exist.
+    pub fn read_verse_doc(&self, osis: &str, chapter: u32, verse: u32) -> Result<crate::osis::Document> {
+        self.check_source_type()?;
+        Ok(crate::osis::parse(&self.read_verse(osis, chapter, verse)?))
+    }
+
+    /// Like [`Module::read_verse_doc`], by versification ordinal.
+    pub fn read_ordinal_doc(&self, ordinal: u32) -> Result<crate::osis::Document> {
+        self.check_source_type()?;
+        Ok(crate::osis::parse(&self.read_ordinal(ordinal)?))
+    }
+
+    fn check_source_type(&self) -> Result<()> {
+        match self.conf.get("SourceType") {
+            Some(t) if t.eq_ignore_ascii_case("OSIS") => Ok(()),
+            other => Err(Error::Unsupported {
+                module: self.id().to_string(),
+                what: format!("source type {}: only OSIS is parsed into a document tree", other.unwrap_or("(none)")),
+            }),
+        }
+    }
+
     fn test_files(testament: Testament) -> &'static str {
         match testament {
             Testament::Old => "ot",

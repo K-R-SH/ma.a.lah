@@ -65,9 +65,57 @@ def verses(out, gold):
         json.dump(summary, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")
 
+def osis(out, gold):
+    """Per OSIS Bible module: a roll-up hash of the structure of every verse that parsed as plain
+    XML, the list of verses JSword had to repair, and a sample with the full structure string
+    (element names, attribute names and text lengths: no module text)."""
+    summary = {}
+    d = os.path.join(out, "osis")
+    for name in sorted(os.listdir(d)):
+        if not name.endswith(".osis.jsonl"):
+            continue
+        mod = name[: -len(".osis.jsonl")]
+        roll = hashlib.sha256()
+        n = 0
+        repaired = []
+        sample = []
+        for line in open(os.path.join(d, name), encoding="utf-8"):
+            v = json.loads(line)
+            if not v["strict"]:
+                repaired.append(v["ref"])
+                continue
+            sig_hash = hashlib.sha256(v["sig"].encode("utf-8")).hexdigest()
+            roll.update("\t".join([v["ref"], str(v["words"]), str(v["strongs"]), str(v["morphs"]), str(v["elements"]), str(v["texts"]), v["text_sha256"], sig_hash]).encode("utf-8") + b"\n")
+            if n % 701 == 0:
+                sample.append({k: v[k] for k in ("ref", "words", "strongs", "morphs", "elements", "texts", "text_sha256", "sig")})
+            n += 1
+        summary[mod] = {"strict_verses": n, "repaired_refs": repaired, "rollup_sha256": roll.hexdigest(), "sample": sample}
+    with open(os.path.join(gold, "osis.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1, sort_keys=True)
+        f.write("\n")
+
+def mapping(out, gold):
+    """Per ordered pair of versification systems: counts, a roll-up hash over the mapping of every
+    verse, and a few verses whose mapping changes them (reference and result: no module text)."""
+    pairs = {}
+    for line in open(os.path.join(out, "map.jsonl"), encoding="utf-8"):
+        d = json.loads(line)
+        changed = d.pop("changed")
+        step = max(1, len(changed) // 5)
+        d["sample"] = changed[::step][:5]
+        d["changed"] = len(changed)
+        pairs[d["src"] + ">" + d["tgt"]] = {k: d[k] for k in ("verses", "same", "empty", "errors", "phantom", "changed", "rollup_sha256", "sample")}
+    with open(os.path.join(gold, "mapping.json"), "w", encoding="utf-8") as f:
+        json.dump(pairs, f, ensure_ascii=False, indent=0, sort_keys=True)
+        f.write("\n")
+
 if __name__ == "__main__":
     out, gold = sys.argv[1], sys.argv[2]
     os.makedirs(gold, exist_ok=True)
     conf(out, gold)
     modules(out, gold)
     verses(out, gold)
+    if os.path.isdir(os.path.join(out, "osis")):
+        osis(out, gold)
+    if os.path.exists(os.path.join(out, "map.jsonl")):
+        mapping(out, gold)

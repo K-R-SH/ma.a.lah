@@ -10,13 +10,16 @@ pub mod books;
 pub mod compress;
 pub mod conf;
 pub mod error;
+pub mod mapping;
 pub mod module;
+pub mod osis;
 pub mod passage;
 pub mod reference;
 pub mod storage;
 pub mod sword;
 pub mod text;
 pub mod versification;
+pub mod xml;
 
 pub use error::{Error, Result};
 pub use passage::Passage;
