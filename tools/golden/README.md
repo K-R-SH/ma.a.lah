@@ -19,3 +19,20 @@ java -cp "cls:$CP" Golden /path/to/module-root /path/to/out
 ```
 
 Java is needed only for this script, not for normal development. Do not commit module files or the output: some modules are not redistributable (see [SWORD parity and search spikes](/docs/research/sword-spikes)).
+
+## The M1 golden programs
+
+All of them are built and run like `Golden.java`, and `make_golden.py <java-out> crates/jsword-rs/tests/golden` turns their raw output into the committed golden files (hashes, counts and short samples; never module text).
+
+| Program | Output | Golden file | Needs modules |
+|---|---|---|---|
+| `Golden.java` | every verse and entry as raw text | `entries.json`, `modules.jsonl` | yes |
+| `ConfGolden.java` | parsed configuration of every module | `conf.jsonl` | yes |
+| `OsisDump.java` | structure of JSword's normalised OSIS per verse | `osis.json` | yes (OSIS Bibles) |
+| `KeyCorpus.java` | parsing and printing of a corpus of references | `refs.tsv` | no |
+| `MapDump.java` | every verse mapped into every other system | `mapping.json` | no |
+| `V11nDump.java` | the 19 versification systems | `crates/jsword-rs/data/versifications.json` | no |
+
+`refs.tsv` is both input and answer: the first two columns of each line (system, reference) are the corpus, the rest is what JSword printed. To extend the corpus, add lines with only the first two columns to a file and run `KeyCorpus` on it.
+
+The Rust side reads module files from the folder named by `JSWORD_RS_MODULES`; set `JSWORD_RS_REQUIRE_GOLDEN=1` to make a missing folder an error instead of a skip.

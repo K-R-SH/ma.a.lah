@@ -1,0 +1,27 @@
+jsword-rs
+=========
+
+jsword-rs is a Rust port of parts of JSword (https://github.com/STEPBible/jsword, branch
+jsword-stepbible-2026Q1), which is licensed under the GNU Lesser General Public License,
+version 2.1 or later. jsword-rs is released under the same licence.
+
+Files copied from JSword
+------------------------
+
+- data/BibleNames.properties: book names (JSword's own file, licence header kept).
+- data/mapping/*.properties: verse mapping tables between versification systems.
+- data/versifications.json: the books, chapters and verse counts of JSword's 19 versification
+  systems, written by tools/golden/V11nDump.java from JSword's classes.
+
+Code derived from JSword
+------------------------
+
+- conf.rs: SwordBookMetaData, ConfigEntryType
+- sword.rs, compress.rs: the SWORD backends and block compression
+- versification.rs, reference.rs, passage.rs, books.rs: Versification, Verse, VerseRange,
+  RangedPassage, AccuracyType, BibleBook and BibleNames
+- mapping.rs: VersificationsMapper, VersificationToKJVMapper, QualifiedKey
+- osis.rs, xml.rs: behaviour of OSISFilter, checked against JSword's output
+
+Copyright for JSword is held by its authors (CrossWire Bible Society and contributors).
+SWORD modules are not part of this repository; each has its own licence.
