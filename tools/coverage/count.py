@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Count Java and JavaScript lines in JSword and STEP and group them by the plan.
 
-Usage: count.py JSWORD_CLONE STEP_CLONE
+Usage: count.py JSWORD_CLONE [STEP_CLONE]
 The JSword clone should be the jsword-stepbible-2026Q1 branch. The groups are the
 proposed plan from docs/architecture/port-map.mdx and docs/inventory/cut-list.mdx.
 Numbers are lines of source, blank lines and comments included.
@@ -42,24 +42,27 @@ def jsword(base):
     js = os.path.join(cw, "jsword")
     b = os.path.join(js, "book")
     g = OrderedDict()
-    g["Ported in M1"] = OrderedDict([
+    g["Ported in M1 (done)"] = OrderedDict([
         ("book/sword (module reading)", total(os.path.join(b, "sword"), ".java")),
         ("versification", total(os.path.join(js, "versification"), ".java")),
         ("passage", total(os.path.join(js, "passage"), ".java")),
-        ("book core, basic, study, OSIS and plain text filters",
+        ("book core, basic, study and the OSIS filter (TEI uses the same filter)",
          own(b) + total(os.path.join(b, "basic"), ".java") + total(os.path.join(b, "study"), ".java")
-         + own(os.path.join(b, "filter")) + total(os.path.join(b, "filter/osis"), ".java")
-         + total(os.path.join(b, "filter/plaintext"), ".java")),
+         + own(os.path.join(b, "filter")) + total(os.path.join(b, "filter/osis"), ".java")),
     ])
-    g["Ported in M3"] = OrderedDict([
-        ("ThML and GBF filters", total(os.path.join(b, "filter/thml"), ".java") + total(os.path.join(b, "filter/gbf"), ".java")),
-        ("book/install (download and install)", total(os.path.join(b, "install"), ".java")),
+    g["Ported in M2 and M3"] = OrderedDict([
+        ("plain text filter (M2)", total(os.path.join(b, "filter/plaintext"), ".java")),
+        ("ThML filter (M3)", total(os.path.join(b, "filter/thml"), ".java")),
+        ("book/install (download and install, M3)", total(os.path.join(b, "install"), ".java")),
     ])
     g["Replaced by a library"] = OrderedDict([
         ("index (Lucene, query, search) -> Tantivy", total(os.path.join(js, "index"), ".java")),
         ("org.crosswire.common (util, xml, diff, config, ...) -> std and crates", total(os.path.join(cw, "common"), ".java")),
     ])
-    g["Deferred"] = OrderedDict([("book/readings (daily readings)", total(os.path.join(b, "readings"), ".java"))])
+    g["Deferred"] = OrderedDict([
+        ("book/readings (daily readings)", total(os.path.join(b, "readings"), ".java")),
+        ("GBF filter (no chosen module uses it)", total(os.path.join(b, "filter/gbf"), ".java")),
+    ])
     g["Not needed"] = OrderedDict([
         ("bridge (Java facade)", total(os.path.join(js, "bridge"), ".java")),
         ("examples (become tests)", total(os.path.join(js, "examples"), ".java")),
@@ -143,7 +146,7 @@ def show(title, g):
 
 if __name__ == "__main__":
     jg, jtotal = jsword(sys.argv[1])
-    sg = step(sys.argv[2])
     t = show("JSword", jg)
     print("(all main Java: %d, grouped: %d)\n" % (jtotal, t))
-    show("STEP", sg)
+    if len(sys.argv) > 2:  # the STEP clone is optional: its groups do not change when JSword's do
+        show("STEP", step(sys.argv[2]))
