@@ -32,7 +32,7 @@ pie showData title JSword Java lines by plan (85,565 in total)
 
 The part of JSword that the port carries over line for line is about 60% of its code (62% with GBF). A third is replaced, and most of that is general-purpose utility code that Rust already has. M1 is done: the 46,806 lines in the first row pass golden tests against Java JSword. Three things inside that row are not ported yet: BZIP2 and XZ blocks and cipher keys (both deferred, see below) and the plain text filter (M2).
 
-**Compression and cipher keys.** `org.crosswire.common` holds code the app does use: compression (1,293 lines), cipher keys (683), progress, text diff and XML helpers. Zlib uses the `flate2` crate and LZSS was written by hand (M1). BZIP2 and XZ blocks (`add-bzip2-xz-blocks`) and cipher keys (`add-module-ciphers`) are deferred, since no chosen module needs them. The XML parser is our own small one, not a crate ([design](/docs/domain/document-model)). [Libraries](/docs/research/libraries) lists the candidates.
+**Compression and cipher keys.** `org.crosswire.common` holds code the app does use: compression (1,293 lines), cipher keys (683), progress, text diff and XML helpers. Zlib uses the `flate2` crate and LZSS was written by hand (M1). BZIP2 and XZ blocks (`add-bzip2-xz-blocks`) and cipher keys (`add-module-ciphers`) are deferred, since no chosen module needs them. The XML parser is our own small one, not a crate (see `design.md` of the archived `add-document-model` change). [Libraries](/docs/research/libraries) lists the candidates.
 
 ## STEP
 
