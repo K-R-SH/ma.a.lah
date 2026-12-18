@@ -54,7 +54,7 @@ pub struct BookEntry {
 }
 
 /// A numbering system. Obtain one with [`Versification::by_name`].
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Versification {
     pub name: String,
     /// All books in order, including the `Intro.*` pseudo books.
@@ -62,6 +62,12 @@ pub struct Versification {
     ot_max_ordinal: u32,
     nt_max_ordinal: u32,
     index: HashMap<String, usize>,
+}
+
+impl std::fmt::Debug for Versification {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Versification({})", self.name)
+    }
 }
 
 impl Versification {

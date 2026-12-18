@@ -6,13 +6,18 @@
 //!
 //! Derived from JSword (LGPL-2.1-or-later). See `NOTICE` in the crate folder.
 
+pub mod books;
 pub mod compress;
 pub mod conf;
 pub mod error;
 pub mod module;
+pub mod passage;
+pub mod reference;
 pub mod storage;
 pub mod sword;
 pub mod text;
 pub mod versification;
 
 pub use error::{Error, Result};
+pub use passage::Passage;
+pub use reference::VerseKey;
