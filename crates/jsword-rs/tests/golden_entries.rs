@@ -88,3 +88,19 @@ fn entries_match_java() {
     assert!(checked >= 10, "expected the 10 test modules, checked {checked}");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn in_memory_storage_gives_the_same_entries_as_disk() {
+    let Some(root) = common::modules_root() else { return };
+    let mem: Arc<dyn jsword_rs::storage::Storage> = Arc::new(jsword_rs::storage::MemStorage::from_dir(&root).unwrap());
+    let disk: Arc<dyn jsword_rs::storage::Storage> = Arc::new(jsword_rs::storage::FsStorage::new(&root));
+    for id in ["TSK", "StrongsGreek", "ASV"] {
+        let a = supported(discover(mem.as_ref()).unwrap());
+        let b = supported(discover(disk.as_ref()).unwrap());
+        let ma = Module::open(mem.clone(), a.iter().find(|i| i.id() == id).unwrap()).unwrap();
+        let mb = Module::open(disk.clone(), b.iter().find(|i| i.id() == id).unwrap()).unwrap();
+        let (ra, rb) = (rows_for(&ma), rows_for(&mb));
+        assert_eq!(ra.len(), rb.len(), "{id}");
+        assert!(ra.iter().zip(&rb).all(|(x, y)| x.reference == y.reference && x.sha == y.sha && x.error == y.error), "{id}");
+    }
+}
