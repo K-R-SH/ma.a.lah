@@ -19,11 +19,10 @@ Milestone: M2.
 ## Capabilities
 
 ### New Capabilities
-- To be written when the change starts.
 
 ### Modified Capabilities
 
 ## Impact
 
 - Part of the `jsword-rs` crate (or CI, for `add-golden-tests-in-ci`).
-- Only a stub: no `design.md` or spec yet.
+- Tooling only (`skip_specs`). Only a stub: no `design.md` yet.

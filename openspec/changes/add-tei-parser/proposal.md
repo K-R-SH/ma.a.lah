@@ -19,11 +19,11 @@ Milestone: M2.
 ## Capabilities
 
 ### New Capabilities
-- To be written when the change starts.
 
 ### Modified Capabilities
+- `document-model`: one added requirement (see the delta spec).
 
 ## Impact
 
 - Part of the `jsword-rs` crate (or CI, for `add-golden-tests-in-ci`).
-- Only a stub: no `design.md` or spec yet.
+- Only a stub: a proposal, one delta spec and tasks; no `design.md` yet.
