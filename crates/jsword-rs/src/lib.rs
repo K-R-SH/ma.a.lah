@@ -6,9 +6,13 @@
 //!
 //! Derived from JSword (LGPL-2.1-or-later). See `NOTICE` in the crate folder.
 
+pub mod compress;
 pub mod conf;
 pub mod error;
 pub mod module;
 pub mod storage;
+pub mod sword;
+pub mod text;
+pub mod versification;
 
 pub use error::{Error, Result};
