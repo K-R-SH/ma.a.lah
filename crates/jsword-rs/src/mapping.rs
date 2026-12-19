@@ -298,7 +298,7 @@ impl Mapper {
     fn add_many_to_many(&mut self, left: Whole, kjv: &Qk) -> std::result::Result<(), ()> {
         let (ls, le) = left.span();
         let kw = kjv.whole_key();
-        let kjv_many = kw.map_or(false, |k| k.cardinality() != 1);
+        let kjv_many = kw.is_some_and(|k| k.cardinality() != 1);
         if kjv_many {
             let (ks, ke) = kw.unwrap().span();
             let (lc, kc) = (left.cardinality() as i64, kw.unwrap().cardinality() as i64);

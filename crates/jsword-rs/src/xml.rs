@@ -343,8 +343,8 @@ impl<'a> Parser<'a> {
                 continue;
             }
             let at = self.pos;
-            if rest.starts_with("<!--") {
-                match rest[4..].find("-->") {
+            if let Some(after) = rest.strip_prefix("<!--") {
+                match after.find("-->") {
                     Some(i) => {
                         self.pos += 4 + i + 3;
                         barrier = true;
@@ -354,10 +354,10 @@ impl<'a> Parser<'a> {
                         self.pos = self.src.len();
                     }
                 }
-            } else if rest.starts_with("<![CDATA[") {
-                match rest[9..].find("]]>") {
+            } else if let Some(after) = rest.strip_prefix("<![CDATA[") {
+                match after.find("]]>") {
                     Some(i) => {
-                        let t = &rest[9..9 + i];
+                        let t = &after[..i];
                         barrier = true;
                         add(&mut stack, &mut roots, Xml::Text(t.to_string()), &mut barrier);
                         barrier = true;

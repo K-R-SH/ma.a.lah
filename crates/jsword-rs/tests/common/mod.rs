@@ -9,6 +9,9 @@
 //!   (complete) modules and compare with the results in `tests/golden`. This is the full run
 //!   against the real modules, done on a developer's machine.
 
+// Each test file uses some of these helpers, not all.
+#![allow(dead_code)]
+
 use jsword_rs::storage::FsStorage;
 use std::path::PathBuf;
 

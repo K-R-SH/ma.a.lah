@@ -114,7 +114,7 @@ mod tests {
         let pos = RING_SIZE - MAX_STORE_LENGTH;
         let mut data = vec![0b0000_0111, b'a', b'b', b'c'];
         data.push((pos & 0xFF) as u8);
-        data.push((((pos >> 4) & 0xF0) | 0) as u8); // length = 0 + THRESHOLD = 3
+        data.push(((pos >> 4) & 0xF0) as u8); // length = 0 + THRESHOLD = 3
         assert_eq!(Compression::Lzss.uncompress(&data, None).unwrap(), b"abcabc");
     }
 

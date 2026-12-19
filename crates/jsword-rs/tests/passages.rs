@@ -17,7 +17,7 @@ fn several_ranges_merge_and_order() {
     let ids: Vec<String> = p.verses().map(|v| v.osis_id()).collect();
     let mut sorted = ids.clone();
     sorted.sort_by_key(|id| {
-        let v = VerseKey::parse(kjv(), &id.replace('.', " ").replacen(' ', " ", 1));
+        let v = VerseKey::parse(kjv(), &id.replace('.', " "));
         v.map(|k| k.ordinal()).unwrap_or(0)
     });
     assert_eq!(ids.len(), 3 + 33);

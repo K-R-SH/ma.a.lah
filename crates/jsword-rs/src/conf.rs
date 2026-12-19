@@ -428,8 +428,7 @@ impl Conf {
     }
 
     fn load_contents(&mut self, r: &mut Reader) {
-        loop {
-            let Some(line) = r.advance() else { break };
+        while let Some(line) = r.advance() {
             if line.is_empty() {
                 continue;
             }
@@ -674,7 +673,7 @@ impl Conf {
     /// Names of every property [`Conf::property`] holds, sorted.
     pub fn property_keys(&self) -> Vec<String> {
         let mut keys: Vec<String> = vec!["Initials".to_string()];
-        for (k, _) in &self.known {
+        for k in self.known.keys() {
             if self.property(k).is_some() {
                 keys.push((*k).to_string());
             }
