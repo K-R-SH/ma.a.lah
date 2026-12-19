@@ -75,7 +75,11 @@ impl Versification {
         fn push(books: &mut Vec<BookEntry>, osis: &str, chapters: &[u32]) {
             let mut last = vec![0u32];
             last.extend_from_slice(chapters);
-            books.push(BookEntry { osis: osis.to_string(), last_verse: last, chapter_starts: Vec::new() });
+            books.push(BookEntry {
+                osis: osis.to_string(),
+                last_verse: last,
+                chapter_starts: Vec::new(),
+            });
         }
         let mut books: Vec<BookEntry> = Vec::new();
         push(&mut books, "Intro.Bible", &[]);
@@ -110,8 +114,18 @@ impl Versification {
         }
         debug_assert_eq!(nt_max, raw.max_ordinal, "{}: max ordinal", raw.name);
         debug_assert_eq!(ot_max, raw.ot_max_ordinal, "{}: OT max ordinal", raw.name);
-        let index = books.iter().enumerate().map(|(i, b)| (b.osis.clone(), i)).collect();
-        Versification { name: raw.name.clone(), books, ot_max_ordinal: ot_max, nt_max_ordinal: nt_max, index }
+        let index = books
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (b.osis.clone(), i))
+            .collect();
+        Versification {
+            name: raw.name.clone(),
+            books,
+            ot_max_ordinal: ot_max,
+            nt_max_ordinal: nt_max,
+            index,
+        }
     }
 
     /// Look up a system by its JSword name (`KJV`, `MT`, `NRSV`, ...).
@@ -147,12 +161,16 @@ impl Versification {
 
     /// Number of the last chapter (0 if the book is not in this system).
     pub fn last_chapter(&self, osis: &str) -> u32 {
-        self.book_index(osis).map(|i| self.books[i].last_verse.len() as u32 - 1).unwrap_or(0)
+        self.book_index(osis)
+            .map(|i| self.books[i].last_verse.len() as u32 - 1)
+            .unwrap_or(0)
     }
 
     /// Last verse of a chapter (0 if the book or chapter does not exist).
     pub fn last_verse(&self, osis: &str, chapter: u32) -> u32 {
-        self.book_index(osis).and_then(|i| self.books[i].last_verse.get(chapter as usize).copied()).unwrap_or(0)
+        self.book_index(osis)
+            .and_then(|i| self.books[i].last_verse.get(chapter as usize).copied())
+            .unwrap_or(0)
     }
 
     /// Ordinal of (book, chapter, verse). Out of range gives 0, as JSword does for a bad chapter.
@@ -204,7 +222,10 @@ impl Versification {
     pub fn decode_ordinal(&self, ordinal: u32) -> (&str, u32, u32) {
         let ord = ordinal.min(self.nt_max_ordinal);
         // the book is the last one whose first ordinal is <= ord
-        let bi = match self.books.binary_search_by(|b| b.chapter_starts[0].cmp(&ord)) {
+        let bi = match self
+            .books
+            .binary_search_by(|b| b.chapter_starts[0].cmp(&ord))
+        {
             Ok(i) => i,
             Err(i) => i - 1,
         };
@@ -213,7 +234,11 @@ impl Versification {
             Ok(i) => i,
             Err(i) => i - 1,
         };
-        let verse = if ci == 0 { 0 } else { ord - b.chapter_starts[ci] };
+        let verse = if ci == 0 {
+            0
+        } else {
+            ord - b.chapter_starts[ci]
+        };
         (&b.osis, ci as u32, verse)
     }
 
@@ -257,7 +282,11 @@ mod tests {
             let v = Versification::by_name(name).unwrap();
             for ord in 0..=v.max_ordinal() {
                 let (b, c, vs) = v.decode_ordinal(ord);
-                assert_eq!(v.ordinal(b, c, vs), ord, "{name} ordinal {ord} -> {b} {c}:{vs}");
+                assert_eq!(
+                    v.ordinal(b, c, vs),
+                    ord,
+                    "{name} ordinal {ord} -> {b} {c}:{vs}"
+                );
             }
         }
     }

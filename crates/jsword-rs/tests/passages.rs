@@ -41,7 +41,10 @@ fn set_operations() {
     // verses of the first that are not in the second, exactly
     let d = a.difference(&b).unwrap();
     assert!(d.verses().all(|v| a.contains(&v) && !b.contains(&v)));
-    assert_eq!(d.count_verses(), a.count_verses() - a.intersection(&b).unwrap().count_verses());
+    assert_eq!(
+        d.count_verses(),
+        a.count_verses() - a.intersection(&b).unwrap().count_verses()
+    );
 }
 
 #[test]
@@ -77,7 +80,14 @@ fn empty_passage_is_valid() {
 
 #[test]
 fn printing_round_trips() {
-    for text in ["Gen 1:1-3, 5; 2:4-3:2", "John 3:16-18; Rom 1", "Obad 3; Jude 5-7", "Gen; Exod 2", "Matt 5-7", "Ps 119:105"] {
+    for text in [
+        "Gen 1:1-3, 5; 2:4-3:2",
+        "John 3:16-18; Rom 1",
+        "Obad 3; Jude 5-7",
+        "Gen; Exod 2",
+        "Matt 5-7",
+        "Ps 119:105",
+    ] {
         let p = Passage::parse(kjv(), text).unwrap();
         let again = Passage::parse(kjv(), &p.name()).unwrap();
         assert_eq!(p, again, "{text} -> {}", p.name());
@@ -109,20 +119,28 @@ fn every_verse_key_round_trips_in_every_system() {
             // JSword prints the introduction of a one-chapter book as "Obadiah 0", which reads back as
             // chapter 1 verse 0. The port keeps that output, so those keys do not round-trip by name.
             let short_intro = c == 0 && jsword_rs::books::is_short_book(b);
-            let again = VerseKey::parse(v, &k.osis_id()).unwrap_or_else(|e| panic!("{name} {}: {e}", k.osis_id()));
+            let again = VerseKey::parse(v, &k.osis_id())
+                .unwrap_or_else(|e| panic!("{name} {}: {e}", k.osis_id()));
             assert_eq!(k, again, "{name} {b} {c}:{vs}");
             if !short_intro {
                 match VerseKey::parse(v, &k.name()) {
                     Ok(by_name) if k == by_name => {}
                     other => {
-                        name_failures.insert(format!("{b}: {} reads as {:?}", k.name(), other.map(|x| x.osis_id())));
+                        name_failures.insert(format!(
+                            "{b}: {} reads as {:?}",
+                            k.name(),
+                            other.map(|x| x.osis_id())
+                        ));
                     }
                 }
             }
         }
     }
     eprintln!("names that do not read back: {name_failures:?}");
-    let unexpected: Vec<_> = name_failures.iter().filter(|f| !f.starts_with("EsthGr:")).collect();
+    let unexpected: Vec<_> = name_failures
+        .iter()
+        .filter(|f| !f.starts_with("EsthGr:"))
+        .collect();
     assert!(unexpected.is_empty(), "{unexpected:#?}");
 }
 
@@ -138,9 +156,28 @@ fn abbreviated_and_invalid_references() {
 #[test]
 fn keys_sort_in_canonical_order() {
     let v = kjv();
-    let mut keys: Vec<VerseKey> =
-        ["Rev 1:1", "Gen 1:1", "John 3:16", "Gen 1:2", "Matt 1:1", "Mal 4:6"].iter().map(|r| VerseKey::parse(v, r).unwrap()).collect();
+    let mut keys: Vec<VerseKey> = [
+        "Rev 1:1",
+        "Gen 1:1",
+        "John 3:16",
+        "Gen 1:2",
+        "Matt 1:1",
+        "Mal 4:6",
+    ]
+    .iter()
+    .map(|r| VerseKey::parse(v, r).unwrap())
+    .collect();
     keys.sort_by(|a, b| a.try_cmp(b).unwrap());
     let names: Vec<String> = keys.iter().map(|k| k.name()).collect();
-    assert_eq!(names, ["Genesis 1:1", "Genesis 1:2", "Malachi 4:6", "Matthew 1:1", "John 3:16", "Revelation of John 1:1"]);
+    assert_eq!(
+        names,
+        [
+            "Genesis 1:1",
+            "Genesis 1:2",
+            "Malachi 4:6",
+            "Matthew 1:1",
+            "John 3:16",
+            "Revelation of John 1:1"
+        ]
+    );
 }

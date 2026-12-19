@@ -37,7 +37,15 @@ enum Check {
 }
 
 const fn k(name: &'static str) -> KeySpec {
-    KeySpec { name, picks: None, default: None, repeat: false, continuation: false, synthetic: false, check: Check::None }
+    KeySpec {
+        name,
+        picks: None,
+        default: None,
+        repeat: false,
+        continuation: false,
+        synthetic: false,
+        check: Check::None,
+    }
 }
 
 const CATEGORIES: &[&str] = &[
@@ -55,25 +63,82 @@ const CATEGORIES: &[&str] = &[
 ];
 
 const MOD_DRV: &[&str] = &[
-    "RawText", "zText", "zText4", "RawCom", "RawCom4", "zCom", "zCom4", "HREFCom", "RawFiles", "RawLD", "RawLD4", "zLD",
+    "RawText",
+    "zText",
+    "zText4",
+    "RawCom",
+    "RawCom4",
+    "zCom",
+    "zCom4",
+    "HREFCom",
+    "RawFiles",
+    "RawLD",
+    "RawLD4",
+    "zLD",
     "RawGenBook",
 ];
 
 const VERSIFICATIONS_PICKS: &[&str] = &[
-    "Catholic", "Catholic2", "German", "KJV", "KJVA", "LXX", "Leningrad", "Luther", "MT", "NRSV", "NRSVA", "Orthodox",
-    "Synodal", "SynodalProt", "Vulg",
+    "Catholic",
+    "Catholic2",
+    "German",
+    "KJV",
+    "KJVA",
+    "LXX",
+    "Leningrad",
+    "Luther",
+    "MT",
+    "NRSV",
+    "NRSVA",
+    "Orthodox",
+    "Synodal",
+    "SynodalProt",
+    "Vulg",
 ];
 
 const GLOBAL_OPTION_FILTERS: &[&str] = &[
-    "GBFStrongs", "GBFFootnotes", "GBFMorph", "GBFHeadings", "GBFRedLetterWords", "GBFScripref", "ThMLStrongs",
-    "ThMLFootnotes", "ThMLScripref", "ThMLMorph", "ThMLHeadings", "ThMLVariants", "ThMLLemma", "UTF8Cantillation",
-    "UTF8GreekAccents", "UTF8HebrewPoints", "OSISStrongs", "OSISFootnotes", "OSISScripref", "OSISMorph", "OSISHeadings",
-    "OSISVariants", "OSISRedLetterWords", "OSISLemma", "OSISRuby", "OSISGlosses", "OSISXlit", "OSISEnum",
+    "GBFStrongs",
+    "GBFFootnotes",
+    "GBFMorph",
+    "GBFHeadings",
+    "GBFRedLetterWords",
+    "GBFScripref",
+    "ThMLStrongs",
+    "ThMLFootnotes",
+    "ThMLScripref",
+    "ThMLMorph",
+    "ThMLHeadings",
+    "ThMLVariants",
+    "ThMLLemma",
+    "UTF8Cantillation",
+    "UTF8GreekAccents",
+    "UTF8HebrewPoints",
+    "OSISStrongs",
+    "OSISFootnotes",
+    "OSISScripref",
+    "OSISMorph",
+    "OSISHeadings",
+    "OSISVariants",
+    "OSISRedLetterWords",
+    "OSISLemma",
+    "OSISRuby",
+    "OSISGlosses",
+    "OSISXlit",
+    "OSISEnum",
     "OSISReferenceLinks",
 ];
 
-const FEATURES: &[&str] =
-    &["StrongsNumbers", "GreekDef", "HebrewDef", "GreekParse", "HebrewParse", "DailyDevotion", "Glossary", "Images", "NoParagraphs"];
+const FEATURES: &[&str] = &[
+    "StrongsNumbers",
+    "GreekDef",
+    "HebrewDef",
+    "GreekParse",
+    "HebrewParse",
+    "DailyDevotion",
+    "Glossary",
+    "Images",
+    "NoParagraphs",
+];
 
 const LICENSES: &[&str] = &[
     "Public Domain",
@@ -94,59 +159,180 @@ const LICENSES: &[&str] = &[
 ];
 
 static KEYS: &[KeySpec] = &[
-    KeySpec { synthetic: true, ..k("Initials") },
+    KeySpec {
+        synthetic: true,
+        ..k("Initials")
+    },
     KeySpec { ..k("DataPath") },
     k("Description"),
-    KeySpec { picks: Some(MOD_DRV), ..k("ModDrv") },
-    KeySpec { picks: Some(&["LZSS", "ZIP", "GZIP", "BZIP2", "XZ"]), default: Some("LZSS"), ..k("CompressType") },
-    KeySpec { picks: Some(&["BOOK", "CHAPTER", "VERSE"]), default: Some("CHAPTER"), ..k("BlockType") },
-    KeySpec { default: Some("200"), check: Check::Int, ..k("BlockCount") },
-    KeySpec { picks: Some(&["TreeKey", "VerseKey"]), default: Some("TreeKey"), ..k("KeyType") },
+    KeySpec {
+        picks: Some(MOD_DRV),
+        ..k("ModDrv")
+    },
+    KeySpec {
+        picks: Some(&["LZSS", "ZIP", "GZIP", "BZIP2", "XZ"]),
+        default: Some("LZSS"),
+        ..k("CompressType")
+    },
+    KeySpec {
+        picks: Some(&["BOOK", "CHAPTER", "VERSE"]),
+        default: Some("CHAPTER"),
+        ..k("BlockType")
+    },
+    KeySpec {
+        default: Some("200"),
+        check: Check::Int,
+        ..k("BlockCount")
+    },
+    KeySpec {
+        picks: Some(&["TreeKey", "VerseKey"]),
+        default: Some("TreeKey"),
+        ..k("KeyType")
+    },
     k("CipherKey"),
-    KeySpec { picks: Some(VERSIFICATIONS_PICKS), default: Some("KJV"), check: Check::Versification, ..k("Versification") },
-    KeySpec { picks: Some(GLOBAL_OPTION_FILTERS), repeat: true, ..k("GlobalOptionFilter") },
-    KeySpec { picks: Some(&["LtoR", "RtoL", "bidi"]), default: Some("LtoR"), ..k("Direction") },
-    KeySpec { picks: Some(&["Plaintext", "GBF", "ThML", "OSIS", "TEI"]), default: Some("Plaintext"), ..k("SourceType") },
-    KeySpec { picks: Some(&["Latin-1", "UTF-8"]), default: Some("Latin-1"), ..k("Encoding") },
-    KeySpec { default: Some("1"), check: Check::Int, ..k("DisplayLevel") },
+    KeySpec {
+        picks: Some(VERSIFICATIONS_PICKS),
+        default: Some("KJV"),
+        check: Check::Versification,
+        ..k("Versification")
+    },
+    KeySpec {
+        picks: Some(GLOBAL_OPTION_FILTERS),
+        repeat: true,
+        ..k("GlobalOptionFilter")
+    },
+    KeySpec {
+        picks: Some(&["LtoR", "RtoL", "bidi"]),
+        default: Some("LtoR"),
+        ..k("Direction")
+    },
+    KeySpec {
+        picks: Some(&["Plaintext", "GBF", "ThML", "OSIS", "TEI"]),
+        default: Some("Plaintext"),
+        ..k("SourceType")
+    },
+    KeySpec {
+        picks: Some(&["Latin-1", "UTF-8"]),
+        default: Some("Latin-1"),
+        ..k("Encoding")
+    },
+    KeySpec {
+        default: Some("1"),
+        check: Check::Int,
+        ..k("DisplayLevel")
+    },
     k("Font"),
-    KeySpec { picks: Some(&["true", "false"]), default: Some("true"), ..k("OSISqToTick") },
-    KeySpec { picks: Some(FEATURES), repeat: true, ..k("Feature") },
+    KeySpec {
+        picks: Some(&["true", "false"]),
+        default: Some("true"),
+        ..k("OSISqToTick")
+    },
+    KeySpec {
+        picks: Some(FEATURES),
+        repeat: true,
+        ..k("Feature")
+    },
     k("GlossaryFrom"),
     k("GlossaryTo"),
     k("Abbreviation"),
-    KeySpec { continuation: true, ..k("About") },
-    KeySpec { default: Some("1.0"), check: Check::Version, ..k("Version") },
-    KeySpec { repeat: true, ..k("History") },
-    KeySpec { default: Some("1.5.1a"), ..k("MinimumVersion") },
-    KeySpec { picks: Some(CATEGORIES), default: Some("Other"), ..k("Category") },
+    KeySpec {
+        continuation: true,
+        ..k("About")
+    },
+    KeySpec {
+        default: Some("1.0"),
+        check: Check::Version,
+        ..k("Version")
+    },
+    KeySpec {
+        repeat: true,
+        ..k("History")
+    },
+    KeySpec {
+        default: Some("1.5.1a"),
+        ..k("MinimumVersion")
+    },
+    KeySpec {
+        picks: Some(CATEGORIES),
+        default: Some("Other"),
+        ..k("Category")
+    },
     k("LCSH"),
-    KeySpec { default: Some("en"), ..k("Lang") },
-    KeySpec { check: Check::Int, ..k("InstallSize") },
-    KeySpec { check: Check::SwordDate, ..k("SwordVersionDate") },
-    KeySpec { repeat: true, ..k("Obsoletes") },
+    KeySpec {
+        default: Some("en"),
+        ..k("Lang")
+    },
+    KeySpec {
+        check: Check::Int,
+        ..k("InstallSize")
+    },
+    KeySpec {
+        check: Check::SwordDate,
+        ..k("SwordVersionDate")
+    },
+    KeySpec {
+        repeat: true,
+        ..k("Obsoletes")
+    },
     k("OSISVersion"),
-    KeySpec { continuation: true, ..k("Copyright") },
+    KeySpec {
+        continuation: true,
+        ..k("Copyright")
+    },
     k("CopyrightHolder"),
-    KeySpec { check: Check::CopyrightDate, ..k("CopyrightDate") },
-    KeySpec { continuation: true, ..k("CopyrightNotes") },
-    KeySpec { continuation: true, ..k("CopyrightContactName") },
-    KeySpec { continuation: true, ..k("CopyrightContactNotes") },
-    KeySpec { continuation: true, ..k("CopyrightContactAddress") },
+    KeySpec {
+        check: Check::CopyrightDate,
+        ..k("CopyrightDate")
+    },
+    KeySpec {
+        continuation: true,
+        ..k("CopyrightNotes")
+    },
+    KeySpec {
+        continuation: true,
+        ..k("CopyrightContactName")
+    },
+    KeySpec {
+        continuation: true,
+        ..k("CopyrightContactNotes")
+    },
+    KeySpec {
+        continuation: true,
+        ..k("CopyrightContactAddress")
+    },
     k("CopyrightContactEmail"),
     k("ShortPromo"),
     k("ShortCopyright"),
-    KeySpec { picks: Some(LICENSES), default: Some("Public Domain"), ..k("DistributionLicense") },
-    KeySpec { continuation: true, ..k("DistributionNotes") },
-    KeySpec { continuation: true, ..k("TextSource") },
+    KeySpec {
+        picks: Some(LICENSES),
+        default: Some("Public Domain"),
+        ..k("DistributionLicense")
+    },
+    KeySpec {
+        continuation: true,
+        ..k("DistributionNotes")
+    },
+    KeySpec {
+        continuation: true,
+        ..k("TextSource")
+    },
     k("UnlockURL"),
-    KeySpec { continuation: true, ..k("DistributionSource") },
+    KeySpec {
+        continuation: true,
+        ..k("DistributionSource")
+    },
     k("LocalStripFilter"),
     k("SearchOption"),
     k("Scope"),
     k("BookList"),
-    KeySpec { synthetic: true, ..k("LibraryURL") },
-    KeySpec { synthetic: true, ..k("LocationURL") },
+    KeySpec {
+        synthetic: true,
+        ..k("LibraryURL")
+    },
+    KeySpec {
+        synthetic: true,
+        ..k("LocationURL")
+    },
 ];
 
 fn spec_for(key: &str) -> Option<&'static KeySpec> {
@@ -159,8 +345,25 @@ fn spec_for(key: &str) -> Option<&'static KeySpec> {
 
 /// Names of the versification systems JSword knows. A conf naming another one gets `KJV`.
 pub const KNOWN_VERSIFICATIONS: &[&str] = &[
-    "Calvin", "Catholic", "Catholic2", "DarbyFr", "German", "KJV", "KJVA", "KJVAPlus", "LXX", "Leningrad", "Luther", "MT",
-    "NRSV", "NRSVA", "Orthodox", "Segond", "Synodal", "SynodalProt", "Vulg",
+    "Calvin",
+    "Catholic",
+    "Catholic2",
+    "DarbyFr",
+    "German",
+    "KJV",
+    "KJVA",
+    "KJVAPlus",
+    "LXX",
+    "Leningrad",
+    "Luther",
+    "MT",
+    "NRSV",
+    "NRSVA",
+    "Orthodox",
+    "Segond",
+    "Synodal",
+    "SynodalProt",
+    "Vulg",
 ];
 
 /// The module driver, which decides the file layout and the category.
@@ -205,9 +408,12 @@ impl BookType {
     pub fn category(self) -> &'static str {
         match self {
             BookType::RawText | BookType::ZText | BookType::ZText4 => "Biblical Texts",
-            BookType::RawCom | BookType::RawCom4 | BookType::ZCom | BookType::ZCom4 | BookType::HrefCom | BookType::RawFiles => {
-                "Commentaries"
-            }
+            BookType::RawCom
+            | BookType::RawCom4
+            | BookType::ZCom
+            | BookType::ZCom4
+            | BookType::HrefCom
+            | BookType::RawFiles => "Commentaries",
             BookType::RawLd | BookType::RawLd4 | BookType::ZLd => "Lexicons / Dictionaries",
             BookType::RawGenBook => "Generic Books",
         }
@@ -273,7 +479,9 @@ fn is_java_space(c: char) -> bool {
 
 /// `^([A-Za-z0-9_.]+)\s*=\s*(.*)$`
 fn split_key_value(line: &str) -> Option<(&str, &str)> {
-    let key_end = line.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.')).unwrap_or(line.len());
+    let key_end = line
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+        .unwrap_or(line.len());
     if key_end == 0 {
         return None;
     }
@@ -394,7 +602,11 @@ impl Conf {
             book_type: None,
             questionable: false,
         };
-        let mut reader = Reader { lines: java_lines(&text), pos: 0, readahead: None };
+        let mut reader = Reader {
+            lines: java_lines(&text),
+            pos: 0,
+            readahead: None,
+        };
         conf.load_initials(&mut reader);
         conf.load_contents(&mut reader);
         conf.adjust_data_path();
@@ -498,10 +710,14 @@ impl Conf {
                 r.backup(line);
                 break;
             } else if !expected {
-                self.warn(format!("line without previous continuation for {key}: {line}"));
+                self.warn(format!(
+                    "line without previous continuation for {key}: {line}"
+                ));
             }
             if !allows {
-                self.warn(format!("ignoring unexpected additional line for {key}: {line}"));
+                self.warn(format!(
+                    "ignoring unexpected additional line for {key}: {line}"
+                ));
             } else {
                 if expected {
                     buf.push('\n');
@@ -516,7 +732,10 @@ impl Conf {
         let mut v = raw;
         if let Some(picks) = spec.picks {
             if !picks.iter().any(|p| *p == v) {
-                if let Some(p) = picks.iter().find(|p| p.eq_ignore_ascii_case(&v) || p.to_lowercase() == v.to_lowercase()) {
+                if let Some(p) = picks
+                    .iter()
+                    .find(|p| p.eq_ignore_ascii_case(&v) || p.to_lowercase() == v.to_lowercase())
+                {
                     v = (*p).to_string();
                 }
             }
@@ -543,19 +762,30 @@ impl Conf {
                 if allowed(&v) {
                     entry.values.as_mut().unwrap().push(v);
                 } else {
-                    msg = Some(format!("ignoring unknown config value for {}: {v}", spec.name));
+                    msg = Some(format!(
+                        "ignoring unknown config value for {}: {v}",
+                        spec.name
+                    ));
                 }
             } else if entry.value.is_some() {
-                msg = Some(format!("ignoring unexpected additional entry for {}: {v}", spec.name));
+                msg = Some(format!(
+                    "ignoring unexpected additional entry for {}: {v}",
+                    spec.name
+                ));
             } else if spec.check == Check::Versification {
                 if KNOWN_VERSIFICATIONS.contains(&v.as_str()) {
                     entry.value = Some(v);
                 } else {
-                    msg = Some(format!("configured versification {v} is unknown, using default KJV"));
+                    msg = Some(format!(
+                        "configured versification {v} is unknown, using default KJV"
+                    ));
                     entry.value = Some(spec.default.unwrap().to_string());
                 }
             } else if !allowed(&v) {
-                msg = Some(format!("ignoring unknown config value for {}: {v}", spec.name));
+                msg = Some(format!(
+                    "ignoring unknown config value for {}: {v}",
+                    spec.name
+                ));
             } else {
                 entry.value = Some(v);
             }
@@ -572,7 +802,13 @@ impl Conf {
     }
 
     fn set(&mut self, key: &'static str, value: String) {
-        self.known.insert(key, Entry { value: Some(value), values: None });
+        self.known.insert(
+            key,
+            Entry {
+                value: Some(value),
+                values: None,
+            },
+        );
     }
 
     fn adjust_language(&mut self) {
@@ -630,7 +866,12 @@ impl Conf {
     }
 
     fn adjust_name(&mut self) {
-        if self.known.get("Description").map(|e| e.value.is_none()).unwrap_or(true) {
+        if self
+            .known
+            .get("Description")
+            .map(|e| e.value.is_none())
+            .unwrap_or(true)
+        {
             self.warn("malformed conf file: no Description found, using the file name".into());
             let i = self.internal.clone();
             self.set("Description", i);
@@ -665,7 +906,11 @@ impl Conf {
             if let Some(vs) = &e.values {
                 return Some(vs.join("\n"));
             }
-            return KEYS.iter().find(|s| s.name == key).and_then(|s| s.default).map(str::to_string);
+            return KEYS
+                .iter()
+                .find(|s| s.name == key)
+                .and_then(|s| s.default)
+                .map(str::to_string);
         }
         self.extras.get(key).map(|v| v.join("\n"))
     }
@@ -688,12 +933,18 @@ impl Conf {
 
     /// All values of a repeated key, in file order. Empty if absent.
     pub fn get_all(&self, key: &str) -> &[String] {
-        self.known.get(key).and_then(|e| e.values.as_deref()).unwrap_or(&[])
+        self.known
+            .get(key)
+            .and_then(|e| e.values.as_deref())
+            .unwrap_or(&[])
     }
 
     /// Whether the key appears in the file (with a kept value).
     pub fn has(&self, key: &str) -> bool {
-        self.known.get(key).map(|e| e.value.is_some() || e.values.is_some()).unwrap_or(false)
+        self.known
+            .get(key)
+            .map(|e| e.value.is_some() || e.values.is_some())
+            .unwrap_or(false)
     }
 
     /// A key JSword does not use. Values in file order (a repeated extra key keeps only its last line).
@@ -712,7 +963,10 @@ impl Conf {
 
     /// `CipherKey` is present but empty: locked, and no key was supplied.
     pub fn is_locked(&self) -> bool {
-        self.known.get("CipherKey").map(|e| e.value.as_deref().unwrap_or("").is_empty()).unwrap_or(false)
+        self.known
+            .get("CipherKey")
+            .map(|e| e.value.as_deref().unwrap_or("").is_empty())
+            .unwrap_or(false)
     }
 
     pub fn cipher_key(&self) -> Option<&str> {
@@ -773,7 +1027,10 @@ mod tests {
             "t",
             b"[T]\nDescription=x\nModDrv=zText\nGlobalOptionFilter=OSISStrongs\nGlobalOptionFilter=OSISMorph\nFeature=StrongsNumbers\nFeature=NoParagraphs\n",
         );
-        assert_eq!(c.get_all("GlobalOptionFilter"), ["OSISStrongs", "OSISMorph"]);
+        assert_eq!(
+            c.get_all("GlobalOptionFilter"),
+            ["OSISStrongs", "OSISMorph"]
+        );
         assert_eq!(c.get_all("Feature"), ["StrongsNumbers", "NoParagraphs"]);
         assert_eq!(c.book_type, Some(BookType::ZText));
         assert_eq!(c.get("Category"), Some("Biblical Texts"));
@@ -801,14 +1058,20 @@ mod tests {
 
     #[test]
     fn invalid_utf8_still_parses_with_a_warning() {
-        let c = Conf::parse("t", b"[T]\nDescription=a\nModDrv=zText\nCopyright=\xA9 1999\n");
+        let c = Conf::parse(
+            "t",
+            b"[T]\nDescription=a\nModDrv=zText\nCopyright=\xA9 1999\n",
+        );
         assert!(c.get("Copyright").unwrap().contains('\u{FFFD}'));
         assert!(c.warnings.iter().any(|w| w.contains("not valid UTF-8")));
     }
 
     #[test]
     fn data_path_loses_dot_slash_and_defaults_apply() {
-        let c = Conf::parse("t", b"[T]\nDataPath=./modules/texts/ztext/t/\nModDrv=zText\nDescription=d\n");
+        let c = Conf::parse(
+            "t",
+            b"[T]\nDataPath=./modules/texts/ztext/t/\nModDrv=zText\nDescription=d\n",
+        );
         assert_eq!(c.data_path(), "modules/texts/ztext/t/");
         assert_eq!(c.get("Versification"), Some("KJV"));
         assert_eq!(c.get("BlockType"), Some("CHAPTER"));
@@ -817,7 +1080,10 @@ mod tests {
 
     #[test]
     fn unknown_versification_falls_back_to_kjv() {
-        let c = Conf::parse("t", b"[T]\nModDrv=zText\nDescription=d\nVersification=Nope\n");
+        let c = Conf::parse(
+            "t",
+            b"[T]\nModDrv=zText\nDescription=d\nVersification=Nope\n",
+        );
         assert_eq!(c.get("Versification"), Some("KJV"));
     }
 

@@ -48,7 +48,10 @@ struct CachedBlock {
 
 impl std::fmt::Debug for Module {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Module").field("id", &self.conf.initials).field("kind", &self.kind).finish()
+        f.debug_struct("Module")
+            .field("id", &self.conf.initials)
+            .field("kind", &self.kind)
+            .finish()
     }
 }
 
@@ -69,20 +72,36 @@ impl Module {
         let conf = info.conf.clone();
         let id = conf.initials.clone();
         let Some(bt) = conf.book_type else {
-            return Err(Error::Unsupported { module: id, what: "no ModDrv, or an unknown one".into() });
+            return Err(Error::Unsupported {
+                module: id,
+                what: "no ModDrv, or an unknown one".into(),
+            });
         };
-        let v11n = Versification::by_name(conf.get("Versification").unwrap_or("KJV"))
-            .ok_or_else(|| Error::Unsupported { module: id.clone(), what: "unknown versification".into() })?;
+        let v11n = Versification::by_name(conf.get("Versification").unwrap_or("KJV")).ok_or_else(
+            || Error::Unsupported {
+                module: id.clone(),
+                what: "unknown versification".into(),
+            },
+        )?;
         let kind = match bt {
             BookType::RawText | BookType::RawCom | BookType::HrefCom => Kind::Raw { datasize: 2 },
             BookType::RawCom4 => Kind::Raw { datasize: 4 },
-            BookType::ZText | BookType::ZCom => Kind::ZVerse { block: block_char(&conf), wide: false },
-            BookType::ZText4 | BookType::ZCom4 => Kind::ZVerse { block: block_char(&conf), wide: true },
+            BookType::ZText | BookType::ZCom => Kind::ZVerse {
+                block: block_char(&conf),
+                wide: false,
+            },
+            BookType::ZText4 | BookType::ZCom4 => Kind::ZVerse {
+                block: block_char(&conf),
+                wide: true,
+            },
             BookType::RawLd => Kind::RawLd { datasize: 2 },
             BookType::RawLd4 => Kind::RawLd { datasize: 4 },
             BookType::ZLd => Kind::ZLd,
             BookType::RawFiles | BookType::RawGenBook => {
-                return Err(Error::Unsupported { module: id, what: format!("driver {bt:?} is not part of M1") })
+                return Err(Error::Unsupported {
+                    module: id,
+                    what: format!("driver {bt:?} is not part of M1"),
+                })
             }
         };
         let datapath = conf.data_path().to_string();
@@ -93,16 +112,33 @@ impl Module {
             let is_dir_path = datapath.ends_with('/');
             if storage.list(&prefix).is_err() {
                 if is_dir_path {
-                    return Err(Error::data(&id, &datapath, "the module is missing its data files"));
+                    return Err(Error::data(
+                        &id,
+                        &datapath,
+                        "the module is missing its data files",
+                    ));
                 }
                 if !storage.exists(&format!("{prefix}.dat")) {
-                    return Err(Error::data(&id, format!("{prefix}.dat"), "the module is missing its data files"));
+                    return Err(Error::data(
+                        &id,
+                        format!("{prefix}.dat"),
+                        "the module is missing its data files",
+                    ));
                 }
             }
         }
         let charset = conf.book_charset();
         let compression = Compression::from_name(conf.get("CompressType").unwrap_or("LZSS"));
-        Ok(Module { conf, storage, v11n, kind, prefix, charset, compression, cache: Mutex::new(None) })
+        Ok(Module {
+            conf,
+            storage,
+            v11n,
+            kind,
+            prefix,
+            charset,
+            compression,
+            cache: Mutex::new(None),
+        })
     }
 
     pub fn id(&self) -> &str {
@@ -125,7 +161,9 @@ impl Module {
     fn check_key(&self) -> Result<()> {
         if self.conf.is_enciphered() {
             if self.conf.is_locked() {
-                return Err(Error::KeyNeeded { module: self.id().to_string() });
+                return Err(Error::KeyNeeded {
+                    module: self.id().to_string(),
+                });
             }
             return Err(Error::Unsupported {
                 module: self.id().to_string(),
@@ -155,7 +193,10 @@ impl Module {
         match self.kind {
             Kind::Raw { datasize } => self.raw_entry(testament, t_ord, datasize),
             Kind::ZVerse { block, wide } => self.z_entry(testament, t_ord, block, wide),
-            _ => Err(Error::Unsupported { module: self.id().to_string(), what: "not a verse-keyed module".into() }),
+            _ => Err(Error::Unsupported {
+                module: self.id().to_string(),
+                what: "not a verse-keyed module".into(),
+            }),
         }
     }
 
@@ -168,14 +209,22 @@ impl Module {
     /// A reference outside the module's versification is an error.
     pub fn read_verse(&self, osis: &str, chapter: u32, verse: u32) -> Result<String> {
         if !self.v11n.is_valid(osis, chapter, verse) {
-            return Err(Error::NoSuchKey(format!("{osis} {chapter}:{verse} does not exist in {}", self.v11n.name)));
+            return Err(Error::NoSuchKey(format!(
+                "{osis} {chapter}:{verse} does not exist in {}",
+                self.v11n.name
+            )));
         }
         self.read_ordinal(self.v11n.ordinal(osis, chapter, verse))
     }
 
     /// The verse as a document tree. Only modules whose `SourceType` is OSIS are read here; ThML, GBF
     /// and plain-text modules give [`Error::Unsupported`] until their own parsers exist.
-    pub fn read_verse_doc(&self, osis: &str, chapter: u32, verse: u32) -> Result<crate::osis::Document> {
+    pub fn read_verse_doc(
+        &self,
+        osis: &str,
+        chapter: u32,
+        verse: u32,
+    ) -> Result<crate::osis::Document> {
         self.check_source_type()?;
         Ok(crate::osis::parse(&self.read_verse(osis, chapter, verse)?))
     }
@@ -191,7 +240,10 @@ impl Module {
             Some(t) if t.eq_ignore_ascii_case("OSIS") => Ok(()),
             other => Err(Error::Unsupported {
                 module: self.id().to_string(),
-                what: format!("source type {}: only OSIS is parsed into a document tree", other.unwrap_or("(none)")),
+                what: format!(
+                    "source type {}: only OSIS is parsed into a document tree",
+                    other.unwrap_or("(none)")
+                ),
             }),
         }
     }
@@ -215,20 +267,38 @@ impl Module {
             return Ok(Vec::new());
         }
         let offset = le32(&rec, 0) as u64;
-        let size = if datasize == 2 { le16(&rec, 4) } else { le32(&rec, 4) } as usize;
+        let size = if datasize == 2 {
+            le16(&rec, 4)
+        } else {
+            le32(&rec, 4)
+        } as usize;
         if size == 0 || size > i32::MAX as usize {
             return Ok(Vec::new());
         }
         let data = self.read_range(&base, offset, size)?;
         if data.len() < size {
-            return Err(Error::data(self.id(), &base, format!("file is shorter than its index expects ({} of {size} bytes at {offset})", data.len())));
+            return Err(Error::data(
+                self.id(),
+                &base,
+                format!(
+                    "file is shorter than its index expects ({} of {size} bytes at {offset})",
+                    data.len()
+                ),
+            ));
         }
         Ok(data)
     }
 
-    fn z_entry(&self, testament: Testament, t_ord: u64, block: char, wide: bool) -> Result<Vec<u8>> {
+    fn z_entry(
+        &self,
+        testament: Testament,
+        t_ord: u64,
+        block: char,
+        wide: bool,
+    ) -> Result<Vec<u8>> {
         let base = self.path(&format!("/{}.{}z", Self::test_files(testament), block));
-        let (comp_file, idx_file, text_file) = (format!("{base}s"), format!("{base}v"), format!("{base}z"));
+        let (comp_file, idx_file, text_file) =
+            (format!("{base}s"), format!("{base}v"), format!("{base}z"));
         if !self.storage.exists(&comp_file) {
             return Ok(Vec::new());
         }
@@ -242,13 +312,18 @@ impl Module {
         let verse_size = if wide { le32(&rec, 8) } else { le16(&rec, 8) } as usize;
 
         let mut cache = self.cache.lock().unwrap();
-        let hit = matches!(&*cache, Some(c) if c.block == block_num && c.testament == Some(testament));
+        let hit =
+            matches!(&*cache, Some(c) if c.block == block_num && c.testament == Some(testament));
         if !hit {
             let c = self.read_range(&comp_file, block_num * 12, 12)?;
             if c.len() < 12 {
                 return Ok(Vec::new());
             }
-            let (block_start, block_size, unc_size) = (le32(&c, 0) as u64, le32(&c, 4) as usize, le32(&c, 8) as usize);
+            let (block_start, block_size, unc_size) = (
+                le32(&c, 0) as u64,
+                le32(&c, 4) as usize,
+                le32(&c, 8) as usize,
+            );
             let data = self.read_range(&text_file, block_start, block_size)?;
             if data.len() < block_size {
                 return Err(Error::data(
@@ -261,15 +336,24 @@ impl Module {
                 module: self.id().to_string(),
                 what: format!("unknown CompressType {:?}", self.conf.get("CompressType")),
             })?;
-            let unc = comp.uncompress(&data, Some(unc_size)).map_err(|m| Error::data(self.id(), &text_file, m))?;
-            *cache = Some(CachedBlock { testament: Some(testament), block: block_num, data: unc });
+            let unc = comp
+                .uncompress(&data, Some(unc_size))
+                .map_err(|m| Error::data(self.id(), &text_file, m))?;
+            *cache = Some(CachedBlock {
+                testament: Some(testament),
+                block: block_num,
+                data: unc,
+            });
         }
         let unc = &cache.as_ref().unwrap().data;
         if verse_start + verse_size > unc.len() {
             return Err(Error::data(
                 self.id(),
                 &text_file,
-                format!("entry at {verse_start}+{verse_size} is outside its block of {} bytes", unc.len()),
+                format!(
+                    "entry at {verse_start}+{verse_size} is outside its block of {} bytes",
+                    unc.len()
+                ),
             ));
         }
         Ok(unc[verse_start..verse_start + verse_size].to_vec())
@@ -313,7 +397,12 @@ impl Module {
                         }
                     }
                 }
-                _ => return Err(Error::Unsupported { module: self.id().to_string(), what: "not a verse-keyed module".into() }),
+                _ => {
+                    return Err(Error::Unsupported {
+                        module: self.id().to_string(),
+                        what: "not a verse-keyed module".into(),
+                    })
+                }
             }
         }
         Ok(set.into_iter().collect())
@@ -333,7 +422,10 @@ impl Module {
         self.check_key()?;
         match self.kind {
             Kind::RawLd { .. } | Kind::ZLd => Ok(()),
-            _ => Err(Error::Unsupported { module: self.id().to_string(), what: "not a dictionary module".into() }),
+            _ => Err(Error::Unsupported {
+                module: self.id().to_string(),
+                what: "not a dictionary module".into(),
+            }),
         }
     }
 
@@ -341,7 +433,10 @@ impl Module {
     pub fn cardinality(&self) -> Result<usize> {
         self.require_ld()?;
         let idx = self.path(".idx");
-        let len = self.storage.len(&idx).map_err(|e| Error::data(self.id(), &idx, format!("cannot read: {e}")))?;
+        let len = self
+            .storage
+            .len(&idx)
+            .map_err(|e| Error::data(self.id(), &idx, format!("cannot read: {e}")))?;
         Ok(len as usize / self.ld_entrysize())
     }
 
@@ -350,7 +445,11 @@ impl Module {
         let es = self.ld_entrysize();
         let b = self.read_range(&idx, (entry * es) as u64, es)?;
         if b.len() < es {
-            return Err(Error::data(self.id(), &idx, format!("entry {entry} is outside the index")));
+            return Err(Error::data(
+                self.id(),
+                &idx,
+                format!("entry {entry} is outside the index"),
+            ));
         }
         let off = le32(&b, 0);
         let size = match self.kind {
@@ -366,7 +465,11 @@ impl Module {
         let dat = self.path(".dat");
         let data = self.read_range(&dat, off as u64, size as usize)?;
         if data.len() < size as usize {
-            return Err(Error::data(self.id(), &dat, "file is shorter than its index expects"));
+            return Err(Error::data(
+                self.id(),
+                &dat,
+                "file is shorter than its index expects",
+            ));
         }
         Ok(data)
     }
@@ -385,7 +488,9 @@ impl Module {
     /// Keys in index order (the dictionary's own order).
     pub fn keys(&self) -> Result<Vec<String>> {
         let n = self.cardinality()?;
-        (0..n).map(|i| Ok(self.ld_key_of(&self.ld_raw_record(i)?))).collect()
+        (0..n)
+            .map(|i| Ok(self.ld_key_of(&self.ld_raw_record(i)?)))
+            .collect()
     }
 
     fn is_devotion(&self) -> bool {
@@ -397,7 +502,10 @@ impl Module {
             return true;
         }
         let st = self.conf.get("SourceType").unwrap_or("Plaintext");
-        self.conf.get_all("GlobalOptionFilter").iter().any(|g| *g == format!("{st}{name}"))
+        self.conf
+            .get_all("GlobalOptionFilter")
+            .iter()
+            .any(|g| *g == format!("{st}{name}"))
     }
 
     fn normalize_for_search(&self, key: &str) -> String {
@@ -488,9 +596,16 @@ impl Module {
     }
 
     fn read_entry_inner(&self, key: &str, depth: u32) -> Result<String> {
-        let not_found = || Error::KeyNotFound { module: self.id().to_string(), key: key.to_string() };
+        let not_found = || Error::KeyNotFound {
+            module: self.id().to_string(),
+            key: key.to_string(),
+        };
         if depth > 32 {
-            return Err(Error::data(self.id(), self.path(".dat"), format!("link loop at {key}")));
+            return Err(Error::data(
+                self.id(),
+                self.path(".dat"),
+                format!("link loop at {key}"),
+            ));
         }
         let pos = self.ld_search(key)?;
         if pos < 0 {
@@ -506,8 +621,15 @@ impl Module {
             // link entry: "key \n @LINK target"
             if ke + 6 < data.len() && &data[ke + 1..ke + 6] == b"@LINK" {
                 let link_start = ke + 6;
-                let link_end = data[ke + 1..].iter().position(|&b| b == 10).map(|p| p + ke + 1).unwrap_or(data.len() - 1);
-                let target = decode(&data[link_start..=link_end.max(link_start).min(data.len() - 1)], self.charset);
+                let link_end = data[ke + 1..]
+                    .iter()
+                    .position(|&b| b == 10)
+                    .map(|p| p + ke + 1)
+                    .unwrap_or(data.len() - 1);
+                let target = decode(
+                    &data[link_start..=link_end.max(link_start).min(data.len() - 1)],
+                    self.charset,
+                );
                 return self.read_entry_inner(java_trim(&target), depth + 1);
             }
         }
@@ -536,14 +658,24 @@ impl Module {
             let (start, size) = (le32(&t, 0) as u64, le32(&t, 4) as usize);
             let data = self.read_range(&zdt, start, size)?;
             if data.len() < size {
-                return Err(Error::data(self.id(), &zdt, "file is shorter than its index expects"));
+                return Err(Error::data(
+                    self.id(),
+                    &zdt,
+                    "file is shorter than its index expects",
+                ));
             }
             let comp = self.compression.ok_or_else(|| Error::Unsupported {
                 module: self.id().to_string(),
                 what: format!("unknown CompressType {:?}", self.conf.get("CompressType")),
             })?;
-            let unc = comp.uncompress(&data, None).map_err(|m| Error::data(self.id(), &zdt, m))?;
-            *cache = Some(CachedBlock { testament: None, block: block_num, data: unc });
+            let unc = comp
+                .uncompress(&data, None)
+                .map_err(|m| Error::data(self.id(), &zdt, m))?;
+            *cache = Some(CachedBlock {
+                testament: None,
+                block: block_num,
+                data: unc,
+            });
         }
         let unc = &cache.as_ref().unwrap().data;
         if unc.len() < 4 {
@@ -555,11 +687,19 @@ impl Module {
         }
         let eo = 4 + 8 * block_entry;
         if eo + 8 > unc.len() {
-            return Err(Error::data(self.id(), &zdt, "block entry table is truncated"));
+            return Err(Error::data(
+                self.id(),
+                &zdt,
+                "block entry table is truncated",
+            ));
         }
         let (start, mut size) = (le32(unc, eo) as usize, le32(unc, eo + 4) as usize);
         if start > unc.len() {
-            return Err(Error::data(self.id(), &zdt, "entry starts outside its block"));
+            return Err(Error::data(
+                self.id(),
+                &zdt,
+                "entry starts outside its block",
+            ));
         }
         if let Some(nul) = unc[start..].iter().position(|&b| b == 0) {
             if nul + 1 == size {
@@ -594,7 +734,10 @@ fn strongs_split(s: &str) -> Option<(char, u64, usize)> {
         return None;
     }
     let tail = &rest[digits..];
-    let ok = matches!(tail.as_bytes(), [] | [b'a'..=b'z'] | [b'!'] | [b'!', b'a'..=b'z']);
+    let ok = matches!(
+        tail.as_bytes(),
+        [] | [b'a'..=b'z'] | [b'!'] | [b'!', b'a'..=b'z']
+    );
     if !ok {
         return None;
     }

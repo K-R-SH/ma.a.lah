@@ -59,7 +59,11 @@ fn chapter_heading_is_its_own_text_or_empty_never_verse_one() {
     let m = open(ztext(
         "",
         'b',
-        &[(ord("Gen", 1, 0), b"Chapter one heading"), (ord("Gen", 1, 1), b"In the beginning"), (ord("Gen", 2, 1), b"Thus")],
+        &[
+            (ord("Gen", 1, 0), b"Chapter one heading"),
+            (ord("Gen", 1, 1), b"In the beginning"),
+            (ord("Gen", 2, 1), b"Thus"),
+        ],
     ))
     .unwrap();
     assert_eq!(m.read_verse("Gen", 1, 0).unwrap(), "Chapter one heading");
@@ -110,10 +114,17 @@ fn needs_a_cipher_key() {
 
 #[test]
 fn truncated_data_file_names_module_and_file() {
-    let mut s = ztext("", 'b', &[(ord("Gen", 1, 1), b"In the beginning God created")]);
+    let mut s = ztext(
+        "",
+        'b',
+        &[(ord("Gen", 1, 1), b"In the beginning God created")],
+    );
     use jsword_rs::storage::Storage;
     let full = s.read("modules/texts/ztext/t/ot.bzz").unwrap();
-    s.insert("modules/texts/ztext/t/ot.bzz", full[..full.len() / 2].to_vec());
+    s.insert(
+        "modules/texts/ztext/t/ot.bzz",
+        full[..full.len() / 2].to_vec(),
+    );
     let m = open(s).unwrap();
     match m.read_verse("Gen", 1, 1) {
         Err(Error::Data { module, file, .. }) => {
@@ -127,7 +138,10 @@ fn truncated_data_file_names_module_and_file() {
 #[test]
 fn missing_data_folder_is_an_error_naming_the_module() {
     let mut s = MemStorage::new();
-    s.insert("mods.d/t.conf", b"[T]\nDescription=x\nModDrv=zText\nDataPath=./modules/texts/ztext/t/\n".to_vec());
+    s.insert(
+        "mods.d/t.conf",
+        b"[T]\nDescription=x\nModDrv=zText\nDataPath=./modules/texts/ztext/t/\n".to_vec(),
+    );
     match open(s) {
         Err(Error::Data { module, .. }) => assert_eq!(module, "T"),
         other => panic!("{other:?}"),
@@ -157,7 +171,11 @@ fn raw_text_module() {
 #[test]
 fn raw_dictionary_with_prefix_data_path_and_unknown_key() {
     // RawLD: `<prefix>.idx` has (offset u32, size u16); `<prefix>.dat` holds "KEY\ntext"
-    let entries = [("ALPHA", "first entry"), ("BETA", "second entry"), ("GAMMA", "third entry")];
+    let entries = [
+        ("ALPHA", "first entry"),
+        ("BETA", "second entry"),
+        ("GAMMA", "third entry"),
+    ];
     let mut idx = Vec::new();
     let mut dat = Vec::new();
     for (k, t) in entries {
@@ -187,6 +205,12 @@ fn raw_dictionary_with_prefix_data_path_and_unknown_key() {
 #[test]
 fn bad_reference_is_an_error_not_a_panic() {
     let m = open(ztext("", 'b', &[])).unwrap();
-    assert!(matches!(m.read_verse("Gen", 99, 1), Err(Error::NoSuchKey(_))));
-    assert!(matches!(m.read_verse("Nope", 1, 1), Err(Error::NoSuchKey(_))));
+    assert!(matches!(
+        m.read_verse("Gen", 99, 1),
+        Err(Error::NoSuchKey(_))
+    ));
+    assert!(matches!(
+        m.read_verse("Nope", 1, 1),
+        Err(Error::NoSuchKey(_))
+    ));
 }

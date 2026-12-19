@@ -33,17 +33,25 @@ fn verses(v: &'static Versification) -> Vec<VerseKey> {
 
 #[test]
 fn mapping_matches_java_for_every_verse_and_every_pair() {
-    let gold: Value = serde_json::from_str(&std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/mapping.json"),
-    ).unwrap()).unwrap();
+    let gold: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/mapping.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
     let mut failures = Vec::new();
     let mut pairs = 0;
     let mut total = 0usize;
     for (pair, g) in gold.as_object().unwrap() {
         let (src, tgt) = pair.split_once('>').unwrap();
-        let (sv, tv) = (Versification::by_name(src).unwrap(), Versification::by_name(tgt).unwrap());
+        let (sv, tv) = (
+            Versification::by_name(src).unwrap(),
+            Versification::by_name(tgt).unwrap(),
+        );
         let mut roll = Sha256::new();
-        let (mut n, mut same, mut empty, mut errors, mut changed, mut phantom) = (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
+        let (mut n, mut same, mut empty, mut errors, mut changed, mut phantom) =
+            (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
         let mut ours: Vec<(String, String)> = Vec::new();
         for k in verses(sv) {
             let mine = k.osis_id();
@@ -54,7 +62,10 @@ fn mapping_matches_java_for_every_verse_and_every_pair() {
             // JSword maps the introduction of a book the target lacks to a phantom "verse" of that book, which
             // the golden file leaves out. Here the result is empty, and each such verse counts as a phantom.
             if k.chapter() == 0 && k.verse() == 0 && !tv.contains_book(k.book()) {
-                assert!(res.is_empty(), "{pair}: {mine} maps to {res} but the target has no such book");
+                assert!(
+                    res.is_empty(),
+                    "{pair}: {mine} maps to {res} but the target has no such book"
+                );
                 phantom += 1;
             }
             roll.update(format!("{mine}\t{res}\n").as_bytes());
@@ -74,11 +85,25 @@ fn mapping_matches_java_for_every_verse_and_every_pair() {
         }
         total += n as usize;
         let want = |k: &str| g[k].as_u64().unwrap();
-        if hex(&roll.finalize()) != g["rollup_sha256"].as_str().unwrap() || [n, same, empty, errors, changed, phantom] != [want("verses"), want("same"), want("empty"), want("errors"), want("changed"), want("phantom")] {
+        if hex(&roll.finalize()) != g["rollup_sha256"].as_str().unwrap()
+            || [n, same, empty, errors, changed, phantom]
+                != [
+                    want("verses"),
+                    want("same"),
+                    want("empty"),
+                    want("errors"),
+                    want("changed"),
+                    want("phantom"),
+                ]
+        {
             let mut detail = String::new();
             for s in g["sample"].as_array().unwrap() {
                 let (r, want) = (s[0].as_str().unwrap(), s[1].as_str().unwrap());
-                let got = ours.iter().find(|(m, _)| m == r).map(|(_, x)| x.as_str()).unwrap_or("(unchanged)");
+                let got = ours
+                    .iter()
+                    .find(|(m, _)| m == r)
+                    .map(|(_, x)| x.as_str())
+                    .unwrap_or("(unchanged)");
                 if got != want {
                     detail = format!("{r}: java {want:?} rust {got:?}");
                     break;
@@ -91,7 +116,20 @@ fn mapping_matches_java_for_every_verse_and_every_pair() {
         }
         pairs += 1;
     }
-    eprintln!("mapping: {pairs} pairs, {total} verse mappings compared, {} pairs differ", failures.len());
+    eprintln!(
+        "mapping: {pairs} pairs, {total} verse mappings compared, {} pairs differ",
+        failures.len()
+    );
     assert_eq!(pairs, 342, "19 systems give 342 ordered pairs");
-    assert!(failures.is_empty(), "{} pairs differ. First ones:\n{}", failures.len(), failures.iter().take(15).cloned().collect::<Vec<_>>().join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} pairs differ. First ones:\n{}",
+        failures.len(),
+        failures
+            .iter()
+            .take(15)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
 }

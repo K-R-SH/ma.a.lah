@@ -49,7 +49,12 @@ pub fn discover(storage: &dyn Storage) -> Result<Vec<ModuleInfo>> {
     let names = match storage.list("mods.d") {
         Ok(n) => n,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(Error::Storage { path: "mods.d".into(), source: e }),
+        Err(e) => {
+            return Err(Error::Storage {
+                path: "mods.d".into(),
+                source: e,
+            })
+        }
     };
     let mut out = Vec::new();
     for name in names {
@@ -57,9 +62,15 @@ pub fn discover(storage: &dyn Storage) -> Result<Vec<ModuleInfo>> {
             continue;
         }
         let path = format!("mods.d/{name}");
-        let bytes = storage.read(&path).map_err(|e| Error::Storage { path: path.clone(), source: e })?;
+        let bytes = storage.read(&path).map_err(|e| Error::Storage {
+            path: path.clone(),
+            source: e,
+        })?;
         let internal = &name[..name.len() - ".conf".len()];
-        out.push(ModuleInfo { conf_path: path, conf: Conf::parse(internal, &bytes) });
+        out.push(ModuleInfo {
+            conf_path: path,
+            conf: Conf::parse(internal, &bytes),
+        });
     }
     out.sort_by(|a, b| a.conf.initials.cmp(&b.conf.initials));
     Ok(out)

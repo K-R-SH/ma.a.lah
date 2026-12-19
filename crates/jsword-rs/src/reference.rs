@@ -6,7 +6,7 @@
 //! Known differences from JSword: sub-verse identifiers (`Gen 1:1!a`) are accepted and ignored, and
 //! digits outside ASCII are not understood.
 
-use crate::books::{find_book, preferred_name, is_short_book};
+use crate::books::{find_book, is_short_book, preferred_name};
 use crate::error::{Error, Result};
 use crate::versification::Versification;
 use std::cmp::Ordering;
@@ -39,13 +39,24 @@ impl Eq for VerseKey {}
 
 impl VerseKey {
     pub fn from_ordinal(v11n: &'static Versification, ordinal: u32) -> VerseKey {
-        VerseKey { v11n, ordinal: ordinal.min(v11n.max_ordinal()) }
+        VerseKey {
+            v11n,
+            ordinal: ordinal.min(v11n.max_ordinal()),
+        }
     }
 
     /// A key from book, chapter and verse. Errors when the verse does not exist in the system.
-    pub fn new(v11n: &'static Versification, book: &str, chapter: u32, verse: u32) -> Result<VerseKey> {
+    pub fn new(
+        v11n: &'static Versification,
+        book: &str,
+        chapter: u32,
+        verse: u32,
+    ) -> Result<VerseKey> {
         validate(v11n, Some(book), chapter, verse)?;
-        Ok(VerseKey { v11n, ordinal: v11n.ordinal(book, chapter, verse) })
+        Ok(VerseKey {
+            v11n,
+            ordinal: v11n.ordinal(book, chapter, verse),
+        })
     }
 
     /// Parse one verse (`Jn 3:16`). A book alone gives its introduction, a chapter alone its heading.
@@ -57,7 +68,10 @@ impl VerseKey {
         let acc = Accuracy::from_text(v11n, text, &parts, None, None)?;
         let p = acc.create_start(v11n, None, &parts)?;
         validate(v11n, Some(p.book), p.chapter, p.verse)?;
-        Ok(VerseKey { v11n, ordinal: v11n.ordinal(p.book, p.chapter, p.verse) })
+        Ok(VerseKey {
+            v11n,
+            ordinal: v11n.ordinal(p.book, p.chapter, p.verse),
+        })
     }
 
     pub fn versification(&self) -> &'static Versification {
@@ -93,7 +107,10 @@ impl VerseKey {
     /// Order two keys. Keys of different versifications cannot be compared.
     pub fn try_cmp(&self, other: &VerseKey) -> Result<Ordering> {
         if self.v11n.name != other.v11n.name {
-            return err(format!("cannot compare keys of {} and {}; map one first", self.v11n.name, other.v11n.name));
+            return err(format!(
+                "cannot compare keys of {} and {}; map one first",
+                self.v11n.name, other.v11n.name
+            ));
         }
         Ok(self.ordinal.cmp(&other.ordinal))
     }
@@ -107,7 +124,12 @@ impl std::fmt::Display for VerseKey {
 
 // ---------------------------------------------------------------- validation and naming
 
-pub(crate) fn validate(v11n: &Versification, book: Option<&str>, chapter: u32, verse: u32) -> Result<()> {
+pub(crate) fn validate(
+    v11n: &Versification,
+    book: Option<&str>,
+    chapter: u32,
+    verse: u32,
+) -> Result<()> {
     let Some(book) = book else {
         return err("Book must not be null");
     };
@@ -163,7 +185,11 @@ fn is_end_of_book(v: &Versification, p: Pos) -> bool {
 
 pub(crate) fn pos_of(v: &Versification, ordinal: u32) -> Pos {
     let (b, c, vs) = v.decode_ordinal(ordinal);
-    Pos { book: crate::books::static_osis(b), chapter: c, verse: vs }
+    Pos {
+        book: crate::books::static_osis(b),
+        chapter: c,
+        verse: vs,
+    }
 }
 
 /// `VerseRange.getName(base)`
@@ -172,7 +198,11 @@ pub(crate) fn range_name(v: &Versification, start: Pos, end: Pos, base: Option<P
     let whole_chapters = is_start_of_chapter(start) && is_end_of_chapter(v, end);
     if start.book != end.book {
         if whole_books {
-            return format!("{}-{}", preferred_name(start.book), preferred_name(end.book));
+            return format!(
+                "{}-{}",
+                preferred_name(start.book),
+                preferred_name(end.book)
+            );
         }
         if whole_chapters {
             return format!(
@@ -184,7 +214,12 @@ pub(crate) fn range_name(v: &Versification, start: Pos, end: Pos, base: Option<P
             );
         }
         if start.chapter != 0 && start.verse == 0 {
-            return format!("{} {}-{}", preferred_name(start.book), start.chapter, verse_name(end, base));
+            return format!(
+                "{} {}-{}",
+                preferred_name(start.book),
+                start.chapter,
+                verse_name(end, base)
+            );
         }
         if start.chapter == 0 && start.verse == 0 {
             return format!("{}-{}", preferred_name(start.book), verse_name(end, base));
@@ -196,7 +231,12 @@ pub(crate) fn range_name(v: &Versification, start: Pos, end: Pos, base: Option<P
     }
     if start.chapter != end.chapter {
         if whole_chapters {
-            return format!("{} {}-{}", preferred_name(start.book), start.chapter, end.chapter);
+            return format!(
+                "{} {}-{}",
+                preferred_name(start.book),
+                start.chapter,
+                end.chapter
+            );
         }
         return format!("{}-{}:{}", verse_name(start, base), end.chapter, end.verse);
     }
@@ -279,7 +319,11 @@ pub fn tokenize(input: &str) -> Result<Vec<String>> {
     let mut args: Vec<String> = Vec::new();
     let mut last = '0';
     let mut found_sub = false;
-    let too_many = || -> Result<Vec<String>> { err(format!("Too many parts to the Verse. (Parts are separated by any of {input})")) };
+    let too_many = || -> Result<Vec<String>> {
+        err(format!(
+            "Too many parts to the Verse. (Parts are separated by any of {input})"
+        ))
+    };
     for i in 0..length {
         let cur = chars[i];
         if cur == '!' {
@@ -295,7 +339,8 @@ pub fn tokenize(input: &str) -> Result<Vec<String>> {
             continue;
         }
         let next = if i + 1 < length { chars[i + 1] } else { ' ' };
-        let char_is_digit = cur == '$' || is_digit(cur) || (cur == 'f' && next == 'f' && !last.is_alphabetic());
+        let char_is_digit =
+            cur == '$' || is_digit(cur) || (cur == 'f' && next == 'f' && !last.is_alphabetic());
         if char_is_digit || cur.is_alphabetic() {
             let mut boundary = true;
             let before2 = if i > 2 { chars[i - 2] } else { '0' };
@@ -352,7 +397,10 @@ fn parse_int(text: &str) -> Result<u32> {
         .ok()
         .filter(|n| *n >= 0)
         .map(|n| n as u32)
-        .map_or_else(|| err(format!("Cannot understand {text} as a chapter or verse.")), Ok)
+        .map_or_else(
+            || err(format!("Cannot understand {text} as a chapter or verse.")),
+            Ok,
+        )
 }
 
 fn check_valid_number(text: &str) -> Result<()> {
@@ -389,19 +437,31 @@ fn book_of(v: &Versification, text: &str) -> Option<&'static str> {
 
 impl Accuracy {
     fn is_verse(self) -> bool {
-        matches!(self, Accuracy::BookVerse | Accuracy::ChapterVerse | Accuracy::VerseOnly)
+        matches!(
+            self,
+            Accuracy::BookVerse | Accuracy::ChapterVerse | Accuracy::VerseOnly
+        )
     }
     fn is_chapter(self) -> bool {
         matches!(self, Accuracy::BookChapter | Accuracy::ChapterOnly)
     }
 
-    fn from_text(v: &Versification, original: &str, parts: &[String], verse_acc: Option<Accuracy>, basis: Option<&Basis>) -> Result<Accuracy> {
+    fn from_text(
+        v: &Versification,
+        original: &str,
+        parts: &[String],
+        verse_acc: Option<Accuracy>,
+        basis: Option<&Basis>,
+    ) -> Result<Accuracy> {
         let mut n = parts.len();
         if parts[n - 1].starts_with('!') {
             n -= 1;
         }
         let too_many = || -> Result<Accuracy> {
-            err(format!("Too many parts to the Verse. (Parts are separated by any of {original}, {})", parts.join(", ")))
+            err(format!(
+                "Too many parts to the Verse. (Parts are separated by any of {original}, {})",
+                parts.join(", ")
+            ))
         };
         match n {
             1 => {
@@ -418,7 +478,11 @@ impl Accuracy {
                     }
                 }
                 if let Some(b) = basis {
-                    return Ok(if b.whole_chapter { Accuracy::ChapterOnly } else { Accuracy::VerseOnly });
+                    return Ok(if b.whole_chapter {
+                        Accuracy::ChapterOnly
+                    } else {
+                        Accuracy::VerseOnly
+                    });
                 }
                 too_many()
             }
@@ -428,7 +492,11 @@ impl Accuracy {
                     check_valid_number(&parts[1])?;
                     Ok(Accuracy::ChapterVerse)
                 }
-                Some(b) => Ok(if v.last_chapter(b) == 1 { Accuracy::BookVerse } else { Accuracy::BookChapter }),
+                Some(b) => Ok(if v.last_chapter(b) == 1 {
+                    Accuracy::BookVerse
+                } else {
+                    Accuracy::BookChapter
+                }),
             },
             3 => {
                 if book_of(v, &parts[0]).is_some() {
@@ -442,11 +510,18 @@ impl Accuracy {
         }
     }
 
-    fn create_start(self, v: &Versification, basis: Option<&Basis>, parts: &[String]) -> Result<Pos> {
+    fn create_start(
+        self,
+        v: &Versification,
+        basis: Option<&Basis>,
+        parts: &[String],
+    ) -> Result<Pos> {
         let missing_book = || -> Result<Pos> { err("Book must not be null") };
         match self {
             Accuracy::BookVerse => {
-                let Some(book) = book_of(v, &parts[0]) else { return missing_book() };
+                let Some(book) = book_of(v, &parts[0]) else {
+                    return missing_book();
+                };
                 let sub = sub_identifier(parts);
                 let has_sub = sub.is_some();
                 let (chapter, verse);
@@ -457,31 +532,65 @@ impl Accuracy {
                     chapter = 1;
                     verse = get_verse(v, book, chapter, &parts[1])?;
                 }
-                Ok(Pos { book, chapter, verse })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse,
+                })
             }
             Accuracy::BookChapter => {
-                let Some(book) = book_of(v, &parts[0]) else { return missing_book() };
-                Ok(Pos { book, chapter: get_chapter(v, book, &parts[1])?, verse: 0 })
+                let Some(book) = book_of(v, &parts[0]) else {
+                    return missing_book();
+                };
+                Ok(Pos {
+                    book,
+                    chapter: get_chapter(v, book, &parts[1])?,
+                    verse: 0,
+                })
             }
             Accuracy::BookOnly => {
-                let Some(book) = book_of(v, &parts[0]) else { return missing_book() };
-                Ok(Pos { book, chapter: 0, verse: 0 })
+                let Some(book) = book_of(v, &parts[0]) else {
+                    return missing_book();
+                };
+                Ok(Pos {
+                    book,
+                    chapter: 0,
+                    verse: 0,
+                })
             }
             Accuracy::ChapterVerse => {
-                let Some(b) = basis else { return err("Book is missing") };
+                let Some(b) = basis else {
+                    return err("Book is missing");
+                };
                 let book = b.end.book;
                 let chapter = get_chapter(v, book, &parts[0])?;
-                Ok(Pos { book, chapter, verse: get_verse(v, book, chapter, &parts[1])? })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: get_verse(v, book, chapter, &parts[1])?,
+                })
             }
             Accuracy::ChapterOnly => {
-                let Some(b) = basis else { return err("Book is missing") };
+                let Some(b) = basis else {
+                    return err("Book is missing");
+                };
                 let book = b.end.book;
-                Ok(Pos { book, chapter: get_chapter(v, book, &parts[0])?, verse: 0 })
+                Ok(Pos {
+                    book,
+                    chapter: get_chapter(v, book, &parts[0])?,
+                    verse: 0,
+                })
             }
             Accuracy::VerseOnly => {
-                let Some(b) = basis else { return err("Book and chapter are missing") };
+                let Some(b) = basis else {
+                    return err("Book and chapter are missing");
+                };
                 let (book, chapter) = (b.end.book, b.end.chapter);
-                Ok(Pos { book, chapter, verse: get_verse(v, book, chapter, &parts[0])? })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: get_verse(v, book, chapter, &parts[0])?,
+                })
             }
         }
     }
@@ -491,28 +600,52 @@ impl Accuracy {
         match self {
             Accuracy::BookVerse => self.create_start(v, None, parts),
             Accuracy::BookChapter => {
-                let Some(book) = book_of(v, &parts[0]) else { return missing_book() };
+                let Some(book) = book_of(v, &parts[0]) else {
+                    return missing_book();
+                };
                 let chapter = get_chapter(v, book, &parts[1])?;
-                Ok(Pos { book, chapter, verse: v.last_verse(book, chapter) })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: v.last_verse(book, chapter),
+                })
             }
             Accuracy::BookOnly => {
-                let Some(book) = book_of(v, &parts[0]) else { return missing_book() };
+                let Some(book) = book_of(v, &parts[0]) else {
+                    return missing_book();
+                };
                 let chapter = v.last_chapter(book);
-                Ok(Pos { book, chapter, verse: v.last_verse(book, chapter) })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: v.last_verse(book, chapter),
+                })
             }
             Accuracy::ChapterVerse => {
                 let book = start.book;
                 let chapter = get_chapter(v, book, &parts[0])?;
-                Ok(Pos { book, chapter, verse: get_verse(v, book, chapter, &parts[1])? })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: get_verse(v, book, chapter, &parts[1])?,
+                })
             }
             Accuracy::ChapterOnly => {
                 let book = start.book;
                 let chapter = get_chapter(v, book, &parts[0])?;
-                Ok(Pos { book, chapter, verse: v.last_verse(book, chapter) })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: v.last_verse(book, chapter),
+                })
             }
             Accuracy::VerseOnly => {
                 let (book, chapter) = (start.book, start.chapter);
-                Ok(Pos { book, chapter, verse: get_verse(v, book, chapter, &parts[0])? })
+                Ok(Pos {
+                    book,
+                    chapter,
+                    verse: get_verse(v, book, chapter, &parts[0])?,
+                })
             }
         }
     }
@@ -523,8 +656,16 @@ fn check_pos(v: &Versification, p: Pos) -> Result<()> {
 }
 
 /// `VerseRangeFactory.fromString`: one range such as `John 3:16-18`. Returns ordinals (start, end), ordered.
-fn parse_range(v: &'static Versification, original: &str, basis: Option<&Basis>) -> Result<(u32, u32, Basis)> {
-    let parts: Vec<&str> = if original.is_empty() { Vec::new() } else { original.split('-').collect() };
+fn parse_range(
+    v: &'static Versification,
+    original: &str,
+    basis: Option<&Basis>,
+) -> Result<(u32, u32, Basis)> {
+    let parts: Vec<&str> = if original.is_empty() {
+        Vec::new()
+    } else {
+        original.split('-').collect()
+    };
     let (a, b) = match parts.len() {
         1 => (parts[0], parts[0]),
         2 => (parts[0], parts[1]),
@@ -536,15 +677,32 @@ fn parse_range(v: &'static Versification, original: &str, basis: Option<&Basis>)
     let acc_start = Accuracy::from_text(v, original, &start_parts, None, basis)?;
     let start = acc_start.create_start(v, basis, &start_parts)?;
     check_pos(v, start)?;
-    let end_parts = if a == b { start_parts.clone() } else { tokenize(b)? };
+    let end_parts = if a == b {
+        start_parts.clone()
+    } else {
+        tokenize(b)?
+    };
     let acc_end = Accuracy::from_text(v, original, &end_parts, Some(acc_start), basis)?;
     let end = acc_end.create_end(v, start, &end_parts)?;
     check_pos(v, end)?;
-    let (so, eo) = (v.ordinal(start.book, start.chapter, start.verse), v.ordinal(end.book, end.chapter, end.verse));
+    let (so, eo) = (
+        v.ordinal(start.book, start.chapter, start.verse),
+        v.ordinal(end.book, end.chapter, end.verse),
+    );
     let (s, e) = if eo < so { (end, start) } else { (start, end) };
     let (so, eo) = (so.min(eo), so.max(eo));
-    let whole_chapter = s.book == e.book && s.chapter == e.chapter && is_start_of_chapter(s) && is_end_of_chapter(v, e);
-    Ok((so, eo, Basis { end: e, whole_chapter }))
+    let whole_chapter = s.book == e.book
+        && s.chapter == e.chapter
+        && is_start_of_chapter(s)
+        && is_end_of_chapter(v, e);
+    Ok((
+        so,
+        eo,
+        Basis {
+            end: e,
+            whole_chapter,
+        },
+    ))
 }
 
 /// `PassageKeyFactory.normalize`: insert separators between run-together numbers, such as `John3 16`.
@@ -557,7 +715,8 @@ pub(crate) fn normalize_reference(r: &str) -> String {
     while i < size {
         let cur = c[i];
         let is_number = cur.is_ascii_digit();
-        let is_marker = cur == '$' || (cur == 'f' && (if i + 1 < size { c[i + 1] } else { ' ' }) == 'f');
+        let is_marker =
+            cur == '$' || (cur == 'f' && (if i + 1 < size { c[i + 1] } else { ' ' }) == 'f');
         let is_nm = is_number || is_marker;
         if was_number_or_marker {
             if is_number {
@@ -595,7 +754,10 @@ pub(crate) fn normalize_reference(r: &str) -> String {
 
 /// `AbstractPassage.addVerses`: a list of ranges separated by `,` or `;`.
 pub(crate) fn parse_list(v: &'static Versification, refs: &str) -> Result<Vec<(u32, u32)>> {
-    let parts: Vec<&str> = refs.split([',', ';', '\n', '\r', '\t']).filter(|p| !p.is_empty()).collect();
+    let parts: Vec<&str> = refs
+        .split([',', ';', '\n', '\r', '\t'])
+        .filter(|p| !p.is_empty())
+        .collect();
     let mut out = Vec::new();
     let mut basis: Option<Basis> = None;
     for p in parts {
