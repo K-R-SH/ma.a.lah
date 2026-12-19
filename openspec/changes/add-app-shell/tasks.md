@@ -17,7 +17,7 @@
 - [ ] 3.1 Vite, TypeScript strict, Tailwind and shadcn/ui set up; Biome and `tsc` in the project
 - [ ] 3.2 Tokens from the design system as CSS variables, light and dark sets, fonts
 - [ ] 3.3 Shell as in the UI design: sidebar with its five items (Search and Notes greyed out), tab bar under 640 px, hash router, empty Reader frame
-- [ ] 3.4 Settings screen as in the design (theme Light, Dark and System; text size; red letters, verse numbers, Strong's underline; Help card), with the live preview, applied at once through TanStack Query
+- [ ] 3.4 Settings screen as in the design (theme Light, Dark and System; text size; red letters, verse numbers, study marks; Help card), with the live preview, applied at once through TanStack Query
 - [ ] 3.5 Library screen: list, kind and licence line, "Included" and "Required" marks, Remove with the reason it may be disabled (Import button stays disabled until `add-module-import`)
 - [ ] 3.6 Help page and its table of contents, opened from a Help card in Settings
 - [ ] 3.7 Keyboard, focus and screen reader checks of the shell; reduced motion

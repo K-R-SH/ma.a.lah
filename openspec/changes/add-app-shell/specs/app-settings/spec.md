@@ -6,7 +6,7 @@ Keep reading preferences between runs, and apply a change as soon as the user ma
 ## ADDED Requirements
 
 ### Requirement: Reading settings
-The app SHALL keep these settings: theme (light, dark or system), text size from 14 to 28 px with a default of 19, red letters, verse numbers and the Strong's underline. A change MUST take effect at once and MUST still be there after a restart.
+The app SHALL keep these settings: theme (light, dark or system), text size from 14 to 28 px with a default of 19, red letters, verse numbers and study marks (a 2px line below each word that has Strong's data). With study marks off the page is clean text. A change MUST take effect at once and MUST still be there after a restart.
 
 #### Scenario: Change survives a restart
 - **WHEN** the user sets the text size to 22 and restarts the app

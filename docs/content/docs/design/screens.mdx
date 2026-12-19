@@ -1,24 +1,25 @@
 ---
 title: Screens
-description: The eight screens of the UI design, on desktop and phone.
+description: The screens of the UI design, on desktop and phone.
 ---
 
-The UI design has one page per screen. Each screen has a desktop board (1360px wide) and a phone board (390 by 844), and the Reader also has a dark board and a text-styles board. The boards are clickable, so you can follow a link from one screen to the next. All of them use the [design system](/docs/design/design-system).
+The UI design has one page per screen. Each screen has a desktop board (1360px wide) and a phone board (390 by 844). The Reader also has a dark board, a text-styles board and boards for grammar colours and the end of a chapter, and the Word study screen has boards for morphology and for an unknown code. The boards are clickable, so you can follow a link from one screen to the next. They are built from the live components of the [design system](/docs/design/design-system), so a button, a slider or a progress bar looks the same here as in the gallery.
 
 <Callout type="info">
-The sample text is KJV John 3:1 to 10, WEB John 3:1 to 8 and Psalm 23. Module names in the Library (LXX, SBLGNT, WLC, Matthew Henry, Strong's Greek, Robinson) and the repository name are examples, not a confirmed list. See the open questions on the [design overview](/docs/design).
+The sample text is KJV John 3:1 to 10, WEB John 3:1 to 8 and Psalm 23. The Library shows what the app ships (the BSB and the two Strong's lexicons) next to a few example modules (KJV, WEB) and, on the available list, example modules and a repository name that are not a confirmed list. See the open questions on the [design overview](/docs/design).
 </Callout>
 
 | Screen | Desktop | Phone |
 | --- | --- | --- |
-| Reader | Sidebar, chapter in a 720px column, word panel on demand. Also a dark board and a board of the text styles. | Chapter with a bottom tab bar and a small circle above it for changing chapter. Hold the circle and swipe left or right to reveal the previous or next chapter. |
-| Parallel | Two translations side by side, verse rows aligned, at the same 18px size as the Reader. | A KJV, WEB or Both toggle. In Both, the WEB text sits under the KJV. |
-| Navigate | Book, chapter and verse pickers beside a typed reference. | Full-screen "Go to passage": reference field, Old and New Testament toggle, book list, chapter grid, verse row, and a "Go to John 3:16" button. |
+| Reader | Sidebar, chapter in a 720px column, word panel on demand. Header toggles for Study (a line below words that have Strong's data) and Grammar (the first letter coloured by kind). Also a dark board, a text-styles board and a board with grammar colours on. | Chapter with a bottom tab bar and a compact circle above it for changing chapter: press and drag left or right to reveal the previous or next chapter. At the end of a chapter, Previous and Next buttons replace the circle. |
+| Parallel | Up to four versions side by side in resizable panes, verse rows aligned, at the same size as the Reader. | A version toggle, up to two versions. In Both, the second text sits under the first. |
+| Navigate | A dialog with book, chapter and verse pickers beside a typed reference. | Full-screen "Go to passage": reference field, then three stacked scrolling sections for book (with an Old and New Testament switch), chapter and verse, and a pinned "Go to John 3:16" button. |
 | Search | Result rows tagged by type with the `kind-*` colours, hits highlighted with `phrase-highlight`. | Field, Words, Phrase or Strong's toggle, result list. |
-| Word study | Strong's entry with the headword in Cardo (G509 ἄνωθεν as the sample), verse count, lexicon and morphology, each naming its source module. | The same content as a bottom sheet. |
-| Library | Installed and available modules, with download progress and an update chip. | The same list in one column. |
+| Word study | Strong's entry with the headword in Gentium Plus (G509 ἄνωθεν as the sample), verse count, and tabs for lexicon and morphology, each naming its source module. The morphology tab expands the code from the app's built-in table; a second board shows a code the table does not know. | The same content as a bottom sheet. |
+| Library | Installed modules (the BSB marked Included and Default, the Strong's lexicons marked Included and Required, with Remove off), available modules with download progress, and an update chip. | The same list in one column. |
 | Notes | Notes and bookmarks with their references. | The same list in one column. |
-| Settings | Toggles for red letters, verse numbers and Strong's underline, and a text-size slider with a live preview. | The same controls in one column. |
+| Settings | Theme, reading font, text size slider with a live preview, line spacing, switches for red letters, verse numbers, study marks and grammar colours, a Help card and language. | The same controls in one column. |
+| Help | One short static page: reading, finding a passage, comparing versions and adding a Bible. No editor and no tour. | Not drawn; the page is a single column. |
 
 ## Which milestone builds what (Proposed)
 
@@ -27,6 +28,8 @@ The screens show the finished app, so some parts land later than others. This ta
 | Screen | Part | Milestone |
 | --- | --- | --- |
 | Reader | Chapter text, previous and next chapter, version chip, Single view, red letters, Strong's words, footnote markers, light and dark theme | M2a |
+| Reader | Study toggle in the header (the line below Strong's words) | M2a |
+| Reader | Grammar toggle and grammar colours (the mapping shown is a placeholder) | M3 |
 | Reader | Text styles board | M2a |
 | Parallel | Up to four versions side by side (two on a phone), in a resizable split | M2a |
 | Navigate | Typed reference and the book, chapter and verse pickers | M2a |
@@ -34,17 +37,19 @@ The screens show the finished app, so some parts land later than others. This ta
 | Search | Strong's number search and the "Matches by Strong's number" panel | M2b |
 | Search | Scope and sort options | M3 |
 | Word study | Lexicon tab | M2b |
-| Word study | Morphology tab and "Search G509" | M2b |
+| Word study | Morphology tab, the unknown-code notice and "Search G509" | M2b |
 | Word study | Verses tab, "Add note" | M3 |
-| Library | Installed list and importing a module from a file, zip or folder, with checks | M2a |
+| Library | Installed list with the included BSB and the required Strong's lexicons, and importing a module from a file, zip or folder, with checks | M2a |
 | Library | Browsing repositories, downloading with progress and cancel, updating and removing modules, the repository list | M3 |
 | Notes | The whole screen: notes, bookmarks and cross references | M3 |
 | Notes | Highlights and tags | Not planned |
-| Settings | Light and dark theme, text size, red letters, verse numbers, Strong's underline | M2a |
+| Settings | Light and dark theme, text size, red letters, verse numbers, study marks | M2a |
+| Settings | Help card, and the Help page | M2a |
+| Settings | Grammar colours switch | M3 |
 | Settings | Interface language, dyslexia-friendly mode | M3 |
 | Settings | Sepia theme, reading font choice, line spacing | Not planned |
 | Settings | "Share anonymous usage data" | Not planned |
-| Every phone board | The phone layout, including the chapter circle | M4 |
+| Every phone board | The phone layout, including the compact chapter circle | M4 |
 
 The phone boards are built in M4, but the layout must already work in the desktop window from M2, because the app is touch-friendly from the start ([ADR 0002](/docs/adr/0002-desktop-first-milestones)).
 
@@ -62,9 +67,15 @@ Single version, then the dark theme and the text styles. [Open the interactive b
 
 ![Reader text styles, desktop](/design/screens/reader-styles.png)
 
+![Reader with grammar colours, desktop](/design/screens/reader-grammar.png)
+
 ![Reader on a phone](/design/screens/reader-phone.png)
 
-![Reader on a phone, holding the chapter button](/design/screens/reader-phone-swipe.png)
+![Reader on a phone, pressing the chapter circle](/design/screens/reader-phone-swipe.png)
+
+![Reader on a phone with grammar colours](/design/screens/reader-phone-grammar.png)
+
+![Reader on a phone, end of a chapter](/design/screens/reader-phone-end.png)
 
 ### Parallel
 
@@ -92,9 +103,13 @@ Results tagged by type. [Open the interactive board](/design/ui/Search.dc.html).
 
 ### Word study
 
-Strong's entry for a tapped word. [Open the interactive board](/design/ui/Word.dc.html).
+Strong's entry for a tapped word. [Open the interactive board](/design/ui/Word.dc.html), the [morphology board](/design/ui/Word-Morphology.dc.html) or the [unknown-code board](/design/ui/Word-Unknown-Code.dc.html).
 
 ![Word study, desktop](/design/screens/word.png)
+
+![Word study, morphology tab](/design/screens/word-morphology.png)
+
+![Word study, a code the table does not know](/design/screens/word-unknown-code.png)
 
 ![Word study, phone](/design/screens/word-phone.png)
 
@@ -122,14 +137,21 @@ Settings with a live preview. [Open the interactive board](/design/ui/Settings.d
 
 ![Settings, phone](/design/screens/settings-phone.png)
 
+### Help
+
+One short page. [Open the interactive board](/design/ui/Help.dc.html).
+
+![Help, desktop](/design/screens/help.png)
+
 ## Behaviour that the design fixes
 
-- **Layout.** At 1120px and wider the reader shows the sidebar and two panels. Below 992px the word panel becomes a sheet. Below 768px there is one column and a bottom tab bar with the same five destinations as the sidebar: Read, Search, Library, Notes and Settings.
-- **Reading size.** Scripture is 18px on 30px in the Reader and in Parallel on desktop. Only the phone Parallel view uses the smaller `scripture-small` style.
-- **Changing chapter on a phone.** A small circle floats above the tab bar. Holding it and swiping left or right reveals the previous or next chapter, and letting go on one goes there. The labels are also tappable, so the gesture is never the only way (proposed, not yet confirmed).
-- **Navigation on a phone.** Choosing a passage is one screen, not three. A reference can be typed, or picked as book, then chapter, then verse.
-- **Settings are live.** Switching red letters, verse numbers or the Strong's underline changes the preview at once, with no Save button.
-- **Dark theme.** Same layout and tokens with the dark values, including STEP's lilac for links.
+- **Layout.** At 1120px and wider the reader shows the sidebar and two panels. Below 992px the word panel becomes a sheet. Below 640px there is one column and a bottom tab bar with the same five destinations as the sidebar: Read, Search, Library, Notes and Settings.
+- **Reading size.** Scripture is 19px on 32px by default, from 14 to 28px in Settings, in the Reader and in Parallel on desktop. Only the phone Parallel view uses the smaller `scripture-small` style.
+- **Changing chapter on a phone.** A compact circle floats above the tab bar. Pressing it grows it and shows the previous and next chapter on each side; dragging left or right and letting go on one goes there. It tucks away while you scroll down and returns when you scroll up. At the end of a chapter, Previous and Next buttons are shown too. Whether a plain tap does something, and whether the labels stay tappable, is still open.
+- **Navigation on a phone.** Choosing a passage is one screen with book, chapter and verse visible together, as on desktop. A reference can be typed or picked, and a pinned button goes there.
+- **Marking words.** Study puts a 2px line below each word that has Strong's data; with it off the page is clean text and a tap still opens the entry. Grammar colours the first letter of a tagged word. The selected word takes the saffron ledge and related words a quiet fill. See [Marking words](/docs/design/design-system#marking-words).
+- **Settings are live.** Switching red letters, verse numbers, study marks or grammar colours changes the preview at once, with no Save button.
+- **Dark theme.** Same layout and tokens with the Lamplight values: warm dark surfaces, parchment text and pale olive for links.
 
 ## Checks made on the design
 
@@ -139,7 +161,6 @@ Settings with a live preview. [Open the interactive board](/design/ui/Settings.d
 
 ## Not designed yet
 
-- Dialogs, sheets and tabs as reusable components.
 - Import flow for modules beyond the Library list.
 - Empty and error states beyond the examples on the Library page.
 - Tablet layouts between the phone and desktop widths.

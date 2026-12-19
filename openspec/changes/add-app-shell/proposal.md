@@ -10,7 +10,7 @@ Nothing above `jsword-rs` exists yet. There is no `step-core` crate, no Tauri ap
 - Create `src-tauri`, a thin Tauri 2 app that only turns UI calls into `step-core` calls.
 - Create `app/`, the React front end: Vite, TypeScript, Tailwind, shadcn/ui and TanStack Query, with the design system's tokens, a left navigation rail, and the Reader, Library, Settings and Help screens. The Reader screen is an empty frame here; `add-reading-and-navigation` fills it.
 - Ship the Berean Standard Bible and the Strong's Greek and Hebrew lexicons with the app and install them into the library on first start ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)).
-- Settings: theme, text size, red letters, verse numbers and the Strong's underline, saved to a file and applied at once.
+- Settings: theme, text size, red letters, verse numbers and study marks (the line below Strong's words), saved to a file and applied at once.
 - A short static help page, with no editor and no tour.
 - CI: build the core crates without Tauri (ADR 0001), and check the front end (Biome, `tsc`, tests).
 

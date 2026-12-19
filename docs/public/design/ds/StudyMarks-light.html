@@ -1,0 +1,61 @@
+<!doctype html>
+<html data-theme="light" lang="en"><head><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css"><script src="components/lib/react.production.min.js"></script><script src="components/lib/react-dom.production.min.js"></script><script src="components/bundle.js"></script><meta charset="utf-8"><style>
+html,body{margin:0;background:var(--surface)}body{color:var(--ink);font:400 15px/22px var(--font-sans)}#root{box-sizing:border-box;min-height:100vh;padding:20px;background:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.w{width:100%;max-width:640px}.lbl{font:700 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var h = React.createElement, M = window.Maalah;
+function show(n){ ReactDOM.createRoot(document.getElementById("root")).render(n); }
+var NAV=[{id:"read",label:"Read",icon:"read"},{id:"search",label:"Search",icon:"search",disabled:true},{id:"library",label:"Library",icon:"library"},{id:"notes",label:"Notes & bookmarks",shortLabel:"Notes",icon:"notes",disabled:true},{id:"settings",label:"Settings",icon:"settings"}];
+var W=290;
+var WORDS={
+ a:{n:"God",s:"G2316",g:"noun",o:"θεός",t:"theos",d:"God, a deity"},
+ b:{n:"loved",s:"G25",g:"verb",o:"ἀγαπάω",t:"agapaō",d:"to love"},
+ c:{n:"world",s:"G2889",g:"noun",o:"κόσμος",t:"kosmos",d:"world, order"},
+ d:{n:"only begotten",s:"G3439",g:"adjective",o:"μονογενής",t:"monogenēs",d:"only born, one of a kind"},
+ e:{n:"Son",s:"G5207",g:"noun",o:"υἱός",t:"huios",d:"son"},
+ f:{n:"believeth",s:"G4100",g:"participle",o:"πιστεύω",t:"pisteuō",d:"to believe, to trust"},
+ h:{n:"him",s:"G846",g:"pronoun",o:"αὐτός",t:"autos",d:"he, she, it, same"},
+ i:{n:"perish",s:"G622",g:"verb",o:"ἀπόλλυμι",t:"apollymi",d:"to destroy, to perish"},
+ j:{n:"everlasting",s:"G166",g:"adjective",o:"αἰώνιος",t:"aiōnios",d:"eternal"},
+ k:{n:"life",s:"G2222",g:"noun",o:"ζωή",t:"zōē",d:"life"}
+};
+function App(){
+  var st=React.useState(true), study=st[0], setStudy=st[1], gs=React.useState(false), gram=gs[0], setGram=gs[1], ss=React.useState("c1"), sel=ss[0], setSel=ss[1];
+  function T(id,key,text,sid){ var w=WORDS[key]; var cur=sel&&WORDS[sel.k]; var isSel=sel&&sel.id===id; var rel=!isSel&&cur&&cur.s===w.s;
+    return h(M.StrongsWord,{key:id,strongs:w.s,grammar:w.g,selected:!!isSel,related:!!rel,onClick:function(){ setSel(isSel?null:{id:id,k:key}); }},text||w.n); }
+  var cur=sel?WORDS[sel.k]:null;
+  var legend=[["verb","Verb"],["noun","Noun"],["adjective","Adjective"],["participle","Participle"],["pronoun","Pronoun"]];
+  return h("div",{className:"row",style:{alignItems:"flex-start",gap:28}},
+    h("div",{className:"col",style:{gap:10}},
+      h("div",{style:{width:W,height:470,boxSizing:"border-box",border:"2px solid var(--control-border)",borderRadius:26,background:"var(--surface)",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"var(--shadow-2)"}},
+        h("div",{style:{height:22,flex:"none",display:"flex",justifyContent:"center",alignItems:"center"}},h("span",{style:{width:48,height:5,borderRadius:3,background:"var(--hairline)"}})),
+        h("div",{style:{flex:"none",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"2px 8px 2px 16px",borderBottom:"1px solid var(--hairline)"}},
+          h("span",{style:{font:"600 18px/24px var(--font-display)"}},"John 3"),
+          h("span",{className:"row",style:{gap:2}},
+            h(M.IconButton,{icon:"mark",label:"Study marks",pressed:study,onClick:function(){ setStudy(!study); if(study){ setGram(false); } }}),
+            h(M.IconButton,{icon:"lines",label:"Grammar colours",pressed:gram&&study,disabled:!study,onClick:function(){ setGram(!gram); }}))),
+        h("div",{style:{flex:1,overflow:"auto",padding:"14px 16px"}},
+          h(M.Scripture,{study:study,grammar:gram&&study,style:{fontSize:16,lineHeight:"31px"}},
+            h(M.VerseNumber,{n:16}),"For ",T("a1","a")," so ",T("b1","b")," the ",T("c1","c"),", that he gave his ",T("d1","d")," ",T("e1","e"),", that whosoever ",T("f1","f")," in ",T("h1","h")," should not ",T("i1","i"),", but have ",T("j1","j")," ",T("k1","k"),". ",
+            h(M.VerseNumber,{n:17}),"For ",T("a2","a")," sent not his ",T("e2","e")," into the ",T("c2","c")," to condemn the ",T("c3","c"),"; but that the ",T("c4","c")," through ",T("h2","h")," might be saved.")),
+        h("div",{style:{flex:"none",minHeight:92,boxSizing:"border-box",padding:"10px 16px 14px",borderTop:"1px solid var(--hairline)",background:"var(--surface-raised)"}},
+          cur?h("div",null,
+            h("div",{style:{display:"flex",alignItems:"baseline",gap:8}},h("span",{style:{font:"700 13px/18px var(--font-sans)",color:"var(--strongs)"}},cur.s),h("span",{style:{font:"400 20px/26px var(--font-original)"}},cur.o),h("span",{style:{font:"italic 400 14px/20px var(--font-serif)",color:"var(--ink-muted)"}},cur.t)),
+            h("div",{style:{font:"400 14px/20px var(--font-sans)",marginTop:2}},cur.d),
+            h("div",{style:{font:"500 12px/16px var(--font-sans)",color:"var(--ink-muted)",marginTop:2}},cur.g.charAt(0).toUpperCase()+cur.g.slice(1)+" · same number elsewhere is shaded"))
+          :h("div",{style:{font:"500 13px/18px var(--font-sans)",color:"var(--ink-muted)"}},"Tap any tagged word, with Study on or off, to see its entry here."))),
+      h("p",{style:{margin:0,width:W,font:"500 13px/18px var(--font-sans)",color:"var(--ink-muted)"}},"Marker: Study marks. Second button: Grammar colours (only with Study on).")),
+    h("div",{className:"col",style:{gap:12,maxWidth:230}},
+      h("p",{className:"lbl",style:{margin:0}},"Each mark means one thing"),
+      h("div",{style:{font:"500 13px/20px var(--font-sans)"}},
+        h("div",null,h("span",{style:{textDecoration:"underline",textDecorationColor:"var(--strongs)",textDecorationThickness:"2px",textUnderlineOffset:"4px",textDecorationSkipInk:"none"}},"Line below"),"  a tappable Strong's word"),
+        h("div",{style:{marginTop:10}},h("span",{style:{background:"var(--word-focus)",boxShadow:"inset 0 -3px 0 var(--saffron), 0 0 0 2px var(--word-focus)",borderRadius:2}},"Yellow"),"  the selected word"),
+        h("div",{style:{marginTop:10}},h("span",{style:{background:"var(--word-related)",boxShadow:"0 0 0 2px var(--word-related)",borderRadius:2}},"Green"),"  same number elsewhere")),
+      h("p",{className:"lbl",style:{margin:"6px 0 0"}},"Grammar: first letter (placeholder mapping)"),
+      h(M.Scripture,{grammar:true,study:true,style:{fontSize:16,lineHeight:"30px"}},legend.map(function(l){ return h("div",{key:l[0]},h(M.StrongsWord,{grammar:l[0]},l[1])); })),
+      h("p",{className:"lbl",style:{margin:"6px 0 0"}},"Inside red letters"),
+      h(M.Scripture,{grammar:true,study:true,style:{fontSize:16,lineHeight:"30px"}},h(M.RedLetter,null,"Except a ",h(M.StrongsWord,{grammar:"noun"},"man")," be ",h(M.StrongsWord,{grammar:"participle"},"born")," again, he cannot ",h(M.StrongsWord,{grammar:"verb"},"see")," the kingdom."))));
+}
+show(h(App));
+</script></body></html>
