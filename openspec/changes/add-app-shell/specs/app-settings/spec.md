@@ -1,0 +1,38 @@
+# Spec Delta
+
+## Purpose
+Keep reading preferences between runs, and apply a change as soon as the user makes it.
+
+## ADDED Requirements
+
+### Requirement: Reading settings
+The app SHALL keep these settings: theme (light, dark or system), text size from 14 to 28 px with a default of 19, red letters, verse numbers and the Strong's underline. A change MUST take effect at once and MUST still be there after a restart.
+
+#### Scenario: Change survives a restart
+- **WHEN** the user sets the text size to 22 and restarts the app
+- **THEN** the text size is 22
+
+#### Scenario: Live preview
+- **WHEN** the user moves the text-size slider
+- **THEN** the preview text on the Settings screen changes size while the slider moves
+
+### Requirement: Defaults
+When the settings file is missing, or a setting is missing from it, the app SHALL use the default for that setting.
+
+#### Scenario: First start
+- **WHEN** the app starts with no settings file
+- **THEN** the theme is System, the text size is 19, and red letters and verse numbers are on
+
+### Requirement: Damaged settings file
+If the settings file cannot be read, the app SHALL start with the defaults and MUST keep the unreadable file under another name instead of overwriting it.
+
+#### Scenario: Corrupt file
+- **WHEN** the settings file holds text that is not valid settings
+- **THEN** the app starts with the defaults and the old file is kept as `settings.json.bad`
+
+### Requirement: Values out of range
+A text size outside 14 to 28 px SHALL be rejected with an error that names the allowed range, and MUST NOT change the saved size.
+
+#### Scenario: Size too large
+- **WHEN** a text size of 60 is submitted
+- **THEN** the call fails with an error that names 14 to 28 and the saved size is unchanged

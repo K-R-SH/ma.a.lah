@@ -12,7 +12,7 @@ Original-language study is a main reason people use STEP. A user needs to tap a 
 
 Out of scope: interlinear display (see `add-interlinear-view`), colour coding by grammar, vocabulary lists and frequency counts.
 
-Milestone: M2.
+Milestone: M2b. The morphology requirement (`Readable morphology` in the delta spec) is built in M3, with morphology display and colouring, as the [screens table](/docs/design/screens) says. The rest is M2b.
 
 ## Capabilities
 
@@ -23,5 +23,5 @@ Milestone: M2.
 
 ## Impact
 
-- Needs lexicon and morphology data. Whether it is bundled is an open question.
+- Needs lexicon and morphology data. The Strong's lexicons come with the app ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)). Whether the morphology data is bundled is still open.
 - Uses the word annotations from `add-document-model`.

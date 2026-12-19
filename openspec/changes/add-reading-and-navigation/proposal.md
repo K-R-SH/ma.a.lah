@@ -8,11 +8,11 @@ Reading a chapter and moving around is the core of the app. This is the first th
 
 - Show a chapter of any installed Bible, including verse numbers, headings, notes and poetry.
 - Navigate by book, chapter, verse and by typed reference.
-- Show two or more versions side by side with verses lined up.
+- Show two or more versions side by side with verses lined up, in a resizable split (shadcn Resizable). There is no fixed limit on the number of versions.
 
 Out of scope: search, word study, interlinear display, notes and bookmarks, mobile layouts.
 
-Milestone: M2.
+Milestone: M2a.
 
 ## Capabilities
 

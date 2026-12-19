@@ -13,7 +13,7 @@ Finding where a word or phrase occurs is a basic need. Search is also the larges
 
 Out of scope: searching several Bibles at once, subject and topic searches, search suggestions as the user types, ranking quality beyond result sets.
 
-Milestone: M2.
+Milestone: M2b for `text-search`. The `strongs-search` capability and the Strong's number option are built in M3, as the [screens table](/docs/design/screens) says.
 
 ## Capabilities
 

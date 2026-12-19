@@ -54,7 +54,7 @@ Requirements are written as OpenSpec specs, one capability at a time, in `opensp
 
 ## Open questions
 
-1. ~~Which modules are the first test set?~~ Answered by the [spikes](/docs/research/sword-spikes): the eight modules listed on the [testing page](/docs/architecture/testing). The app ships no modules; the repository keeps only small test fixtures.
+1. ~~Which modules are the first test set?~~ Answered by the [spikes](/docs/research/sword-spikes): the eight modules listed on the [testing page](/docs/architecture/testing). The repository keeps only small test fixtures; the app itself ships the BSB and the Strong's lexicons ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)).
 2. Which licence will this repository use?
 3. Which remote repositories are listed by default, and can users edit the list?
-4. Is the STEP lexicon and morphology data bundled, or fetched later?
+4. ~~Is the STEP lexicon and morphology data bundled, or fetched later?~~ The Strong's lexicons are bundled ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)). The morphology and other data of `step-core-data` is still open.
