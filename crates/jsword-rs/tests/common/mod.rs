@@ -1,30 +1,65 @@
 //! Shared helpers for the golden tests.
 //!
-//! Golden tests read real SWORD modules from the folder named by the environment variable
-//! `JSWORD_RS_MODULES` (a folder holding `mods.d` and `modules`). Without it they print a
-//! note and pass, so a plain `cargo test` works without any module files. CI that wants
-//! parity sets the variable and fails if nothing ran (`JSWORD_RS_REQUIRE_GOLDEN=1`).
+//! The module-reading golden tests run in one of two ways.
+//!
+//! * By default they read the small modules in `tests/fixtures` (trimmed copies of redistributable
+//!   modules, and synthetic ones) and compare with the Java JSword results recorded in
+//!   `tests/golden/fixtures`. This needs nothing outside the repository, so CI runs it.
+//! * With `JSWORD_RS_MODULES` set to a folder holding `mods.d` and `modules`, they read those
+//!   (complete) modules and compare with the results in `tests/golden`. This is the full run
+//!   against the real modules, done on a developer's machine.
 
 use jsword_rs::storage::FsStorage;
 use std::path::PathBuf;
 
-pub fn modules_root() -> Option<PathBuf> {
+/// True when `JSWORD_RS_MODULES` is set, so the tests use the complete modules.
+pub fn full_run() -> bool {
+    std::env::var_os("JSWORD_RS_MODULES").is_some()
+}
+
+fn manifest() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests")
+}
+
+/// The module root the tests read: the folder named by `JSWORD_RS_MODULES`, or the fixtures.
+pub fn modules_root() -> PathBuf {
     match std::env::var_os("JSWORD_RS_MODULES") {
-        Some(p) => Some(PathBuf::from(p)),
+        Some(p) => PathBuf::from(p),
         None => {
-            if std::env::var_os("JSWORD_RS_REQUIRE_GOLDEN").is_some() {
-                panic!("JSWORD_RS_REQUIRE_GOLDEN is set but JSWORD_RS_MODULES is not");
-            }
-            eprintln!("skipped: set JSWORD_RS_MODULES to a folder with mods.d and modules to run the golden tests");
-            None
+            let root = manifest().join("fixtures");
+            assert!(
+                root.join("mods.d").is_dir(),
+                "the fixtures are missing: {}",
+                root.display()
+            );
+            root
         }
     }
 }
 
-pub fn storage() -> Option<FsStorage> {
-    modules_root().map(FsStorage::new)
+pub fn storage() -> FsStorage {
+    FsStorage::new(modules_root())
 }
 
+/// A golden file that does not depend on modules (references, mapping).
 pub fn golden_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name)
+    manifest().join("golden").join(name)
+}
+
+/// A golden file recorded from the modules the tests read (configuration, entries, OSIS structure).
+pub fn module_golden_path(name: &str) -> PathBuf {
+    if full_run() {
+        golden_path(name)
+    } else {
+        manifest().join("golden/fixtures").join(name)
+    }
+}
+
+/// How many modules a test must have compared at least: `full` for the real modules, `fixtures` otherwise.
+pub fn at_least(full: usize, fixtures: usize) -> usize {
+    if full_run() {
+        full
+    } else {
+        fixtures
+    }
 }

@@ -20,4 +20,21 @@ Copied so far: nothing. The design tokens (colours, fonts) follow STEP's look; t
 
 ## SWORD modules
 
-No module is part of this repository. Each module has its own licence.
+No module is part of the app, and none is shipped with it. Each module has its own licence.
+
+The tests read small fixtures in `crates/jsword-rs/tests/fixtures`. They hold a few chapters or entries of the
+modules below, which may be redistributed, kept in the module format by `examples/make_fixtures.rs`, with the
+module's own configuration (including its credits) and a `FixtureNote` line. The `Syn*` modules there are
+invented text and have no source.
+
+| Fixture | From | Licence and credit |
+|---|---|---|
+| `ASV` | American Standard Version (1901), https://www.ebible.org/bible/asv/ | Public domain |
+| `FxEnglish` | Berean Standard Bible, https://berean.bible/ | Public domain (CC0). Its authors ask that derivative works which vary from the official text do not use the Berean name, so the excerpt is renamed. Produced in cooperation with Bible Hub, Discovery Bible, unfoldingWord, Bible Aquifer, OpenBible.com and the Berean Bible Translation Committee; terms at https://berean.bible/terms.htm |
+| `OSHB` | Open Scriptures Hebrew Bible, https://github.com/openscriptures/morphhb, based on the Westminster Leningrad Codex | The text is public domain. The Strong's and morphology tagging is by OpenScriptures.org and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: only a few chapters are kept, rewritten in SWORD's compressed format |
+| `TSK` | Treasury of Scripture Knowledge (Canne, Browne, Blayney, Scott and others, about 1880) | Public domain |
+| `StrongsGreek`, `StrongsHebrew` | Strong's dictionaries (James Strong, 1890), https://www.bf.org/ | Public domain |
+
+Left out on purpose: modules whose own notes restrict use, even where their configuration says otherwise
+(THOT: CC BY-NC-ND 4.0 in its copyright line; LXX_th: no commercial use without permission; MorphGNT:
+permission given to CrossWire only; SBLGNT: free non-commercial distribution only).

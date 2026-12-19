@@ -1,0 +1,158 @@
+{
+ "ASV": {
+  "empty": 0,
+  "entries": 290,
+  "errors": 0,
+  "rollup_sha256": "f1ce8518f481ce013ef96e5bcb51f834c429424466be6d3d1a80cb9bc4dfb2cd",
+  "sample": [
+   {
+    "len": 41769,
+    "ref": "Gen.0.0",
+    "sha256": "6e4a5268d2cf635810a6502443ab9389c108c552a6b4656ffdabf7fdce9de358"
+   }
+  ]
+ },
+ "FxEnglish": {
+  "empty": 0,
+  "entries": 184,
+  "errors": 0,
+  "rollup_sha256": "bde1b80039f841fbc42c8ccd772d1b6e1702170825f9b03b935f8a46f4d5a469",
+  "sample": [
+   {
+    "len": 6116,
+    "ref": "Gen.0.0",
+    "sha256": "fcaa843ccba11117bb6025701823d397315e07a5e6623b1678b720689ca6b8b2"
+   }
+  ]
+ },
+ "OSHB": {
+  "empty": 0,
+  "entries": 114,
+  "errors": 0,
+  "rollup_sha256": "2b98867401f087ffd926327d1113546f22e702a2415d0aed64e50f57791cf05d",
+  "sample": [
+   {
+    "len": 46,
+    "ref": "Gen.0.0",
+    "sha256": "269a984fbfe8d02fa55d86355a151a3c17fced8a833a83f169568a2defc12f78"
+   }
+  ]
+ },
+ "StrongsGreek": {
+  "empty": 0,
+  "entries": 14,
+  "errors": 0,
+  "rollup_sha256": "bc3400181be569e4a4a7d7fbc4af20bd00fd154b5697b32761de2bc18da6f68b",
+  "sample": [
+   {
+    "len": 2829,
+    "ref": "00000",
+    "sha256": "00c98d7485f782e39644f87264fbe20a6c39fabe2e9f68e3647fd6e0087180ad"
+   }
+  ]
+ },
+ "StrongsHebrew": {
+  "empty": 1,
+  "entries": 14,
+  "errors": 1,
+  "rollup_sha256": "37a3f8c9d557ffdc4865c1faec608f959679f0f48cdb76493e4661bc848d8d8d",
+  "sample": [
+   {
+    "len": 0,
+    "ref": "Dictionaries of Hebrew and Greek Words",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ]
+ },
+ "SynDict": {
+  "empty": 0,
+  "entries": 15,
+  "errors": 0,
+  "rollup_sha256": "9dba98fc51be0abac1b1339c168a3809b8d6685ae7007355cb92e54bd200b9e0",
+  "sample": [
+   {
+    "len": 65,
+    "ref": "ABYSSUS",
+    "sha256": "4fce8cff2044f23cbcd978bdbe31ded6b53c3ca0914f1546883a96dbfca5961b"
+   }
+  ]
+ },
+ "SynLzss": {
+  "empty": 0,
+  "entries": 61,
+  "errors": 0,
+  "rollup_sha256": "b45ccf15f4616d76b823cb4119396cf129710f59c1ff450a81f89ffe15211500",
+  "sample": [
+   {
+    "len": 32,
+    "ref": "Gen.0.0",
+    "sha256": "afcac397c84a3240fc59e89028d520b68527c91e157ea4e412181961e4366f13"
+   }
+  ]
+ },
+ "SynMT": {
+  "empty": 0,
+  "entries": 84,
+  "errors": 0,
+  "rollup_sha256": "89c8888db23b3e4d47ae73437f679e9a11b3c4f7534aa81d7c560c16081d201f",
+  "sample": [
+   {
+    "len": 52,
+    "ref": "Gen.0.0",
+    "sha256": "9d9cf91cc21421713ce01386c0adfbba791ec8723e491179ffa8daaf5ce4dfbe"
+   }
+  ]
+ },
+ "SynNRSV": {
+  "empty": 0,
+  "entries": 106,
+  "errors": 0,
+  "rollup_sha256": "49acdb45f73b4204d51ee366fc3b5590c4ecd3bceed7f8775b401e0e5cb3eece",
+  "sample": [
+   {
+    "len": 53,
+    "ref": "John.0.0",
+    "sha256": "67775a2c388ead0d25d13d1dc3368b84ef76049eb861e4f5da49b19230becb8e"
+   }
+  ]
+ },
+ "SynRaw": {
+  "empty": 0,
+  "entries": 53,
+  "errors": 0,
+  "rollup_sha256": "dce433893225f3f3d8dbf137fab528805b56aa167408d8a792bbcd2524b435be",
+  "sample": [
+   {
+    "len": 31,
+    "ref": "Gen.0.0",
+    "sha256": "33e31936ebe388e96c76cba5e0b358aa444ae2d416f7b48c7f548e1c0dc2e4ee"
+   }
+  ]
+ },
+ "SynWide": {
+  "empty": 0,
+  "entries": 84,
+  "errors": 0,
+  "rollup_sha256": "2676a8507b52f7914a9eedd04fd7a4d92633212f5a0c45941c397d168906b468",
+  "sample": [
+   {
+    "len": 52,
+    "ref": "Gen.0.0",
+    "sha256": "9d9cf91cc21421713ce01386c0adfbba791ec8723e491179ffa8daaf5ce4dfbe"
+   }
+  ]
+ },
+ "TSK": {
+  "empty": 0,
+  "entries": 73,
+  "errors": 0,
+  "rollup_sha256": "6b0d4b521b1ff0d570e345ad4205ecc8fb473f7a20432bf46fc2d73e062550ec",
+  "sample": [
+   {
+    "len": 1419,
+    "ref": "Gen.1.1",
+    "sha256": "4b8f903026c16d0057af53b617a91f6f9d5ea945359d5f9aa6c965feab240bc9"
+   }
+  ]
+ }
+}

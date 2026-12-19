@@ -38,7 +38,7 @@ Decided by the owner on 2026-12-18. This page is not legal advice.
 - The repository is **MIT-0**, except `crates/jsword-rs`.
 - `jsword-rs` is a Rust port of JSword (LGPL-2.1), so it is a derived work and stays **LGPL-2.1-or-later**. An app that calls it as a library can still be MIT-0, but a shipped build must let users replace the crate and must carry its notices.
 - STEP is BSD-3-Clause, and a library user does not have to share STEP's licence. Anything copied from STEP keeps STEP's copyright notice and is listed in `THIRD-PARTY-NOTICES.md`. Nothing is copied so far.
-- Individual SWORD modules have their own licences, and some are encrypted. The repository ships none.
+- Individual SWORD modules have their own licences, and some are encrypted. The app ships none. The repository holds only small test excerpts of modules that may be redistributed, with their credits in `THIRD-PARTY-NOTICES.md`.
 
 ## Quality goals
 
@@ -54,7 +54,7 @@ Requirements are written as OpenSpec specs, one capability at a time, in `opensp
 
 ## Open questions
 
-1. ~~Which modules are the first test set?~~ Answered by the [spikes](/docs/research/sword-spikes): the eight modules listed on the [testing page](/docs/architecture/testing). The app and repository ship no modules.
+1. ~~Which modules are the first test set?~~ Answered by the [spikes](/docs/research/sword-spikes): the eight modules listed on the [testing page](/docs/architecture/testing). The app ships no modules; the repository keeps only small test fixtures.
 2. Which licence will this repository use?
 3. Which remote repositories are listed by default, and can users edit the list?
 4. Is the STEP lexicon and morphology data bundled, or fetched later?

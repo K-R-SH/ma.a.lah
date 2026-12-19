@@ -17,10 +17,16 @@ jobs:
       # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
       - name: Check out
         run: |
-          git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git clone --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
       - name: Build the crate on its own (no Tauri, no UI)
         run: cargo build -p jsword-rs --locked
-      - name: Tests that need no module files
+      - name: Tests
         run: cargo test -p jsword-rs
-        # The golden tests for modules print a note and pass without JSWORD_RS_MODULES. Verse mapping,
-        # references and passages are compared with Java here, with no module files.
+        # The golden tests compare with what Java JSword reads. Without JSWORD_RS_MODULES they read the
+        # small modules in crates/jsword-rs/tests/fixtures, so everything runs here: module text,
+        # configuration, OSIS structure, verse mapping, references and passages.
+      - name: Golden files and fixtures changed without a note
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "$GITHUB_BASE_REF"
+          sh tools/golden/check_golden_note.sh "$(git merge-base FETCH_HEAD HEAD)"

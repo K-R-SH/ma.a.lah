@@ -1,0 +1,12 @@
+{"id":"ASV","category":"Biblical Texts","lang":"en","driver":"zText","versification":"KJV","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"StrongsNumbers"}
+{"id":"FxEnglish","category":"Biblical Texts","lang":"en","driver":"zText","versification":"KJV","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"StrongsNumbers"}
+{"id":"OSHB","category":"Biblical Texts","lang":"hbo","driver":"zText","versification":"MT","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"NoParagraphs\nStrongsNumbers"}
+{"id":"StrongsGreek","category":"Dictionaries","lang":"en","driver":"zLD","versification":"KJV","source":"TEI","compress":"ZIP","block":"null","feature":"GreekDef"}
+{"id":"StrongsHebrew","category":"Dictionaries","lang":"en","driver":"RawLD","versification":"KJV","source":"null","compress":"null","block":"null","feature":"HebrewDef"}
+{"id":"SynDict","category":"Dictionaries","lang":"la","driver":"zLD","versification":"KJV","source":"ThML","compress":"LZSS","block":"null","feature":"null"}
+{"id":"SynLzss","category":"Biblical Texts","lang":"la","driver":"zText","versification":"Vulg","source":"null","compress":"null","block":"VERSE","feature":"null"}
+{"id":"SynMT","category":"Biblical Texts","lang":"hbo","driver":"zText","versification":"MT","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"StrongsNumbers"}
+{"id":"SynNRSV","category":"Biblical Texts","lang":"la","driver":"zText","versification":"NRSV","source":"OSIS","compress":"ZIP","block":"CHAPTER","feature":"StrongsNumbers"}
+{"id":"SynRaw","category":"Biblical Texts","lang":"la","driver":"RawText","versification":"KJV","source":"null","compress":"null","block":"null","feature":"null"}
+{"id":"SynWide","category":"Biblical Texts","lang":"la","driver":"zText4","versification":"Luther","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"null"}
+{"id":"TSK","category":"Commentaries","lang":"en","driver":"zCom","versification":"KJV","source":"ThML","compress":"ZIP","block":"BOOK","feature":"null"}

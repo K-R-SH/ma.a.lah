@@ -18,7 +18,7 @@ javac -cp "$CP" -d cls Golden.java
 java -cp "cls:$CP" Golden /path/to/module-root /path/to/out
 ```
 
-Java is needed only for this script, not for normal development. Do not commit module files or the output: some modules are not redistributable (see [SWORD parity and search spikes](/docs/research/sword-spikes)).
+Java is needed only for this script, not for normal development. Do not commit complete module files or the raw output (it holds module text): some modules are not redistributable (see [SWORD parity and search spikes](/docs/research/sword-spikes)). The only module files in the repository are the small fixtures described below.
 
 ## The M1 golden programs
 
@@ -35,4 +35,11 @@ All of them are built and run like `Golden.java`, and `make_golden.py <java-out>
 
 `refs.tsv` is both input and answer: the first two columns of each line (system, reference) are the corpus, the rest is what JSword printed. To extend the corpus, add lines with only the first two columns to a file and run `KeyCorpus` on it.
 
-The Rust side reads module files from the folder named by `JSWORD_RS_MODULES`; set `JSWORD_RS_REQUIRE_GOLDEN=1` to make a missing folder an error instead of a skip.
+## Fixtures and the full run
+
+The Rust tests that read modules run in two ways.
+
+- **Fixtures (the default, and what CI runs).** They read `crates/jsword-rs/tests/fixtures`: a few chapters of modules that may be redistributed, and synthetic modules (see its README). The answers are in `crates/jsword-rs/tests/golden/fixtures`. To record them, run `Golden`, `ConfGolden` and `OsisDump` on the fixtures folder and then `make_golden.py <java-out> crates/jsword-rs/tests/golden/fixtures`.
+- **Complete modules.** Set `JSWORD_RS_MODULES` to a folder with the complete modules; the tests then read those and compare with `crates/jsword-rs/tests/golden`. This is the check against the real data, run on a developer's machine before a release.
+
+A pull request that changes `tests/golden` or `tests/fixtures` must also add a line to `crates/jsword-rs/tests/golden/CHANGES.md`; CI runs `check_golden_note.sh` to enforce it.
