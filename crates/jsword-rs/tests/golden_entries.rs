@@ -48,10 +48,10 @@ fn rows_for(m: &Module) -> Vec<Row> {
 
 #[test]
 fn entries_match_java() {
-    let Some(storage) = common::storage() else { return };
+    let storage = common::storage();
     let storage: Arc<dyn jsword_rs::storage::Storage> = Arc::new(storage);
     let infos = supported(discover(storage.as_ref()).unwrap());
-    let gold: Value = serde_json::from_str(&std::fs::read_to_string(common::golden_path("entries.json")).unwrap()).unwrap();
+    let gold: Value = serde_json::from_str(&std::fs::read_to_string(common::module_golden_path("entries.json")).unwrap()).unwrap();
     let mut checked = 0;
     let mut failures = Vec::new();
     for (id, g) in gold.as_object().unwrap() {
@@ -85,13 +85,13 @@ fn entries_match_java() {
         }
         checked += 1;
     }
-    assert!(checked >= 10, "expected the 10 test modules, checked {checked}");
+    assert!(checked >= common::at_least(10, 10), "expected at least {} test modules, checked {checked}", common::at_least(10, 10));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
 fn in_memory_storage_gives_the_same_entries_as_disk() {
-    let Some(root) = common::modules_root() else { return };
+    let root = common::modules_root();
     let mem: Arc<dyn jsword_rs::storage::Storage> = Arc::new(jsword_rs::storage::MemStorage::from_dir(&root).unwrap());
     let disk: Arc<dyn jsword_rs::storage::Storage> = Arc::new(jsword_rs::storage::FsStorage::new(&root));
     for id in ["TSK", "StrongsGreek", "ASV"] {

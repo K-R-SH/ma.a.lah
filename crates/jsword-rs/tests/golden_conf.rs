@@ -24,7 +24,7 @@ const SKIP: &[&str] = &[
 ];
 
 fn golden_rows() -> Vec<Value> {
-    std::fs::read_to_string(common::golden_path("conf.jsonl"))
+    std::fs::read_to_string(common::module_golden_path("conf.jsonl"))
         .unwrap()
         .lines()
         .map(|l| serde_json::from_str(l).unwrap())
@@ -33,7 +33,7 @@ fn golden_rows() -> Vec<Value> {
 
 #[test]
 fn configuration_matches_java() {
-    let Some(storage) = common::storage() else { return };
+    let storage = common::storage();
     let modules = supported(discover(&storage).unwrap());
     let gold = golden_rows();
     let ids: Vec<&str> = modules.iter().map(|m| m.id()).collect();
@@ -69,9 +69,9 @@ fn configuration_matches_java() {
 
 #[test]
 fn module_summary_matches_java() {
-    let Some(storage) = common::storage() else { return };
+    let storage = common::storage();
     let modules = supported(discover(&storage).unwrap());
-    for line in std::fs::read_to_string(common::golden_path("modules.jsonl")).unwrap().lines() {
+    for line in std::fs::read_to_string(common::module_golden_path("modules.jsonl")).unwrap().lines() {
         let g: Value = serde_json::from_str(line).unwrap();
         let id = g["id"].as_str().unwrap();
         let m = modules.iter().find(|m| m.id() == id).unwrap_or_else(|| panic!("module {id} not found"));
@@ -113,14 +113,14 @@ fn latin1_conf_is_still_listed_with_a_warning() {
 
 #[test]
 fn in_memory_storage_gives_the_same_result_as_disk() {
-    let Some(root) = common::modules_root() else { return };
+    let root = common::modules_root();
     // only the small conf folder is needed for discovery
     let mut mem = MemStorage::new();
     for e in std::fs::read_dir(root.join("mods.d")).unwrap() {
         let p = e.unwrap().path();
         mem.insert(&format!("mods.d/{}", p.file_name().unwrap().to_string_lossy()), std::fs::read(&p).unwrap());
     }
-    let disk = discover(&common::storage().unwrap()).unwrap();
+    let disk = discover(&common::storage()).unwrap();
     let ram = discover(&mem).unwrap();
     assert_eq!(disk.len(), ram.len());
     for (a, b) in disk.iter().zip(&ram) {

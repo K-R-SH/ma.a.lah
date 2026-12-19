@@ -1,0 +1,153 @@
+{
+ "ASV": {
+  "repaired_refs": [],
+  "rollup_sha256": "edd6fe450231e6d1b13cbc4a3f620991b73db537b26b265ccaeb1afd59d6bb34",
+  "sample": [
+   {
+    "elements": 181,
+    "morphs": 0,
+    "ref": "Gen.0.0",
+    "sig": "div[sID,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1title[level,type](T3);T1title[level,type](T10);T1title[level,type](T14);T1title[level,type](T22);T1title[level,type](T38);T1title[level,type](T37);T1title[level,type](T54);T1title[level,type](T14);T1title[level,type](T47);T1title[level,type](T9);T1title[level,type](T16);T1div[sID,type];T1div[sID,type];T9div[eID,type];T1div[sID,type];T1hi[type](T19);T1div[eID,type];T1div[sID,type];T19div[eID,type];T1lb[type];T1div[sID,type];T251div[eID,type];T1div[sID,type];hi[type](T13);T2hi[type](T61);div[eID,type];T1div[sID,type];hi[type](T15);T2hi[type](T38);T1div[eID,type];T1lb[type];T1div[sID,type];T57div[eID,type];T1div[sID,type];hi[type](T9);T7div[eID,type];T1div[sID,type];hi[type](T22);T1div[eID,type];T1div[sID,type];hi[type](T28);T1div[eID,type];T1lb[type];T1div[sID,type];T14div[eID,type];T1div[sID,type];T38div[eID,type];T1div[sID,type];T23div[eID,type];T1lb[type];T1div[sID,type];T291div[eID,type];T1div[eID,type];T1div[eID,type];T1div[sID,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1title[level,type](T7);T1div[sID,type];T1title[type](T9);T1div[sID,type];T116div[eID,type];T1div[sID,type];T664div[eID,type];T1div[sID,type];T538div[eID,type];T1div[sID,type];T643div[eID,type];T1div[sID,type];T1401div[eID,type];T1div[sID,type];T763div[eID,type];T1title[type](T15);T1div[sID,type];T406div[eID,type];T1div[sID,type];T84hi[type](T4);T7hi[type](T3);T1013div[eID,type];T1div[sID,type];T438div[eID,type];T1div[sID,type];T711div[eID,type];T1div[sID,type];T257div[eID,type];T1div[sID,type];T399div[eID,type];T1div[sID,type];T691div[eID,type];T1div[sID,type];T620div[eID,type];T1div[sID,type];T1138div[eID,type];T1div[sID,type];T620div[eID,type];T1div[sID,type];T632div[eID,type];T1div[sID,type];T1335div[eID,type];T1div[sID,type];T686div[eID,type];T1div[sID,type];T344div[eID,type];T1div[sID,type];T222hi[type](T4);T57div[eID,type];T1div[sID,type];T142div[eID,type];T1div[sID,type];T994div[eID,type];T1div[sID,type];T409div[eID,type];T1div[sID,type];T688hi[type](T4);T802div[eID,type];T1div[sID,type];T1110div[eID,type];T1div[sID,type];T1782div[eID,type];T1div[sID,type];T876div[eID,type];T1div[sID,type];T508div[eID,type];T1div[sID,type];T446hi[type](T4);T355hi[type](T4);T30div[eID,type];T1div[sID,type];T240div[eID,type];T1div[sID,type];T180div[eID,type];T1title[type](T15);T1div[sID,type];T680div[eID,type];T1lb[type];T1div[sID,type];T1114div[eID,type];T1lb[type];T1div[sID,type];T1028div[eID,type];T1lb[type];T1div[sID,type];T135div[eID,type];T1div[sID,type];T1124div[eID,type];T1div[sID,type];T1833div[eID,type];T1div[sID,type];T861div[eID,type];T1lb[type];T1div[sID,type];T215div[eID,type];T1div[sID,type];T2231div[eID,type];T1lb[type];T1div[sID,type];T1240div[eID,type];T1lb[type];T1div[sID,type];T1101div[eID,type];T1lb[type];T1div[sID,type];T417div[eID,type];T1div[eID,type];T1div[eID,type];T1div[canonical,osisID,sID,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1title[level,type](T24);T1title[level,type](T15);T1title[level,type](T7);T1div[sID,type];",
+    "strongs": 0,
+    "text_sha256": "7b87461e82d70817683bf278b9f6c8b10ece31da50f3710ffe0cb4f65603b8ee",
+    "texts": 206,
+    "words": 0
+   }
+  ],
+  "strict_verses": 290
+ },
+ "FxEnglish": {
+  "repaired_refs": [
+   "Josh.18.12",
+   "Josh.18.13",
+   "Josh.18.15",
+   "Josh.18.19",
+   "Josh.18.22",
+   "Josh.18.24",
+   "Josh.18.25",
+   "Josh.18.28",
+   "Josh.19.2",
+   "Josh.19.6",
+   "Josh.19.7",
+   "Josh.19.8",
+   "Josh.19.11",
+   "Josh.19.15",
+   "Josh.19.18",
+   "Josh.19.22",
+   "Josh.19.25",
+   "Josh.19.30",
+   "Josh.19.33",
+   "Josh.19.38",
+   "Josh.19.41",
+   "Josh.19.46"
+  ],
+  "rollup_sha256": "3dc9246ad67b5e2802ce605eafb09f76d3385d8b910f9c2b0bb8ec863005e478",
+  "sample": [
+   {
+    "elements": 108,
+    "morphs": 0,
+    "ref": "Gen.0.0",
+    "sig": "div[sID,type];T1title[n,type](T7);T1div[sID,type];T1seg[type](T188);T1div[eID,type];T1div[sID,type];T3reference[osisRef,type](T10);div[eID,type];T1div[sID,type];T5name[type](T21);T306div[eID,type];T1div[sID,type];T290div[eID,type];T1div[sID,type];T317div[eID,type];T1div[sID,type];T183div[eID,type];T1div[sID,type];T1seg[type](T158);T1div[eID,type];T1div[sID,type];T3reference[osisRef,type](T15);div[eID,type];T1div[sID,type];T379div[eID,type];T1title[](T52);T1div[sID,type];T268div[eID,type];T1div[sID,type];T225div[eID,type];T1div[sID,type];T286div[eID,type];T1table[](T1row[](T1cell[role](T12);T1cell[role](T6);T1);T1row[](T1cell[](T2);T1cell[](T38);T1);T1row[](T1cell[](T3);T1cell[](T51);T1);T1row[](T1cell[](T3);T1cell[](T47);T1);T1row[](T1cell[](T2);T1cell[](T40);T1);T1row[](T1cell[](T2);T1cell[](T54);T1);T1row[](T1cell[](T3);T1cell[](T59);T1);T1row[](T1cell[](T3);T1cell[](T36);T1);T1row[](T1cell[](T2);T1cell[](T58);T1);T1row[](T1cell[](T3);T1cell[](T16);T1);T1row[](T1cell[](T2);T1cell[](T85);T1);T1row[](T1cell[](T3);T1cell[](T70);T1);T1row[](T1cell[](T2);T1cell[](T20);T1);T1);T1div[sID,type];T118div[eID,type];T1table[](T1row[](T1cell[role](T5);T1cell[role](T6);T1);T1row[](T1cell[](T4);T1cell[](T42);T1);T1row[](T1cell[](T2);T1cell[](T28);T1);T1row[](T1cell[](T2);T1cell[](T23);T1);T1row[](T1cell[](T2);T1cell[](T17);T1);T1row[](T1cell[](T2);T1cell[](T47);T1);T1row[](T1cell[](T2);T1cell[](T52);T1);T1row[](T1cell[](T2);T1cell[](T51);T1);T1row[](T1cell[](T4);T1cell[](T47);T1);T1);T1div[eID,type];T1div[canonical,osisID,sID,type];T1milestone[n,type];T1milestone[n,type];T1milestone[n,type];T1title[level,type](T7);T1",
+    "strongs": 0,
+    "text_sha256": "4734d2e88689998cb6eb1aba5e0a5000478b689a3c329ca0e61b1f6eff87cfcc",
+    "texts": 182,
+    "words": 0
+   }
+  ],
+  "strict_verses": 162
+ },
+ "OSHB": {
+  "repaired_refs": [],
+  "rollup_sha256": "6b3048af94119f7bd8113c5955a3e1ef3f02f6a727b40823c30f3c97120bb4a5",
+  "sample": [
+   {
+    "elements": 1,
+    "morphs": 0,
+    "ref": "Gen.0.0",
+    "sig": "div[osisID,sID,type];T1",
+    "strongs": 0,
+    "text_sha256": "e9619023f7ad0507ccc2f44d1ff58550018171c87f6d6f95c393cb2ca9eab3ba",
+    "texts": 1,
+    "words": 0
+   }
+  ],
+  "strict_verses": 114
+ },
+ "SynMT": {
+  "repaired_refs": [
+   "Gen.1.5"
+  ],
+  "rollup_sha256": "c77478c7722efab61602f53b32cb516ffa17bd527e646139e438e4a11ecacc18",
+  "sample": [
+   {
+    "elements": 1,
+    "morphs": 0,
+    "ref": "Gen.0.0",
+    "sig": "p[](T45);",
+    "strongs": 0,
+    "text_sha256": "55e947acbaca7ff8f136dc91b748d34b86033d1f2a37ccecc51229f60d16e4df",
+    "texts": 1,
+    "words": 0
+   }
+  ],
+  "strict_verses": 83
+ },
+ "SynNRSV": {
+  "repaired_refs": [
+   "John.1.5",
+   "3John.1.5",
+   "Jude.1.5"
+  ],
+  "rollup_sha256": "62151893c6137e505760af12dadfd47d753f9b588d0dcc264125832cf4905cba",
+  "sample": [
+   {
+    "elements": 1,
+    "morphs": 0,
+    "ref": "John.0.0",
+    "sig": "p[](T46);",
+    "strongs": 0,
+    "text_sha256": "b7f807a4593fe068c0301a1a4cb47cda90b3f9bdbd4945cef4633b8df62a4ca5",
+    "texts": 1,
+    "words": 0
+   }
+  ],
+  "strict_verses": 103
+ },
+ "SynWide": {
+  "repaired_refs": [
+   "Gen.1.5",
+   "Rom.1.5"
+  ],
+  "rollup_sha256": "004b093230c740e72e51d7d561d3a56068ed75f65f2bc6c2473309ac9829a38f",
+  "sample": [
+   {
+    "elements": 1,
+    "morphs": 0,
+    "ref": "Gen.0.0",
+    "sig": "p[](T45);",
+    "strongs": 0,
+    "text_sha256": "55e947acbaca7ff8f136dc91b748d34b86033d1f2a37ccecc51229f60d16e4df",
+    "texts": 1,
+    "words": 0
+   }
+  ],
+  "strict_verses": 82
+ },
+ "Tisch": {
+  "repaired_refs": [],
+  "rollup_sha256": "822f744fad4739cd75ffb161b10dad26d9a8ce2c77193ff17117d8b05dec578f",
+  "sample": [
+   {
+    "elements": 1,
+    "morphs": 0,
+    "ref": "Mark.16.0",
+    "sig": "lb[type];T1",
+    "strongs": 0,
+    "text_sha256": "e9619023f7ad0507ccc2f44d1ff58550018171c87f6d6f95c393cb2ca9eab3ba",
+    "texts": 1,
+    "words": 0
+   }
+  ],
+  "strict_verses": 99
+ }
+}
