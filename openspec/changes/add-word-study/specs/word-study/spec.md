@@ -29,3 +29,7 @@ The app SHALL expand a morphology code into readable text, such as part of speec
 #### Scenario: Verb code
 - **WHEN** the user selects a word with a verb morphology code
 - **THEN** its tense, voice, mood and person are shown in words
+
+#### Scenario: Code not in the tables
+- **WHEN** the user selects a word whose morphology code is not in the app's tables
+- **THEN** the raw code is shown with a note that it cannot be expanded, and nothing is guessed
