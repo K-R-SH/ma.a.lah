@@ -132,5 +132,22 @@
    }
   ],
   "strict_verses": 82
+ },
+ "Tisch": {
+  "repaired_refs": [],
+  "rollup_sha256": "822f744fad4739cd75ffb161b10dad26d9a8ce2c77193ff17117d8b05dec578f",
+  "sample": [
+   {
+    "elements": 1,
+    "morphs": 0,
+    "ref": "Mark.16.0",
+    "sig": "lb[type];T1",
+    "strongs": 0,
+    "text_sha256": "e9619023f7ad0507ccc2f44d1ff58550018171c87f6d6f95c393cb2ca9eab3ba",
+    "texts": 1,
+    "words": 0
+   }
+  ],
+  "strict_verses": 99
  }
 }

@@ -32,9 +32,10 @@ invented text and have no source.
 | `ASV` | American Standard Version (1901), https://www.ebible.org/bible/asv/ | Public domain |
 | `FxEnglish` | Berean Standard Bible, https://berean.bible/ | Public domain (CC0). Its authors ask that derivative works which vary from the official text do not use the Berean name, so the excerpt is renamed. Produced in cooperation with Bible Hub, Discovery Bible, unfoldingWord, Bible Aquifer, OpenBible.com and the Berean Bible Translation Committee; terms at https://berean.bible/terms.htm |
 | `OSHB` | Open Scriptures Hebrew Bible, https://github.com/openscriptures/morphhb, based on the Westminster Leningrad Codex | The text is public domain. The Strong's and morphology tagging is by OpenScriptures.org and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: only a few chapters are kept, rewritten in SWORD's compressed format |
+| `Tisch` | Tischendorf's 8th edition Greek New Testament with morphology, edited by Ulrik Sandborg-Petersen, based on G. Clint Yale's Tischendorf text and Maurice A. Robinson's Westcott-Hort text, http://morphgnt.org | Public domain ("copy freely") |
 | `TSK` | Treasury of Scripture Knowledge (Canne, Browne, Blayney, Scott and others, about 1880) | Public domain |
 | `StrongsGreek`, `StrongsHebrew` | Strong's dictionaries (James Strong, 1890), https://www.bf.org/ | Public domain |
 
 Left out on purpose: modules whose own notes restrict use, even where their configuration says otherwise
 (THOT: CC BY-NC-ND 4.0 in its copyright line; LXX_th: no commercial use without permission; MorphGNT:
-permission given to CrossWire only; SBLGNT: free non-commercial distribution only).
+permission given to CrossWire only; SBLGNT: free non-commercial distribution only; WHNU, TR, Elzevir, Byz and Antoniades: CC BY-NC-SA 4.0; KJV from CrossWire: GPL).

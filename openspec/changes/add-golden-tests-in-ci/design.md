@@ -6,7 +6,7 @@ The licence field of a module's configuration is not enough. THOT says CC BY in 
 
 | In | Why |
 |---|---|
-| ASV, TSK, StrongsGreek, StrongsHebrew | public domain |
+| ASV, TSK, StrongsGreek, StrongsHebrew, Tisch | public domain |
 | BSB | CC0; its authors ask that derivatives do not use the Berean name, so the excerpt is `FxEnglish` |
 | OSHB | text public domain, tagging CC BY 4.0 with credit in the notices |
 
@@ -15,6 +15,8 @@ The licence field of a module's configuration is not enough. THOT says CC BY in 
 | THOT | CC BY-NC-ND 4.0 in its copyright line |
 | LXX_th | non-commercial use only |
 | MorphGNT, SBLGNT | permission for CrossWire only; non-commercial only |
+| WHNU, TR, Elzevir, Byz, Antoniades | CC BY-NC-SA 4.0 (non-commercial, and share-alike does not fit MIT-0) |
+| KJV (CrossWire module) | GPL |
 
 ## What is trimmed
 

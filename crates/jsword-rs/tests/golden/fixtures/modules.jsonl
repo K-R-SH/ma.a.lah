@@ -10,3 +10,4 @@
 {"id":"SynRaw","category":"Biblical Texts","lang":"la","driver":"RawText","versification":"KJV","source":"null","compress":"null","block":"null","feature":"null"}
 {"id":"SynWide","category":"Biblical Texts","lang":"la","driver":"zText4","versification":"Luther","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"null"}
 {"id":"TSK","category":"Commentaries","lang":"en","driver":"zCom","versification":"KJV","source":"ThML","compress":"ZIP","block":"BOOK","feature":"null"}
+{"id":"Tisch","category":"Biblical Texts","lang":"grc","driver":"zText","versification":"KJV","source":"OSIS","compress":"ZIP","block":"BOOK","feature":"StrongsNumbers"}

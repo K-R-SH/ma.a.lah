@@ -10,3 +10,4 @@ written. Say which, and which JSword commit.
 - 2026-12-19: added `fixtures/` (trimmed redistributable modules and synthetic ones) and
   `golden/fixtures/` (what JSword reads from them), JSword branch `jsword-stepbible-2026Q1`,
   commit 602f519. The older files in this folder are from the complete modules and are unchanged.
+- 2026-12-19: added the `Tisch` fixture (a public-domain Greek New Testament) to `fixtures/` and `golden/fixtures/`, same JSword build.

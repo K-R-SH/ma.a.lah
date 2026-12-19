@@ -10,6 +10,7 @@ Licences and credits are in [THIRD-PARTY-NOTICES.md](../../../../THIRD-PARTY-NOT
 |---|---|---|
 | `ASV` | a few chapters of the American Standard Version (public domain) | zText, book blocks, ZIP, OSIS with Strong's numbers, KJV numbering |
 | `FxEnglish` | a few chapters of a public-domain English Bible, renamed (see the notices) | OSIS with the list markup that JSword has to repair |
+| `Tisch` | a few chapters of Tischendorf's 8th edition (public domain) | Greek New Testament with Strong's numbers, morphology, lemmas and variant readings, polytonic |
 | `OSHB` | a few chapters of the Open Scriptures Hebrew Bible | MT numbering, Hebrew points, morphology |
 | `TSK` | a few chapters of the Treasury of Scripture Knowledge (public domain) | zCom, ThML |
 | `StrongsGreek` | 14 entries | zLD, TEI, Strong's key normalisation |
@@ -31,7 +32,7 @@ are not here; the synthetic modules stand in for the formats they use.
 cargo run -p jsword-rs --release --example make_fixtures -- <complete module root> crates/jsword-rs/tests/fixtures
 ```
 
-The tool needs the complete `ASV`, `BSB`, `OSHB`, `TSK`, `StrongsGreek` and `StrongsHebrew` modules
+The tool needs the complete `ASV`, `BSB`, `OSHB`, `Tisch`, `TSK`, `StrongsGreek` and `StrongsHebrew` modules
 (it keeps only the chapters and entries listed in `examples/make_fixtures.rs`). The output is the
 same every time. Then run the Java programs on the fixtures and write the goldens (see
 `tools/golden/README.md`) into `tests/golden/fixtures`, and add a line to `tests/golden/CHANGES.md`.

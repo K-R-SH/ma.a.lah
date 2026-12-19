@@ -478,6 +478,11 @@ fn trimmed_bibles(real: &Real, out: &Out) {
             ],
         ),
         (
+            "tisch.conf",
+            "Tisch",
+            &[("Mark", &[16]), ("John", &[1]), ("Jude", &[1])],
+        ),
+        (
             "tsk.conf",
             "TSK",
             &[("Gen", &[1]), ("Ps", &[23]), ("John", &[3])],
@@ -775,7 +780,9 @@ fn main() {
     let out = Out {
         root: PathBuf::from(&args[2]),
     };
-    let _ = std::fs::remove_dir_all(&out.root);
+    for part in ["mods.d", "modules"] {
+        let _ = std::fs::remove_dir_all(out.root.join(part));
+    }
     let real = Real {
         root: &real_root,
         storage: Arc::new(FsStorage::new(&real_root)),
