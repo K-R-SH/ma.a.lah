@@ -24,9 +24,9 @@ app/                React front end (Vite, TypeScript, Tailwind, shadcn/ui, TanS
 
 **Front end.** The tokens (teal `#17758f`, maroon `#9d0025`, Literata and Inter, Cardo for original-language text, the lilac in the dark theme) come from the design system and become CSS variables in one file, with a light and a dark set. shadcn/ui components are copied into the repository and restyled from the tokens. Routing is a hash router, so a later web build needs no server rules. Server state (settings, modules) goes through TanStack Query and nothing else holds a copy. The **System** theme follows `prefers-color-scheme`.
 
-**Layout.** Under 640 px the left rail turns into a bottom bar, and nothing in the shell scrolls sideways at 360 px wide. Buttons are 44 px high, except the small 36 px buttons the design allows in dense desktop lists. Visible focus rings, `aria-current` on the active screen, and no motion when the system asks for reduced motion.
+**Layout.** The shell follows the UI design: a left sidebar with Read, Search, Library, Notes and bookmarks and Settings. Search and Notes are shown greyed out until M2b and M3. Under 640 px the sidebar becomes the design's bottom tab bar, and nothing in the shell scrolls sideways at 360 px wide. The floating chapter circle is part of the reading change. Help is not in the design: a Help card at the bottom of Settings opens it (proposed, wireframed). Buttons are 44 px high, except the small 36 px buttons the design allows in dense desktop lists. Visible focus rings, `aria-current` on the active screen, and no motion when the system asks for reduced motion.
 
-**Help page.** A React page with a few sections of plain text, a table of contents and no network use. The full guide stays on the docs site.
+**Help page.** A React page with a few sections of plain text, a table of contents and no network use, laid out like the Settings screen (cards on the design's tokens). The full guide stays on the docs site.
 
 ## Decisions
 

@@ -6,22 +6,26 @@ Give the app one window with a way to move between its screens, a theme, and a s
 ## ADDED Requirements
 
 ### Requirement: Screens and navigation
-The app SHALL provide the screens Reader, Library, Settings and Help, and a navigation control that opens each of them and marks the open one. The control MUST be reachable and usable with the keyboard alone.
+The app SHALL provide a navigation control with the items Read, Search, Library, Notes and bookmarks, and Settings, as in the UI design, and it MUST mark the open one. Search and Notes and bookmarks SHALL be shown but unavailable until the changes that build them are done. The control MUST be reachable and usable with the keyboard alone.
 
 #### Scenario: Open a screen
 - **WHEN** the user chooses Library in the navigation
 - **THEN** the Library screen is shown and Library is marked as the current screen
+
+#### Scenario: Screen not built yet
+- **WHEN** the user tries to open Search before it is built
+- **THEN** nothing opens, the item is marked unavailable to assistive technology, and the shell stays where it was
 
 #### Scenario: Keyboard only
 - **WHEN** the user moves through the navigation with Tab and Enter
 - **THEN** every screen can be opened and the focused item is visibly marked
 
 ### Requirement: Narrow windows
-The navigation SHALL move to the bottom of the window when the window is narrower than 640 px, and the shell MUST NOT scroll sideways at 360 px wide.
+When the window is narrower than 640 px the navigation SHALL become a tab bar at the bottom with the same items, as in the design's phone boards, and the shell MUST NOT scroll sideways at 360 px wide. The chapter circle that sits above the tab bar belongs to `add-reading-and-navigation`.
 
 #### Scenario: Narrow window
 - **WHEN** the window is 360 px wide
-- **THEN** the navigation is at the bottom and the page has no horizontal scrollbar
+- **THEN** the navigation is a tab bar at the bottom and the page has no horizontal scrollbar
 
 ### Requirement: Theme
 The app SHALL offer a light and a dark theme, and a System choice that follows the operating system's setting, and MUST apply a change of theme without a restart.
@@ -38,7 +42,7 @@ The app MUST NOT animate movement when the operating system asks for reduced mot
 - **THEN** screen changes and panels appear without movement
 
 ### Requirement: Help page
-The app SHALL include a help page that works offline, has a table of contents, and covers reading, going to a passage, comparing versions, adding a Bible, and settings. It MUST NOT need a network connection.
+The app SHALL include a help page, opened from a Help card on the Settings screen, that works offline, has a table of contents, and covers reading, going to a passage, comparing versions, adding a Bible, and settings. It MUST NOT need a network connection.
 
 #### Scenario: Offline help
 - **WHEN** the device has no network and the user opens Help
