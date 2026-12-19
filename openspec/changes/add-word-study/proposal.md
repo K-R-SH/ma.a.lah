@@ -12,7 +12,7 @@ Original-language study is a main reason people use STEP. A user needs to tap a 
 
 Out of scope: interlinear display (see `add-interlinear-view`), colour coding by grammar, vocabulary lists and frequency counts.
 
-Milestone: M2b. The morphology requirement (`Readable morphology` in the delta spec) is built in M3, with morphology display and colouring, as the [screens table](/docs/design/screens) says. The rest is M2b.
+Milestone: M2b.
 
 ## Capabilities
 
