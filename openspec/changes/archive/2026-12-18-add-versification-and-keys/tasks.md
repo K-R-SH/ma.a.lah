@@ -15,7 +15,8 @@
 - [x] 3.1 Port the mapper and the 18 tables
 - [x] 3.2 Golden test over 342 system pairs
 - [x] 3.3 Document the deliberate differences (see Design)
-- [ ] 3.4 Offset entries, if a future table needs them
+
+Not done: offset entries (`+1`, `-2`) in mapping tables. No bundled table has one. Add them if a future table does.
 
 ## 4. Module versification
 - [x] 4.1 The module's `Versification` setting picks the system; unknown falls back to KJV

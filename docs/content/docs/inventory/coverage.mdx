@@ -3,36 +3,36 @@ title: Coverage of JSword and STEP
 description: How much of the Java code the plan ports, replaces, defers or drops, counted in lines.
 ---
 
-This page counts the Java and JavaScript source of the two reference projects and puts every line in one group of the plan. It shows what the plan covers and what it leaves out. The groups follow the [port map](/docs/architecture/port-map), the [inventory](/docs/inventory) and the [cut list](/docs/inventory/cut-list), so they are **Proposed** until the owner signs off the cut list.
+This page counts the Java and JavaScript source of the two reference projects and puts every line in one group of the plan. It shows what the plan covers and what it leaves out. The groups follow the [port map](/docs/architecture/port-map), the [inventory](/docs/inventory) and the [cut list](/docs/inventory/cut-list), so they follow the decisions of the M0 sign-off. JSword's numbers were updated after M1 (2026-12-18): the plan moved some work between milestones, so the groups changed. STEP's numbers are as they were at M0.
 
 ## How it was counted
 
 - Lines of source, with blank lines and comments, so the numbers are rough. They compare size, not effort.
 - JSword is the `jsword-stepbible-2026Q1` branch (commit 602f519), the same reference as the [spikes](/docs/research/sword-spikes). STEP is the default branch at commit 6935357. Only `src/main` of Java is counted for both, plus the JavaScript of the web front end. Bundled libraries and tests are left out. CSS, HTML, JSPs and the 77 MB of data are not counted.
-- The script is `tools/coverage/count.py`. Run it with the two clones as arguments to get the same numbers.
+- The script is `tools/coverage/count.py`. Run it with the two clones as arguments to get the same numbers. The STEP clone is optional, to recount only JSword.
 
 ## JSword
 
 ```mermaid
 pie showData title JSword Java lines by plan (85,565 in total)
-  "Ported in M1" : 46885
+  "Ported in M1 (done)" : 46806
   "Replaced by a library" : 28056
-  "Ported in M3" : 6179
+  "Ported in M2 and M3" : 4940
   "Not needed" : 3914
-  "Deferred" : 531
+  "Deferred" : 1849
 ```
 
 | Group | Lines | Share | What is in it |
 |---|---:|---:|---|
-| Ported in M1 | 46,885 | 54.8% | Module reading `book/sword` (12,796), versification (13,707), passage (11,858), book core, basic, study and the OSIS and plain text filters (8,524) |
+| Ported in M1 (done) | 46,806 | 54.7% | Module reading `book/sword` (12,796), versification (13,707), passage (11,858), book core, basic, study and the OSIS filter (8,445). JSword reads TEI with the same OSIS filter, so it is included |
 | Replaced by a library | 28,056 | 32.8% | `index` becomes Tantivy (6,157). `org.crosswire.common` becomes the Rust standard library and small crates (21,899) |
-| Ported in M3 | 6,179 | 7.2% | ThML and GBF filters (4,562), module download and install (1,617) |
+| Ported in M2 and M3 | 4,940 | 5.8% | Plain text filter (79, M2), ThML filter (3,244, M3), module download and install (1,617, M3) |
 | Not needed | 3,914 | 4.6% | The Java facade `bridge` (1,217), examples that become tests (1,052), messages, locale, helper and licence-header files (1,645) |
-| Deferred | 531 | 0.6% | Daily readings |
+| Deferred | 1,849 | 2.2% | Daily readings (531), GBF filter (1,318: no chosen module uses it) |
 
-The part of JSword that the port carries over line for line is about 62% of its code. A third is replaced, and most of that is general-purpose utility code that Rust already has.
+The part of JSword that the port carries over line for line is about 60% of its code (62% with GBF). A third is replaced, and most of that is general-purpose utility code that Rust already has. M1 is done: the 46,806 lines in the first row pass golden tests against Java JSword. Three things inside that row are not ported yet: BZIP2 and XZ blocks and cipher keys (both deferred, see below) and the plain text filter (M2).
 
-**Worth checking.** `org.crosswire.common` holds code the app does use: compression (1,293 lines), cipher keys (683), progress, text diff and XML helpers. "Replaced" means a crate does the job, so each of these needs a named crate before M1 ends. [Libraries](/docs/research/libraries) lists the candidates.
+**Compression and cipher keys.** `org.crosswire.common` holds code the app does use: compression (1,293 lines), cipher keys (683), progress, text diff and XML helpers. Zlib uses the `flate2` crate and LZSS was written by hand (M1). BZIP2 and XZ blocks (`add-bzip2-xz-blocks`) and cipher keys (`add-module-ciphers`) are deferred, since no chosen module needs them. The XML parser is our own small one, not a crate (see `design.md` of the archived `add-document-model` change). [Libraries](/docs/research/libraries) lists the candidates.
 
 ## STEP
 

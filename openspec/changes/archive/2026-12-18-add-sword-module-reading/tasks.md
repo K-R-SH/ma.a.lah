@@ -18,4 +18,5 @@
 ## 4. Checks
 - [x] 4.1 Golden test: about 235,000 entries of 10 modules, roll-up hashes identical to Java
 - [x] 4.2 Scenario tests for each spec scenario on synthetic in-memory modules
-- [ ] 4.3 Golden run in CI (needs a way to supply the modules; see the open question in the report)
+
+Moved out of this change: golden run in CI to `add-golden-tests-in-ci`; cipher keys to `add-module-ciphers`; BZIP2 and XZ blocks to `add-bzip2-xz-blocks`.

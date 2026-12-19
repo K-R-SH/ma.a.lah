@@ -24,7 +24,8 @@ flowchart LR
 - OSIS parser producing the [document model](/docs/domain/document-model)
 - Golden tests against Java JSword on real modules
 - Done when the parity suite passes for the chosen modules
-- **In progress** (2026-12-18): reading, keys, passages, verse mapping and the OSIS tree pass their golden tests against Java JSword. Not yet done: ThML and GBF parsing, cipher keys, BZIP2 and XZ blocks. Details are in the change folders under `openspec/changes`.
+- **Done**, 2026-12-18 (PR 21): reading, keys, passages, verse mapping and the OSIS tree pass their golden tests against Java JSword. The four changes are archived under `openspec/changes/archive`, and their specs are in `openspec/specs`.
+- Moved out of M1: TEI parsing (M2, `add-tei-parser`), ThML parsing (M3, `add-thml-parser`), GBF parsing (deferred, `add-gbf-parser`), golden tests in CI (M2, `add-golden-tests-in-ci`), cipher keys (deferred, `add-module-ciphers`), BZIP2 and XZ blocks (deferred, `add-bzip2-xz-blocks`)
 
 ## M2: Desktop MVP
 
