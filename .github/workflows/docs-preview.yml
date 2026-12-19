@@ -41,6 +41,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: docs/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Lint and format (Biome)
+        run: pnpm lint
+      - name: Type check
+        run: pnpm types:check
       - run: pnpm build
       - uses: actions/upload-artifact@v4
         with:

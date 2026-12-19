@@ -137,10 +137,10 @@ fn data_path(conf: &str) -> String {
         .to_string()
 }
 
-fn testaments<'a>(
-    v: &'a Versification,
-    e: &'a Entries,
-) -> Vec<(Testament, &'static str, Vec<(u32, &'a Vec<u8>)>)> {
+/// The entries of one testament: (testament, file name, (ordinal, bytes) in order).
+type TestamentEntries<'a> = (Testament, &'static str, Vec<(u32, &'a Vec<u8>)>);
+
+fn testaments<'a>(v: &'a Versification, e: &'a Entries) -> Vec<TestamentEntries<'a>> {
     [(Testament::Old, "ot"), (Testament::New, "nt")]
         .into_iter()
         .map(|(t, n)| {
@@ -181,8 +181,9 @@ fn write_zverse(
                 _ => o.to_string(),
             }
         };
-        let (mut blocks, mut entries): (Vec<Vec<u8>>, Vec<(u32, u32, u32, usize)>) =
-            (Vec::new(), Vec::new());
+        // (index position, block number, start in block, size)
+        type Placed = (u32, u32, u32, usize);
+        let (mut blocks, mut entries): (Vec<Vec<u8>>, Vec<Placed>) = (Vec::new(), Vec::new());
         let mut last = String::new();
         for (o, bytes) in &list {
             let g = group(*o);
@@ -437,9 +438,11 @@ impl Real<'_> {
     }
 }
 
+/// (conf file, module id, (book, chapters) kept)
+type Job<'a> = (&'a str, &'a str, &'a [(&'a str, &'a [u32])]);
+
 fn trimmed_bibles(real: &Real, out: &Out) {
-    // (conf file, module id, chapters kept)
-    let jobs: &[(&str, &str, &[(&str, &[u32])])] = &[
+    let jobs: &[Job] = &[
         (
             "asv.conf",
             "ASV",

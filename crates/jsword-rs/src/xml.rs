@@ -54,7 +54,12 @@ fn is_name_start(c: char) -> bool {
 }
 
 fn is_name_char(c: char) -> bool {
-    is_name_start(c) || c.is_ascii_digit() || c == '-' || c == '.' || c.is_numeric() || c == '\u{b7}'
+    is_name_start(c)
+        || c.is_ascii_digit()
+        || c == '-'
+        || c == '.'
+        || c.is_numeric()
+        || c == '\u{b7}'
 }
 
 /// The characters XML 1.0 allows.
@@ -70,7 +75,10 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn warn(&mut self, offset: usize, message: impl Into<String>) {
-        self.warnings.push(Warning { offset, message: message.into() });
+        self.warnings.push(Warning {
+            offset,
+            message: message.into(),
+        });
     }
 
     fn rest(&self) -> &'a str {
@@ -138,7 +146,10 @@ impl<'a> Parser<'a> {
                     return c.to_string();
                 }
                 Some(_) => {
-                    self.warn(start, format!("character reference &{body}; is not allowed in XML"));
+                    self.warn(
+                        start,
+                        format!("character reference &{body}; is not allowed in XML"),
+                    );
                     self.pos += semi + 1;
                     return " ".to_string();
                 }
@@ -167,7 +178,10 @@ impl<'a> Parser<'a> {
                 _ => {
                     if !is_xml_char(c) {
                         let at = self.pos;
-                        self.warn(at, format!("character U+{:04X} is not allowed in XML", c as u32));
+                        self.warn(
+                            at,
+                            format!("character U+{:04X} is not allowed in XML", c as u32),
+                        );
                         out.push(' ');
                     } else if c == '\r' {
                         // XML turns CRLF and a lone CR into LF.
@@ -221,7 +235,10 @@ impl<'a> Parser<'a> {
                             if is_xml_char(c) {
                                 out.push(c);
                             } else {
-                                self.warn(self.pos, format!("character U+{:04X} is not allowed in XML", c as u32));
+                                self.warn(
+                                    self.pos,
+                                    format!("character U+{:04X} is not allowed in XML", c as u32),
+                                );
                                 out.push(' ');
                             }
                             self.pos += c.len_utf8();
@@ -232,7 +249,10 @@ impl<'a> Parser<'a> {
             _ => {
                 self.warn(at, "attribute value without quotes");
                 while let Some(c) = self.peek() {
-                    if c.is_whitespace() || c == '>' || (c == '/' && self.rest()[1..].starts_with('>')) {
+                    if c.is_whitespace()
+                        || c == '>'
+                        || (c == '/' && self.rest()[1..].starts_with('>'))
+                    {
                         break;
                     }
                     out.push(c);
@@ -309,7 +329,12 @@ impl<'a> Parser<'a> {
         // CDATA section sits between them: those split the run there too.
         let mut barrier = false;
 
-        fn add(stack: &mut [(Element, usize)], roots: &mut Vec<Xml>, node: Xml, barrier: &mut bool) {
+        fn add(
+            stack: &mut [(Element, usize)],
+            roots: &mut Vec<Xml>,
+            node: Xml,
+            barrier: &mut bool,
+        ) {
             let list = match stack.last_mut() {
                 Some((e, _)) => &mut e.children,
                 None => roots,
@@ -343,8 +368,8 @@ impl<'a> Parser<'a> {
                 continue;
             }
             let at = self.pos;
-            if rest.starts_with("<!--") {
-                match rest[4..].find("-->") {
+            if let Some(after) = rest.strip_prefix("<!--") {
+                match after.find("-->") {
                     Some(i) => {
                         self.pos += 4 + i + 3;
                         barrier = true;
@@ -354,19 +379,29 @@ impl<'a> Parser<'a> {
                         self.pos = self.src.len();
                     }
                 }
-            } else if rest.starts_with("<![CDATA[") {
-                match rest[9..].find("]]>") {
+            } else if let Some(after) = rest.strip_prefix("<![CDATA[") {
+                match after.find("]]>") {
                     Some(i) => {
-                        let t = &rest[9..9 + i];
+                        let t = &after[..i];
                         barrier = true;
-                        add(&mut stack, &mut roots, Xml::Text(t.to_string()), &mut barrier);
+                        add(
+                            &mut stack,
+                            &mut roots,
+                            Xml::Text(t.to_string()),
+                            &mut barrier,
+                        );
                         barrier = true;
                         self.pos += 9 + i + 3;
                     }
                     None => {
                         self.warn(at, "CDATA section is not closed");
                         barrier = true;
-                        add(&mut stack, &mut roots, Xml::Text(rest[9..].to_string()), &mut barrier);
+                        add(
+                            &mut stack,
+                            &mut roots,
+                            Xml::Text(rest[9..].to_string()),
+                            &mut barrier,
+                        );
                         self.pos = self.src.len();
                     }
                 }
@@ -404,7 +439,8 @@ impl<'a> Parser<'a> {
                             Some(i) => {
                                 while stack.len() > i + 1 {
                                     let (e, started) = stack.last().unwrap();
-                                    let msg = format!("element <{}> is closed by </{name}>", e.name);
+                                    let msg =
+                                        format!("element <{}> is closed by </{name}>", e.name);
                                     let started = *started;
                                     self.warn(started, msg);
                                     close(&mut stack, &mut roots);
@@ -416,7 +452,12 @@ impl<'a> Parser<'a> {
                     }
                     None => {
                         self.warn(at, "'</' does not start an end tag");
-                        add(&mut stack, &mut roots, Xml::Text("</".to_string()), &mut barrier);
+                        add(
+                            &mut stack,
+                            &mut roots,
+                            Xml::Text("</".to_string()),
+                            &mut barrier,
+                        );
                     }
                 }
             } else {
@@ -424,7 +465,11 @@ impl<'a> Parser<'a> {
                 match self.name().map(str::to_string) {
                     Some(name) => {
                         let (attrs, empty) = self.tag_rest(&name);
-                        let el = Element { name, attrs, children: Vec::new() };
+                        let el = Element {
+                            name,
+                            attrs,
+                            children: Vec::new(),
+                        };
                         if empty {
                             add(&mut stack, &mut roots, Xml::Element(el), &mut barrier);
                         } else {
@@ -433,7 +478,12 @@ impl<'a> Parser<'a> {
                     }
                     None => {
                         self.warn(at, "'<' does not start a tag");
-                        add(&mut stack, &mut roots, Xml::Text("<".to_string()), &mut barrier);
+                        add(
+                            &mut stack,
+                            &mut roots,
+                            Xml::Text("<".to_string()),
+                            &mut barrier,
+                        );
                     }
                 }
             }
@@ -450,9 +500,16 @@ impl<'a> Parser<'a> {
 
 /// Parse a fragment. This never fails: see the module notes for how problems are repaired.
 pub fn parse_fragment(text: &str) -> Fragment {
-    let mut p = Parser { src: text, pos: 0, warnings: Vec::new() };
+    let mut p = Parser {
+        src: text,
+        pos: 0,
+        warnings: Vec::new(),
+    };
     let nodes = p.parse();
-    Fragment { nodes, warnings: p.warnings }
+    Fragment {
+        nodes,
+        warnings: p.warnings,
+    }
 }
 
 #[cfg(test)]
@@ -462,7 +519,10 @@ mod tests {
     fn el(name: &str, attrs: &[(&str, &str)], children: Vec<Xml>) -> Xml {
         Xml::Element(Element {
             name: name.into(),
-            attrs: attrs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+            attrs: attrs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
             children,
         })
     }
@@ -473,7 +533,9 @@ mod tests {
 
     #[test]
     fn well_formed_has_no_warnings() {
-        let f = parse_fragment("a <w lemma=\"x y\" morph='m'>b &amp; &#x41;&#66;</w><l sID=\"1\"/> <!-- c --><?pi?>d");
+        let f = parse_fragment(
+            "a <w lemma=\"x y\" morph='m'>b &amp; &#x41;&#66;</w><l sID=\"1\"/> <!-- c --><?pi?>d",
+        );
         assert!(f.warnings.is_empty(), "{:?}", f.warnings);
         assert_eq!(
             f.nodes,
@@ -503,7 +565,10 @@ mod tests {
     #[test]
     fn unclosed_element_is_closed_with_a_warning() {
         let f = parse_fragment("<p>one <hi>two");
-        assert_eq!(f.nodes, vec![el("p", &[], vec![t("one "), el("hi", &[], vec![t("two")])])]);
+        assert_eq!(
+            f.nodes,
+            vec![el("p", &[], vec![t("one "), el("hi", &[], vec![t("two")])])]
+        );
         assert_eq!(f.warnings.len(), 2);
     }
 
@@ -517,20 +582,41 @@ mod tests {
     #[test]
     fn end_tag_closes_inner_elements() {
         let f = parse_fragment("<p><hi>a</p>b");
-        assert_eq!(f.nodes, vec![el("p", &[], vec![el("hi", &[], vec![t("a")])]), t("b")]);
+        assert_eq!(
+            f.nodes,
+            vec![el("p", &[], vec![el("hi", &[], vec![t("a")])]), t("b")]
+        );
         assert_eq!(f.warnings.len(), 1);
     }
 
     #[test]
     fn bad_entities_and_stray_brackets_stay_text() {
         let f = parse_fragment("a & b &nbsp; <3 <w x=1>c</w>");
-        assert_eq!(f.nodes, vec![t("a & b &nbsp; <3 "), el("w", &[("x", "1")], vec![t("c")])]);
+        assert_eq!(
+            f.nodes,
+            vec![t("a & b &nbsp; <3 "), el("w", &[("x", "1")], vec![t("c")])]
+        );
         assert!(f.warnings.len() >= 4);
     }
 
     #[test]
     fn broken_tags_never_panic() {
-        for s in ["<", "<a", "<a x", "<a x=", "<a x=\"", "</", "</a", "<!--", "<![CDATA[", "&", "&#", "&#xZ;", "<a b='c' d>", "\u{0}"] {
+        for s in [
+            "<",
+            "<a",
+            "<a x",
+            "<a x=",
+            "<a x=\"",
+            "</",
+            "</a",
+            "<!--",
+            "<![CDATA[",
+            "&",
+            "&#",
+            "&#xZ;",
+            "<a b='c' d>",
+            "\u{0}",
+        ] {
             let f = parse_fragment(s);
             assert!(!f.warnings.is_empty(), "{s:?} should warn");
         }

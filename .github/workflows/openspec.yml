@@ -1,0 +1,29 @@
+name: openspec
+
+# Checks that every change and spec under openspec/ is well formed.
+
+on:
+  push:
+    branches: [main]
+    paths: ['openspec/**', '.github/workflows/openspec.yml']
+  pull_request:
+    paths: ['openspec/**', '.github/workflows/openspec.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      OPENSPEC_TELEMETRY: '0'
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      - name: Check out
+        run: |
+          git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate changes and specs
+        run: npx --yes @fission-ai/openspec@2.4.1 validate --all

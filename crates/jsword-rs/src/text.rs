@@ -12,7 +12,8 @@ pub fn decode(data: &[u8], charset: &str) -> String {
         let cleaned: Vec<u8> = data
             .iter()
             .map(|&c| {
-                let bad = (c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0D) || matches!(c, 0x81 | 0x8D | 0x8F | 0x90 | 0x9D);
+                let bad = (c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0D)
+                    || matches!(c, 0x81 | 0x8D | 0x8F | 0x90 | 0x9D);
                 if bad {
                     b' '
                 } else {

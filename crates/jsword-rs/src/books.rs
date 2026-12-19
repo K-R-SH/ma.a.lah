@@ -138,19 +138,26 @@ pub const BOOKS: &[(&str, bool)] = &[
     ("1Meq", false),
     ("2Meq", false),
     ("3Meq", false),
-    ("3Bar", false)
+    ("3Bar", false),
 ];
 
 static NAMES: &str = include_str!("../data/BibleNames.properties");
 
 /// JSword's `BookName.normalize`: drop dots and spaces, lower case.
 pub fn normalize(s: &str) -> String {
-    s.chars().filter(|c| *c != '.' && *c != ' ').collect::<String>().to_lowercase()
+    s.chars()
+        .filter(|c| *c != '.' && *c != ' ')
+        .collect::<String>()
+        .to_lowercase()
 }
 
 /// The table's own copy of an OSIS id, so positions can hold `&'static str`.
 pub fn static_osis(osis: &str) -> &'static str {
-    BOOKS.iter().find(|(o, _)| *o == osis).map(|(o, _)| *o).expect("book in the table")
+    BOOKS
+        .iter()
+        .find(|(o, _)| *o == osis)
+        .map(|(o, _)| *o)
+        .expect("book in the table")
 }
 
 pub fn is_short_book(osis: &str) -> bool {
@@ -160,7 +167,10 @@ pub fn is_short_book(osis: &str) -> bool {
 /// Canonical OSIS id for text such as `john`, `1 Cor`, or `Intro.OT` (JSword's `BibleBook.fromOSIS`).
 pub fn from_osis(s: &str) -> Option<&'static str> {
     let n = normalize(s);
-    BOOKS.iter().find(|(o, _)| normalize(o) == n).map(|(o, _)| *o)
+    BOOKS
+        .iter()
+        .find(|(o, _)| normalize(o) == n)
+        .map(|(o, _)| *o)
 }
 
 struct BookName {
@@ -183,7 +193,8 @@ impl BookName {
         if self.norm_long.starts_with(n) {
             return true;
         }
-        self.norm_short.starts_with(n) || (!self.norm_short.is_empty() && n.starts_with(&self.norm_short))
+        self.norm_short.starts_with(n)
+            || (!self.norm_short.is_empty() && n.starts_with(&self.norm_short))
     }
 }
 
@@ -225,15 +236,33 @@ fn names() -> &'static Names {
         let mut by_osis = HashMap::new();
         for bi in &order {
             let osis = BOOKS[*bi].0;
-            let full = props.get(&format!("{osis}.Full")).cloned().unwrap_or_default();
-            let mut short = props.get(&format!("{osis}.Short")).cloned().unwrap_or_default();
+            let full = props
+                .get(&format!("{osis}.Full"))
+                .cloned()
+                .unwrap_or_default();
+            let mut short = props
+                .get(&format!("{osis}.Short"))
+                .cloned()
+                .unwrap_or_default();
             if short.is_empty() {
                 short = full.clone();
             }
-            let alt_raw = normalize(props.get(&format!("{osis}.Alt")).map(String::as_str).unwrap_or(""));
+            let alt_raw = normalize(
+                props
+                    .get(&format!("{osis}.Alt"))
+                    .map(String::as_str)
+                    .unwrap_or(""),
+            );
             let alt = java_split_comma(&alt_raw);
             by_osis.insert(osis, ordered.len());
-            ordered.push(BookName { osis, norm_long: normalize(&full), norm_short: normalize(&short), long: full, short, alt });
+            ordered.push(BookName {
+                osis,
+                norm_long: normalize(&full),
+                norm_short: normalize(&short),
+                long: full,
+                short,
+                alt,
+            });
         }
         let group_of = |bi: usize| -> usize {
             if bi >= matt && bi <= rev {
@@ -244,7 +273,8 @@ fn names() -> &'static Names {
                 2
             }
         };
-        let mut groups: Vec<[HashMap<String, usize>; 3]> = vec![Default::default(), Default::default(), Default::default()];
+        let mut groups: Vec<[HashMap<String, usize>; 3]> =
+            vec![Default::default(), Default::default(), Default::default()];
         for (n, bi) in order.iter().enumerate() {
             let g = &mut groups[group_of(*bi)];
             g[0].insert(ordered[n].norm_long.clone(), n);
@@ -253,7 +283,11 @@ fn names() -> &'static Names {
                 g[2].insert(a, n);
             }
         }
-        Names { ordered, by_osis, groups }
+        Names {
+            ordered,
+            by_osis,
+            groups,
+        }
     })
 }
 
@@ -292,18 +326,26 @@ pub fn find_book(find: &str) -> Option<&'static str> {
     if !find.chars().any(char::is_alphabetic) {
         return None;
     }
-    from_osis(find).or_else(|| lookup(find, false)).or_else(|| lookup(find, true))
+    from_osis(find)
+        .or_else(|| lookup(find, false))
+        .or_else(|| lookup(find, true))
 }
 
 /// The name JSword prints by default (the full English name), for example `Genesis`.
 pub fn preferred_name(osis: &str) -> &'static str {
     let n = names();
-    n.by_osis.get(osis).map(|i| n.ordered[*i].long.as_str()).unwrap_or("")
+    n.by_osis
+        .get(osis)
+        .map(|i| n.ordered[*i].long.as_str())
+        .unwrap_or("")
 }
 
 pub fn short_name(osis: &str) -> &'static str {
     let n = names();
-    n.by_osis.get(osis).map(|i| n.ordered[*i].short.as_str()).unwrap_or("")
+    n.by_osis
+        .get(osis)
+        .map(|i| n.ordered[*i].short.as_str())
+        .unwrap_or("")
 }
 
 #[cfg(test)]

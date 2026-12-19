@@ -29,12 +29,16 @@ impl Compression {
         match self {
             Compression::Zip => {
                 let mut out = Vec::with_capacity(expected.unwrap_or(data.len() * 4));
-                flate2::read::ZlibDecoder::new(data).read_to_end(&mut out).map_err(|e| e.to_string())?;
+                flate2::read::ZlibDecoder::new(data)
+                    .read_to_end(&mut out)
+                    .map_err(|e| e.to_string())?;
                 Ok(out)
             }
             Compression::Gzip => {
                 let mut out = Vec::with_capacity(expected.unwrap_or(data.len() * 4));
-                flate2::read::GzDecoder::new(data).read_to_end(&mut out).map_err(|e| e.to_string())?;
+                flate2::read::GzDecoder::new(data)
+                    .read_to_end(&mut out)
+                    .map_err(|e| e.to_string())?;
                 Ok(out)
             }
             Compression::Lzss => Ok(lzss_uncompress(data, expected.unwrap_or(4096))),
@@ -103,7 +107,10 @@ mod tests {
         let mut e = ZlibEncoder::new(Vec::new(), C::default());
         e.write_all(b"In the beginning").unwrap();
         let z = e.finish().unwrap();
-        assert_eq!(Compression::Zip.uncompress(&z, Some(16)).unwrap(), b"In the beginning");
+        assert_eq!(
+            Compression::Zip.uncompress(&z, Some(16)).unwrap(),
+            b"In the beginning"
+        );
     }
 
     #[test]
@@ -114,12 +121,18 @@ mod tests {
         let pos = RING_SIZE - MAX_STORE_LENGTH;
         let mut data = vec![0b0000_0111, b'a', b'b', b'c'];
         data.push((pos & 0xFF) as u8);
-        data.push((((pos >> 4) & 0xF0) | 0) as u8); // length = 0 + THRESHOLD = 3
-        assert_eq!(Compression::Lzss.uncompress(&data, None).unwrap(), b"abcabc");
+        data.push(((pos >> 4) & 0xF0) as u8); // length = 0 + THRESHOLD = 3
+        assert_eq!(
+            Compression::Lzss.uncompress(&data, None).unwrap(),
+            b"abcabc"
+        );
     }
 
     #[test]
     fn unsupported_kinds_say_so() {
-        assert!(Compression::Xz.uncompress(b"", None).unwrap_err().contains("not supported"));
+        assert!(Compression::Xz
+            .uncompress(b"", None)
+            .unwrap_err()
+            .contains("not supported"));
     }
 }

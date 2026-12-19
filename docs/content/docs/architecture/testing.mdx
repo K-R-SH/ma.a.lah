@@ -46,6 +46,7 @@ The reference is the JSword branch `jsword-stepbible-2026Q1` of STEPBible/jsword
 - **Fuzzing** the markup parsers with malformed input (Proposed: `cargo fuzz`).
 - **End-to-end tests** of the Tauri app (Proposed: Playwright, later).
 - **CI:** build the core crates alone to enforce [ADR 0001](/docs/adr/0001-core-crates-without-tauri).
+- **Static checks in CI:** `cargo fmt --check` and `cargo clippy -- -D warnings` for the Rust crates; Biome (lint and format) and `tsc --noEmit` for the docs site; `openspec validate --all` for the specs. Rust has no null and the compiler checks types; the docs use TypeScript strict mode.
 
 ## Test modules
 

@@ -35,7 +35,10 @@ fn same_system(a: &Passage, b: &Passage) -> Result<()> {
 
 impl Passage {
     pub fn empty(v11n: &'static Versification) -> Passage {
-        Passage { v11n, ranges: Vec::new() }
+        Passage {
+            v11n,
+            ranges: Vec::new(),
+        }
     }
 
     /// Parse a reference list such as `John 3:16-18; Rom 1`. Like JSword, a failed first attempt is retried
@@ -52,7 +55,10 @@ impl Passage {
         Ok(p)
     }
 
-    pub fn from_ordinals(v11n: &'static Versification, ordinals: impl IntoIterator<Item = u32>) -> Passage {
+    pub fn from_ordinals(
+        v11n: &'static Versification,
+        ordinals: impl IntoIterator<Item = u32>,
+    ) -> Passage {
         let mut p = Passage::empty(v11n);
         for o in ordinals {
             p.add_range(o, o);
@@ -91,7 +97,11 @@ impl Passage {
 
     pub fn add(&mut self, key: &VerseKey) -> Result<()> {
         if key.versification().name != self.v11n.name {
-            return Err(Error::NoSuchKey(format!("cannot add a {} key to a {} passage", key.versification().name, self.v11n.name)));
+            return Err(Error::NoSuchKey(format!(
+                "cannot add a {} key to a {} passage",
+                key.versification().name,
+                self.v11n.name
+            )));
         }
         self.add_range(key.ordinal(), key.ordinal());
         Ok(())
@@ -102,7 +112,17 @@ impl Passage {
     }
 
     pub fn contains_ordinal(&self, ordinal: u32) -> bool {
-        self.ranges.binary_search_by(|&(s, e)| if ordinal < s { std::cmp::Ordering::Greater } else if ordinal > e { std::cmp::Ordering::Less } else { std::cmp::Ordering::Equal }).is_ok()
+        self.ranges
+            .binary_search_by(|&(s, e)| {
+                if ordinal < s {
+                    std::cmp::Ordering::Greater
+                } else if ordinal > e {
+                    std::cmp::Ordering::Less
+                } else {
+                    std::cmp::Ordering::Equal
+                }
+            })
+            .is_ok()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -121,7 +141,10 @@ impl Passage {
     /// Verses in canonical order, each once.
     pub fn verses(&self) -> impl Iterator<Item = VerseKey> + '_ {
         let v = self.v11n;
-        self.ranges.iter().flat_map(|&(s, e)| s..=e).map(move |o| VerseKey::from_ordinal(v, o))
+        self.ranges
+            .iter()
+            .flat_map(|&(s, e)| s..=e)
+            .map(move |o| VerseKey::from_ordinal(v, o))
     }
 
     pub fn union(&self, other: &Passage) -> Result<Passage> {

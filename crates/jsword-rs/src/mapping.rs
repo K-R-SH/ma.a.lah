@@ -37,8 +37,24 @@ macro_rules! tables {
 
 /// `(system name, table text)`. KJVAPlus has no table: it is the hub.
 const TABLES: &[(&str, &str)] = tables![
-    "Calvin", "Catholic", "Catholic2", "DarbyFr", "German", "KJV", "KJVA", "LXX", "Leningrad", "Luther", "MT", "NRSV",
-    "NRSVA", "Orthodox", "Segond", "Synodal", "SynodalProt", "Vulg",
+    "Calvin",
+    "Catholic",
+    "Catholic2",
+    "DarbyFr",
+    "German",
+    "KJV",
+    "KJVA",
+    "LXX",
+    "Leningrad",
+    "Luther",
+    "MT",
+    "NRSV",
+    "NRSVA",
+    "Orthodox",
+    "Segond",
+    "Synodal",
+    "SynodalProt",
+    "Vulg",
 ];
 
 /// A book, chapter and verse as written, which can differ from what the ordinal stands for.
@@ -75,7 +91,12 @@ impl std::hash::Hash for V {
 
 impl V {
     fn whole(ord: u32) -> V {
-        V { ord, sub: None, pos: None, ghost: false }
+        V {
+            ord,
+            sub: None,
+            pos: None,
+            ghost: false,
+        }
     }
     fn is_whole(&self) -> bool {
         self.sub.as_deref().map_or(true, str::is_empty)
@@ -145,7 +166,11 @@ fn range_of(start: V, end: V) -> Q {
 
 impl Qk {
     fn of(q: Q) -> Qk {
-        Qk { absent: Absent::Default, section: None, q: Some(q) }
+        Qk {
+            absent: Absent::Default,
+            section: None,
+            q: Some(q),
+        }
     }
     fn one(ord: u32) -> Qk {
         Qk::of(Q::One(V::whole(ord)))
@@ -199,12 +224,19 @@ impl Qk {
     /// JSword accepts chapter 0, verse 0 of a book the system lacks, so a book introduction passes
     /// through a system without the book as a ghost and can come out in one that has it.
     fn reversify(&self, from: &'static Versification, to: &'static Versification) -> Qk {
-        let Some(q) = &self.q else { return self.clone() };
+        let Some(q) = &self.q else {
+            return self.clone();
+        };
         let conv = |v: &V| -> Option<V> {
             let (b, c, vs) = v.pos_in(from);
             let has_book = to.contains_book(b);
             if to.is_valid(b, c, vs) || (!has_book && c == 0 && vs == 0) {
-                Some(V { ord: to.ordinal(b, c, vs), sub: None, pos: Some((b, c, vs)), ghost: !has_book })
+                Some(V {
+                    ord: to.ordinal(b, c, vs),
+                    sub: None,
+                    pos: Some((b, c, vs)),
+                    ghost: !has_book,
+                })
             } else {
                 None
             }
@@ -218,8 +250,16 @@ impl Qk {
         };
         match done {
             Some(q) => Qk::of(q),
-            None if to.name == "KJV" => Qk { absent: Absent::InKjv, section: Some(self.osis_id(from)), q: None },
-            None => Qk { absent: Absent::InLeft, section: None, q: None },
+            None if to.name == "KJV" => Qk {
+                absent: Absent::InKjv,
+                section: Some(self.osis_id(from)),
+                q: None,
+            },
+            None => Qk {
+                absent: Absent::InLeft,
+                section: None,
+                q: None,
+            },
         }
     }
 }
@@ -239,7 +279,13 @@ struct Mapper {
 impl Mapper {
     fn new(nonkjv: &'static Versification, text: &str) -> Mapper {
         let kjv = kjv_a_plus();
-        let mut m = Mapper { nonkjv, kjv, to_kjv: HashMap::new(), from_kjv: HashMap::new(), absent: Passage::empty(kjv) };
+        let mut m = Mapper {
+            nonkjv,
+            kjv,
+            to_kjv: HashMap::new(),
+            from_kjv: HashMap::new(),
+            absent: Passage::empty(kjv),
+        };
         for line in text.lines() {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -263,14 +309,27 @@ impl Mapper {
         self.add_mappings(left, kjv)
     }
 
-    fn get_range(&self, v11n: &'static Versification, text: Option<&str>, _basis: Option<Whole>) -> std::result::Result<Qk, ()> {
+    fn get_range(
+        &self,
+        v11n: &'static Versification,
+        text: Option<&str>,
+        _basis: Option<Whole>,
+    ) -> std::result::Result<Qk, ()> {
         let text = text.filter(|t| !t.is_empty()).ok_or(())?;
         match text.as_bytes()[0] {
             b'?' => {
                 if v11n.name == self.nonkjv.name {
-                    Ok(Qk { absent: Absent::InLeft, section: None, q: None })
+                    Ok(Qk {
+                        absent: Absent::InLeft,
+                        section: None,
+                        q: None,
+                    })
                 } else {
-                    Ok(Qk { absent: Absent::InKjv, section: Some(text.to_string()), q: None })
+                    Ok(Qk {
+                        absent: Absent::InKjv,
+                        section: Some(text.to_string()),
+                        q: None,
+                    })
                 }
             }
             // offsets: no bundled table has one
@@ -298,7 +357,7 @@ impl Mapper {
     fn add_many_to_many(&mut self, left: Whole, kjv: &Qk) -> std::result::Result<(), ()> {
         let (ls, le) = left.span();
         let kw = kjv.whole_key();
-        let kjv_many = kw.map_or(false, |k| k.cardinality() != 1);
+        let kjv_many = kw.is_some_and(|k| k.cardinality() != 1);
         if kjv_many {
             let (ks, ke) = kw.unwrap().span();
             let (lc, kc) = (left.cardinality() as i64, kw.unwrap().cardinality() as i64);
@@ -367,15 +426,27 @@ impl Mapper {
     }
 
     fn add_forward(&mut self, left: u32, kjv: &Qk) {
-        self.to_kjv.entry(V::whole(left)).or_default().push(kjv.clone());
+        self.to_kjv
+            .entry(V::whole(left))
+            .or_default()
+            .push(kjv.clone());
     }
 
     fn add_kjv_to(&mut self, kjv: &Qk, left: u32) {
         let nonkjv = self.nonkjv;
-        self.from_kjv.entry(kjv.clone()).or_insert_with(|| Passage::empty(nonkjv)).add_range(left, left);
+        self.from_kjv
+            .entry(kjv.clone())
+            .or_insert_with(|| Passage::empty(nonkjv))
+            .add_range(left, left);
         if !kjv.is_whole() {
-            let whole = Qk::from_whole(kjv.whole_key().expect("a key with a sub-verse part has a key"));
-            self.from_kjv.entry(whole).or_insert_with(|| Passage::empty(nonkjv)).add_range(left, left);
+            let whole = Qk::from_whole(
+                kjv.whole_key()
+                    .expect("a key with a sub-verse part has a key"),
+            );
+            self.from_kjv
+                .entry(whole)
+                .or_insert_with(|| Passage::empty(nonkjv))
+                .add_range(left, left);
         }
     }
 
@@ -403,7 +474,10 @@ impl Mapper {
                 return Ok(Some(Vec::new()));
             }
         }
-        Ok(kjv.reversify(self.kjv, self.nonkjv).whole_key().map(|w| vec![w.span()]))
+        Ok(kjv
+            .reversify(self.kjv, self.nonkjv)
+            .whole_key()
+            .map(|w| vec![w.span()]))
     }
 }
 
@@ -421,7 +495,12 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
     while start.len() < 3 {
         start.push("1".into());
     }
-    let mut end: Vec<String> = ids.get(1).unwrap_or(&ids[0]).split('.').map(str::to_string).collect();
+    let mut end: Vec<String> = ids
+        .get(1)
+        .unwrap_or(&ids[0])
+        .split('.')
+        .map(str::to_string)
+        .collect();
     if end.iter().any(|p| p.is_empty()) {
         return None;
     }
@@ -451,7 +530,12 @@ fn parse_osis_id(v11n: &'static Versification, parts: &[String]) -> Option<V> {
     let sub = it.next().filter(|s| !s.is_empty()).map(str::to_string);
     let chapter: u32 = parts[1].parse().ok()?;
     let ghost = !v11n.contains_book(book) || chapter > v11n.last_chapter(book);
-    Some(V { ord: v11n.ordinal(book, chapter, verse), sub, pos: Some((books::static_osis(book), chapter, verse)), ghost })
+    Some(V {
+        ord: v11n.ordinal(book, chapter, verse),
+        sub,
+        pos: Some((books::static_osis(book), chapter, verse)),
+        ghost,
+    })
 }
 
 fn kjv_a_plus() -> &'static Versification {
@@ -463,7 +547,15 @@ fn mappers() -> &'static HashMap<&'static str, Mapper> {
     M.get_or_init(|| {
         TABLES
             .iter()
-            .map(|(name, text)| (*name, Mapper::new(Versification::by_name(name).expect("a table for each registered system"), text)))
+            .map(|(name, text)| {
+                (
+                    *name,
+                    Mapper::new(
+                        Versification::by_name(name).expect("a table for each registered system"),
+                        text,
+                    ),
+                )
+            })
             .collect()
     })
 }
@@ -484,7 +576,11 @@ pub fn map_verse(key: &VerseKey, target: &'static Versification) -> Result<Passa
         None => {
             // KJVAPlus itself, or a system with no table
             let q = Qk::one(ord).reversify(src, kjv);
-            if q.q.is_some() { vec![q] } else { Vec::new() }
+            if q.q.is_some() {
+                vec![q]
+            } else {
+                Vec::new()
+            }
         }
         Some(m) => m.map(ord),
     };

@@ -1,4 +1,5 @@
-'use client';
+"use client";
+import { useStaticSearch } from "fumadocs-core/search/client";
 import {
   SearchDialog,
   SearchDialogClose,
@@ -9,14 +10,13 @@ import {
   SearchDialogList,
   SearchDialogOverlay,
   type SharedProps,
-} from 'fumadocs-ui/components/dialog/search';
-import { useStaticSearch } from 'fumadocs-core/search/client';
-import { useI18n } from 'fumadocs-ui/contexts/i18n';
+} from "fumadocs-ui/components/dialog/search";
+import { useI18n } from "fumadocs-ui/contexts/i18n";
 
 export default function DefaultSearchDialog(props: SharedProps) {
   const { locale } = useI18n(); // (optional) for i18n
   const search = useStaticSearch({
-    from: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/api/search`,
+    from: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/search`,
     locale,
   });
 

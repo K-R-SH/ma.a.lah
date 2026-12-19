@@ -39,7 +39,11 @@ pub enum Error {
 }
 
 impl Error {
-    pub fn data(module: impl fmt::Display, file: impl fmt::Display, message: impl fmt::Display) -> Self {
+    pub fn data(
+        module: impl fmt::Display,
+        file: impl fmt::Display,
+        message: impl fmt::Display,
+    ) -> Self {
         Error::Data {
             module: module.to_string(),
             file: file.to_string(),

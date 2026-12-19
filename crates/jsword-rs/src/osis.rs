@@ -279,13 +279,21 @@ pub struct Document {
 pub fn parse(raw: &str) -> Document {
     let text = milestone_divs(raw);
     let fragment = xml::parse_fragment(&text);
-    Document { nodes: fragment.nodes.into_iter().map(convert).collect(), warnings: fragment.warnings }
+    Document {
+        nodes: fragment.nodes.into_iter().map(convert).collect(),
+        warnings: fragment.warnings,
+    }
 }
 
 /// JSword's `OSISFilter` turns these five bare tags into milestones before parsing. Warning
 /// offsets after such a replacement refer to the rewritten text.
 fn milestone_divs(raw: &str) -> String {
-    if !raw.contains("<div>") && !raw.contains("</div>") && !raw.contains("</chapter>") && !raw.contains("<speech>") && !raw.contains("</speech>") {
+    if !raw.contains("<div>")
+        && !raw.contains("</div>")
+        && !raw.contains("</chapter>")
+        && !raw.contains("<speech>")
+        && !raw.contains("</speech>")
+    {
         return raw.to_string();
     }
     raw.replace("<div>", "<div sID=\"xyz\"/>")
@@ -309,7 +317,9 @@ fn take_num(attrs: &mut Attrs, name: &str) -> Option<u32> {
 }
 
 fn tokens(value: Option<String>) -> Vec<String> {
-    value.map(|v| v.split_whitespace().map(str::to_string).collect()).unwrap_or_default()
+    value
+        .map(|v| v.split_whitespace().map(str::to_string).collect())
+        .unwrap_or_default()
 }
 
 fn convert(x: Xml) -> Node {
@@ -317,7 +327,11 @@ fn convert(x: Xml) -> Node {
         Xml::Text(text) => return Node::Text { text },
         Xml::Element(e) => e,
     };
-    let Element { name, mut attrs, children } = e;
+    let Element {
+        name,
+        mut attrs,
+        children,
+    } = e;
     let children: Vec<Node> = children.into_iter().map(convert).collect();
     let variant_seg = name == "seg" && attrs.iter().any(|(k, v)| k == "type" && v == "x-variant");
     match name.as_str() {
@@ -331,7 +345,13 @@ fn convert(x: Xml) -> Node {
                 }
             }
             let morph = tokens(take(&mut attrs, "morph"));
-            Node::Word(Word { strongs, lemma, morph, attrs, children })
+            Node::Word(Word {
+                strongs,
+                lemma,
+                morph,
+                attrs,
+                children,
+            })
         }
         "verse" => Node::Verse(Verse {
             osis_id: take(&mut attrs, "osisID"),
@@ -341,9 +361,27 @@ fn convert(x: Xml) -> Node {
             attrs,
             children,
         }),
-        "div" => Node::Division(Division { kind: take(&mut attrs, "type"), sid: take(&mut attrs, "sID"), eid: take(&mut attrs, "eID"), attrs, children }),
-        "p" => Node::Paragraph(Block { kind: take(&mut attrs, "type"), sid: take(&mut attrs, "sID"), eid: take(&mut attrs, "eID"), attrs, children }),
-        "lg" => Node::LineGroup(Block { kind: take(&mut attrs, "type"), sid: take(&mut attrs, "sID"), eid: take(&mut attrs, "eID"), attrs, children }),
+        "div" => Node::Division(Division {
+            kind: take(&mut attrs, "type"),
+            sid: take(&mut attrs, "sID"),
+            eid: take(&mut attrs, "eID"),
+            attrs,
+            children,
+        }),
+        "p" => Node::Paragraph(Block {
+            kind: take(&mut attrs, "type"),
+            sid: take(&mut attrs, "sID"),
+            eid: take(&mut attrs, "eID"),
+            attrs,
+            children,
+        }),
+        "lg" => Node::LineGroup(Block {
+            kind: take(&mut attrs, "type"),
+            sid: take(&mut attrs, "sID"),
+            eid: take(&mut attrs, "eID"),
+            attrs,
+            children,
+        }),
         "l" => Node::Line(Line {
             indent: take_num(&mut attrs, "level"),
             kind: take(&mut attrs, "type"),
@@ -352,9 +390,25 @@ fn convert(x: Xml) -> Node {
             attrs,
             children,
         }),
-        "title" => Node::Heading(Heading { level: take_num(&mut attrs, "level"), kind: take(&mut attrs, "type"), attrs, children }),
-        "note" => Node::Note(Note { kind: take(&mut attrs, "type"), marker: take(&mut attrs, "n"), placement: take(&mut attrs, "placement"), attrs, children }),
-        "reference" => Node::Reference(Reference { target: take(&mut attrs, "osisRef"), kind: take(&mut attrs, "type"), attrs, children }),
+        "title" => Node::Heading(Heading {
+            level: take_num(&mut attrs, "level"),
+            kind: take(&mut attrs, "type"),
+            attrs,
+            children,
+        }),
+        "note" => Node::Note(Note {
+            kind: take(&mut attrs, "type"),
+            marker: take(&mut attrs, "n"),
+            placement: take(&mut attrs, "placement"),
+            attrs,
+            children,
+        }),
+        "reference" => Node::Reference(Reference {
+            target: take(&mut attrs, "osisRef"),
+            kind: take(&mut attrs, "type"),
+            attrs,
+            children,
+        }),
         "q" => Node::Quote(Quote {
             who: take(&mut attrs, "who"),
             level: take_num(&mut attrs, "level"),
@@ -365,18 +419,38 @@ fn convert(x: Xml) -> Node {
             children,
         }),
         "divineName" => Node::DivineName(Plain { attrs, children }),
-        "hi" => Node::Emphasis(Emphasis { style: take(&mut attrs, "type"), attrs, children }),
-        "transChange" => Node::Transchange(Transchange { kind: take(&mut attrs, "type"), attrs, children }),
-        "rdg" | "rdgGrp" => Node::Variant(Variant { tag: name, kind: take(&mut attrs, "type"), attrs, children }),
-        "seg" if variant_seg => {
-            Node::Variant(Variant { tag: name, kind: take(&mut attrs, "type"), attrs, children })
-        }
+        "hi" => Node::Emphasis(Emphasis {
+            style: take(&mut attrs, "type"),
+            attrs,
+            children,
+        }),
+        "transChange" => Node::Transchange(Transchange {
+            kind: take(&mut attrs, "type"),
+            attrs,
+            children,
+        }),
+        "rdg" | "rdgGrp" => Node::Variant(Variant {
+            tag: name,
+            kind: take(&mut attrs, "type"),
+            attrs,
+            children,
+        }),
+        "seg" if variant_seg => Node::Variant(Variant {
+            tag: name,
+            kind: take(&mut attrs, "type"),
+            attrs,
+            children,
+        }),
         "table" => Node::Table(Plain { attrs, children }),
         "row" => Node::Row(Plain { attrs, children }),
         "cell" => Node::Cell(Plain { attrs, children }),
         "list" => Node::List(Plain { attrs, children }),
         "item" => Node::Item(Plain { attrs, children }),
-        _ => Node::Unknown(Unknown { tag: name, attrs, children }),
+        _ => Node::Unknown(Unknown {
+            tag: name,
+            attrs,
+            children,
+        }),
     }
 }
 
@@ -423,7 +497,12 @@ impl Node {
             Node::Note(n) => &n.children,
             Node::Reference(n) => &n.children,
             Node::Quote(n) => &n.children,
-            Node::DivineName(n) | Node::Table(n) | Node::Row(n) | Node::Cell(n) | Node::List(n) | Node::Item(n) => &n.children,
+            Node::DivineName(n)
+            | Node::Table(n)
+            | Node::Row(n)
+            | Node::Cell(n)
+            | Node::List(n)
+            | Node::Item(n) => &n.children,
             Node::Emphasis(n) => &n.children,
             Node::Transchange(n) => &n.children,
             Node::Variant(n) => &n.children,
@@ -447,34 +526,88 @@ impl Node {
             Node::Word(n) => push(
                 &mut v,
                 &n.attrs,
-                &[("lemma", !n.strongs.is_empty() || !n.lemma.is_empty()), ("morph", !n.morph.is_empty())],
+                &[
+                    ("lemma", !n.strongs.is_empty() || !n.lemma.is_empty()),
+                    ("morph", !n.morph.is_empty()),
+                ],
             ),
             Node::Verse(n) => push(
                 &mut v,
                 &n.attrs,
-                &[("osisID", n.osis_id.is_some()), ("sID", n.sid.is_some()), ("eID", n.eid.is_some()), ("n", n.number.is_some())],
+                &[
+                    ("osisID", n.osis_id.is_some()),
+                    ("sID", n.sid.is_some()),
+                    ("eID", n.eid.is_some()),
+                    ("n", n.number.is_some()),
+                ],
             ),
-            Node::Division(n) => push(&mut v, &n.attrs, &[("type", n.kind.is_some()), ("sID", n.sid.is_some()), ("eID", n.eid.is_some())]),
-            Node::Paragraph(n) | Node::LineGroup(n) => {
-                push(&mut v, &n.attrs, &[("type", n.kind.is_some()), ("sID", n.sid.is_some()), ("eID", n.eid.is_some())])
-            }
+            Node::Division(n) => push(
+                &mut v,
+                &n.attrs,
+                &[
+                    ("type", n.kind.is_some()),
+                    ("sID", n.sid.is_some()),
+                    ("eID", n.eid.is_some()),
+                ],
+            ),
+            Node::Paragraph(n) | Node::LineGroup(n) => push(
+                &mut v,
+                &n.attrs,
+                &[
+                    ("type", n.kind.is_some()),
+                    ("sID", n.sid.is_some()),
+                    ("eID", n.eid.is_some()),
+                ],
+            ),
             Node::Line(n) => push(
                 &mut v,
                 &n.attrs,
-                &[("level", n.indent.is_some()), ("type", n.kind.is_some()), ("sID", n.sid.is_some()), ("eID", n.eid.is_some())],
+                &[
+                    ("level", n.indent.is_some()),
+                    ("type", n.kind.is_some()),
+                    ("sID", n.sid.is_some()),
+                    ("eID", n.eid.is_some()),
+                ],
             ),
-            Node::Heading(n) => push(&mut v, &n.attrs, &[("level", n.level.is_some()), ("type", n.kind.is_some())]),
-            Node::Note(n) => push(&mut v, &n.attrs, &[("type", n.kind.is_some()), ("n", n.marker.is_some()), ("placement", n.placement.is_some())]),
-            Node::Reference(n) => push(&mut v, &n.attrs, &[("osisRef", n.target.is_some()), ("type", n.kind.is_some())]),
+            Node::Heading(n) => push(
+                &mut v,
+                &n.attrs,
+                &[("level", n.level.is_some()), ("type", n.kind.is_some())],
+            ),
+            Node::Note(n) => push(
+                &mut v,
+                &n.attrs,
+                &[
+                    ("type", n.kind.is_some()),
+                    ("n", n.marker.is_some()),
+                    ("placement", n.placement.is_some()),
+                ],
+            ),
+            Node::Reference(n) => push(
+                &mut v,
+                &n.attrs,
+                &[("osisRef", n.target.is_some()), ("type", n.kind.is_some())],
+            ),
             Node::Quote(n) => push(
                 &mut v,
                 &n.attrs,
-                &[("who", n.who.is_some()), ("level", n.level.is_some()), ("type", n.kind.is_some()), ("sID", n.sid.is_some()), ("eID", n.eid.is_some())],
+                &[
+                    ("who", n.who.is_some()),
+                    ("level", n.level.is_some()),
+                    ("type", n.kind.is_some()),
+                    ("sID", n.sid.is_some()),
+                    ("eID", n.eid.is_some()),
+                ],
             ),
             Node::Emphasis(n) => push(&mut v, &n.attrs, &[("type", n.style.is_some())]),
             Node::Transchange(n) => push(&mut v, &n.attrs, &[("type", n.kind.is_some())]),
             Node::Variant(n) => push(&mut v, &n.attrs, &[("type", n.kind.is_some())]),
-            Node::DivineName(n) | Node::Table(n) | Node::Row(n) | Node::Cell(n) | Node::List(n) | Node::Item(n) => push(&mut v, &n.attrs, &[]),
+            Node::DivineName(n)
+            | Node::Table(n)
+            | Node::Row(n)
+            | Node::Cell(n)
+            | Node::List(n)
+            | Node::Item(n) => push(&mut v, &n.attrs, &[]),
             Node::Unknown(n) => push(&mut v, &n.attrs, &[]),
         }
         v
@@ -572,18 +705,30 @@ mod tests {
     #[test]
     fn plain_verse_is_one_text_node() {
         let d = parse("In the beginning");
-        assert_eq!(d.nodes, vec![Node::Text { text: "In the beginning".into() }]);
+        assert_eq!(
+            d.nodes,
+            vec![Node::Text {
+                text: "In the beginning".into()
+            }]
+        );
         assert!(d.warnings.is_empty());
     }
 
     #[test]
     fn word_keeps_strongs_lemma_and_morph() {
-        let d = parse(r#"<w lemma="lemma.BSBlex:Μακάριοι strong:G3107" morph="robinson:A-NPM" xlit="Latn:Makarioi">Blessed</w>"#);
-        let Node::Word(w) = &d.nodes[0] else { panic!("{:?}", d.nodes) };
+        let d = parse(
+            r#"<w lemma="lemma.BSBlex:Μακάριοι strong:G3107" morph="robinson:A-NPM" xlit="Latn:Makarioi">Blessed</w>"#,
+        );
+        let Node::Word(w) = &d.nodes[0] else {
+            panic!("{:?}", d.nodes)
+        };
         assert_eq!(w.strongs, vec!["G3107"]);
         assert_eq!(w.lemma, vec!["lemma.BSBlex:Μακάριοι"]);
         assert_eq!(w.morph, vec!["robinson:A-NPM"]);
-        assert_eq!(w.attrs, vec![("xlit".to_string(), "Latn:Makarioi".to_string())]);
+        assert_eq!(
+            w.attrs,
+            vec![("xlit".to_string(), "Latn:Makarioi".to_string())]
+        );
         assert_eq!(plain_text(&d.nodes), "Blessed");
     }
 
@@ -597,8 +742,20 @@ mod tests {
     #[test]
     fn poetry_lines_carry_indentation() {
         let d = parse(r#"<lg><l level="1">first</l><l level="2">second</l></lg>"#);
-        let Node::LineGroup(g) = &d.nodes[0] else { panic!() };
-        let levels: Vec<_> = g.children.iter().map(|n| if let Node::Line(l) = n { l.indent } else { None }).collect();
+        let Node::LineGroup(g) = &d.nodes[0] else {
+            panic!()
+        };
+        let levels: Vec<_> = g
+            .children
+            .iter()
+            .map(|n| {
+                if let Node::Line(l) = n {
+                    l.indent
+                } else {
+                    None
+                }
+            })
+            .collect();
         assert_eq!(levels, vec![Some(1), Some(2)]);
     }
 
@@ -606,7 +763,10 @@ mod tests {
     fn milestones_keep_their_ids() {
         let d = parse(r#"<l level="2" sID="gen1"/>x<l eID="gen1" level="1"/>"#);
         let Node::Line(a) = &d.nodes[0] else { panic!() };
-        assert_eq!((a.indent, a.sid.as_deref(), a.eid.as_deref()), (Some(2), Some("gen1"), None));
+        assert_eq!(
+            (a.indent, a.sid.as_deref(), a.eid.as_deref()),
+            (Some(2), Some("gen1"), None)
+        );
         assert!(a.children.is_empty());
         let Node::Line(b) = &d.nodes[2] else { panic!() };
         assert_eq!(b.eid.as_deref(), Some("gen1"));
@@ -618,11 +778,18 @@ mod tests {
             r#"<title level="2" type="x-h">Beatitudes</title><q who="Jesus" marker="">Blessed</q><note type="study" n="a">see <reference osisRef="Gen.1.1">Gen 1:1</reference></note>"#,
         );
         assert!(d.warnings.is_empty());
-        assert!(matches!(&d.nodes[0], Node::Heading(h) if h.level == Some(2) && h.kind.as_deref() == Some("x-h")));
+        assert!(
+            matches!(&d.nodes[0], Node::Heading(h) if h.level == Some(2) && h.kind.as_deref() == Some("x-h"))
+        );
         assert!(matches!(&d.nodes[1], Node::Quote(q) if q.who.as_deref() == Some("Jesus")));
         let Node::Note(n) = &d.nodes[2] else { panic!() };
-        assert_eq!((n.kind.as_deref(), n.marker.as_deref()), (Some("study"), Some("a")));
-        assert!(matches!(&n.children[1], Node::Reference(r) if r.target.as_deref() == Some("Gen.1.1")));
+        assert_eq!(
+            (n.kind.as_deref(), n.marker.as_deref()),
+            (Some("study"), Some("a"))
+        );
+        assert!(
+            matches!(&n.children[1], Node::Reference(r) if r.target.as_deref() == Some("Gen.1.1"))
+        );
     }
 
     #[test]
@@ -632,14 +799,18 @@ mod tests {
         );
         let tags: Vec<_> = d.nodes.iter().map(|n| n.tag().to_string()).collect();
         assert_eq!(tags, vec!["divineName", "hi", "transChange", "seg", "rdg"]);
-        assert!(matches!(&d.nodes[3], Node::Variant(v) if v.tag == "seg" && v.attrs == vec![("subType".to_string(), "x-1".to_string())]));
+        assert!(
+            matches!(&d.nodes[3], Node::Variant(v) if v.tag == "seg" && v.attrs == vec![("subType".to_string(), "x-1".to_string())])
+        );
         assert!(matches!(&d.nodes[2], Node::Transchange(t) if t.kind.as_deref() == Some("added")));
     }
 
     #[test]
     fn unmodelled_elements_are_kept() {
         let d = parse(r#"<foreign xml:lang="grc" n="1"><w>λόγος</w></foreign>"#);
-        let Node::Unknown(u) = &d.nodes[0] else { panic!() };
+        let Node::Unknown(u) = &d.nodes[0] else {
+            panic!()
+        };
         assert_eq!(u.tag, "foreign");
         assert_eq!(u.attrs.len(), 2);
         assert!(matches!(&u.children[0], Node::Word(_)));
@@ -682,6 +853,9 @@ mod tests {
     #[test]
     fn empty_fields_are_not_written() {
         let json = serde_json::to_string(&parse("<w>x</w>")).unwrap();
-        assert_eq!(json, r#"{"nodes":[{"type":"word","children":[{"type":"text","text":"x"}]}]}"#);
+        assert_eq!(
+            json,
+            r#"{"nodes":[{"type":"word","children":[{"type":"text","text":"x"}]}]}"#
+        );
     }
 }

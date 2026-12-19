@@ -36,7 +36,10 @@ impl FsStorage {
         let mut p = self.root.clone();
         for part in path.split('/').filter(|s| !s.is_empty()) {
             if part == ".." {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput, "path escapes the root"));
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "path escapes the root",
+                ));
             }
             if part != "." {
                 p.push(part);
@@ -79,7 +82,9 @@ impl Storage for FsStorage {
     }
 
     fn exists(&self, path: &str) -> bool {
-        self.resolve(path).map(|p| Path::new(&p).exists()).unwrap_or(false)
+        self.resolve(path)
+            .map(|p| Path::new(&p).exists())
+            .unwrap_or(false)
     }
 }
 
@@ -106,7 +111,11 @@ impl MemStorage {
                 if p.is_dir() {
                     walk(base, &p, out)?;
                 } else {
-                    let rel = p.strip_prefix(base).unwrap().to_string_lossy().replace('\\', "/");
+                    let rel = p
+                        .strip_prefix(base)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/");
                     out.insert(&rel, std::fs::read(&p)?);
                 }
             }
@@ -131,7 +140,10 @@ fn not_found(path: &str) -> io::Error {
 
 impl Storage for MemStorage {
     fn read(&self, path: &str) -> io::Result<Vec<u8>> {
-        self.files.get(&norm(path)).cloned().ok_or_else(|| not_found(path))
+        self.files
+            .get(&norm(path))
+            .cloned()
+            .ok_or_else(|| not_found(path))
     }
 
     fn read_range(&self, path: &str, offset: u64, len: usize) -> io::Result<Vec<u8>> {
@@ -142,12 +154,19 @@ impl Storage for MemStorage {
     }
 
     fn len(&self, path: &str) -> io::Result<u64> {
-        self.files.get(&norm(path)).map(|f| f.len() as u64).ok_or_else(|| not_found(path))
+        self.files
+            .get(&norm(path))
+            .map(|f| f.len() as u64)
+            .ok_or_else(|| not_found(path))
     }
 
     fn list(&self, dir: &str) -> io::Result<Vec<String>> {
         let d = norm(dir);
-        let prefix = if d.is_empty() { String::new() } else { format!("{d}/") };
+        let prefix = if d.is_empty() {
+            String::new()
+        } else {
+            format!("{d}/")
+        };
         let mut names: Vec<String> = self
             .files
             .keys()

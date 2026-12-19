@@ -30,3 +30,15 @@ jobs:
         run: |
           git fetch --no-tags origin "$GITHUB_BASE_REF"
           sh tools/golden/check_golden_note.sh "$(git merge-base FETCH_HEAD HEAD)"
+
+  # Formatting and lints, as a job of their own so a failure reads clearly.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        run: |
+          git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Clippy (warnings fail the build)
+        run: cargo clippy -p jsword-rs --all-targets --locked -- -D warnings
