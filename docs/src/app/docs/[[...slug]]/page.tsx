@@ -1,4 +1,3 @@
-import { source } from '@/lib/source';
 import {
   DocsBody,
   DocsDescription,
@@ -6,25 +5,29 @@ import {
   DocsTitle,
   MarkdownCopyButton,
   ViewOptionsPopover,
-} from 'fumadocs-ui/layouts/docs/page';
-import { notFound } from 'next/navigation';
-import { getMDXComponents } from '@/components/mdx';
-import type { Metadata } from 'next';
-import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+} from "fumadocs-ui/layouts/docs/page";
+import { createRelativeLink } from "fumadocs-ui/mdx";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getMDXComponents } from "@/components/mdx";
+import { getPageImageUrl, gitConfig } from "@/lib/shared";
+import { source } from "@/lib/source";
 
 // Pages under openspec/ are generated from the openspec folder at the repository root.
 function sourceUrl(path: string) {
   const base = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
-  if (path === 'openspec/index.mdx') return `${base}/tree/${gitConfig.branch}/openspec`;
-  if (path.startsWith('openspec/')) {
-    const source = path.replace(/\/specs\/([^/]+)\.mdx$/, '/specs/$1/spec.md').replace(/\.mdx$/, '.md');
+  if (path === "openspec/index.mdx")
+    return `${base}/tree/${gitConfig.branch}/openspec`;
+  if (path.startsWith("openspec/")) {
+    const source = path
+      .replace(/\/specs\/([^/]+)\.mdx$/, "/specs/$1/spec.md")
+      .replace(/\.mdx$/, ".md");
     return `${base}/blob/${gitConfig.branch}/${encodeURI(source)}`;
   }
   return `${base}/blob/${gitConfig.branch}/docs/content/docs/${encodeURI(path)}`;
 }
 
-export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   const params = await props.params;
   const page = source.getPage(params.slug);
   if (!page) notFound();
@@ -35,7 +38,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   return (
     <DocsPage toc={toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+      <DocsDescription className="mb-0">
+        {page.data.description}
+      </DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
@@ -59,7 +64,9 @@ export async function generateStaticParams() {
   return source.generateParams();
 }
 
-export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): Promise<Metadata> {
+export async function generateMetadata(
+  props: PageProps<"/docs/[[...slug]]">,
+): Promise<Metadata> {
   const params = await props.params;
   const page = source.getPage(params.slug);
   if (!page) notFound();
