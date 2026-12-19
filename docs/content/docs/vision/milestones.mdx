@@ -7,7 +7,7 @@ description: Desktop first, then mobile, then web.
 
 ```mermaid
 flowchart LR
-  M0["M0 Docs and design"] --> M1["M1 jsword-rs core"] --> M2["M2 Desktop MVP"] --> M3["M3 Desktop parity"] --> M4["M4 Mobile"] --> M5["M5 Web"]
+  M0["M0 Docs and design"] --> M1["M1 jsword-rs core"] --> M2a["M2a Reader"] --> M2b["M2b Study and search"] --> M3["M3 Desktop parity"] --> M4["M4 Mobile"] --> M5["M5 Web"]
 ```
 
 ## M0: Docs and design
@@ -29,18 +29,27 @@ flowchart LR
 
 ## M2: Desktop MVP
 
-Vertical slices, each visible in the app:
+**Decided** (owner, 2026-12-19): M2 is split in two. Each part ends with something a person can use.
 
-1. Import a Bible module from a folder or zip, and show a chapter
-2. Navigate book, chapter and verse
-3. Switch versions, show two side by side
-4. Tap a word to see its Strong's number and lexicon entry
-5. Search a word or phrase
+### M2a: Reader
+
+1. The app shell: window, navigation, theme, settings, help page, and the module library with the BSB and the Strong's lexicons already in it ([`add-app-shell`](/docs/openspec))
+2. Import a Bible module from a folder or zip, and show a chapter
+3. Navigate book, chapter and verse
+4. Show versions side by side, in a resizable split: up to four on a desktop window and two on a phone, as in the design
+
+### M2b: Study and search
+
+5. Tap a word to see its Strong's number and lexicon entry
+6. Search a word or phrase, and search by Strong's number
+7. Show what a morphology code means in words (the morphology tab)
+
+Colouring words by grammar, scope and sort options for search, and the Verses tab are M3.
 
 ## M3: Desktop parity
 
 - Cross-references, notes, bookmarks
-- Morphology display and colouring
+- Colouring words by grammar (morphology colouring)
 - Interlinear view
 - Timelines
 - Browse remote repositories (such as CrossWire sources) and download modules, with progress and cancel

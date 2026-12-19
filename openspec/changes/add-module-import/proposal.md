@@ -12,7 +12,7 @@ Without a way to get modules into the app, the reading MVP has nothing to show. 
 
 Out of scope: downloading from remote repositories and updating modules (see `add-module-repositories`), other file formats, decrypting restricted modules.
 
-Milestone: M2.
+Milestone: M2a.
 
 ## Capabilities
 
