@@ -1,0 +1,6 @@
+# What CodeQL reads. Generated and exported files are left out.
+paths-ignore:
+  - docs/public
+  - app/src/ipc/generated
+  - '**/node_modules'
+  - target

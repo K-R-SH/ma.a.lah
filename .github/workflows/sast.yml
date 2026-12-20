@@ -1,0 +1,74 @@
+name: sast
+
+# Static analysis of our own code for security problems. Two tools, two jobs:
+#   - Opengrep runs the few rules of our own in .opengrep/ (what the core crates, the web view and
+#     the Tauri window may and may not do). It needs no account and fails the build on a finding.
+#   - CodeQL runs GitHub's maintained queries for Rust and TypeScript and reports to the Security
+#     tab. It also runs every Monday, since new queries appear without any change to the code.
+# Clippy, Biome, cargo-deny and pnpm audit stay in their own workflows.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sast-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The release to run. To move to a newer one, read its page, download opengrep_linux_x86 once,
+  # and put the new version and the SHA-256 of that file here.
+  OPENGREP_VERSION: v2.2.0
+  OPENGREP_SHA256: c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74
+
+jobs:
+  opengrep:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      - name: Check out
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Install Opengrep (pinned, checked against its SHA-256)
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/opengrep_linux_x86"
+          echo "${OPENGREP_SHA256}  $RUNNER_TEMP/opengrep" | sha256sum --check -
+          chmod +x "$RUNNER_TEMP/opengrep"
+          "$RUNNER_TEMP/opengrep" --version
+      - name: The rules still catch what their tests say they catch
+        run: '"$RUNNER_TEMP/opengrep" scan --test --config .opengrep/rules .opengrep/tests'
+      - name: Core crates
+        run: '"$RUNNER_TEMP/opengrep" scan --error --config .opengrep/rules/rust-core.yaml crates'
+      - name: App (web view)
+        run: '"$RUNNER_TEMP/opengrep" scan --error --config .opengrep/rules/app-typescript.yaml app/src'
+      - name: Tauri window permissions and content security policy
+        run: |
+          "$RUNNER_TEMP/opengrep" scan --error --config .opengrep/rules/tauri-capabilities.yaml src-tauri/capabilities
+          "$RUNNER_TEMP/opengrep" scan --error --config .opengrep/rules/tauri-conf.yaml src-tauri/tauri.conf.json
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, rust]
+    steps:
+      - name: Check out
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config-file: ./.github/codeql/codeql-config.yml
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

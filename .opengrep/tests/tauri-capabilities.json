@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "windows": ["main"],
+  "permissions": [
+    # ok: maalah-tauri-permission-not-reviewed
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    # ruleid: maalah-tauri-permission-not-reviewed
+    "shell:allow-execute",
+    # ruleid: maalah-tauri-permission-not-reviewed
+    "fs:default"
+  ]
+}

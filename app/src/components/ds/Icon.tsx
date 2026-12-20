@@ -10,6 +10,7 @@ export function Icon({
   size?: number;
   className?: string;
 }) {
+  // nosemgrep: maalah-app-no-raw-html -- the paths are the constants in icons.ts, never user input
   return (
     <svg
       className={cn("ml-icon", className)}
