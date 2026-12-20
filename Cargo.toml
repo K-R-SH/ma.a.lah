@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/jsword-rs", "crates/step-core"]
+members = ["crates/jsword-rs", "crates/step-core", "src-tauri"]
 
 [workspace.package]
 edition = "2021"
