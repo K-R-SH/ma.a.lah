@@ -15,5 +15,13 @@ export default defineConfig({
     globals: true,
     setupFiles: ["src/test/setup.ts"],
     css: false,
+    // `pnpm coverage`. Reported on every pull request; no minimum is enforced yet (issue 27).
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/ipc/generated/**", "src/main.tsx"],
+      reporter: ["text-summary", "lcov", "json-summary"],
+      reportsDirectory: "coverage",
+    },
   },
 });
