@@ -1,0 +1,36 @@
+# Rules for crates/ (jsword-rs and step-core). ADR 0001: the core crates have no UI, no Tauri and
+# no operating-system side effects of their own; the shell passes in folders and reads results.
+rules:
+  - id: maalah-core-no-process
+    languages: [rust]
+    severity: ERROR
+    message: >-
+      The core crates must not start other programs. Do it in the shell (src-tauri) if it is ever
+      needed, and ask first.
+    pattern-either:
+      - pattern: std::process::Command::new(...)
+      - pattern: Command::new(...)
+
+  - id: maalah-core-no-network
+    languages: [rust]
+    severity: ERROR
+    message: >-
+      The core crates must not open network connections. The app works offline; a download is a
+      separate feature that needs its own change.
+    pattern-either:
+      - pattern: std::net::TcpStream::connect(...)
+      - pattern: TcpStream::connect(...)
+      - pattern: std::net::UdpSocket::bind(...)
+      - pattern: UdpSocket::bind(...)
+
+  - id: maalah-core-no-env-or-home
+    languages: [rust]
+    severity: WARNING
+    message: >-
+      The core crates get their folders from the shell and never ask the operating system
+      (step-core lib.rs). Pass the path in instead of reading it from the environment.
+    pattern-either:
+      - pattern: std::env::var(...)
+      - pattern: std::env::var_os(...)
+      - pattern: std::env::home_dir()
+      - pattern: std::env::current_dir()

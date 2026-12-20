@@ -70,6 +70,17 @@ Run the coverage reports locally with `cargo llvm-cov -p jsword-rs -p step-core`
 
 Run the Rust check locally with `cargo deny check` (install it with `cargo install cargo-deny --locked`) and the npm check with `pnpm audit` in `app` or `docs`.
 
+## Security scanning
+
+`.github/workflows/sast.yml` runs two scanners on every pull request and on pushes to `main`. CodeQL also runs every Monday.
+
+| Tool | What it checks | Where it is set |
+| --- | --- | --- |
+| Opengrep | Rules of our own that Clippy and Biome cannot know about. The core crates start no programs, open no connections and do not read the environment ([ADR 0001](/docs/adr/0001-core-crates-without-tauri)). The web view puts no HTML into the page as a string, runs no code from strings and makes no network requests. The Tauri window gets only the permissions on a reviewed list, and its content security policy stays closed. A finding fails the build. | `.opengrep/rules`, `.opengrep/tests` |
+| CodeQL | GitHub's maintained security queries for Rust and TypeScript. Results show in the repository's Security tab. | `.github/codeql/codeql-config.yml` |
+
+Opengrep ships no rules of its own, and Semgrep's rules are not under an open source licence, so every rule is written here and has a test file that must still match. A line that is safe on purpose can carry a `nosemgrep: <rule id> -- <reason>` comment, as the icon component does for its fixed icon paths. The Opengrep release is pinned by version and SHA-256 in the workflow. Run the checks locally with `opengrep scan --test --config .opengrep/rules .opengrep/tests`, then `opengrep scan --config .opengrep/rules/<file>.yaml <folder>`.
+
 ## Test modules
 
 The spikes used eight modules supplied by the owner (ASV, BSB, THOT, LXX_th, OSHB, TSK, StrongsGreek, StrongsHebrew), plus a Greek polyglot module. They cover Protestant, Masoretic and Septuagint numbering, Hebrew and Greek text, Strong's data and lexicons. MorphGNT (NRSV numbering) and SBLGNT were tried locally. The list is in the spike findings.

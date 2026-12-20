@@ -1,0 +1,11 @@
+# Rules for src-tauri/capabilities. What the window may do is decided here, so each permission
+# is a decision: a new one fails the scan until it is added to the list below on purpose.
+rules:
+  - id: maalah-tauri-permission-not-reviewed
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      This permission is not on the reviewed list. Add it to the list in
+      .opengrep/rules/tauri-capabilities.yaml in the same pull request, and say in the pull
+      request why the window needs it.
+    pattern-regex: '"(?!core:event:allow-listen"|core:event:allow-unlisten")[a-z][a-z0-9-]*:[a-z0-9:-]+"'

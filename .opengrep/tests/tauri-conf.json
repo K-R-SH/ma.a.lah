@@ -1,0 +1,6 @@
+{
+  "security": {
+    # ruleid: maalah-tauri-csp-weakened
+    "csp": "default-src 'self' https://cdn.example.com; script-src 'self' 'unsafe-eval'"
+  }
+}

@@ -1,0 +1,12 @@
+# Rules for src-tauri/tauri.conf.json: the content security policy of the window.
+rules:
+  - id: maalah-tauri-csp-weakened
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      The content security policy must stay closed: no `csp: null`, no unsafe-eval, and no remote
+      address in connect-src, script-src or default-src (only the app itself and Tauri's ipc).
+    pattern-either:
+      - pattern-regex: '"csp"\s*:\s*null'
+      - pattern-regex: 'unsafe-eval'
+      - pattern-regex: '(connect|script|default)-src[^"]*https?://(?!ipc\.localhost)'

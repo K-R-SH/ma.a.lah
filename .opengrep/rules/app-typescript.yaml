@@ -1,0 +1,44 @@
+# Rules for app/src. The app shows text from Bible modules, which are files from outside, and
+# the CSP in tauri.conf.json already forbids remote scripts. These rules keep the code in line.
+rules:
+  - id: maalah-app-no-raw-html
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Do not put HTML into the page as a string. Module text is untrusted; render it as React
+      elements. A fixed string we wrote ourselves can be allowed with a `nosemgrep` comment that
+      says why.
+    pattern-either:
+      - pattern: <$EL dangerouslySetInnerHTML={...} />
+      - pattern: <$EL dangerouslySetInnerHTML={...}>...</$EL>
+      - pattern: $X.innerHTML = $V
+      - pattern: $X.outerHTML = $V
+      - pattern: $X.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+    paths:
+      exclude: ['**/*.test.ts', '**/*.test.tsx']
+
+  - id: maalah-app-no-dynamic-code
+    languages: [typescript]
+    severity: ERROR
+    message: Do not run code from strings (eval, new Function, string timers).
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+
+  - id: maalah-app-no-network
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      The app makes no network requests (the CSP allows none). Anything that needs the network is
+      a feature of its own and goes through a Rust command, not through the web view.
+    pattern-either:
+      - pattern: fetch(...)
+      - pattern: new XMLHttpRequest(...)
+      - pattern: new WebSocket(...)
+      - pattern: new EventSource(...)
+      - pattern: navigator.sendBeacon(...)
+    paths:
+      exclude: ['**/*.test.ts', '**/*.test.tsx']
