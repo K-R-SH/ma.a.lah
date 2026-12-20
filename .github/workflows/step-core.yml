@@ -1,0 +1,34 @@
+name: step-core
+
+# The core crates must build with no Tauri in them (ADR 0001).
+
+on:
+  push:
+    branches: [main]
+    paths: ['Cargo.toml', 'Cargo.lock', 'crates/**', 'app/src/ipc/generated/**', '.github/workflows/step-core.yml']
+  pull_request:
+    paths: ['Cargo.toml', 'Cargo.lock', 'crates/**', 'app/src/ipc/generated/**', '.github/workflows/step-core.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      - name: Check out
+        run: |
+          git clone --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Build the core crates on their own (no Tauri, no UI)
+        run: cargo build -p jsword-rs -p step-core --locked
+      - name: No Tauri in the dependency tree
+        run: |
+          if cargo tree -p step-core -e normal --locked | grep -i tauri; then
+            echo "step-core must not depend on Tauri" >&2
+            exit 1
+          fi
+      - name: Tests (includes the check that the generated TypeScript is current)
+        run: cargo test -p step-core --locked
+      - name: Clippy (warnings fail the build)
+        run: cargo clippy -p step-core --all-targets --locked -- -D warnings

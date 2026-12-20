@@ -1,0 +1,18 @@
+[package]
+name = "step-core"
+version = "0.0.1"
+description = "The app's core: module library and settings. No UI, no Tauri."
+edition.workspace = true
+license = "MIT-0"
+rust-version.workspace = true
+
+[dependencies]
+jsword-rs = { path = "../jsword-rs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+ts-rs = "12"
+
+[dev-dependencies]
+tempfile = "3"
