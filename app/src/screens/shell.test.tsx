@@ -1,0 +1,109 @@
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createFakeApi } from "@/ipc/fake";
+import { mockColorScheme, renderApp } from "@/test/render";
+
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
+  mockColorScheme(false);
+});
+
+const rail = () => screen.getAllByRole("navigation", { name: "Main" })[0] as HTMLElement;
+const inRail = (name: string) => {
+  const el = Array.from(rail().querySelectorAll("a")).find((a) => a.textContent === name);
+  if (!el) throw new Error(`no ${name} in the navigation`);
+  return el;
+};
+
+describe("navigation", () => {
+  it("lists the five items of the design and marks the open screen", async () => {
+    renderApp(createFakeApi(), "/library");
+    const labels = Array.from(rail().querySelectorAll("a"))
+      .map((a) => a.textContent)
+      .filter((t) => t !== "ma.a.lah");
+    expect(labels).toEqual(["Read", "Search", "Library", "Notes & bookmarks", "Settings"]);
+    expect(inRail("Library")).toHaveAttribute("aria-current", "page");
+    expect(inRail("Read")).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens a screen when it is chosen", async () => {
+    renderApp(createFakeApi(), "/read");
+    await userEvent.click(inRail("Library"));
+    expect(await screen.findByRole("heading", { name: "Library" })).toBeInTheDocument();
+    expect(inRail("Library")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("shows Search and Notes as unavailable and does not open them", async () => {
+    renderApp(createFakeApi(), "/library");
+    for (const name of ["Search", "Notes & bookmarks"]) {
+      const item = inRail(name);
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      await userEvent.click(item);
+    }
+    expect(screen.getByRole("heading", { name: "Library" })).toBeInTheDocument();
+    expect(inRail("Library")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("can be used with the keyboard alone", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read");
+    // Tab through the rail: brand, Read, Search (unavailable but focusable), Library.
+    const library = inRail("Library");
+    for (let i = 0; i < 6 && document.activeElement !== library; i++) await user.tab();
+    expect(library).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: "Library" })).toBeInTheDocument();
+    inRail("Settings").focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+  });
+
+  it("offers the same items in the tab bar used under 640px", () => {
+    renderApp(createFakeApi(), "/read");
+    const bars = screen.getAllByRole("navigation", { name: "Main" });
+    expect(bars).toHaveLength(2);
+    const tabs = Array.from((bars[1] as HTMLElement).querySelectorAll("a")).map(
+      (a) => a.textContent,
+    );
+    expect(tabs).toEqual(["Read", "Search", "Library", "Notes", "Settings"]);
+  });
+
+  it("has an empty Reader frame", () => {
+    renderApp(createFakeApi(), "/read");
+    expect(screen.getByRole("heading", { name: "Read" })).toBeInTheDocument();
+  });
+
+  it("sends unknown addresses to Read", async () => {
+    renderApp(createFakeApi(), "/search");
+    expect(await screen.findByRole("heading", { name: "Read" })).toBeInTheDocument();
+  });
+});
+
+describe("theme", () => {
+  it("System follows the operating system, including a switch while the app is open", async () => {
+    const os = mockColorScheme(false);
+    renderApp(createFakeApi({ settings: { theme: "system" } }));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
+    act(() => os.set(true));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    act(() => os.set(false));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("a fixed theme ignores the operating system", async () => {
+    const os = mockColorScheme(true);
+    renderApp(createFakeApi({ settings: { theme: "light" } }));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
+    act(() => os.set(false));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("changes at once when chosen in Settings, without a restart", async () => {
+    const api = createFakeApi({ settings: { theme: "light" } });
+    renderApp(api, "/settings");
+    await userEvent.click(await screen.findByRole("button", { name: "Dark" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await waitFor(() => expect(api.state.settings.theme).toBe("dark"));
+  });
+});

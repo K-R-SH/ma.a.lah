@@ -1,0 +1,89 @@
+import { useNavigate } from "react-router-dom";
+import { IconButton } from "@/components/ds/Button";
+import { Card } from "@/components/ds/Card";
+
+const SECTIONS: { id: string; title: string; body: string }[] = [
+  {
+    id: "reading",
+    title: "Reading a chapter",
+    body: "The app opens at the last place you read. Use the arrows beside the passage name to go to the previous or next chapter. Small numbers mark verses, and they can be switched off in Settings.",
+  },
+  {
+    id: "passage",
+    title: "Going to a passage",
+    body: "Choose the passage name at the top. Type a reference such as “jn 3:16” or pick the book, chapter and verse from the lists.",
+  },
+  {
+    id: "compare",
+    title: "Comparing versions",
+    body: "Choose Parallel at the top to read versions side by side. Add a version with Add version. Verses line up by reference.",
+  },
+  {
+    id: "adding",
+    title: "Adding a Bible",
+    body: "Open Library, then drop a module .zip or folder on the import box, or choose a file. The module is checked first, and nothing changes if it is not valid.",
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    body: "Choose a light, dark or system theme, the text size, and whether red letters, verse numbers and study marks are shown. Study marks draw a line below each word that has Strong's data.",
+  },
+  {
+    id: "about",
+    title: "About and licences",
+    body: "The app includes the Berean Standard Bible and the Strong's lexicons. Each module's licence and credit is shown in the Library. The full guide is on the project website.",
+  },
+];
+
+function goTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  el.focus({ preventScroll: true });
+}
+
+/** Plain text, no network. The contents list moves focus to the section so keyboard users follow. */
+export function Help() {
+  const navigate = useNavigate();
+  return (
+    <div className="page">
+      <div className="help__head">
+        <IconButton
+          icon="left"
+          label="Back to Settings"
+          variant="secondary"
+          onClick={() => navigate("/settings")}
+        />
+        <h1 className="page__title" style={{ marginBottom: 0 }}>
+          Help
+        </h1>
+      </div>
+      <div className="help__cols">
+        <Card aria-label="Contents" className="help__toc">
+          <nav aria-label="Contents">
+            <ul>
+              {SECTIONS.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => goTo(s.id)}>
+                    {s.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Card>
+        <Card className="help__body">
+          {SECTIONS.map((s) => (
+            <section key={s.id} aria-labelledby={s.id}>
+              <h2 id={s.id} tabIndex={-1}>
+                {s.title}
+              </h2>
+              <p>{s.body}</p>
+            </section>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}

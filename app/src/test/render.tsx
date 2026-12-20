@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { App } from "@/App";
+import type { Api } from "@/ipc/api";
+import { ApiProvider } from "@/ipc/context";
+
+export function renderApp(api: Api, route = "/read") {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <ApiProvider api={api}>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[route]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ApiProvider>,
+  );
+}
+
+/** Pretend the operating system prefers dark (or not), and let a test change its mind. */
+export function mockColorScheme(initialDark: boolean) {
+  let dark = initialDark;
+  const listeners = new Set<() => void>();
+  window.matchMedia = ((query: string) => ({
+    get matches() {
+      return query.includes("prefers-color-scheme: dark") ? dark : false;
+    },
+    media: query,
+    addEventListener: (_: string, l: () => void) => listeners.add(l),
+    removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+  })) as unknown as typeof window.matchMedia;
+  return {
+    set(next: boolean) {
+      dark = next;
+      for (const l of [...listeners]) l();
+    },
+  };
+}
