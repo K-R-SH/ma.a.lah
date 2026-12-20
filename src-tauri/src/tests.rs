@@ -60,7 +60,26 @@ fn make_bundled(dir: &Path, ids: &[&str]) {
     .unwrap();
 }
 
+/// Stands in for the system dialog: returns the path a test chose, and records progress.
+#[derive(Default)]
+struct TestHost {
+    choice: std::sync::Mutex<Option<PathBuf>>,
+    asked: std::sync::Mutex<Vec<SourceKind>>,
+    progress: std::sync::Mutex<Vec<ImportProgress>>,
+}
+
+impl Host for TestHost {
+    fn pick(&self, kind: SourceKind) -> Option<PathBuf> {
+        self.asked.lock().unwrap().push(kind);
+        self.choice.lock().unwrap().clone()
+    }
+    fn import_progress(&self, progress: &ImportProgress) {
+        self.progress.lock().unwrap().push(*progress);
+    }
+}
+
 struct Harness {
+    host: Arc<TestHost>,
     _tmp: tempfile::TempDir,
     app: App<MockRuntime>,
     window: WebviewWindow<MockRuntime>,
@@ -85,14 +104,19 @@ fn harness(installed: &[&str], bundled: Option<&[&str]>) -> Harness {
         })
         .unwrap(),
     );
+    let host = Arc::new(TestHost::default());
     let app = register(mock_builder())
-        .manage(AppState { core: core.clone() })
+        .manage(AppState {
+            core: core.clone(),
+            host: host.clone(),
+        })
         .build(mock_context(noop_assets()))
         .unwrap();
     let window = WebviewWindowBuilder::new(&app, "main", Default::default())
         .build()
         .unwrap();
     Harness {
+        host,
         _tmp: tmp,
         app,
         window,
@@ -289,4 +313,62 @@ fn bundled_modules_are_used_only_when_the_build_has_them() {
         bundled_dir(Some(tmp.path().to_owned())),
         Some(tmp.path().join("bundled"))
     );
+}
+
+#[test]
+fn import_reports_what_was_added_and_skipped() {
+    let h = harness(&["ASV"], None);
+    let src = h._tmp.path().join("pack");
+    copy_modules(&src, &["ASV", "OSHB"]);
+    *h.host.choice.lock().unwrap() = Some(src);
+
+    let report = invoke(&h, "import_modules", json!({"kind": "folder"})).unwrap();
+    assert_eq!(
+        report,
+        json!({"imported": ["OSHB"], "skipped": [{"id": "ASV", "reason": "already_installed"}]})
+    );
+    assert_eq!(*h.host.asked.lock().unwrap(), [SourceKind::Folder]);
+    let progress = h.host.progress.lock().unwrap();
+    assert_eq!(progress.last().unwrap().done, 1);
+    let list = invoke(&h, "list_modules", json!({})).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 2);
+    assert_eq!(list[1]["needsKey"], false);
+}
+
+#[test]
+fn cancelling_the_dialog_imports_nothing() {
+    let h = harness(&["ASV"], None);
+    let out = invoke(&h, "import_modules", json!({"kind": "zip"})).unwrap();
+    assert_eq!(out, Value::Null);
+    assert_eq!(*h.host.asked.lock().unwrap(), [SourceKind::Zip]);
+    assert!(h.host.progress.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_failed_import_comes_back_as_code_and_message() {
+    let h = harness(&["ASV"], None);
+    let empty = h._tmp.path().join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    *h.host.choice.lock().unwrap() = Some(empty);
+    let err = invoke(&h, "import_modules", json!({"kind": "folder"})).unwrap_err();
+    assert_eq!(err["code"], "no_modules");
+    assert!(err["message"].as_str().unwrap().contains("no modules"));
+    let list = invoke(&h, "list_modules", json!({})).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn the_window_cannot_choose_the_path() {
+    let h = harness(&[], None);
+    // A path in the request is not part of the command: the dialog decides, and with no choice
+    // made nothing is imported.
+    let out = invoke(
+        &h,
+        "import_modules",
+        json!({"kind": "folder", "path": "/etc"}),
+    )
+    .unwrap();
+    assert_eq!(out, Value::Null);
+    // Only the two kinds are accepted.
+    assert!(invoke(&h, "import_modules", json!({"kind": "anything"})).is_err());
 }

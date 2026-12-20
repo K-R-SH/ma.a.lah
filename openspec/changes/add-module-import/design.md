@@ -20,7 +20,9 @@ The staging folder is always removed at the end, and also at the start of the ne
 
 **Result and errors.** A successful import returns `ImportReport { imported: [id], skipped: [{ id, reason }] }`. The call fails, and changes nothing, with one of `no_modules`, `bad_archive` (not a zip, corrupt, entry unreadable), `unsafe_path`, `too_large` or `io`. When every module was skipped the call succeeds with an empty `imported` list, and the UI says why. The messages are written for people and name the file or entry that caused the problem.
 
-**Progress.** The import calls a `progress` closure with the stage (`reading`, `checking`, `installing`), the number of the item done and the total, like the bundled installation. PR B turns it into an `import-progress` event and runs the call on a blocking thread so the UI stays responsive.
+**Choosing the source.** The window does not send a path. The command takes only the kind (`zip` or `folder`), and Rust opens the system dialog (`tauri-plugin-dialog`, used from Rust only) and imports what was chosen. A compromised web view therefore cannot point the import at an arbitrary place, and the window needs no dialog or file permission. Dragging a file onto the window is not in this change: the paths a drop delivers would have to be handled in Rust too.
+
+**Progress.** The import calls a `progress` closure with the stage (`reading`, `checking`, `installing`), the number of the item done and the total, like the bundled installation. The command turns it into an `import-progress` event and runs the call on a blocking thread so the UI stays responsive. The call returns when the import ends, so there is no separate done event.
 
 ## Decisions
 

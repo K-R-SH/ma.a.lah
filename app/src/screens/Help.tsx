@@ -21,7 +21,7 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
   {
     id: "adding",
     title: "Adding a Bible",
-    body: "Open Library, then drop a module .zip or folder on the import box, or choose a file. The module is checked first, and nothing changes if it is not valid.",
+    body: "Open Library, then choose a module .zip file or a folder that holds modules. The files are checked first, and nothing changes if they are not valid. A module you already have is skipped, not replaced.",
   },
   {
     id: "settings",

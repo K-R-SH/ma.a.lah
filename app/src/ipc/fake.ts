@@ -1,5 +1,12 @@
 import { type Api, IpcError } from "./api";
-import type { AppInfo, ModuleSummary, Settings } from "./types";
+import type {
+  AppInfo,
+  ErrorCode,
+  ImportProgress,
+  ImportReport,
+  ModuleSummary,
+  Settings,
+} from "./types";
 
 export const defaultSettings: Settings = {
   theme: "system",
@@ -62,6 +69,19 @@ function withRules(modules: ModuleSummary[]): ModuleSummary[] {
   });
 }
 
+/** What the next fake import does. By default it adds the ASV, as if a zip with it was chosen. */
+export interface FakeImport {
+  cancel?: boolean;
+  fail?: { code: ErrorCode; message: string };
+  report?: ImportReport;
+  /** Modules added to the library when the import succeeds. */
+  add?: ModuleSummary[];
+  /** Waits for this before finishing, so a test can look at the screen meanwhile. */
+  hold?: Promise<void>;
+  /** Progress to report while running. */
+  progress?: ImportProgress[];
+}
+
 export interface FakeOptions {
   settings?: Partial<Settings>;
   modules?: ModuleSummary[];
@@ -74,12 +94,15 @@ export interface FakeOptions {
 /** An in-memory Api for tests and for running the UI in a plain browser. */
 export function createFakeApi(options: FakeOptions = {}): Api & {
   saved: Settings[];
-  state: { settings: Settings; modules: ModuleSummary[] };
+  state: { settings: Settings; modules: ModuleSummary[]; importNext: FakeImport; asked: string[] };
 } {
   const state = {
     settings: { ...defaultSettings, ...options.settings },
     modules: withRules(options.modules ?? sampleModules()),
+    importNext: {} as FakeImport,
+    asked: [] as string[],
   };
+  const importListeners = new Set<(p: ImportProgress) => void>();
   const saved: Settings[] = [];
   const wait = () =>
     options.delay ? new Promise((r) => setTimeout(r, options.delay)) : Promise.resolve();
@@ -112,6 +135,32 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       if (!m.canRemove && m.removeBlock)
         throw new IpcError(m.removeBlock.code, m.removeBlock.message);
       state.modules = withRules(state.modules.filter((x) => x.id !== id));
+    },
+    async importModules(kind) {
+      await wait();
+      state.asked.push(kind);
+      const next = state.importNext;
+      state.importNext = {};
+      if (next.cancel) return null;
+      for (const p of next.progress ?? []) for (const l of importListeners) l(p);
+      await next.hold;
+      if (next.fail) throw new IpcError(next.fail.code, next.fail.message);
+      const add = next.add ?? [bible("ASV", "American Standard Version", false)];
+      const have = new Set(state.modules.map((m) => m.id));
+      const fresh = add.filter((m) => !have.has(m.id));
+      state.modules = withRules([...state.modules, ...fresh]);
+      return (
+        next.report ?? {
+          imported: fresh.map((m) => m.id),
+          skipped: add
+            .filter((m) => have.has(m.id))
+            .map((m) => ({ id: m.id, reason: "already_installed" })),
+        }
+      );
+    },
+    async onImportProgress(listener) {
+      importListeners.add(listener);
+      return () => importListeners.delete(listener);
     },
     async appInfo() {
       return info;
