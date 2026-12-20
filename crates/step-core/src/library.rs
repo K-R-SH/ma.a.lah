@@ -1,0 +1,330 @@
+//! The module library: what is installed, what comes with the app, what may be removed.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use jsword_rs::conf::BookType;
+use jsword_rs::module::{discover, ModuleInfo};
+use jsword_rs::storage::FsStorage;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::bundled::{self, Manifest, REQUIRED_IDS};
+use crate::error::{Error, ErrorCode, Result};
+use crate::settings::SettingsStore;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ModuleKind {
+    Bible,
+    Lexicon,
+    Other,
+}
+
+/// Why a module cannot be removed. The code is stable and the message is shown as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct RemoveBlock {
+    pub code: ErrorCode,
+    pub message: String,
+}
+
+/// One row of the Library screen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleSummary {
+    pub id: String,
+    pub description: String,
+    pub kind: ModuleKind,
+    pub language: String,
+    /// The module's `DistributionLicense` line, if it has one.
+    pub licence: Option<String>,
+    #[ts(type = "number")]
+    pub size_bytes: u64,
+    /// Comes with the app.
+    pub included: bool,
+    /// The app cannot work without it.
+    pub required: bool,
+    pub can_remove: bool,
+    /// Set exactly when `canRemove` is false.
+    pub remove_block: Option<RemoveBlock>,
+}
+
+/// Progress of the first-start installation, for the shell to turn into an event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallProgress {
+    pub module: String,
+    /// 1-based position of this module among those being installed.
+    pub index: u32,
+    pub total: u32,
+}
+
+pub struct Library {
+    /// `<data>/modules`: holds `mods.d` and `modules`.
+    root: PathBuf,
+    bundled_dir: Option<PathBuf>,
+    settings: Arc<SettingsStore>,
+}
+
+fn kind_of(info: &ModuleInfo) -> ModuleKind {
+    match info.book_type() {
+        Some(BookType::RawText | BookType::ZText | BookType::ZText4) => ModuleKind::Bible,
+        Some(BookType::RawLd | BookType::RawLd4 | BookType::ZLd) => ModuleKind::Lexicon,
+        _ => ModuleKind::Other,
+    }
+}
+
+impl Library {
+    pub fn new(
+        root: PathBuf,
+        bundled_dir: Option<PathBuf>,
+        settings: Arc<SettingsStore>,
+    ) -> Library {
+        Library {
+            root,
+            bundled_dir,
+            settings,
+        }
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    fn manifest(&self) -> Option<Manifest> {
+        self.bundled_dir
+            .as_deref()
+            .and_then(|d| Manifest::read(d).ok())
+    }
+
+    fn discover(&self) -> Result<Vec<ModuleInfo>> {
+        discover(&FsStorage::new(&self.root))
+            .map(jsword_rs::module::supported)
+            .map_err(|e| {
+                Error::new(
+                    ErrorCode::Module,
+                    format!("The module library cannot be read: {e}"),
+                )
+            })
+    }
+
+    /// Every supported module in the library, sorted by id.
+    pub fn list(&self) -> Result<Vec<ModuleSummary>> {
+        let manifest = self.manifest();
+        let infos = self.discover()?;
+        let bibles = infos
+            .iter()
+            .filter(|i| kind_of(i) == ModuleKind::Bible)
+            .count();
+        infos
+            .iter()
+            .map(|info| {
+                let id = info.id().to_owned();
+                let kind = kind_of(info);
+                let entry = manifest.as_ref().and_then(|m| m.get(&id));
+                let required =
+                    REQUIRED_IDS.contains(&id.as_str()) || entry.is_some_and(|e| e.required);
+                let block = remove_block(kind, required, bibles);
+                let files = bundled::module_files(&self.root, &info.conf_path, &info.conf)?;
+                let size: u64 = files
+                    .all()
+                    .iter()
+                    .filter_map(|p| std::fs::metadata(self.root.join(p)).ok())
+                    .map(|m| m.len())
+                    .sum();
+                Ok(ModuleSummary {
+                    description: info.conf.get("Description").unwrap_or(&id).to_owned(),
+                    kind,
+                    language: info.conf.get("Lang").unwrap_or("en").to_owned(),
+                    licence: info.conf.get("DistributionLicense").map(str::to_owned),
+                    size_bytes: size,
+                    included: entry.is_some(),
+                    required,
+                    can_remove: block.is_none(),
+                    remove_block: block,
+                    id,
+                })
+            })
+            .collect()
+    }
+
+    /// Remove a module and its files. The rules are enforced here, not in the UI. An included
+    /// module that is removed is recorded so it is not installed again at the next start.
+    pub fn remove(&self, id: &str) -> Result<()> {
+        let infos = self.discover()?;
+        let Some(info) = infos.iter().find(|i| i.id() == id) else {
+            return Err(Error::new(
+                ErrorCode::ModuleNotFound,
+                format!("No module named {id} is installed."),
+            ));
+        };
+        let kind = kind_of(info);
+        let manifest = self.manifest();
+        let entry = manifest.as_ref().and_then(|m| m.get(id));
+        let required = REQUIRED_IDS.contains(&id) || entry.is_some_and(|e| e.required);
+        let bibles = infos
+            .iter()
+            .filter(|i| kind_of(i) == ModuleKind::Bible)
+            .count();
+        if let Some(b) = remove_block(kind, required, bibles) {
+            return Err(Error::new(b.code, b.message));
+        }
+        let files = bundled::module_files(&self.root, &info.conf_path, &info.conf)?;
+        // Record first, so a crash half way never brings an included module back.
+        if entry.is_some() {
+            self.settings.set_removed_bundled(id, true)?;
+        }
+        // The conf file goes first: the module is gone from the list as soon as it is deleted.
+        remove_file(&self.root.join(&files.conf))?;
+        for p in &files.data {
+            remove_file(&self.root.join(p))?;
+        }
+        for p in &files.data {
+            prune_empty_dirs(&self.root, p);
+        }
+        Ok(())
+    }
+
+    /// Install the included modules that are missing and have not been removed by the user.
+    /// A module is copied into a staging folder, checked against its checksum, and only then moved
+    /// into place with its conf file last, so it is either complete or absent. Returns the ids
+    /// installed. `progress` is called before each module.
+    pub fn install_bundled(
+        &self,
+        mut progress: impl FnMut(InstallProgress),
+    ) -> Result<Vec<String>> {
+        let Some(dir) = self.bundled_dir.as_deref() else {
+            return Ok(Vec::new());
+        };
+        let manifest = Manifest::read(dir)?;
+        let removed = self.settings.removed_bundled();
+        let installed: Vec<String> = self.discover()?.iter().map(|i| i.id().to_owned()).collect();
+        let todo: Vec<_> = manifest
+            .modules
+            .iter()
+            .filter(|m| !installed.contains(&m.id) && !removed.contains(&m.id))
+            .collect();
+
+        let staging = self.root.join(".staging");
+        let _ = std::fs::remove_dir_all(&staging);
+        let source = FsStorage::new(dir);
+        let source_infos = discover(&source).map_err(|e| {
+            Error::new(
+                ErrorCode::Bundled,
+                format!("The bundled modules cannot be read: {e}"),
+            )
+        })?;
+
+        let mut done = Vec::new();
+        let mut first_error = None;
+        for (i, m) in todo.iter().enumerate() {
+            progress(InstallProgress {
+                module: m.id.clone(),
+                index: i as u32 + 1,
+                total: todo.len() as u32,
+            });
+            match self.install_one(dir, &source_infos, m, &staging) {
+                Ok(()) => done.push(m.id.clone()),
+                Err(e) => {
+                    first_error.get_or_insert(e);
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&staging);
+        match first_error {
+            Some(e) => Err(e),
+            None => Ok(done),
+        }
+    }
+
+    fn install_one(
+        &self,
+        dir: &Path,
+        source_infos: &[ModuleInfo],
+        m: &bundled::BundledModule,
+        staging: &Path,
+    ) -> Result<()> {
+        let missing = |why: &str| {
+            Error::new(
+                ErrorCode::Bundled,
+                format!("Included module {}: {why}.", m.id),
+            )
+        };
+        let info = source_infos
+            .iter()
+            .find(|i| i.id() == m.id)
+            .ok_or_else(|| missing("it is not in the app"))?;
+        let files = bundled::module_files(dir, &info.conf_path, &info.conf)?;
+        if files.data.is_empty() {
+            return Err(missing("it has no data files"));
+        }
+        if bundled::digest(dir, &files)? != m.sha256 {
+            return Err(missing(
+                "its files do not match the checksum in bundled.json",
+            ));
+        }
+        // Copy everything into staging, keeping the layout.
+        let stage = staging.join(&m.id);
+        for rel in files.all() {
+            copy_file(&dir.join(rel), &stage.join(rel))?;
+        }
+        // Move data first and the conf file last: the conf file is what makes a module exist.
+        for rel in files.data.iter().chain(std::iter::once(&files.conf)) {
+            let to = self.root.join(rel);
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|e| Error::io("create a module folder", e))?;
+            }
+            std::fs::rename(stage.join(rel), &to)
+                .map_err(|e| Error::io("move a module into place", e))?;
+        }
+        Ok(())
+    }
+}
+
+fn remove_block(kind: ModuleKind, required: bool, bibles: usize) -> Option<RemoveBlock> {
+    if required {
+        return Some(RemoveBlock {
+            code: ErrorCode::RequiredModule,
+            message: "Required by the app".into(),
+        });
+    }
+    if kind == ModuleKind::Bible && bibles <= 1 {
+        return Some(RemoveBlock {
+            code: ErrorCode::LastBible,
+            message: "The app needs at least one Bible".into(),
+        });
+    }
+    None
+}
+
+fn copy_file(from: &Path, to: &Path) -> Result<()> {
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| Error::io("create a staging folder", e))?;
+    }
+    std::fs::copy(from, to)
+        .map(|_| ())
+        .map_err(|e| Error::io("copy a module file", e))
+}
+
+fn remove_file(path: &Path) -> Result<()> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(Error::io("remove a module file", e)),
+    }
+}
+
+/// Remove the folders above `rel` that are now empty, stopping at the module root and at the two
+/// top folders `mods.d` and `modules`.
+fn prune_empty_dirs(root: &Path, rel: &str) {
+    let mut parts: Vec<&str> = rel.split('/').collect();
+    parts.pop();
+    while parts.len() > 1 {
+        let dir = root.join(parts.join("/"));
+        if std::fs::remove_dir(&dir).is_err() {
+            break;
+        }
+        parts.pop();
+    }
+}

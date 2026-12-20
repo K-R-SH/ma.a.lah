@@ -1,0 +1,47 @@
+//! Errors that cross to the UI as `{ code, message }`. The code is stable; the message is for people.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// A stable code the UI can switch on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum ErrorCode {
+    /// The text size is outside 14 to 28.
+    InvalidTextSize,
+    /// No installed module has this id.
+    ModuleNotFound,
+    /// The module is required by the app (the Strong's lexicons).
+    RequiredModule,
+    /// The module is the last Bible.
+    LastBible,
+    /// A file could not be read, written or removed.
+    Io,
+    /// A module could not be read.
+    Module,
+    /// `bundled.json` or a bundled module is missing, damaged or does not match its checksum.
+    Bundled,
+}
+
+#[derive(Debug, Clone, thiserror::Error, Serialize, Deserialize, TS)]
+#[ts(rename = "AppError")]
+#[error("{message}")]
+pub struct Error {
+    pub code: ErrorCode,
+    pub message: String,
+}
+
+impl Error {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Error {
+        Error {
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn io(what: &str, e: std::io::Error) -> Error {
+        Error::new(ErrorCode::Io, format!("{what}: {e}"))
+    }
+}
