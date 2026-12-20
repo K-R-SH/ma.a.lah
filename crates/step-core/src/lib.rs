@@ -11,7 +11,9 @@ pub mod library;
 pub mod settings;
 
 pub use error::{Error, ErrorCode, Result};
-pub use library::{Library, ModuleKind, ModuleSummary, RemoveBlock};
+pub use library::{
+    InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
+};
 pub use settings::{Settings, SettingsStore, Theme};
 
 use std::path::PathBuf;
@@ -63,7 +65,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     AppInfo::export_all(&cfg)?;
     Settings::export_all(&cfg)?;
     ModuleSummary::export_all(&cfg)?;
-    library::InstallProgress::export_all(&cfg)?;
+    library::InstallStatus::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     Ok(())
 }

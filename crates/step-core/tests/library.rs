@@ -225,3 +225,39 @@ fn an_empty_library_lists_nothing() {
     let env = Env::new();
     assert!(env.start().list().unwrap().is_empty());
 }
+
+#[test]
+fn install_status_is_kept_for_a_window_that_opens_late() {
+    let env = Env::new();
+    let lib = env.start();
+    assert!(!lib.install_status().running);
+    lib.install_bundled(|_| {}).unwrap();
+    let s = lib.install_status();
+    assert!(!s.running && s.progress.is_none() && s.error.is_none());
+
+    // A failed installation is remembered with its code.
+    let env = Env::new();
+    std::fs::write(env.bundled.join("bundled.json"), "not json").unwrap();
+    let lib = env.start();
+    assert!(lib.install_bundled(|_| {}).is_err());
+    assert_eq!(lib.install_status().error.unwrap().code, ErrorCode::Bundled);
+}
+
+#[test]
+fn status_shows_the_module_being_installed() {
+    let env = Env::new();
+    let lib = std::sync::Arc::new(env.start());
+    let seen = std::sync::Mutex::new(Vec::new());
+    let l = lib.clone();
+    lib.install_bundled(|p| {
+        let s = l.install_status();
+        seen.lock()
+            .unwrap()
+            .push((s.running, s.progress.map(|p| p.module), p.module));
+    })
+    .unwrap();
+    for (running, in_status, from_callback) in seen.into_inner().unwrap() {
+        assert!(running);
+        assert_eq!(in_status.as_deref(), Some(from_callback.as_str()));
+    }
+}

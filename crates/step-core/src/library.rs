@@ -1,7 +1,7 @@
 //! The module library: what is installed, what comes with the app, what may be removed.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use jsword_rs::conf::BookType;
 use jsword_rs::module::{discover, ModuleInfo};
@@ -59,11 +59,24 @@ pub struct InstallProgress {
     pub total: u32,
 }
 
+/// Where the first-start installation stands, so a window that opens late can still show it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallStatus {
+    pub running: bool,
+    pub progress: Option<InstallProgress>,
+    /// Why the last installation failed, if it did.
+    pub error: Option<Error>,
+}
+
 pub struct Library {
     /// `<data>/modules`: holds `mods.d` and `modules`.
     root: PathBuf,
     bundled_dir: Option<PathBuf>,
     settings: Arc<SettingsStore>,
+    /// Installing and removing change files; only one of them runs at a time.
+    changing: Mutex<()>,
+    status: Mutex<InstallStatus>,
 }
 
 fn kind_of(info: &ModuleInfo) -> ModuleKind {
@@ -84,6 +97,8 @@ impl Library {
             root,
             bundled_dir,
             settings,
+            changing: Mutex::new(()),
+            status: Mutex::new(InstallStatus::default()),
         }
     }
 
@@ -151,6 +166,7 @@ impl Library {
     /// Remove a module and its files. The rules are enforced here, not in the UI. An included
     /// module that is removed is recorded so it is not installed again at the next start.
     pub fn remove(&self, id: &str) -> Result<()> {
+        let _changing = self.changing.lock().unwrap();
         let infos = self.discover()?;
         let Some(info) = infos.iter().find(|i| i.id() == id) else {
             return Err(Error::new(
@@ -192,6 +208,41 @@ impl Library {
     pub fn install_bundled(
         &self,
         mut progress: impl FnMut(InstallProgress),
+    ) -> Result<Vec<String>> {
+        let _changing = self.changing.lock().unwrap();
+        self.set_status(InstallStatus {
+            running: true,
+            progress: None,
+            error: None,
+        });
+        let result = self.install_bundled_locked(&mut |p| {
+            self.set_status(InstallStatus {
+                running: true,
+                progress: Some(p.clone()),
+                error: None,
+            });
+            progress(p);
+        });
+        self.set_status(InstallStatus {
+            running: false,
+            progress: None,
+            error: result.as_ref().err().cloned(),
+        });
+        result
+    }
+
+    /// The state of the installation, for a window that opened after it started.
+    pub fn install_status(&self) -> InstallStatus {
+        self.status.lock().unwrap().clone()
+    }
+
+    fn set_status(&self, status: InstallStatus) {
+        *self.status.lock().unwrap() = status;
+    }
+
+    fn install_bundled_locked(
+        &self,
+        progress: &mut dyn FnMut(InstallProgress),
     ) -> Result<Vec<String>> {
         let Some(dir) = self.bundled_dir.as_deref() else {
             return Ok(Vec::new());

@@ -25,7 +25,7 @@ pub enum ErrorCode {
     Bundled,
 }
 
-#[derive(Debug, Clone, thiserror::Error, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]
 #[ts(rename = "AppError")]
 #[error("{message}")]
 pub struct Error {
