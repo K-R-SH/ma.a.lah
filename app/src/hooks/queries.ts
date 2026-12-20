@@ -80,6 +80,14 @@ export function useInstallState(): InstallState {
   useEffect(() => {
     let stopped = false;
     const stops: Array<() => void> = [];
+    // The installation may have started before this window was listening.
+    api.installStatus().then((s) => {
+      if (stopped) return;
+      setState((now) =>
+        now.running ? now : { running: s.running, progress: s.progress, error: s.error },
+      );
+      qc.invalidateQueries({ queryKey: keys.modules });
+    });
     api
       .onInstallProgress((progress) => {
         setState({ running: true, progress, error: null });

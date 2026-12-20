@@ -114,6 +114,9 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     async appInfo() {
       return info;
     },
+    async installStatus() {
+      return { running: false, progress: null, error: null };
+    },
     async onInstallProgress() {
       return () => {};
     },

@@ -1,7 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { type Api, toIpcError } from "./api";
-import type { AppError, AppInfo, InstallProgress, ModuleSummary, Settings } from "./types";
+import type {
+  AppError,
+  AppInfo,
+  InstallProgress,
+  InstallStatus,
+  ModuleSummary,
+  Settings,
+} from "./types";
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   try {
@@ -18,6 +25,7 @@ export const tauriApi: Api = {
   listModules: () => call<ModuleSummary[]>("list_modules"),
   removeModule: (id) => call<void>("remove_module", { id }),
   appInfo: () => call<AppInfo>("app_info"),
+  installStatus: () => call<InstallStatus>("install_status"),
   onInstallProgress: (listener) =>
     listen<InstallProgress>("install-progress", (e) => listener(e.payload)),
   onInstallDone: (listener) =>

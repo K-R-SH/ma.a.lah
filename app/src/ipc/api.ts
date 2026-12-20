@@ -3,6 +3,7 @@ import type {
   AppInfo,
   ErrorCode,
   InstallProgress,
+  InstallStatus,
   ModuleSummary,
   Settings,
 } from "./types";
@@ -14,6 +15,8 @@ export interface Api {
   listModules(): Promise<ModuleSummary[]>;
   removeModule(id: string): Promise<void>;
   appInfo(): Promise<AppInfo>;
+  /** Where the first-start installation stands, for a window that opens after it began. */
+  installStatus(): Promise<InstallStatus>;
   /** Progress of the first-start installation. Returns a function that stops listening. */
   onInstallProgress(listener: (p: InstallProgress) => void): Promise<() => void>;
   /** Tells when the first-start installation has finished (or failed). */

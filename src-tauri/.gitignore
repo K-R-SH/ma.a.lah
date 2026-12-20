@@ -1,0 +1,4 @@
+/gen/
+# The included modules are built into this folder by make_bundled and are never committed.
+/bundled/*
+!/bundled/.gitkeep

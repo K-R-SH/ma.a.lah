@@ -1,0 +1,292 @@
+//! The contract with the UI: command names, JSON shapes and error codes, called the way the
+//! webview calls them (through Tauri's mock runtime, no window needed).
+
+use std::path::Path;
+use std::sync::mpsc;
+use std::time::Duration;
+
+use serde_json::{json, Value};
+use step_core::bundled::{self, BundledModule, Manifest};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{mock_builder, mock_context, noop_assets, MockRuntime, INVOKE_KEY};
+use tauri::webview::InvokeRequest;
+use tauri::Listener;
+use tauri::{App, WebviewWindow, WebviewWindowBuilder};
+
+use super::*;
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/jsword-rs/tests/fixtures")
+}
+
+/// Copy fixture modules into `dest`; returns nothing, the files are the result.
+fn copy_modules(dest: &Path, ids: &[&str]) {
+    let storage = jsword_rs::storage::FsStorage::new(fixtures());
+    let infos = jsword_rs::module::discover(&storage).unwrap();
+    for id in ids {
+        let info = infos.iter().find(|i| i.id() == *id).unwrap();
+        let files = bundled::module_files(&fixtures(), &info.conf_path, &info.conf).unwrap();
+        for rel in files.all() {
+            let to = dest.join(rel);
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::copy(fixtures().join(rel), to).unwrap();
+        }
+    }
+}
+
+fn make_bundled(dir: &Path, ids: &[&str]) {
+    copy_modules(dir, ids);
+    let infos = jsword_rs::module::discover(&jsword_rs::storage::FsStorage::new(dir)).unwrap();
+    let modules = ids
+        .iter()
+        .map(|id| {
+            let info = infos.iter().find(|i| i.id() == *id).unwrap();
+            let files = bundled::module_files(dir, &info.conf_path, &info.conf).unwrap();
+            BundledModule {
+                id: (*id).into(),
+                required: id.starts_with("Strongs"),
+                sha256: bundled::digest(dir, &files).unwrap(),
+            }
+        })
+        .collect();
+    let manifest = Manifest {
+        version: 1,
+        modules,
+    };
+    std::fs::write(
+        dir.join("bundled.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+}
+
+struct Harness {
+    _tmp: tempfile::TempDir,
+    app: App<MockRuntime>,
+    window: WebviewWindow<MockRuntime>,
+    core: Arc<StepCore>,
+    bundled: Option<PathBuf>,
+}
+
+fn harness(installed: &[&str], bundled: Option<&[&str]>) -> Harness {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = tmp.path().join("data");
+    copy_modules(&data.join("modules"), installed);
+    let bundled_dir = bundled.map(|ids| {
+        let d = tmp.path().join("bundled");
+        make_bundled(&d, ids);
+        d
+    });
+    let core = Arc::new(
+        StepCore::open(Dirs {
+            data,
+            config: tmp.path().join("config"),
+            bundled: bundled_dir.clone(),
+        })
+        .unwrap(),
+    );
+    let app = register(mock_builder())
+        .manage(AppState { core: core.clone() })
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    let window = WebviewWindowBuilder::new(&app, "main", Default::default())
+        .build()
+        .unwrap();
+    Harness {
+        _tmp: tmp,
+        app,
+        window,
+        core,
+        bundled: bundled_dir,
+    }
+}
+
+/// Call a command as the webview does. Ok is the JSON the UI would receive, Err the JSON error.
+fn invoke(h: &Harness, cmd: &str, body: Value) -> Result<Value, Value> {
+    let request = InvokeRequest {
+        cmd: cmd.into(),
+        callback: CallbackFn(0),
+        error: CallbackFn(1),
+        // The address the webview itself has: it differs by platform.
+        url: if cfg!(any(windows, target_os = "android")) {
+            "http://tauri.localhost"
+        } else {
+            "tauri://localhost"
+        }
+        .parse()
+        .unwrap(),
+        body: InvokeBody::Json(body),
+        headers: Default::default(),
+        invoke_key: INVOKE_KEY.to_string(),
+    };
+    tauri::test::get_ipc_response(&h.window, request).map(|b| b.deserialize().unwrap())
+}
+
+#[test]
+fn settings_cross_the_boundary_in_camel_case() {
+    let h = harness(&[], None);
+    assert_eq!(
+        invoke(&h, "get_settings", json!({})).unwrap(),
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false})
+    );
+    let saved = invoke(
+        &h,
+        "set_settings",
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true}}),
+    )
+    .unwrap();
+    assert_eq!(saved["textSize"], 22);
+    assert_eq!(h.core.settings.get().text_size, 22);
+}
+
+#[test]
+fn a_refused_setting_comes_back_as_code_and_message() {
+    let h = harness(&[], None);
+    let err = invoke(
+        &h,
+        "set_settings",
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false}}),
+    )
+    .unwrap_err();
+    assert_eq!(err["code"], "invalid_text_size");
+    let message = err["message"].as_str().unwrap();
+    assert!(
+        message.contains("14") && message.contains("28"),
+        "{message}"
+    );
+    assert_eq!(h.core.settings.get().text_size, 19);
+}
+
+#[test]
+fn modules_are_listed_with_what_the_library_screen_needs() {
+    let h = harness(&["ASV", "StrongsGreek"], None);
+    let list = invoke(&h, "list_modules", json!({})).unwrap();
+    let list = list.as_array().unwrap();
+    assert_eq!(list.len(), 2);
+    let asv = &list[0];
+    assert_eq!(asv["id"], "ASV");
+    assert_eq!(asv["kind"], "bible");
+    assert_eq!(asv["licence"], "Public Domain");
+    assert_eq!(asv["canRemove"], false); // the only Bible
+    assert_eq!(asv["removeBlock"]["code"], "last_bible");
+    assert!(asv["sizeBytes"].as_u64().unwrap() > 0);
+    assert_eq!(list[1]["kind"], "lexicon");
+    assert_eq!(list[1]["required"], true);
+}
+
+#[test]
+fn the_rules_hold_when_the_ui_is_skipped() {
+    let h = harness(&["ASV", "StrongsGreek"], None);
+    let err = invoke(&h, "remove_module", json!({"id": "StrongsGreek"})).unwrap_err();
+    assert_eq!(err["code"], "required_module");
+    let err = invoke(&h, "remove_module", json!({"id": "ASV"})).unwrap_err();
+    assert_eq!(err["code"], "last_bible");
+    let err = invoke(&h, "remove_module", json!({"id": "Nope"})).unwrap_err();
+    assert_eq!(err["code"], "module_not_found");
+    assert_eq!(
+        invoke(&h, "list_modules", json!({}))
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn a_bible_can_be_removed_while_another_remains() {
+    let h = harness(&["ASV", "FxEnglish"], None);
+    assert_eq!(
+        invoke(&h, "remove_module", json!({"id": "ASV"})).unwrap(),
+        Value::Null
+    );
+    let ids: Vec<_> = invoke(&h, "list_modules", json!({}))
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["id"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(ids, ["FxEnglish"]);
+}
+
+#[test]
+fn app_info_names_the_library_folder() {
+    let h = harness(&[], None);
+    let info = invoke(&h, "app_info", json!({})).unwrap();
+    assert_eq!(info["name"], "ma.a.lah");
+    assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
+    assert!(info["libraryPath"].as_str().unwrap().ends_with("modules"));
+}
+
+#[test]
+fn the_first_start_installation_reports_progress_and_the_end() {
+    let h = harness(&[], Some(&["ASV", "StrongsGreek"]));
+    let (progress_tx, progress_rx) = mpsc::channel();
+    let (done_tx, done_rx) = mpsc::channel();
+    h.app.listen("install-progress", move |e| {
+        let _ = progress_tx.send(serde_json::from_str::<Value>(e.payload()).unwrap());
+    });
+    h.app.listen("install-done", move |e| {
+        let _ = done_tx.send(serde_json::from_str::<Value>(e.payload()).unwrap());
+    });
+
+    install_in_background(h.core.clone(), h.app.handle().clone());
+
+    let done = done_rx
+        .recv_timeout(Duration::from_secs(20))
+        .expect("install-done");
+    assert_eq!(done, Value::Null);
+    let first = progress_rx
+        .recv_timeout(Duration::from_secs(1))
+        .expect("install-progress");
+    assert_eq!(first["total"], 2);
+    assert_eq!(first["index"], 1);
+
+    let ids: Vec<_> = invoke(&h, "list_modules", json!({}))
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["id"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(ids, ["ASV", "StrongsGreek"]);
+    let status = invoke(&h, "install_status", json!({})).unwrap();
+    assert_eq!(
+        status,
+        json!({"running": false, "progress": null, "error": null})
+    );
+}
+
+#[test]
+fn a_damaged_bundle_is_reported_with_its_code() {
+    let h = harness(&[], Some(&["ASV"]));
+    std::fs::write(h.bundled.as_ref().unwrap().join("bundled.json"), "nope").unwrap();
+    let (done_tx, done_rx) = mpsc::channel();
+    h.app.listen("install-done", move |e| {
+        let _ = done_tx.send(serde_json::from_str::<Value>(e.payload()).unwrap());
+    });
+    install_in_background(h.core.clone(), h.app.handle().clone());
+    let done = done_rx.recv_timeout(Duration::from_secs(20)).unwrap();
+    assert_eq!(done["code"], "bundled");
+    let status = invoke(&h, "install_status", json!({})).unwrap();
+    assert_eq!(status["error"]["code"], "bundled");
+}
+
+#[test]
+fn bundled_modules_are_used_only_when_the_build_has_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert_eq!(bundled_dir(None), None);
+    assert_eq!(bundled_dir(Some(tmp.path().to_owned())), None);
+    std::fs::create_dir_all(tmp.path().join("bundled")).unwrap();
+    assert_eq!(
+        bundled_dir(Some(tmp.path().to_owned())),
+        None,
+        "a folder without bundled.json"
+    );
+    std::fs::write(tmp.path().join("bundled/bundled.json"), "{}").unwrap();
+    assert_eq!(
+        bundled_dir(Some(tmp.path().to_owned())),
+        Some(tmp.path().join("bundled"))
+    );
+}

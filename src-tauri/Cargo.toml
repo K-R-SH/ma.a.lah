@@ -1,0 +1,27 @@
+[package]
+name = "maalah"
+version = "0.0.1"
+description = "ma.a.lah: a Bible study app. A thin Tauri shell over step-core."
+edition.workspace = true
+license = "MIT-0"
+rust-version.workspace = true
+default-run = "maalah"
+
+[lib]
+name = "maalah_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+step-core = { path = "../crates/step-core" }
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+tauri = { version = "2", features = ["test"] }
+jsword-rs = { path = "../crates/jsword-rs" }
+sha2 = "0.10"
