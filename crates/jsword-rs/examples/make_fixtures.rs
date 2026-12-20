@@ -441,8 +441,8 @@ impl Real<'_> {
 /// (conf file, module id, (book, chapters) kept)
 type Job<'a> = (&'a str, &'a str, &'a [(&'a str, &'a [u32])]);
 
-fn trimmed_bibles(real: &Real, out: &Out) {
-    let jobs: &[Job] = &[
+fn trimmed_bibles(real: &Real<'_>, out: &Out) {
+    let jobs: &[Job<'_>] = &[
         (
             "asv.conf",
             "ASV",
@@ -510,7 +510,7 @@ fn trimmed_bibles(real: &Real, out: &Out) {
     }
 }
 
-fn trimmed_lexicons(real: &Real, out: &Out) {
+fn trimmed_lexicons(real: &Real<'_>, out: &Out) {
     // Strong's numbers that the kept verses use, plus the module's first entries
     let greek = [
         1, 2, 3, 25, 26, 746, 1722, 2316, 3056, 3588, 5547, 2222, 5457,

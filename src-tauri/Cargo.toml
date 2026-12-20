@@ -7,6 +7,9 @@ license = "MIT-0"
 rust-version.workspace = true
 default-run = "maalah"
 
+[lints]
+workspace = true
+
 [lib]
 name = "maalah_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
