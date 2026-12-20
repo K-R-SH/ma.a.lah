@@ -18,6 +18,7 @@ const bible = (id: string, description: string, included: boolean): ModuleSummar
   sizeBytes: 3_400_000,
   included,
   required: false,
+  needsKey: false,
   canRemove: true,
   removeBlock: null,
 });
@@ -31,6 +32,7 @@ const lexicon = (id: string, description: string, language: string): ModuleSumma
   sizeBytes: 1_200_000,
   included: true,
   required: true,
+  needsKey: false,
   canRemove: false,
   removeBlock: { code: "required_module", message: "Required by the app" },
 });

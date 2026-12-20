@@ -23,5 +23,5 @@ Milestone: M2a.
 
 ## Impact
 
-- Tauri command layer for file choosing, and the core import code in `jsword-rs`.
+- The import code in `step-core` (`Library::import`), a Tauri command and file dialogs in `src-tauri`, and the Library screen.
 - Needs the module library location decided per platform (see ADR 0001 on the storage interface).

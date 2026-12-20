@@ -23,6 +23,14 @@ pub enum ErrorCode {
     Module,
     /// `bundled.json` or a bundled module is missing, damaged or does not match its checksum.
     Bundled,
+    /// The folder or archive chosen for import holds no module.
+    NoModules,
+    /// The archive is not a zip file, is damaged, or uses something the app does not read.
+    BadArchive,
+    /// An archive entry has a path that could write outside the module folder, or is a link.
+    UnsafePath,
+    /// The archive holds more than the import accepts.
+    TooLarge,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

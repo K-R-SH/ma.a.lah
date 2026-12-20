@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use crate::bundled::{self, Manifest, REQUIRED_IDS};
 use crate::error::{Error, ErrorCode, Result};
+use crate::import::{self, ImportProgress, ImportReport, Limits};
 use crate::settings::SettingsStore;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -44,6 +45,8 @@ pub struct ModuleSummary {
     pub included: bool,
     /// The app cannot work without it.
     pub required: bool,
+    /// The module declares a cipher key and none was given, so it cannot be read yet.
+    pub needs_key: bool,
     pub can_remove: bool,
     /// Set exactly when `canRemove` is false.
     pub remove_block: Option<RemoveBlock>,
@@ -155,6 +158,7 @@ impl Library {
                     size_bytes: size,
                     included: entry.is_some(),
                     required,
+                    needs_key: info.needs_key(),
                     can_remove: block.is_none(),
                     remove_block: block,
                     id,
@@ -199,6 +203,49 @@ impl Library {
             prune_empty_dirs(&self.root, p);
         }
         Ok(())
+    }
+
+    /// Add the modules found in a folder or a zip file to the library. Modules that are already
+    /// installed or that the app cannot read are skipped and reported; the rest are imported. If
+    /// the source is not usable, or anything fails on the way, the library is left as it was.
+    /// `progress` is called as the work goes on.
+    pub fn import(
+        &self,
+        source: &Path,
+        progress: impl FnMut(ImportProgress),
+    ) -> Result<ImportReport> {
+        self.import_with(source, Limits::default(), progress, |_| Ok(()))
+    }
+
+    /// [`Library::import`] with its limits set, for tests.
+    #[doc(hidden)]
+    pub fn import_for_test(&self, source: &Path, limits: Limits) -> Result<ImportReport> {
+        self.import_with(source, limits, |_| {}, |_| Ok(()))
+    }
+
+    /// [`Library::import`] with its limits and a hook before each file is moved, for tests.
+    pub(crate) fn import_with(
+        &self,
+        source: &Path,
+        limits: Limits,
+        mut progress: impl FnMut(ImportProgress),
+        mut before_each_file: impl FnMut(usize) -> std::io::Result<()>,
+    ) -> Result<ImportReport> {
+        let _changing = self.changing.lock().unwrap();
+        let installed = discover(&FsStorage::new(&self.root)).map_err(|e| {
+            Error::new(
+                ErrorCode::Module,
+                format!("The module library cannot be read: {e}"),
+            )
+        })?;
+        import::run(
+            &self.root,
+            &import::installed_ids(&installed),
+            source,
+            limits,
+            &mut progress,
+            &mut before_each_file,
+        )
     }
 
     /// Install the included modules that are missing and have not been removed by the user.
@@ -368,7 +415,7 @@ fn remove_file(path: &Path) -> Result<()> {
 
 /// Remove the folders above `rel` that are now empty, stopping at the module root and at the two
 /// top folders `mods.d` and `modules`.
-fn prune_empty_dirs(root: &Path, rel: &str) {
+pub(crate) fn prune_empty_dirs(root: &Path, rel: &str) {
     let mut parts: Vec<&str> = rel.split('/').collect();
     parts.pop();
     while parts.len() > 1 {

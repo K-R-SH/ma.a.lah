@@ -3,4 +3,4 @@
 /**
  * A stable code the UI can switch on.
  */
-export type ErrorCode = "invalid_text_size" | "module_not_found" | "required_module" | "last_bible" | "io" | "module" | "bundled";
+export type ErrorCode = "invalid_text_size" | "module_not_found" | "required_module" | "last_bible" | "io" | "module" | "bundled" | "no_modules" | "bad_archive" | "unsafe_path" | "too_large";

@@ -16,6 +16,13 @@ The app SHALL import the modules found in a folder or zip file that the user cho
 - **WHEN** the user imports a folder containing several valid modules
 - **THEN** each of them appears in the library
 
+### Requirement: Modules already installed or unsupported
+A module that is already in the library, or that the app cannot read, SHALL be skipped and reported with its reason, and the other modules in the same source MUST still be imported.
+
+#### Scenario: Module already installed
+- **WHEN** the user imports a zip file with one new module and one that is already installed
+- **THEN** the new module is added, the other is reported as already installed, and the installed one is unchanged
+
 ### Requirement: Invalid input changes nothing
 If the chosen file or folder is corrupt, unsupported or has no modules, the app SHALL show an error that says why and MUST leave the library as it was.
 

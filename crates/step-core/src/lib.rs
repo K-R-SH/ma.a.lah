@@ -7,10 +7,12 @@
 
 pub mod bundled;
 pub mod error;
+pub mod import;
 pub mod library;
 pub mod settings;
 
 pub use error::{Error, ErrorCode, Result};
+pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, Skipped};
 pub use library::{
     InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };
@@ -66,6 +68,8 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     Settings::export_all(&cfg)?;
     ModuleSummary::export_all(&cfg)?;
     library::InstallStatus::export_all(&cfg)?;
+    import::ImportReport::export_all(&cfg)?;
+    import::ImportProgress::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     Ok(())
 }

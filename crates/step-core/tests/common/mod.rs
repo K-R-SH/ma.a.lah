@@ -94,3 +94,120 @@ pub fn files_under(dir: &Path) -> Vec<String> {
     v.sort();
     v
 }
+
+/// A zip file written by hand, so a test controls every entry name and type. Entries are stored,
+/// not compressed.
+#[derive(Default)]
+pub struct ZipBuilder {
+    out: Vec<u8>,
+    central: Vec<u8>,
+    count: u16,
+}
+
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in data {
+        crc ^= u32::from(b);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
+impl ZipBuilder {
+    pub fn new() -> ZipBuilder {
+        ZipBuilder::default()
+    }
+
+    /// `unix_mode` is the full st_mode, for example `0o100644` or `0o120777` for a symbolic link.
+    fn entry(&mut self, name: &str, data: &[u8], unix_mode: u32) {
+        let crc = crc32(data);
+        let offset = self.out.len() as u32;
+        let le32 = |v: u32| v.to_le_bytes();
+        let le16 = |v: u16| v.to_le_bytes();
+        // Local header
+        self.out.extend_from_slice(&le32(0x0403_4b50));
+        self.out.extend_from_slice(&le16(20));
+        self.out.extend_from_slice(&le16(0));
+        self.out.extend_from_slice(&le16(0)); // stored
+        self.out.extend_from_slice(&le32(0)); // time and date
+        self.out.extend_from_slice(&le32(crc));
+        self.out.extend_from_slice(&le32(data.len() as u32));
+        self.out.extend_from_slice(&le32(data.len() as u32));
+        self.out.extend_from_slice(&le16(name.len() as u16));
+        self.out.extend_from_slice(&le16(0));
+        self.out.extend_from_slice(name.as_bytes());
+        self.out.extend_from_slice(data);
+        // Central directory header
+        let c = &mut self.central;
+        c.extend_from_slice(&le32(0x0201_4b50));
+        c.extend_from_slice(&le16(0x031E)); // made by Unix
+        c.extend_from_slice(&le16(20));
+        c.extend_from_slice(&le16(0));
+        c.extend_from_slice(&le16(0));
+        c.extend_from_slice(&le32(0));
+        c.extend_from_slice(&le32(crc));
+        c.extend_from_slice(&le32(data.len() as u32));
+        c.extend_from_slice(&le32(data.len() as u32));
+        c.extend_from_slice(&le16(name.len() as u16));
+        c.extend_from_slice(&le16(0));
+        c.extend_from_slice(&le16(0));
+        c.extend_from_slice(&le16(0));
+        c.extend_from_slice(&le16(0));
+        c.extend_from_slice(&le32(unix_mode << 16));
+        c.extend_from_slice(&le32(offset));
+        c.extend_from_slice(name.as_bytes());
+        self.count += 1;
+    }
+
+    pub fn file(mut self, name: &str, data: &[u8]) -> ZipBuilder {
+        self.entry(name, data, 0o100_644);
+        self
+    }
+
+    pub fn symlink(mut self, name: &str, target: &str) -> ZipBuilder {
+        self.entry(name, target.as_bytes(), 0o120_777);
+        self
+    }
+
+    /// Add every file of `files` (relative paths under `root`) as `<prefix><path>`.
+    pub fn tree(mut self, prefix: &str, root: &Path, files: &[&str]) -> ZipBuilder {
+        for rel in files {
+            let data = fs::read(root.join(rel)).unwrap();
+            self = self.file(&format!("{prefix}{rel}"), &data);
+        }
+        self
+    }
+
+    pub fn finish(self) -> Vec<u8> {
+        let mut out = self.out;
+        let dir_start = out.len() as u32;
+        let dir_len = self.central.len() as u32;
+        out.extend_from_slice(&self.central);
+        out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+        out.extend_from_slice(&[0, 0, 0, 0]);
+        out.extend_from_slice(&self.count.to_le_bytes());
+        out.extend_from_slice(&self.count.to_le_bytes());
+        out.extend_from_slice(&dir_len.to_le_bytes());
+        out.extend_from_slice(&dir_start.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out
+    }
+}
+
+/// The relative files of the named fixture modules.
+pub fn module_file_list(ids: &[&str]) -> Vec<String> {
+    let infos = discover(&FsStorage::new(fixtures())).unwrap();
+    let mut all = Vec::new();
+    for id in ids {
+        let info = infos.iter().find(|i| i.id() == *id).unwrap();
+        let files = bundled::module_files(&fixtures(), &info.conf_path, &info.conf).unwrap();
+        all.extend(files.all().into_iter().map(str::to_owned));
+    }
+    all
+}

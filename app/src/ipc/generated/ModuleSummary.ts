@@ -17,7 +17,11 @@ included: boolean,
 /**
  * The app cannot work without it.
  */
-required: boolean, canRemove: boolean, 
+required: boolean, 
+/**
+ * The module declares a cipher key and none was given, so it cannot be read yet.
+ */
+needsKey: boolean, canRemove: boolean, 
 /**
  * Set exactly when `canRemove` is false.
  */
