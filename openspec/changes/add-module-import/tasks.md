@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. step-core (PR A)
+- [x] 1.1 Add the `zip` crate (default features off, `deflate-flate2-zlib-rs` on, pure Rust) and check `cargo deny`
+- [x] 1.2 Find source roots in a folder or a zip (`mods.d` up to three levels down)
+- [x] 1.3 Safe zip extraction: name checks, limits on bytes written, no symlinks, duplicate names
+- [x] 1.4 Check the modules in staging, with skipped reasons (`unsupported`, `already_installed`, `conflict`)
+- [x] 1.5 Move into the library with rollback, under the same lock as install and remove
+- [x] 1.6 `Library::import`, `ImportReport` and the error codes, with a progress closure
+- [x] 1.7 `ModuleSummary.needsKey`; regenerate the TypeScript types
+- [x] 1.8 Tests: zip and folder sources, nested root, several modules, corrupt zip, `..` and absolute names, symlink, bomb limit, duplicate, rollback on failure, a key-needing module
+
+## 2. src-tauri and app (PR B)
+- [ ] 2.1 Command `import_modules(path)` on a blocking thread, with `import-progress` and `import-done` events
+- [ ] 2.2 Capability for the file and folder dialogs, added to the reviewed list in `.opengrep/rules/tauri-capabilities.yaml`
+- [ ] 2.3 Library screen: enable Import, choose a zip or a folder, progress bar, result and error banner, "Needs a key" mark
+- [ ] 2.4 Fake `Api` and component tests; Tauri mock-runtime test
+- [ ] 2.5 Help page: one paragraph on importing
