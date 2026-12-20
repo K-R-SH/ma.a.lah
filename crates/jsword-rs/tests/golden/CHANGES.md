@@ -11,3 +11,4 @@ written. Say which, and which JSword commit.
   `golden/fixtures/` (what JSword reads from them), JSword branch `jsword-stepbible-2026Q1`,
   commit 602f519. The older files in this folder are from the complete modules and are unchanged.
 - 2026-12-19: added the `Tisch` fixture (a public-domain Greek New Testament) to `fixtures/` and `golden/fixtures/`, same JSword build.
+- 2026-12-20: `fixtures/README.md` wording only (the app now ships the BSB and the Strong's lexicons, so it no longer says it ships no modules). No fixture or golden file changed.
