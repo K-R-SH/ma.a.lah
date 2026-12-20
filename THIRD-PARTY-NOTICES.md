@@ -20,7 +20,15 @@ Copied so far: nothing. The design tokens (colours, fonts) follow STEP's look; t
 
 ## SWORD modules
 
-No module is part of the app, and none is shipped with it. Each module has its own licence.
+Three complete modules come with the app ([ADR 0009](docs/content/docs/adr/0009-ship-bsb-and-strongs-lexicons.mdx)). Their files are not in this repository: a script builds the installer's resource folder from copies kept outside it (`src-tauri/bundled/README.md`). Each module's About and copyright text was read on 2026-12-20, not only its `DistributionLicense` line, and both agree. The app installs them unchanged and shows each licence line in the Library.
+
+| Module | From | Licence and credit |
+|---|---|---|
+| `BSB` | Berean Standard Bible, https://berean.bible/ (SWORD module version 2.0, converted from USFM by the bsb-to-sword project) | Creative Commons CC0, a dedication to the public domain. Its authors ask that derivative works which vary from the official text do not use the Berean name; the app ships the text unchanged under its own name. Produced in cooperation with Bible Hub, Discovery Bible, unfoldingWord, Bible Aquifer, OpenBible.com and the Berean Bible Translation Committee; terms at https://berean.bible/terms.htm |
+| `StrongsGreek` | Strong's Greek Bible Dictionary, from *Strong's Exhaustive Concordance* by James Strong, 1890 (SWORD module version 2.0, TEI), https://www.bf.org/ | Public domain |
+| `StrongsHebrew` | Strong's Hebrew Bible Dictionary, from the same work (SWORD module version 1.2), https://www.bf.org/ | Public domain ("Copy Freely", from the module's `STRONGS.DOC`). The e-text was produced by Michael Grier in 1996. |
+
+Any other module a user adds has its own licence, which is theirs to respect.
 
 The tests read small fixtures in `crates/jsword-rs/tests/fixtures`. They hold a few chapters or entries of the
 modules below, which may be redistributed, kept in the module format by `examples/make_fixtures.rs`, with the

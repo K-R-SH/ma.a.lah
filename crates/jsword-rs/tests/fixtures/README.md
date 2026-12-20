@@ -3,7 +3,7 @@
 Small SWORD modules that the module-reading golden tests read when `JSWORD_RS_MODULES` is not set,
 so that CI can run them. What JSword reads from them is recorded in `../golden/fixtures`.
 
-Nothing here is a complete module, and none of it is part of the app (the app ships no modules).
+Nothing here is a complete module, and none of it is part of the app (the modules the app ships are complete ones, listed in [THIRD-PARTY-NOTICES.md](../../../../THIRD-PARTY-NOTICES.md)).
 Licences and credits are in [THIRD-PARTY-NOTICES.md](../../../../THIRD-PARTY-NOTICES.md).
 
 | Module | What it is | Covers |

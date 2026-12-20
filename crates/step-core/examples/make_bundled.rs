@@ -6,7 +6,8 @@
 //!
 //! `<module root>` is a SWORD module folder (with `mods.d` and `modules`) that holds the complete
 //! modules. They are kept outside the repository. The files of each named module are copied into
-//! `<out folder>` with the same layout, and `bundled.json` is written with their checksums.
+//! `<out folder>` with the same layout, and `bundled.json` is written with their checksums. Files from
+//! an earlier run in `<out folder>` are removed first.
 //! Mark a module `:required` when the app cannot work without it (the Strong's lexicons).
 
 use std::path::{Path, PathBuf};
@@ -26,10 +27,17 @@ fn main() {
     let infos = discover(&FsStorage::new(&source))
         .unwrap_or_else(|e| fail(&format!("cannot read {}: {e}", source.display())));
 
-    if out.exists() {
-        std::fs::remove_dir_all(&out)
-            .unwrap_or_else(|e| fail(&format!("cannot clear {}: {e}", out.display())));
+    // Clear what an earlier run wrote, and nothing else (the folder also holds a README).
+    for old in ["mods.d", "modules", MANIFEST_FILE] {
+        let path = out.join(old);
+        let _ = if path.is_dir() {
+            std::fs::remove_dir_all(&path)
+        } else {
+            std::fs::remove_file(&path)
+        };
     }
+    std::fs::create_dir_all(&out)
+        .unwrap_or_else(|e| fail(&format!("cannot create {}: {e}", out.display())));
     let mut modules = Vec::new();
     for spec in &args[2..] {
         let (id, required) = match spec.strip_suffix(":required") {
