@@ -4,14 +4,56 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use serde::Deserialize;
 use step_core::{
-    library::InstallProgress, AppInfo, Dirs, Error, InstallStatus, ModuleSummary, Settings,
-    StepCore,
+    library::InstallProgress, AppInfo, Dirs, Error, ErrorCode, ImportProgress, ImportReport,
+    InstallStatus, ModuleSummary, Settings, StepCore,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+use tauri_plugin_dialog::DialogExt;
 
 pub struct AppState {
     pub core: Arc<StepCore>,
+    pub host: Arc<dyn Host>,
+}
+
+/// What the user wants to import.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceKind {
+    Zip,
+    Folder,
+}
+
+/// What an import needs from the window system: a way for the user to choose, and a way to tell
+/// the window how far it got. The real host opens the system dialog from Rust, so the window
+/// never names a path itself and needs no permission for dialogs or files.
+pub trait Host: Send + Sync {
+    /// The chosen path, or `None` when the user cancelled.
+    fn pick(&self, kind: SourceKind) -> Option<PathBuf>;
+    fn import_progress(&self, progress: &ImportProgress);
+}
+
+struct TauriHost<R: Runtime>(AppHandle<R>);
+
+impl<R: Runtime> Host for TauriHost<R> {
+    fn import_progress(&self, progress: &ImportProgress) {
+        let _ = self.0.emit("import-progress", progress);
+    }
+
+    fn pick(&self, kind: SourceKind) -> Option<PathBuf> {
+        let dialog = self.0.dialog().file();
+        let chosen = match kind {
+            SourceKind::Zip => dialog
+                .set_title("Choose a module zip file")
+                .add_filter("Zip file", &["zip"])
+                .blocking_pick_file(),
+            SourceKind::Folder => dialog
+                .set_title("Choose a folder with modules")
+                .blocking_pick_folder(),
+        };
+        chosen.and_then(|p| p.into_path().ok())
+    }
 }
 
 #[tauri::command]
@@ -32,6 +74,39 @@ async fn list_modules(state: State<'_, AppState>) -> Result<Vec<ModuleSummary>, 
 #[tauri::command]
 async fn remove_module(state: State<'_, AppState>, id: String) -> Result<(), Error> {
     state.core.library.remove(&id)
+}
+
+/// Let the user choose a zip file or a folder, and import the modules in it. Runs on a thread of
+/// its own and sends `import-progress` events. Returns `None` when the user cancelled.
+#[tauri::command]
+async fn import_modules(
+    state: State<'_, AppState>,
+    kind: SourceKind,
+) -> Result<Option<ImportReport>, Error> {
+    let core = state.core.clone();
+    let host = state.host.clone();
+    tauri::async_runtime::spawn_blocking(move || pick_and_import(&core, host.as_ref(), kind))
+        .await
+        .map_err(|e| {
+            Error::new(
+                ErrorCode::Io,
+                format!("The import stopped unexpectedly: {e}"),
+            )
+        })?
+}
+
+fn pick_and_import(
+    core: &StepCore,
+    host: &dyn Host,
+    kind: SourceKind,
+) -> Result<Option<ImportReport>, Error> {
+    match host.pick(kind) {
+        Some(path) => core
+            .library
+            .import(&path, |p| host.import_progress(&p))
+            .map(Some),
+        None => Ok(None),
+    }
 }
 
 #[tauri::command]
@@ -73,6 +148,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         set_settings,
         list_modules,
         remove_module,
+        import_modules,
         app_info,
         install_status
     ])
@@ -80,6 +156,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
 
 pub fn run() {
     register(tauri::Builder::default())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let dirs = Dirs {
                 data: app.path().app_data_dir()?,
@@ -87,7 +164,10 @@ pub fn run() {
                 bundled: bundled_dir(app.path().resource_dir().ok()),
             };
             let core = Arc::new(StepCore::open(dirs)?);
-            app.manage(AppState { core: core.clone() });
+            app.manage(AppState {
+                core: core.clone(),
+                host: Arc::new(TauriHost(app.handle().clone())),
+            });
             install_in_background(core, app.handle().clone());
             Ok(())
         })

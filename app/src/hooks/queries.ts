@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { ImportSource } from "@/ipc/api";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
-import type { AppError, InstallProgress, Settings } from "@/ipc/types";
+import type { AppError, ImportProgress, InstallProgress, Settings } from "@/ipc/types";
 
 export const keys = {
   settings: ["settings"] as const,
@@ -59,6 +60,47 @@ export function useRemoveModule() {
     mutationFn: (id: string) => api.removeModule(id),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.modules }),
   });
+}
+
+/**
+ * Import modules: the user chooses a zip file or a folder in the system dialog, Rust does the
+ * work, and `progress` follows it. `report` is what the last import did; it stays until dismissed.
+ */
+export function useImportModules() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const mutation = useMutation({
+    mutationFn: (kind: ImportSource) => api.importModules(kind),
+    onMutate: () => setProgress(null),
+    onSettled: () => {
+      setProgress(null);
+      qc.invalidateQueries({ queryKey: keys.modules });
+    },
+  });
+  useEffect(() => {
+    let stopped = false;
+    let stop: (() => void) | undefined;
+    api
+      .onImportProgress((p) => setProgress(p))
+      .then((s) => {
+        if (stopped) s();
+        else stop = s;
+      });
+    return () => {
+      stopped = true;
+      stop?.();
+    };
+  }, [api]);
+  return {
+    start: (kind: ImportSource) => mutation.mutate(kind),
+    running: mutation.isPending,
+    progress,
+    /** `null` when nothing was imported yet, the user cancelled, or it failed. */
+    report: mutation.data ?? null,
+    error: mutation.isError ? toIpcError(mutation.error) : null,
+    dismiss: mutation.reset,
+  };
 }
 
 export function useAppInfo() {

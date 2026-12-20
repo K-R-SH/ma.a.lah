@@ -11,8 +11,8 @@
 - [x] 1.8 Tests: zip and folder sources, nested root, several modules, corrupt zip, `..` and absolute names, symlink, bomb limit, duplicate, rollback on failure, a key-needing module
 
 ## 2. src-tauri and app (PR B)
-- [ ] 2.1 Command `import_modules(path)` on a blocking thread, with `import-progress` and `import-done` events
-- [ ] 2.2 Capability for the file and folder dialogs, added to the reviewed list in `.opengrep/rules/tauri-capabilities.yaml`
-- [ ] 2.3 Library screen: enable Import, choose a zip or a folder, progress bar, result and error banner, "Needs a key" mark
-- [ ] 2.4 Fake `Api` and component tests; Tauri mock-runtime test
-- [ ] 2.5 Help page: one paragraph on importing
+- [x] 2.1 Command `import_modules(kind)` on a blocking thread with `import-progress` events; it returns the report, or nothing when the user cancels
+- [x] 2.2 The system dialog is opened from Rust (`tauri-plugin-dialog`), so the window names no path and the capability list gains no permission
+- [x] 2.3 Library screen: two buttons (zip file, folder), progress bar, result and error banners, "Needs a key" mark
+- [x] 2.4 Fake `Api` and component tests; Tauri mock-runtime tests
+- [x] 2.5 Help page: importing paragraph

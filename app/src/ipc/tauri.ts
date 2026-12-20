@@ -4,6 +4,8 @@ import { type Api, toIpcError } from "./api";
 import type {
   AppError,
   AppInfo,
+  ImportProgress,
+  ImportReport,
   InstallProgress,
   InstallStatus,
   ModuleSummary,
@@ -24,6 +26,9 @@ export const tauriApi: Api = {
   setSettings: (settings) => call<Settings>("set_settings", { settings }),
   listModules: () => call<ModuleSummary[]>("list_modules"),
   removeModule: (id) => call<void>("remove_module", { id }),
+  importModules: (kind) => call<ImportReport | null>("import_modules", { kind }),
+  onImportProgress: (listener) =>
+    listen<ImportProgress>("import-progress", (e) => listener(e.payload)),
   appInfo: () => call<AppInfo>("app_info"),
   installStatus: () => call<InstallStatus>("install_status"),
   onInstallProgress: (listener) =>

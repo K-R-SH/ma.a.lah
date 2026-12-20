@@ -72,9 +72,92 @@ describe("Library", () => {
     expect(api.state.modules).toHaveLength(4);
   });
 
-  it("keeps the Import button disabled until importing exists", async () => {
-    renderApp(createFakeApi(), "/library");
-    expect(await screen.findByRole("button", { name: "Choose file…" })).toBeDisabled();
+  describe("import", () => {
+    it("adds the modules from a zip file the user chooses", async () => {
+      const api = createFakeApi();
+      renderApp(api, "/library");
+      await screen.findByText("Berean Standard Bible");
+      await userEvent.click(screen.getByRole("button", { name: "Choose zip file…" }));
+      expect(await screen.findByText("Added ASV")).toBeInTheDocument();
+      expect(await screen.findByText("American Standard Version")).toBeInTheDocument();
+      expect(api.state.asked).toEqual(["zip"]);
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByText("Added ASV")).toBeNull();
+    });
+
+    it("asks for a folder with the second button", async () => {
+      const api = createFakeApi();
+      renderApp(api, "/library");
+      await userEvent.click(await screen.findByRole("button", { name: "Choose folder…" }));
+      await screen.findByText("Added ASV");
+      expect(api.state.asked).toEqual(["folder"]);
+    });
+
+    it("shows nothing when the user cancels the dialog", async () => {
+      const api = createFakeApi();
+      api.state.importNext = { cancel: true };
+      renderApp(api, "/library");
+      await userEvent.click(await screen.findByRole("button", { name: "Choose zip file…" }));
+      await waitFor(() => expect(api.state.asked).toEqual(["zip"]));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText(/Added|Nothing was added/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Choose zip file…" })).toBeEnabled();
+    });
+
+    it("says what was skipped and why", async () => {
+      const api = createFakeApi();
+      api.state.importNext = {
+        add: sampleModules().filter((m) => m.id === "KJV"),
+      };
+      renderApp(api, "/library");
+      await userEvent.click(await screen.findByRole("button", { name: "Choose zip file…" }));
+      expect(await screen.findByText("Nothing was added to the library")).toBeInTheDocument();
+      expect(screen.getByText("Skipped: KJV is already installed.")).toBeInTheDocument();
+    });
+
+    it("explains a failure and says the library is unchanged", async () => {
+      const api = createFakeApi();
+      api.state.importNext = {
+        fail: { code: "bad_archive", message: "pack.zip is not a zip file the app can read." },
+      };
+      renderApp(api, "/library");
+      await userEvent.click(await screen.findByRole("button", { name: "Choose zip file…" }));
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Nothing was imported, and the library is unchanged");
+      expect(alert).toHaveTextContent("pack.zip is not a zip file the app can read.");
+      expect(api.state.modules).toHaveLength(4);
+    });
+
+    it("shows progress while it runs and keeps both buttons off", async () => {
+      const api = createFakeApi();
+      let release = () => {};
+      api.state.importNext = {
+        hold: new Promise<void>((r) => {
+          release = r;
+        }),
+        progress: [{ stage: "reading", done: 3, total: 10 }],
+      };
+      renderApp(api, "/library");
+      await screen.findByText("Berean Standard Bible");
+      await userEvent.click(screen.getByRole("button", { name: "Choose zip file…" }));
+      expect(await screen.findByText("Reading files: 3 of 10")).toBeInTheDocument();
+      expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "30");
+      expect(screen.getByRole("button", { name: "Choose zip file…" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Choose folder…" })).toBeDisabled();
+      release();
+      expect(await screen.findByText("Added ASV")).toBeInTheDocument();
+      expect(screen.queryByRole("progressbar")).toBeNull();
+    });
+
+    it("marks a module that needs a key", async () => {
+      const kjv = sampleModules().find((m) => m.id === "KJV");
+      if (!kjv) throw new Error("no sample KJV");
+      const locked = { ...kjv, id: "Locked", description: "A locked Bible", needsKey: true };
+      renderApp(createFakeApi({ modules: [...sampleModules(), locked] }), "/library");
+      await screen.findByText("A locked Bible");
+      expect(row("A locked Bible").getByText("Needs a key")).toBeInTheDocument();
+      expect(screen.getByText(/Needs a key to be read/)).toBeInTheDocument();
+    });
   });
 
   it("says so when the library cannot be read", async () => {

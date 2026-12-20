@@ -2,11 +2,15 @@ import type {
   AppError,
   AppInfo,
   ErrorCode,
+  ImportProgress,
+  ImportReport,
   InstallProgress,
   InstallStatus,
   ModuleSummary,
   Settings,
 } from "./types";
+
+export type ImportSource = "zip" | "folder";
 
 /** Everything the UI asks of the Rust side. Screens depend on this, never on Tauri. */
 export interface Api {
@@ -14,6 +18,13 @@ export interface Api {
   setSettings(settings: Settings): Promise<Settings>;
   listModules(): Promise<ModuleSummary[]>;
   removeModule(id: string): Promise<void>;
+  /**
+   * Let the user choose a zip file or a folder (the system dialog is opened by Rust, the window
+   * never names a path) and import the modules in it. Resolves to `null` when the user cancels.
+   */
+  importModules(kind: ImportSource): Promise<ImportReport | null>;
+  /** Progress of an import. Returns a function that stops listening. */
+  onImportProgress(listener: (p: ImportProgress) => void): Promise<() => void>;
   appInfo(): Promise<AppInfo>;
   /** Where the first-start installation stands, for a window that opens after it began. */
   installStatus(): Promise<InstallStatus>;

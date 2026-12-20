@@ -7,9 +7,21 @@ import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { ListRow } from "@/components/ds/ListRow";
 import { Progress } from "@/components/ds/Progress";
-import { useAppInfo, useInstallState, useModules, useRemoveModule } from "@/hooks/queries";
+import {
+  useAppInfo,
+  useImportModules,
+  useInstallState,
+  useModules,
+  useRemoveModule,
+} from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
-import type { ModuleKind, ModuleSummary } from "@/ipc/types";
+import type {
+  ImportProgress,
+  ImportReport,
+  ModuleKind,
+  ModuleSummary,
+  SkipReason,
+} from "@/ipc/types";
 
 const KIND_LABEL: Record<ModuleKind, string> = {
   bible: "Bible",
@@ -32,6 +44,7 @@ export function languageName(code: string): string {
 
 function describe(m: ModuleSummary): string {
   const parts = [KIND_LABEL[m.kind], languageName(m.language), m.licence ?? "No licence stated"];
+  if (m.needsKey) parts.push("Needs a key to be read");
   if (m.removeBlock) parts.push(m.removeBlock.message);
   return parts.join(" · ");
 }
@@ -45,6 +58,7 @@ function ModuleRow({ m, onRemove }: { m: ModuleSummary; onRemove: (m: ModuleSumm
         <div className="row-actions">
           {m.included ? <Chip tone="warn">Included</Chip> : null}
           {m.required ? <Chip tone="warn">Required</Chip> : null}
+          {m.needsKey ? <Chip tone="warn">Needs a key</Chip> : null}
           <Button
             size="sm"
             disabled={!m.canRemove}
@@ -59,11 +73,49 @@ function ModuleRow({ m, onRemove }: { m: ModuleSummary; onRemove: (m: ModuleSumm
   );
 }
 
+const SKIP_TEXT: Record<SkipReason, string> = {
+  already_installed: "is already installed",
+  unsupported: "is a kind of module this app cannot read",
+  conflict: "has files that would replace files already in the library",
+};
+
+function importProgressLabel(p: ImportProgress | null): string {
+  if (!p) return "Importing…";
+  return p.stage === "reading"
+    ? `Reading files: ${p.done} of ${p.total}`
+    : `Adding modules: ${p.done} of ${p.total}`;
+}
+
+/** A bar with a value once the total is known; otherwise one that only shows activity. */
+function progressValue(p: ImportProgress | null): { value?: number } {
+  return p && p.total > 0 ? { value: (p.done / p.total) * 100 } : {};
+}
+
+function ImportResult({ report, onDismiss }: { report: ImportReport; onDismiss: () => void }) {
+  const added = report.imported.length;
+  const skipped = report.skipped.map((s) => `${s.id} ${SKIP_TEXT[s.reason]}`).join("; ");
+  return (
+    <Banner
+      tone={added > 0 ? "ok" : "warn"}
+      title={added > 0 ? `Added ${report.imported.join(", ")}` : "Nothing was added to the library"}
+      className="mb-5"
+      actions={
+        <Button size="sm" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      }
+    >
+      {skipped ? `Skipped: ${skipped}.` : null}
+    </Banner>
+  );
+}
+
 export function Library() {
   const modules = useModules();
   const info = useAppInfo();
   const install = useInstallState();
   const remove = useRemoveModule();
+  const importer = useImportModules();
   const [asking, setAsking] = useState<ModuleSummary | null>(null);
 
   const confirm = () => {
@@ -86,6 +138,30 @@ export function Library() {
         <Banner tone="danger" title="The included modules could not be added" className="mb-5">
           {install.error.message}
         </Banner>
+      ) : null}
+      {importer.running ? (
+        <Progress
+          className="mb-5"
+          label={importProgressLabel(importer.progress)}
+          {...progressValue(importer.progress)}
+        />
+      ) : null}
+      {importer.error ? (
+        <Banner
+          tone="danger"
+          title="Nothing was imported, and the library is unchanged"
+          className="mb-5"
+          actions={
+            <Button size="sm" onClick={importer.dismiss}>
+              Dismiss
+            </Button>
+          }
+        >
+          {importer.error.message}
+        </Banner>
+      ) : null}
+      {importer.report ? (
+        <ImportResult report={importer.report} onDismiss={importer.dismiss} />
       ) : null}
       {remove.isError ? (
         <Banner
@@ -136,13 +212,23 @@ export function Library() {
               </h2>
               <div className="import-box__drop">
                 <Icon name="upload" size={28} />
-                <span>Drop a module .zip or folder here</span>
-                <Button variant="primary" disabled aria-describedby="import-later">
-                  Choose file…
-                </Button>
+                <span>Choose a module .zip file, or a folder that holds modules</span>
+                <div className="row-actions">
+                  <Button
+                    variant="primary"
+                    disabled={importer.running}
+                    onClick={() => importer.start("zip")}
+                  >
+                    Choose zip file…
+                  </Button>
+                  <Button disabled={importer.running} onClick={() => importer.start("folder")}>
+                    Choose folder…
+                  </Button>
+                </div>
               </div>
-              <p id="import-later" className="muted" style={{ fontSize: 13, marginTop: 12 }}>
-                Importing is not available yet. It arrives in a later update.
+              <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
+                Modules already in the library are not replaced. Nothing is added if the file is
+                damaged or unsafe.
               </p>
             </div>
           </Card>
