@@ -15,20 +15,20 @@ flowchart TD
 
 Each layer depends only on the ones below it. L0 to L2 contain no Tauri code ([ADR 0001](/docs/adr/0001-core-crates-without-tauri)).
 
-## Proposed repository layout
+## Repository layout
 
 ```
 ma.a.lah/
   crates/
     jsword-rs/        SWORD modules, versification, keys, OSIS and friends
-    step-core/        study features built on jsword-rs
+    step-core/        the app's core: module library and settings (study features follow)
   src-tauri/          thin Tauri app
   app/                React + shadcn front end
   docs/               this site (Fumadocs)
   tests/golden/       recorded Java output used by parity tests
 ```
 
-This is **Proposed**. Nothing in `crates/`, `src-tauri/` or `app/` exists yet.
+`crates/jsword-rs`, `crates/step-core`, `src-tauri/` and `app/` exist (the M2a app shell, [`add-app-shell`](/docs/openspec)). `step-core` holds the module library and the settings so far. Passages, lexicons, search and notes are added by later changes. `app/` is its own pnpm project, not part of the docs workspace.
 
 ## Data flow for reading a chapter
 
