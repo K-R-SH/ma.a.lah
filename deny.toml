@@ -1,4 +1,4 @@
-# cargo-deny: known vulnerabilities, licences, odd sources. Run with `cargo deny check`. (guard test)
+# cargo-deny: known vulnerabilities, licences, odd sources. Run with `cargo deny check`.
 # CI runs it on every pull request and once a week (new advisories appear without any code change).
 
 [graph]
