@@ -1,0 +1,14 @@
+# Who owns the files that decide what CI checks and how strict it is. Keep this list in step with
+# `protected` in tools/ci/ci_guard.sh. Review is not required from owners yet (the owner is also
+# the author of most pull requests); ci-guard labels and comments on such pull requests instead.
+/.github/                        @K-R-SH
+/.opengrep/                      @K-R-SH
+/tools/ci/                       @K-R-SH
+/deny.toml                       @K-R-SH
+/clippy.toml                     @K-R-SH
+/Cargo.toml                      @K-R-SH
+/app/vite.config.ts              @K-R-SH
+/app/biome.json                  @K-R-SH
+/app/tsconfig*.json              @K-R-SH
+/src-tauri/capabilities/         @K-R-SH
+/src-tauri/tauri.conf.json       @K-R-SH

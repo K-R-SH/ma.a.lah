@@ -81,6 +81,12 @@ Run the Rust check locally with `cargo deny check` (install it with `cargo insta
 
 Opengrep ships no rules of its own, and Semgrep's rules are not under an open source licence, so every rule is written here and has a test file that must still match. A line that is safe on purpose can carry a `nosemgrep: <rule id> -- <reason>` comment, as the icon component does for its fixed icon paths. The Opengrep release is pinned by version and SHA-256 in the workflow. Run the checks locally with `opengrep scan --test --config .opengrep/rules .opengrep/tests`, then `opengrep scan --config .opengrep/rules/<file>.yaml <folder>`.
 
+## Changes to the checks themselves
+
+A pull request can edit the checks that judge it, so a green CI does not cover a change to them. `.github/workflows/ci-guard.yml` labels such a pull request `touches-ci` and comments with the list of files. It touches CI settings, lint and coverage settings, the cargo-deny and Opengrep configuration, and the Tauri permissions and content security policy. The workflow runs from the base branch through `pull_request_target` and reads only the names of the changed files, never the code, so a pull request cannot edit the guard that judges it. `tools/ci/ci_guard.sh` holds the list of files and `tools/ci/test_ci_guard.sh` tests it with a stand-in for `gh`. `.github/CODEOWNERS` names the owner of the same files. It does not require a review, because the owner also opens most of the pull requests.
+
+To make the checks binding, the repository ruleset has to require them as status checks before merging. That is a repository setting, not a file.
+
 ## Test modules
 
 The spikes used eight modules supplied by the owner (ASV, BSB, THOT, LXX_th, OSHB, TSK, StrongsGreek, StrongsHebrew), plus a Greek polyglot module. They cover Protestant, Masoretic and Septuagint numbering, Hebrew and Greek text, Strong's data and lexicons. MorphGNT (NRSV numbering) and SBLGNT were tried locally. The list is in the spike findings.
