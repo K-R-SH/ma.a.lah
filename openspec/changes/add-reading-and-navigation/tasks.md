@@ -1,0 +1,36 @@
+# Tasks
+
+Work is split into three PRs. Each waits for the previous one to merge. No code is written before the plan is approved.
+
+## 0. Before code
+- [ ] 0.1 You review this plan and answer the open questions in `design.md`
+- [ ] 0.2 The rendering-rules table from `default.xsl` as a docs page, and a test passage set that covers each module's markup (poetry marked and not marked, headings, notes, red letters, Hebrew, Strong's), with screenshots of STEP run locally as the visual reference (taken from modules that may be redistributed, or kept out of the repository)
+
+## 1. step-core: reading (PR A)
+- [ ] 1.1 Cache of open modules in `Library`, cleared on remove, import and install
+- [ ] 1.2 `list_books` (names, chapter counts, testament, `hasText`) from the versification and the module
+- [ ] 1.3 Chapter assembly from `read_ordinal_doc` (heading verse, book introduction, empty verses, `empty` chapters)
+- [ ] 1.4 View tree: flatten the verse trees into events, build blocks across verses (paragraph, line group, line with indentation, heading), inline nodes, note numbering
+- [ ] 1.5 `previous` and `next` places across books
+- [ ] 1.6 `resolve_reference` with `VerseKey::parse`, and `convert_place` with `map_verse`
+- [ ] 1.7 Error codes `invalid_reference`, `no_such_book`, `unreadable_module`, `needs_key`; module direction and language
+- [ ] 1.8 `ReadingState` store (`reading.json`, atomic write, defaults, dropped removed versions)
+- [ ] 1.9 TypeScript types for the new view and place types
+- [ ] 1.10 Tests with the fixture modules: Psalms (poetry), a Gospel (red letters, paragraphs), Hebrew (OSHB, right to left), Strong's words (Tisch), notes, a book without text, a module that cannot be read, the 100 ms bound and the bounded blocks read; the view tree for the recorded Java verses
+
+## 2. src-tauri and Reader (PR B)
+- [ ] 2.1 Commands `list_books`, `get_chapter`, `resolve_reference`, `convert_place`, `get_reading_state`, `set_reading_state` (no new permission)
+- [ ] 2.2 `Api`, the Tauri implementation and the fake `Api` (with a few chapters of invented text)
+- [ ] 2.3 Document renderer: one component per node type, options as props, Hebrew direction, notes inline
+- [ ] 2.4 Reader screen: title, version chip, previous and next (buttons and `Alt+←`/`Alt+→`), messages for empty and unreadable chapters, loading and error states
+- [ ] 2.5 Navigate dialog: reference field and the three pickers, errors under the field, focus handling
+- [ ] 2.6 Place in the URL, scroll to and mark the verse (reduced motion), last place restored
+- [ ] 2.7 Tests: component tests with the fake `Api`; Tauri mock-runtime tests; axe check of Reader and Navigate in light and dark at 1280 and 360 px
+- [ ] 2.8 Docs: rendering page, screens page status, Help page text (how to go to a place)
+
+## 3. Parallel (PR C)
+- [ ] 3.1 `get_parallel` and the row alignment from `map_verse` (spans, empty cells, extra rows)
+- [ ] 3.2 Parallel screen with shadcn Resizable, width-based limit of panes, add, remove and change version
+- [ ] 3.3 Panes whose version lacks the book, direction per pane, scrolling together
+- [ ] 3.4 Tests: alignment between KJV, MT, NRSV and Vulgate numbering using the fixtures; component tests; axe check
+- [ ] 3.5 Docs: screens page and testing page
