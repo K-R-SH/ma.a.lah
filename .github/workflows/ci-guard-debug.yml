@@ -1,0 +1,39 @@
+name: ci-guard-debug
+
+# A pull request can edit the checks that judge it, and a quick review may not notice. This labels
+# a PR `touches-ci` and comments with the list when it changes a file that decides what CI checks
+# or how strict it is (tools/ci/ci_guard.sh has the list).
+#
+# It runs on `pull_request_target`, so the workflow and the script come from the base branch and a
+# PR cannot edit the version that judges it. For the same reason it must never check out or run PR
+# code: it reads only the names of the changed files through the API. The token is write-capable,
+# so keep it that way.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: ci-guard-debug-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      # The BASE branch, never the PR. actions/checkout cannot fetch from a SHA-256 repository.
+      - name: Check out the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git clone --depth 1 --branch "$BASE_REF" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Label and comment when protected files change
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash tools/ci/ci_guard.sh "$PR_NUMBER"
