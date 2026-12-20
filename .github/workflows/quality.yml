@@ -31,6 +31,8 @@ jobs:
         run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
       - name: Every crate uses the shared lints; no unsafe Rust
         run: sh tools/ci/check_lints_opt_in.sh
+      - name: The CI guard finds the files that decide what CI checks
+        run: bash tools/ci/test_ci_guard.sh
 
   rust-coverage:
     runs-on: ubuntu-latest
