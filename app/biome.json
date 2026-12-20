@@ -16,7 +16,17 @@
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 20 }
+        }
+      },
+      "suspicious": { "noExplicitAny": "error", "noConsole": "error" },
+      "style": { "noNonNullAssertion": "error", "useImportType": "error" }
+    },
     "domains": { "react": "recommended" }
   },
   "css": { "parser": { "tailwindDirectives": true } },
