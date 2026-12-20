@@ -12,7 +12,7 @@ Original-language study is a main reason people use STEP. A user needs to tap a 
 
 Out of scope: interlinear display (see `add-interlinear-view`), colour coding by grammar, vocabulary lists and frequency counts.
 
-Milestone: M2.
+Milestone: M2b.
 
 ## Capabilities
 
@@ -23,5 +23,5 @@ Milestone: M2.
 
 ## Impact
 
-- Needs lexicon and morphology data. Whether it is bundled is an open question.
+- Needs lexicon and morphology data. The Strong's lexicons come with the app ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)). Morphology codes are expanded with STEP's own table, as STEP does: `robinson_morphology.csv` from `step-core-data` (1,647 Greek codes, with plain-English descriptions) and the Hebrew table in `tos_morph.js`. A script turns them into a compact file built into the app. This is data copied from STEP, so its BSD-3-Clause notice goes in `THIRD-PARTY-NOTICES.md`. It is not a SWORD module.
 - Uses the word annotations from `add-document-model`.

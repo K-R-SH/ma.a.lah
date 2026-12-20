@@ -1,0 +1,36 @@
+---
+title: "0009: Ship the BSB and the Strong's lexicons with the app"
+description: The first modules come in the installer, so the app works at once.
+---
+
+**Status:** Accepted (owner decision, 2026-12-19), with one condition: each module's own licence text is read before it goes in an installer.
+
+## Context
+
+On 2026-12-17 the owner ruled that the app ships no SWORD modules, to stay clear of licence trouble. That rule worked while the work was modules in tests. M2 needs a reader that shows text when it first opens, and word study needs a lexicon. Asking a new user to find and import a module before they see anything is a poor start, and the lexicons are needed for the Strong's features anyway.
+
+On 2026-12-19 the owner lifted the rule for the full Berean Standard Bible and the Strong's Greek and Hebrew lexicons.
+
+## Options
+
+1. Ship no modules, and start with an import screen.
+2. Ship trimmed copies of public-domain modules.
+3. Ship the full BSB and the two lexicons.
+
+## Decision
+
+Option 3. The installer carries these three modules, and the app installs them into its library on first start ([`add-app-shell`](/docs/openspec)).
+
+- The Strong's lexicons are **required**: the app cannot remove them.
+- A Bible, the BSB too, can be removed while another Bible remains.
+- Before a module is added to an installer, its About and copyright text is read, not only its `DistributionLicense` field. A module whose text forbids redistribution, commercial use or derivatives is not shipped. Earlier checks found module files whose `DistributionLicense` and copyright line disagreed.
+- Module files are never committed. A script builds the installer's resource folder from complete modules kept outside the repository. The small, redistributable fixtures used by tests are a separate matter and stay as they are.
+- Each shipped module's licence and credit go in `THIRD-PARTY-NOTICES.md` and in the Library screen's licence line.
+- The authors of the BSB ask derivatives not to use its name. The app ships the module unchanged under its own name and does not alter its text.
+
+## Consequences
+
+- The app shows a Bible and can look up Strong's numbers on its first run, with no network.
+- The installer grows by the size of the three modules; the change measures it.
+- The statement "the app ships no modules" on the [testing page](/docs/architecture/testing) and the [vision page](/docs/vision) no longer holds. Both now point here.
+- If a licence check fails, that module comes out of the installer and the Library shows how to import it instead.

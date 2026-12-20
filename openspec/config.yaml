@@ -20,6 +20,6 @@ context: |
 rules:
   proposal:
     - State what is out of scope.
-    - Name the milestone (M1 to M5) the change belongs to.
+    - Name the milestone (M1, M2a, M2b, M3, M4 or M5) the change belongs to.
   specs:
     - Requirements must be testable. Cite the Java reference behaviour when parity matters.

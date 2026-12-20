@@ -13,7 +13,7 @@ Finding where a word or phrase occurs is a basic need. Search is also the larges
 
 Out of scope: searching several Bibles at once, subject and topic searches, search suggestions as the user types, ranking quality beyond result sets.
 
-Milestone: M2.
+Milestone: M2b. Scope and sort options beyond a book or range are M3.
 
 ## Capabilities
 

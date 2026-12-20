@@ -1,44 +1,49 @@
 ---
 title: Design
-description: The UI design and design system for ma.a.lah, derived from STEP.
+description: The UI design and design system for ma.a.lah.
 ---
 
-The design work has two parts. The **design system** holds the tokens, the type scale and fourteen components. The **UI design** is eight screens built from that system, each on desktop and phone.
+The design work has two parts. The **design system** holds the tokens, the type scale, the motion rules and thirty components. The **UI design** is the screens built from that system, each on desktop and phone: Reader, Parallel, Navigate, Search, Word study, Library, Notes, Settings and Help.
 
 <Cards>
   <Card title="Design system" href="/docs/design/design-system">
-    Colour, type, spacing, rules of use and the component list.
+    Colour, type, shape, motion, how words are marked, and the live components.
   </Card>
   <Card title="Screens" href="/docs/design/screens">
-    Reader, Parallel, Navigate, Search, Word study, Library, Notes and Settings.
+    Every screen on desktop and phone, with the milestone that builds each part.
   </Card>
 </Cards>
 
 ## Direction
 
-Keep the look and feel of STEP so existing users feel at home, and modernise it: a larger serif for scripture, a clean sans for the interface, rounder controls and a real dark theme. The values come straight from STEP's stylesheets, and the design system says which were kept and which were changed.
+An original look, not a copy of STEP's. It is called **tread**, a step you stand on: vellum and lamplight surfaces, olive for the interface, a saffron ledge under whatever is selected, cinnabar for the words of Christ, hard-edged shadows and small square corners. What carries over from STEP is behaviour: tap a word for its entry, related words light up, and a word study panel sits beside the text.
 
 ## Constraints from the other docs
 
-- React and shadcn/ui, with Tailwind. The design system maps each component to a shadcn/ui primitive where one exists.
+- React and shadcn/ui, with Tailwind. The design system maps each component to a shadcn/ui primitive where one exists, and the theme is set through the same CSS variables.
 - Desktop first, but touch-friendly and responsive from the start ([ADR 0002](/docs/adr/0002-desktop-first-milestones)).
 - The reader renders a [document tree](/docs/domain/document-model), so every node type has a visual treatment: verse number, note marker, heading, red letter and Strong's word.
 - Parallel view with aligned verses, and a word tap that opens a lexicon panel.
 
 ## Decisions
 
-- Pages: one page per screen in the design file.
+- Pages: one page per screen in the design file. The design file (the mockup) is the single source; there is no separate wireframe.
 - Small 36px buttons are allowed in dense desktop lists only. Phones get 44px.
-- The dark theme keeps STEP's lilac.
-- STEP's logo is not reused.
-- Fonts: Literata for scripture, Inter for the interface, Cardo for Greek and Hebrew.
+- The look is original, and STEP's logo is not reused.
+- Fonts: Fraunces for titles and verse numbers, Source Serif 4 for scripture, Figtree for the interface, Gentium Plus and Noto Serif Hebrew for Greek and Hebrew.
+- The app icon is a first-century synagogue facade with a lit door and three steps.
+- Marking words: Strong's words get a 2px line below, only while Study is on. Grammar colours the first letter. One mark channel per layer, and a word's font or size never changes.
+- On a phone the chapter control is a compact circle that grows when pressed and tucks away while you scroll down.
+- The app ships the BSB and the Strong's lexicons, so the Library shows them as Included, and the lexicons as Required.
+- Help is one short static page.
 
 ## Still open
 
 - Which modules and repositories the Library shows by default (the names in the design are examples).
-- A logo and app icon.
 - Accessibility options such as a dyslexia-friendly mode, kept as a candidate.
 - Tablet layouts.
 - Parts of the design that no milestone covers yet: note highlights and tags, the Sepia theme, reading font choice and line spacing, and the anonymous usage data switch. Each needs a decision to plan, move or drop it. See [Screens](/docs/design/screens).
-- What a plain tap on the phone chapter circle should do (for example, jump to the next chapter), and whether the labels stay tappable as the alternative to the hold-and-swipe gesture.
-- Whether to turn the design system's markdown (a guideline and a props table per component, plus the icons and tokens notes) into reference pages next to each live component. It would answer what a component looks like, when to use it and what it accepts. The cost is that the props describe the design system's own bundle, so they drift once the real shadcn components exist.
+- What a plain tap on the phone chapter circle should do (for example, jump to the next chapter), and whether the labels stay tappable as the alternative to the drag gesture.
+- Whether to offer a filter that shows one grammar category at a time, since colour is the only cue.
+- Where the morphology code tables come from in the app (STEP's own table is the current plan, see the word study change).
+- Whether to turn the design system's markdown (a guideline and a props table per component) into reference pages next to each live component. The cost is that the props describe the design system's own bundle, so they drift once the real shadcn components exist.

@@ -1,240 +1,502 @@
 ---
 title: Design system
-description: Tokens, type, and the first fourteen components, taken from STEP and modernised.
+description: Colour, type, shape, motion and thirty-seven live components, drawn for ma.a.lah.
 ---
 
-ma.a.lah keeps the look and feel of [STEP](https://github.com/STEPBible/step) and updates it: the same teal, the same serif for scripture, the same underlined Strong's words, with a modern type scale, rounder shapes and a proper dark theme. The tokens below were read from STEP's stylesheets (`scss/template_variables.scss`, `start.jsp`, `js/step.util.js`) and are the source for the React and shadcn/ui theme.
+The look of ma.a.lah is its own. It is called **tread**: a step you stand on, which echoes the Hebrew *ma'alah*, "a step". Surfaces are vellum in the light theme and lamplight in the dark theme. Olive carries the interface, a saffron ledge marks what is selected, and cinnabar is kept for the words of Christ. Controls rest on a hard ledge instead of a blurred shadow, and corners are small and square.
 
-## What we kept and what we changed
+Nothing here is copied from STEP's stylesheets or logo. What is kept from STEP is behaviour, not appearance: tap a word for its entry, related words light up, and Strong's data sits one tap away. The tokens below are the source for the React and shadcn/ui theme.
 
-| Thing | STEP | ma.a.lah |
-| --- | --- | --- |
-| Brand and link | `#17758f` teal | `brand`, kept |
-| Dark theme link | `#c58af9` lilac on `#202124` | `brand` (dark), kept |
-| Secondary | `#9d0025` maroon | `accent`, kept |
-| Body text | `#5d5d5d` | `ink-muted` kept; `ink` is a darker `#2b2f33` for body text, modernised |
-| Strong's text | `#447888` | `strongs`, kept |
-| Selected and related word | `#c8d8dc`, `#b2e5f3` | `word-focus`, `word-related`, kept |
-| Search hit | `#f3e5b4` | `phrase-highlight`, kept |
-| Scripture face | Georgia 15px, line 1.6 | Literata 18px on 30px, modernised |
-| Interface face | Helvetica Neue 12px | Inter 15px (12px for captions), modernised |
-| Greek and Hebrew | Cardo | Cardo, kept |
-| Corners | square to 4px | 6, 10 and 16px, modernised |
-| Icons | Bootstrap Glyphicons | 1.8px stroke icons, modernised |
+![The ma.a.lah app icon: a first-century synagogue facade with a lit door and three steps](/design/icon/icon-192.png)
 
-STEP's logo is not reused. The name is set in type until we have a mark of our own.
+The app icon is a first-century Galilean synagogue facade: a gable with a shell niche, two columns, a lit door and three steps, cream on olive.
+
+## Principles
+
+- **Reading comes first.** Every screen leaves the scripture column the widest and quietest thing on it.
+- **Be plain.** Sentence case, short words, no exclamation marks, no emoji. Say what happened and what to do next.
+- **Be warm, not soft.** Vellum surfaces, olive and saffron, square corners and hard ledges. No gradients, no blurred shadows, no glass.
+- **Never leave colour to carry meaning alone.** Every state also has a word, an icon or a shape.
 
 ## Colour
 
-Each token has a light and a dark value and compiles to a CSS custom property (`--brand`, `--surface`, and so on) that the shadcn/ui theme maps onto.
+Each token has a light value (Vellum) and a dark value (Lamplight) and compiles to a CSS custom property (`--brand`, `--surface`, and so on) that the shadcn/ui theme maps onto. Dark is warm, not blue, so do not invert by hand.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `surface` | `#ffffff` | `#202124` | Page and panel background. STEP's --clrBackground. |
-| `surface-sunken` | `#f2f2f2` | `#2b2c30` | Sidebar, toolbar and header fill, one step below surface. STEP's header grey. |
-| `hairline` | `#dcdcdc` | `#3c4043` | Dividers and card edges. Decorative only; never the sole edge of a control. |
-| `control-border` | `#767676` | `#8a8d91` | Borders of inputs, buttons and toggles (4.5:1 on surface). |
-| `ink` | `#2b2f33` | `#e8eaed` | Body text and headings. A darker, modern step up from STEP's #5d5d5d. |
-| `ink-muted` | `#5d5d5d` | `#bcc0c3` | Secondary text, captions, labels. This is STEP's --clrText, kept exactly (6.6:1 on surface). |
-| `brand` | `#17758f` | `#c58af9` | Brand and links, active tab, focus ring, primary button fill. STEP's --clrHighlight: teal in light, lilac in dark. |
-| `brand-strong` | `#0f5a6f` | `#dcb4ff` | Hover and pressed state of brand. |
-| `on-brand` | `#ffffff` | `#202124` | Text and icons on a brand fill (5.3:1 light, 8:1 dark). |
-| `accent` | `#9d0025` | `#ff9fb2` | Words of Christ (red letter), destructive emphasis, STEP's secondary maroon. |
-| `strongs` | `#447888` | `#8ab4f8` | Text colour of Strong's-tagged words. STEP's --clrStrongText. On a word-focus background switch the word to ink (3.3:1 in light). |
-| `word-focus` | `#c8d8dc` | `#4b3a6b` | Background of the word selected for study. STEP's --clrLexiconFocusBG; keep ink text on it. |
-| `word-related` | `#b2e5f3` | `#2f4d57` | Background of other words that share the selected Strong's number. STEP's --clrRelatedWordBg. |
-| `phrase-highlight` | `#f3e5b4` | `#5c4a14` | Search hit or phrase emphasis inside scripture text. STEP's .emphasisePassagePhrase. |
-| `warning` | `#e78f08` | `#f6a828` | Warning fills and icons only (low contrast as text). STEP's orange. |
-| `danger` | `#c62828` | `#ff8a80` | Errors and failed imports. |
-| `info` | `#31708f` | `#8ab4f8` | Informational notices. STEP's info blue. |
-| `kind-bible` | `#963535` | `#e08a8a` | Search result type: Bible text. Marker bars and labels with ink text; STEP's bibleRow. |
-| `kind-subject` | `#5b468a` | `#b9a6e8` | Search result type: subject. STEP's subjectRow. |
-| `kind-greek` | `#3b9b89` | `#6fd0bb` | Search result type: Greek. Bars and dots only; 3.4:1 on surface, so never body text. STEP's greekRow. |
-| `kind-hebrew` | `#46598a` | `#9bb0e8` | Search result type: Hebrew. STEP's hebrewRow. |
-| `kind-text` | `#8a467b` | `#d89acb` | Search result type: text search. STEP's textRow. |
-| `kind-meaning` | `#dcbd30` | `#dcbd30` | Search result type: meanings. Fill only. STEP's meaningsRow. |
+| `surface` | `#fbf8f0` | `#1d1b16` | Page and panel background (vellum in light, lamplight in dark). Under ink, ink-muted, brand and accent text. |
+| `surface-sunken` | `#f1ece0` | `#26231d` | Sidebar, toolbar, table header and the track of controls, one step below surface. Text on it: ink, ink-muted, brand. |
+| `surface-raised` | `#fffdf8` | `#2b2822` | Cards, dialogs, menus, fields and buttons that sit above surface. Text on it: ink, ink-muted, brand. |
+| `hairline` | `#ddd5c2` | `#3d382d` | Dividers, card edges and the empty part of a track. Decorative only; never the sole edge of a control. |
+| `control-border` | `#756c59` | `#8d8672` | Borders of inputs, buttons, switches and sliders, and the drag handle of a split. At least 3:1 on surface and surface-raised in both themes. |
+| `ink` | `#26231c` | `#efe9da` | Body text and headings on surface, surface-sunken and surface-raised (14:1 or more). |
+| `ink-muted` | `#5f5849` | `#bdb5a1` | Secondary text, captions and field labels on surface, surface-sunken and surface-raised (6:1 or more). |
+| `brand` | `#4d5a1c` | `#c5d16a` | Olive: primary button fill, links, verse numbers, footnote markers, focus ring, active text. Reads as text on surface, surface-sunken, surface-raised and brand-tint (6:1 or more). |
+| `brand-strong` | `#3a4514` | `#dbe58e` | Hover and pressed state of brand; text on brand-tint. |
+| `brand-tint` | `#e6e9cc` | `#353a1c` | Quiet olive fill: hovered rows, selected segment and tab background, active navigation item. Text on it: ink, brand, brand-strong. |
+| `on-brand` | `#fbf8f0` | `#1d1b16` | Text and icons on a brand fill (7:1 or more in both themes). Never literal white. |
+| `saffron` | `#f0b429` | `#f0b429` | Signature ledge: the 3px bottom edge of a selected tab, segment, nav item, slider thumb and primary chapter circle. A mark, never text and never the only sign of a state (1.8:1 on vellum). |
+| `saffron-ink` | `#7a5200` | `#f3c75a` | Saffron as text or a thin icon: Strong's number labels, 'Required' and 'Included' badges, warnings. 6.5:1 on surface in light, 10:1 in dark. |
+| `accent` | `#a8321c` | `#ff9a7e` | Cinnabar: words of Christ (red letter) and destructive emphasis. Text on surface and surface-raised (6:1 or more). |
+| `strongs` | `#7a5200` | `#f3c75a` | Text colour of a Strong's number or lemma label beside a word. Same value as saffron-ink; the 2px line below a tagged word while Study is on uses this colour too (7.1:1 light, 10:1 dark). |
+| `word-focus` | `#f2d36b` | `#6b5413` | Background of the word selected for study. Keep ink text on it (10.7:1 light, 6:1 dark). |
+| `word-related` | `#e4e9c4` | `#4a5426` | Background of other words sharing the selected Strong's number. Keep ink text on it. |
+| `grammar-verb` | `#2a5d8f` | `#8ab8f0` | Colour of the first letter of verbs when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
+| `grammar-noun` | `#1f6f5b` | `#6fd0b0` | Colour of the first letter of nouns when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
+| `grammar-adjective` | `#6b3fa0` | `#c9a8f5` | Colour of the first letter of adjectives when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
+| `grammar-participle` | `#8a5a00` | `#f3c75a` | Colour of the first letter of participles when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
+| `grammar-pronoun` | `#9c2f78` | `#f08fc8` | Colour of the first letter of pronouns when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
+| `phrase-highlight` | `#fbe7a9` | `#4d3a14` | Search hit or phrase emphasis inside scripture text. Keep ink text on it. |
+| `success` | `#1f6f5b` | `#6fd0b0` | Success icon tile and text, always with a word (Installed, Done). Teal-green, so it is not told from danger by hue alone. |
+| `warning` | `#8a5a00` | `#f3c75a` | Warning icon tile and text, always with a word. |
+| `danger` | `#b3261e` | `#ff8a7a` | Errors and failed imports: icon tile and text, always with a word. Destructive button text. |
+| `info` | `#2a5d8f` | `#8ab8f0` | Informational notices: icon tile and text. |
+| `inverse` | `#26231c` | `#efe9da` | Toast and tooltip background. Text on it: on-inverse. |
+| `on-inverse` | `#fbf8f0` | `#1d1b16` | Text on inverse (14:1 or more). |
+| `inverse-accent` | `#f0b429` | `#7a5200` | Action label inside a toast, on inverse (8:1 light, 5.7:1 dark). |
+| `kind-bible` | `#a8321c` | `#ff9a7e` | Search result type: Bible text. Marker bar or dot with an ink label beside it. |
+| `kind-subject` | `#8a5a00` | `#f3c75a` | Search result type: subject. |
+| `kind-greek` | `#1f6f5b` | `#6fd0b0` | Search result type: Greek. |
+| `kind-hebrew` | `#2a5d8f` | `#8ab8f0` | Search result type: Hebrew. |
+| `kind-text` | `#7d3f6c` | `#e0a3d0` | Search result type: plain text search. |
+| `kind-meaning` | `#5b6770` | `#aab4bc` | Search result type: meanings. |
 
-<Callout type="warn">
-Two STEP colours are weaker than 4.5:1 and are limited on purpose. `kind-greek` is 3.4:1, so use it for bars and dots only. `strongs` on `word-focus` is 3.3:1, so switch the word to `ink` there. Every other text pair was checked at 4.5:1 or better in both themes.
+<Callout type="info">
+Every text pair was checked for contrast in both themes: body and secondary text are at least 4.5:1 on all three surfaces, and borders of controls are at least 3:1. Saffron is 1.8:1 on vellum, so it is only ever a mark and never text; `saffron-ink` is its text form.
 </Callout>
+
+How the colours are used:
+
+- **Surfaces.** The page is `surface`. Sidebars, toolbars and tracks are `surface-sunken`. Anything that floats or takes input (cards, dialogs, menus, fields, buttons) is `surface-raised`.
+- **Brand** (olive) is the voice of the interface: links, the primary button, verse numbers, footnote markers, the focus ring and active text. Put `on-brand` on a brand fill, never literal white.
+- **Saffron** is the ledge: the 3px bottom edge of a selected tab, segment or navigation item, the slider thumb and the chapter circle. It is never text and never the only sign of a state.
+- **Cinnabar** (`accent`) is for the words of Christ and for destructive emphasis only.
+- **Status colours** fill the square icon tile of a banner or the marker of a chip, always beside a word. Success is teal-green so it stays apart from danger for people who do not tell red and green apart.
+- **Search result kinds** use the six `kind-*` colours as bars and dots, with the kind's name in ink beside them.
 
 ## Type
 
-| Family | Stack |
-| --- | --- |
-| Scripture (serif) | `"Literata", Georgia, serif` |
-| Interface (sans) | `"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif` |
-| Original languages | `"Cardo", "Noto Serif Hebrew", Georgia, serif` |
+Four families, each with one job. Fraunces for chapter titles, the app name, dialog titles and verse numbers. Source Serif 4 for scripture and footnotes. Figtree for everything in the interface. Gentium Plus with Noto Serif Hebrew for Greek and Hebrew. The fonts load from Google Fonts; without a network the stacks fall back to Georgia and the system sans.
 
-Everything the reader can quote is set in the serif at the `scripture` style. Everything that operates on the text is the sans. Cardo is kept because STEP already uses it for Greek and Hebrew.
+### Display
+
+Family: `"Fraunces", "Iowan Old Style", Georgia, serif`
+
+| Style | Size / line | Weight | Use |
+| --- | --- | --- | --- |
+| `chapter-title` | 40px / 48px | 600 | Chapter heading and the app name. Fraunces. |
+| `section-heading` | 19px / 28px | 500 italic | Headings inside the scripture text, and empty-state and dialog titles. |
+| `verse-number` | 12px / 16px | 600 | Superscript verse numbers; always brand colour. |
 
 ### Scripture
 
+Family: `"Source Serif 4", "Iowan Old Style", Georgia, serif`
+
 | Style | Size / line | Weight | Use |
 | --- | --- | --- | --- |
-| `chapter-title` | 36px / 44px | 600 | Chapter heading. STEP uses 24px. |
-| `section-heading` | 18px / 26px | 400 italic | Headings inside the text, such as 'Nicodemus visits Jesus'. |
-| `scripture` | 18px / 30px | 400 | Verse text at the default size. STEP uses 15px at 1.6. |
-| `scripture-small` | 16px / 26px | 400 | Parallel columns on narrow screens and footnotes. |
+| `scripture` | 19px / 32px | 400 | Verse text at the default size (19px, the app's default text size). Source Serif 4. |
+| `scripture-small` | 16px / 27px | 400 | Parallel columns on narrow screens and footnote text. |
 
 ### Interface
 
+Family: `"Figtree", "Segoe UI", system-ui, sans-serif`
+
 | Style | Size / line | Weight | Use |
 | --- | --- | --- | --- |
-| `ui-title` | 22px / 28px | 600 |  |
+| `ui-title` | 22px / 28px | 700 | Screen titles. Figtree. |
 | `ui-body` | 15px / 22px | 400 |  |
-| `ui-label` | 13px / 18px | 500 |  |
-| `ui-caption` | 12px / 16px | 400 | Smallest interface text. STEP's default is 12px. |
-| `verse-number` | 11px / 16px | 600 | Superscript verse numbers; always brand colour. |
-| `overline` | 12px / 16px | 600 | Uppercase section labels. |
+| `ui-label` | 13px / 18px | 600 | Field labels, button text on small buttons. |
+| `ui-caption` | 12px / 16px | 500 | Smallest interface text. |
+| `overline` | 12px / 16px | 700 | Uppercase section labels. |
 
 ### Original languages
 
+Family: `"Gentium Plus", "Noto Serif Hebrew", "Source Serif 4", Georgia, serif`
+
 | Style | Size / line | Weight | Use |
 | --- | --- | --- | --- |
-| `original-display` | 40px / 52px | 400 | Headword in the word study panel. |
-| `original-body` | 20px / 32px | 400 | Greek and Hebrew inline in the lexicon. Cardo is the face STEP already uses. |
+| `original-display` | 44px / 56px | 400 | Headword in the word study panel. Gentium Plus for Greek, Noto Serif Hebrew for Hebrew. |
+| `original-body` | 21px / 34px | 400 | Greek and Hebrew inline in the lexicon. |
 
-## Spacing, shape and breakpoints
+The reader may change the text size from 14 to 28px in Settings (default 19px). The line height scales with it and the column stays at `size-measure`. Greek and Hebrew are never set in Figtree or Fraunces. Do not use bold for emphasis inside scripture.
 
-A 4px grid. A reading column is 720px wide at most.
+## Space, shape and size
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `space-1` | 4px | Icon to label. |
-| `space-2` | 8px | Between related controls. |
-| `space-3` | 12px | Row padding. |
-| `space-4` | 16px | Card padding. STEP's page padding is 15px. |
-| `space-5` | 24px | Between cards and sections. |
-| `space-6` | 32px | Page gutter on desktop. |
-| `space-7` | 48px | Top of a reading column. |
+A 4px grid. A reading column is at most `size-measure` wide.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `radius-sm` | 6px | Chips, inline marks. |
-| `radius-md` | 10px | Buttons, inputs, tiles. |
-| `radius-lg` | 16px | Cards, dialogs, sheets. |
-| `radius-pill` | 999px | Toggles and tags. |
+| Token | Value |
+| --- | --- |
+| `space-1` | `4px` |
+| `space-2` | `8px` |
+| `space-3` | `12px` |
+| `space-4` | `16px` |
+| `space-5` | `24px` |
+| `space-6` | `32px` |
+| `space-7` | `48px` |
+| `space-8` | `64px` |
 
-Hairlines, not shadows, separate neighbours. `shadow-1` (`0 1px 2px`) is for the selected segment and raised buttons; `shadow-2` (`0 12px 32px`) is for dialogs and bottom sheets.
+| Token | Value |
+| --- | --- |
+| `radius-sm` | `2px` |
+| `radius-md` | `4px` |
+| `radius-lg` | `8px` |
+| `radius-pill` | `999px` |
 
-| Breakpoint | Value | Behaviour |
-| --- | --- | --- |
-| `bp-sm` | 768px | Below: single column, bottom tab bar. STEP's 767px. |
-| `bp-md` | 992px | Below: word panel becomes a sheet. STEP's 991px. |
-| `bp-lg` | 1120px | Above: sidebar plus two panels. STEP's 1120px. |
+Radii are small and square. `radius-pill` is for the chapter circle only.
 
-## Rules of use
+| Token | Value |
+| --- | --- |
+| `shadow-1` | light `0 2px 0 rgba(38,35,28,0.28)`, dark `0 2px 0 rgba(0,0,0,0.6)` |
+| `shadow-2` | light `6px 6px 0 rgba(38,35,28,0.18)`, dark `6px 6px 0 rgba(0,0,0,0.55)` |
 
-- **One brand colour.** Teal marks what you can act on: links, the active tab, the focus ring and the primary button. It is never a page fill.
-- **Red letters** use `accent`. They are a reading option and can be switched off.
-- **Strong's words** get a dotted underline in `strongs`. The selected word gets `word-focus` and a solid underline; related words get `word-related`.
-- **Verse numbers** are superscript, in `brand`, and left out when text is copied.
-- **Search result types** use the six `kind-*` colours as bars or dots beside ink text.
-- **Touch targets** are at least 44px tall and wide. A 36px small button is allowed in dense desktop lists only, never on a phone.
-- **Voice.** Plain and reverent: sentence case, no exclamation marks, no emoji, and errors say what happened and what is unchanged.
-- **Dark theme** is a true dark grey (`#202124`) and keeps STEP's lilac.
+Shadows are hard offsets, never blur. `shadow-1` is the 2px ledge under a button; pressing a button removes it and moves the button down 2px. `shadow-2` is the 6px block under floating panels.
+
+| Token | Value |
+| --- | --- |
+| `size-touch` | `44px` |
+| `size-compact` | `36px` |
+| `size-rail` | `232px` |
+| `size-measure` | `38rem` |
+
+Every control is at least `size-touch` (44px) tall and wide. The 36px `size-compact` is for dense desktop lists only, never on a phone.
+
+| Token | Value |
+| --- | --- |
+| `bp-sm` | `640px` |
+| `bp-md` | `992px` |
+| `bp-lg` | `1120px` |
+
+Below `bp-sm` there is one column, a bottom tab bar and the chapter circle. Below `bp-md` the word panel becomes a sheet. Above `bp-lg` the sidebar and two panels show together.
+
+## Marking words
+
+Every way of marking a word carries one meaning, so layers can be switched on together without clashing. Never change a word's font or size to mark it, because that makes lines uneven.
+
+| Layer | Mark |
+| --- | --- |
+| Strong's word | A 2px line below the word in the `strongs` colour, only while **Study** is on. With Study off the page is clean text, and tapping a word still opens its entry. |
+| Grammar (M3, optional) | The first letter of the word takes a category colour (`grammar-verb`, `grammar-noun`, `grammar-adjective`, `grammar-participle`, `grammar-pronoun`). No lines, so it also works inside red letters. The mapping shown is a placeholder until M3. |
+| Selected word | `word-focus` fill and the saffron ledge in place of the line. |
+| Same Strong's number as the selected word | `word-related` fill. |
+| Words of Jesus, supplied words | Text colour (`accent`) and italic. |
+
+Because colour is the only cue for grammar, a later version may offer a filter that shows one category at a time. That is not designed yet.
+
+## Motion
+
+Motion is short and physical: things press, land and ascend. Nothing is slower than 320ms.
+
+| Token | Value |
+| --- | --- |
+| `duration-instant` | `80ms` |
+| `duration-fast` | `120ms` |
+| `duration-base` | `200ms` |
+| `duration-slow` | `320ms` |
+| `ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` |
+| `ease-settle` | `cubic-bezier(0.34, 1.4, 0.64, 1)` |
+| `ease-linear` | `linear` |
+
+- **Press.** The control sinks 2px and loses its ledge. **Select.** The saffron ledge grows to 3px. **Ascend.** A list steps in from the lower left, one row after another, once per screen load and never on scripture text.
+- `ease-standard` is the default curve. `ease-settle` (a small overshoot) is for the switch knob only. `ease-linear` is for the busy progress bar only.
+- Layers enter, they do not leave: dialogs and sheets rise or slide in, a toast rises in, a menu fades in. Dismissal is instant.
+- Animate `transform`, `opacity` and `box-shadow` only (the progress fill's width is the one exception).
+- Under `prefers-reduced-motion: reduce` every animation and transition is off, and state is still shown by colour and the ledge.
+
+## Phone chapter control
+
+On a phone, a compact circle floats above the tab bar. It is a 48px disc in a 64px touch area and grows to 64px while pressed. Press and drag left or right to reveal the previous or next chapter; the label on that side lights past 40px, and letting go on it goes there. Labels show only while the circle is pressed or focused. While you scroll down the circle tucks away, and it returns when you scroll up, reach the top or reach the end of the chapter, where Previous and Next buttons also sit. Wider screens keep the full circle with both labels visible.
+
+## Icons
+
+Icons are drawn on a 24px grid with a 1.7px stroke, square caps and mitered corners, and inherit `currentColor`. The set is: read, search, library, notes, settings, left, right, up, down, columns, x, download, upload, plus, check, type, link, more, refresh, pen, info, alert, trash, lock, grip, mark, lines and steps. `steps` (three ascending treads) is the in-app mark. Icons support a label and never replace it, except in toolbars where an icon button carries an `aria-label` and a tooltip. There are no emoji and no icon fonts.
+
+## Voice
+
+- Buttons start with a verb in sentence case: "Go to passage", "Add note", "Install". The primary button names the outcome, not "OK".
+- Write references the way people say them: "John 3:16", "1 Corinthians 13".
+- Say "version" for a Bible translation and "module" for any installed file. Say "word study", not "lexicon view".
+- Empty states say what belongs there and how to start. Errors name the cause and the next step. Never apologise, never blame.
 
 ## Components
 
-Fourteen components, each with a preview and a guideline. They are plain React using the tokens, so they follow both themes, and each maps to a shadcn/ui primitive where one exists.
+Thirty components, one behaviour card for word marking and six motion cards. Each runs live below in the light theme and then the dark theme. They are plain React that use the tokens, so they follow both themes, and each maps to a shadcn/ui primitive where one exists. The behaviour comes from shadcn and the look from here.
 
-| Group | Components | shadcn/ui |
-| --- | --- | --- |
-| Actions | Button, Chip | Button, Badge |
-| Inputs | SegmentedControl, Field, Switch | ToggleGroup, Input, Switch |
-| Surfaces | Card | Card |
-| Scripture | Scripture, VerseNumber, RedLetter, StrongsWord, NoteMarker, SectionHeading | none, ma.a.lah's own |
-| Navigation | NavRail, TabBar | Sidebar, none |
+| Component | shadcn/ui |
+| --- | --- |
+| Button | Button |
+| Field, ReferenceField | Input with Label, and Command inside a Popover |
+| Select | Select |
+| SegmentedControl | ToggleGroup |
+| Slider | Slider |
+| Switch | Switch |
+| NavRail | Sidebar |
+| Tabs | Tabs |
+| Menu | DropdownMenu |
+| Card | Card |
+| SplitPane | Resizable |
+| Banner | Alert |
+| EmptyState | Empty |
+| Progress | Progress |
+| Dialog | Dialog |
+| Sheet | Drawer |
+| Toast | Sonner |
+| Tooltip | Tooltip |
+| IconButton, Chip, ListRow, TabBar, ChapterCircle and the Scripture components | none, ma.a.lah's own |
 
 The Scripture components are rendered from the [document tree](/docs/domain/document-model), one component per node type.
 
-Not yet designed: dialog, sheet, tabs and a list row. They come when a screen needs them.
+## Gallery
 
-### Gallery
+### Actions
 
-Each component runs live below, in the light theme and then the dark theme.
+Press to do something.
 
 #### Button
 
-Primary, secondary, ghost, small and icon-only.
+Primary, secondary, ghost, danger, small and icon only.
 
-<ComponentPreview name="Button" height={140} />
+<ComponentPreview name="Button" height={150} />
 
-#### Chip
+#### IconButton
 
-Status and module labels.
+Toolbar buttons and toggles. A label is required.
 
-<ComponentPreview name="Chip" height={90} />
+<ComponentPreview name="IconButton" height={120} />
 
-#### SegmentedControl
+### Inputs
 
-Pick one of two to four options.
-
-<ComponentPreview name="SegmentedControl" height={130} />
+Type or choose.
 
 #### Field
 
-Text input with an optional icon.
+Text input with a label and an error line.
 
-<ComponentPreview name="Field" height={170} />
+<ComponentPreview name="Field" height={230} />
+
+#### ReferenceField
+
+Type a passage, pick a suggestion.
+
+<ComponentPreview name="ReferenceField" height={330} />
+
+#### Select
+
+A native dropdown, so a phone opens its own picker.
+
+<ComponentPreview name="Select" height={190} />
+
+#### SegmentedControl
+
+One choice from two to four.
+
+<ComponentPreview name="SegmentedControl" height={160} />
+
+#### Slider
+
+Text size.
+
+<ComponentPreview name="Slider" height={150} />
 
 #### Switch
 
-On and off settings.
+On or off, applied at once.
 
 <ComponentPreview name="Switch" height={110} />
 
-#### Card
+### Navigation
 
-A container with a hairline edge.
-
-<ComponentPreview name="Card" height={210} />
-
-#### Scripture
-
-The reading container.
-
-<ComponentPreview name="Scripture" height={330} />
-
-#### VerseNumber
-
-Superscript verse numbers.
-
-<ComponentPreview name="VerseNumber" height={90} />
-
-#### RedLetter
-
-Words of Christ.
-
-<ComponentPreview name="RedLetter" height={90} />
-
-#### StrongsWord
-
-Default, selected and related words.
-
-<ComponentPreview name="StrongsWord" height={130} />
-
-#### NoteMarker
-
-Footnote letters.
-
-<ComponentPreview name="NoteMarker" height={90} />
-
-#### SectionHeading
-
-Headings inside the text.
-
-<ComponentPreview name="SectionHeading" height={100} />
+Move around.
 
 #### NavRail
 
 The desktop sidebar.
 
-<ComponentPreview name="NavRail" height={440} />
+<ComponentPreview name="NavRail" height={350} />
 
 #### TabBar
 
 The phone bottom bar.
 
-<ComponentPreview name="TabBar" height={120} />
+<ComponentPreview name="TabBar" height={150} />
+
+#### Tabs
+
+Views inside one screen.
+
+<ComponentPreview name="Tabs" height={230} />
+
+#### Menu
+
+Actions for one item.
+
+<ComponentPreview name="Menu" height={290} />
+
+#### ChapterCircle
+
+The phone's previous and next chapter control.
+
+<ComponentPreview name="ChapterCircle" height={330} />
+
+### Layout
+
+Hold things.
+
+#### Card
+
+A container with a hairline edge.
+
+<ComponentPreview name="Card" height={190} />
+
+#### ListRow
+
+One row of the Library or Settings.
+
+<ComponentPreview name="ListRow" height={300} />
+
+#### SplitPane
+
+Resizable panes for the parallel view.
+
+<ComponentPreview name="SplitPane" height={230} />
+
+### Feedback
+
+Say what happened.
+
+#### Banner
+
+Info, warning, error and success.
+
+<ComponentPreview name="Banner" height={360} />
+
+#### Chip
+
+Square-marker tags.
+
+<ComponentPreview name="Chip" height={110} />
+
+#### EmptyState
+
+Nothing here yet.
+
+<ComponentPreview name="EmptyState" height={300} />
+
+#### Progress
+
+Download or import.
+
+<ComponentPreview name="Progress" height={170} />
+
+### Overlays
+
+Sit above the page.
+
+#### Dialog
+
+Go to passage on desktop.
+
+<ComponentPreview name="Dialog" height={360} />
+
+#### Sheet
+
+The phone bottom sheet, and the word panel below 992px.
+
+<ComponentPreview name="Sheet" height={330} />
+
+#### Toast
+
+A short result with Undo.
+
+<ComponentPreview name="Toast" height={130} />
+
+#### Tooltip
+
+Names an icon.
+
+<ComponentPreview name="Tooltip" height={130} />
+
+### Scripture
+
+The text and the marks on it.
+
+#### Scripture
+
+The reading column.
+
+<ComponentPreview name="Scripture" height={190} />
+
+#### VerseNumber
+
+Superscript verse numbers.
+
+<ComponentPreview name="VerseNumber" height={110} />
+
+#### RedLetter
+
+Words of Christ.
+
+<ComponentPreview name="RedLetter" height={110} />
+
+#### StrongsWord
+
+Tagged words: line below, selected, related, grammar letter.
+
+<ComponentPreview name="StrongsWord" height={300} />
+
+#### NoteMarker
+
+Footnote letters.
+
+<ComponentPreview name="NoteMarker" height={110} />
+
+#### SectionHeading
+
+Headings inside the text.
+
+<ComponentPreview name="SectionHeading" height={110} />
+
+#### StudyMarks
+
+A phone demo of Study and Grammar toggles and tapping a word.
+
+<ComponentPreview name="StudyMarks" height={600} />
+
+### Motion
+
+These cards show behaviour rather than one component. They are shown in the light theme only.
+
+#### MotionTimings
+
+Durations and curves, replayable.
+
+<ComponentPreview name="MotionTimings" height={430} themes={["light"]} />
+
+#### MotionPress
+
+Press, land and select.
+
+<ComponentPreview name="MotionPress" height={340} themes={["light"]} />
+
+#### MotionAscend
+
+Lists climb in one step at a time.
+
+<ComponentPreview name="MotionAscend" height={400} themes={["light"]} />
+
+#### MotionOverlays
+
+Dialog, sheet, toast and menu entering.
+
+<ComponentPreview name="MotionOverlays" height={470} themes={["light"]} />
+
+#### MotionChapterSwipe
+
+The phone chapter control, with a circle you can drag.
+
+<ComponentPreview name="MotionChapterSwipe" height={650} themes={["light"]} />
+
+#### MotionReduced
+
+Reduced motion: nothing moves.
+
+<ComponentPreview name="MotionReduced" height={340} themes={["light"]} />

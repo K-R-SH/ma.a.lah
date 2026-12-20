@@ -1,171 +1,185 @@
-/* ma.a.lah design system — generated from tokens.json */
+/* ma.a.lah design system, generated from tokens.json */
 :root, [data-theme="light"] {
-  --surface: #ffffff; /* Page and panel background. STEP's --clrBackground. */
-  --surface-sunken: #f2f2f2; /* Sidebar, toolbar and header fill, one step below surface. STEP's header grey. */
-  --hairline: #dcdcdc; /* Dividers and card edges. Decorative only; never the sole edge of a control. */
-  --control-border: #767676; /* Borders of inputs, buttons and toggles (4.5:1 on surface). */
-  --ink: #2b2f33; /* Body text and headings. A darker, modern step up from STEP's #5d5d5d. */
-  --ink-muted: #5d5d5d; /* Secondary text, captions, labels. This is STEP's --clrText, kept exactly (6.6:1 on surface). */
-  --brand: #17758f; /* Brand and links, active tab, focus ring, primary button fill. STEP's --clrHighlight: teal in light, lilac in dark. */
-  --brand-strong: #0f5a6f; /* Hover and pressed state of brand. */
-  --on-brand: #ffffff; /* Text and icons on a brand fill (5.3:1 light, 8:1 dark). */
-  --accent: #9d0025; /* Words of Christ (red letter), destructive emphasis, STEP's secondary maroon. */
-  --strongs: #447888; /* Text colour of Strong's-tagged words. STEP's --clrStrongText. On a word-focus background switch the word to ink (3.3:1 in light). */
-  --word-focus: #c8d8dc; /* Background of the word selected for study. STEP's --clrLexiconFocusBG; keep ink text on it. */
-  --word-related: #b2e5f3; /* Background of other words that share the selected Strong's number. STEP's --clrRelatedWordBg. */
-  --phrase-highlight: #f3e5b4; /* Search hit or phrase emphasis inside scripture text. STEP's .emphasisePassagePhrase. */
-  --warning: #e78f08; /* Warning fills and icons only (low contrast as text). STEP's orange. */
-  --danger: #c62828; /* Errors and failed imports. */
-  --info: #31708f; /* Informational notices. STEP's info blue. */
-  --kind-bible: #963535; /* Search result type: Bible text. Marker bars and labels with ink text; STEP's bibleRow. */
-  --kind-subject: #5b468a; /* Search result type: subject. STEP's subjectRow. */
-  --kind-greek: #3b9b89; /* Search result type: Greek. Bars and dots only; 3.4:1 on surface, so never body text. STEP's greekRow. */
-  --kind-hebrew: #46598a; /* Search result type: Hebrew. STEP's hebrewRow. */
-  --kind-text: #8a467b; /* Search result type: text search. STEP's textRow. */
-  --kind-meaning: #dcbd30; /* Search result type: meanings. Fill only. STEP's meaningsRow. */
-  --shadow-1: 0 1px 2px rgba(0,0,0,0.12); /* Selected segment, raised button. */
-  --shadow-2: 0 12px 32px rgba(0,0,0,0.22); /* Dialogs and bottom sheets. */
+  --surface: #fbf8f0;
+  --surface-sunken: #f1ece0;
+  --surface-raised: #fffdf8;
+  --hairline: #ddd5c2;
+  --control-border: #756c59;
+  --ink: #26231c;
+  --ink-muted: #5f5849;
+  --brand: #4d5a1c;
+  --brand-strong: #3a4514;
+  --brand-tint: #e6e9cc;
+  --on-brand: #fbf8f0;
+  --saffron: #f0b429;
+  --saffron-ink: #7a5200;
+  --accent: #a8321c;
+  --strongs: #7a5200;
+  --word-focus: #f2d36b;
+  --word-related: #e4e9c4;
+  --grammar-verb: #2a5d8f;
+  --grammar-noun: #1f6f5b;
+  --grammar-adjective: #6b3fa0;
+  --grammar-participle: #8a5a00;
+  --grammar-pronoun: #9c2f78;
+  --phrase-highlight: #fbe7a9;
+  --success: #1f6f5b;
+  --warning: #8a5a00;
+  --danger: #b3261e;
+  --info: #2a5d8f;
+  --inverse: #26231c;
+  --on-inverse: #fbf8f0;
+  --inverse-accent: #f0b429;
+  --kind-bible: #a8321c;
+  --kind-subject: #8a5a00;
+  --kind-greek: #1f6f5b;
+  --kind-hebrew: #2a5d8f;
+  --kind-text: #7d3f6c;
+  --kind-meaning: #5b6770;
+  --shadow-1: 0 2px 0 rgba(38,35,28,0.28);
+  --shadow-2: 6px 6px 0 rgba(38,35,28,0.18);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --size-touch: 44px;
+  --size-compact: 36px;
+  --size-rail: 232px;
+  --size-measure: 38rem;
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-settle: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-linear: linear;
+  --bp-sm: 640px;
+  --bp-md: 992px;
+  --bp-lg: 1120px;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --font-original: "Gentium Plus", "Noto Serif Hebrew", "Source Serif 4", Georgia, serif;
 }
 [data-theme="dark"] {
-  --surface: #202124;
-  --surface-sunken: #2b2c30;
-  --hairline: #3c4043;
-  --control-border: #8a8d91;
-  --ink: #e8eaed;
-  --ink-muted: #bcc0c3;
-  --brand: #c58af9;
-  --brand-strong: #dcb4ff;
-  --on-brand: #202124;
-  --accent: #ff9fb2;
-  --strongs: #8ab4f8;
-  --word-focus: #4b3a6b;
-  --word-related: #2f4d57;
-  --phrase-highlight: #5c4a14;
-  --warning: #f6a828;
-  --danger: #ff8a80;
-  --info: #8ab4f8;
-  --kind-bible: #e08a8a;
-  --kind-subject: #b9a6e8;
-  --kind-greek: #6fd0bb;
-  --kind-hebrew: #9bb0e8;
-  --kind-text: #d89acb;
-  --kind-meaning: #dcbd30;
-  --shadow-1: 0 1px 2px rgba(0,0,0,0.5);
-  --shadow-2: 0 12px 32px rgba(0,0,0,0.6);
-}
-:root {
-  --space-1: 4px; /* Icon to label. */
-  --space-2: 8px; /* Between related controls. */
-  --space-3: 12px; /* Row padding. */
-  --space-4: 16px; /* Card padding. STEP's page padding is 15px. */
-  --space-5: 24px; /* Between cards and sections. */
-  --space-6: 32px; /* Page gutter on desktop. */
-  --space-7: 48px; /* Top of a reading column. */
-  --radius-sm: 6px; /* Chips, inline marks. */
-  --radius-md: 10px; /* Buttons, inputs, tiles. */
-  --radius-lg: 16px; /* Cards, dialogs, sheets. */
-  --radius-pill: 999px; /* Toggles and tags. */
-  --bp-sm: 768px; /* Below: single column, bottom tab bar. STEP's 767px. */
-  --bp-md: 992px; /* Below: word panel becomes a sheet. STEP's 991px. */
-  --bp-lg: 1120px; /* Above: sidebar plus two panels. STEP's 1120px. */
-  --font-serif: "Literata", Georgia, serif;
-  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-original: "Cardo", "Noto Serif Hebrew", Georgia, serif;
-  --text-chapter-title: 600 36px/44px var(--font-serif); /* Chapter heading. STEP uses 24px. */
-  --text-section-heading: italic 400 18px/26px var(--font-serif); /* Headings inside the text, such as 'Nicodemus visits Jesus'. */
-  --text-scripture: 400 18px/30px var(--font-serif); /* Verse text at the default size. STEP uses 15px at 1.6. */
-  --text-scripture-small: 400 16px/26px var(--font-serif); /* Parallel columns on narrow screens and footnotes. */
-  --text-ui-title: 600 22px/28px var(--font-sans);
-  --text-ui-body: 400 15px/22px var(--font-sans);
-  --text-ui-label: 500 13px/18px var(--font-sans);
-  --text-ui-caption: 400 12px/16px var(--font-sans); /* Smallest interface text. STEP's default is 12px. */
-  --text-verse-number: 600 11px/16px var(--font-sans); /* Superscript verse numbers; always brand colour. */
-  --text-overline: 600 12px/16px var(--font-sans); /* Uppercase section labels. */
-  --text-original-display: 400 40px/52px var(--font-original); /* Headword in the word study panel. */
-  --text-original-body: 400 20px/32px var(--font-original); /* Greek and Hebrew inline in the lexicon. Cardo is the face STEP already uses. */
+  --surface: #1d1b16;
+  --surface-sunken: #26231d;
+  --surface-raised: #2b2822;
+  --hairline: #3d382d;
+  --control-border: #8d8672;
+  --ink: #efe9da;
+  --ink-muted: #bdb5a1;
+  --brand: #c5d16a;
+  --brand-strong: #dbe58e;
+  --brand-tint: #353a1c;
+  --on-brand: #1d1b16;
+  --saffron: #f0b429;
+  --saffron-ink: #f3c75a;
+  --accent: #ff9a7e;
+  --strongs: #f3c75a;
+  --word-focus: #6b5413;
+  --word-related: #4a5426;
+  --grammar-verb: #8ab8f0;
+  --grammar-noun: #6fd0b0;
+  --grammar-adjective: #c9a8f5;
+  --grammar-participle: #f3c75a;
+  --grammar-pronoun: #f08fc8;
+  --phrase-highlight: #4d3a14;
+  --success: #6fd0b0;
+  --warning: #f3c75a;
+  --danger: #ff8a7a;
+  --info: #8ab8f0;
+  --inverse: #efe9da;
+  --on-inverse: #1d1b16;
+  --inverse-accent: #7a5200;
+  --kind-bible: #ff9a7e;
+  --kind-subject: #f3c75a;
+  --kind-greek: #6fd0b0;
+  --kind-hebrew: #8ab8f0;
+  --kind-text: #e0a3d0;
+  --kind-meaning: #aab4bc;
+  --shadow-1: 0 2px 0 rgba(0,0,0,0.6);
+  --shadow-2: 6px 6px 0 rgba(0,0,0,0.55);
 }
 .chapter-title {
-  font-family: var(--font-serif);
-  font-size: 36px;
-  line-height: 44px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 48px;
   font-weight: 600;
-  letter-spacing: 0;
 }
 .section-heading {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 400;
-  letter-spacing: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 500;
   font-style: italic;
+}
+.verse-number {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
 }
 .scripture {
   font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 30px;
+  font-size: 19px;
+  line-height: 32px;
   font-weight: 400;
-  letter-spacing: 0;
 }
 .scripture-small {
   font-family: var(--font-serif);
   font-size: 16px;
-  line-height: 26px;
+  line-height: 27px;
   font-weight: 400;
-  letter-spacing: 0;
 }
 .ui-title {
   font-family: var(--font-sans);
   font-size: 22px;
   line-height: 28px;
-  font-weight: 600;
-  letter-spacing: 0;
+  font-weight: 700;
 }
 .ui-body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 22px;
   font-weight: 400;
-  letter-spacing: 0;
 }
 .ui-label {
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 18px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 600;
 }
 .ui-caption {
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-.verse-number {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0;
+  font-weight: 500;
 }
 .overline {
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 .original-display {
   font-family: var(--font-original);
-  font-size: 40px;
-  line-height: 52px;
+  font-size: 44px;
+  line-height: 56px;
   font-weight: 400;
-  letter-spacing: 0;
 }
 .original-body {
   font-family: var(--font-original);
-  font-size: 20px;
-  line-height: 32px;
+  font-size: 21px;
+  line-height: 34px;
   font-weight: 400;
-  letter-spacing: 0;
 }

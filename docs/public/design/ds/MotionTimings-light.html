@@ -1,0 +1,29 @@
+<!doctype html>
+<html data-theme="light" lang="en"><head><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css"><script src="components/lib/react.production.min.js"></script><script src="components/lib/react-dom.production.min.js"></script><script src="components/bundle.js"></script><meta charset="utf-8"><style>
+html,body{margin:0;background:var(--surface)}body{color:var(--ink);font:400 15px/22px var(--font-sans)}#root{box-sizing:border-box;min-height:100vh;padding:20px;background:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.w{width:100%;max-width:640px}.lbl{font:700 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var h = React.createElement, M = window.Maalah;
+function show(n){ ReactDOM.createRoot(document.getElementById("root")).render(n); }
+var NAV=[{id:"read",label:"Read",icon:"read"},{id:"search",label:"Search",icon:"search",disabled:true},{id:"library",label:"Library",icon:"library"},{id:"notes",label:"Notes & bookmarks",shortLabel:"Notes",icon:"notes",disabled:true},{id:"settings",label:"Settings",icon:"settings"}];
+var DUR=[["duration-instant","80ms","Press and release of a button"],["duration-fast","120ms","Hover tint, switch knob, tooltip"],["duration-base","200ms","Ledge on a tab or segment, overlay fade"],["duration-slow","320ms","Dialog, sheet, toast, menu entering"]];
+var EASE=[["ease-standard","Default: quick start, soft landing"],["ease-settle","A small overshoot, a foot landing on a tread"],["ease-linear","Busy progress only"]];
+function Track(p){
+  return h("div",{style:{display:"grid",gridTemplateColumns:"150px 1fr",alignItems:"center",gap:12,padding:"8px 0",borderBottom:"1px solid var(--hairline)"}},
+    h("div",null,h("div",{style:{font:"600 13px/18px var(--font-sans)",fontFamily:"var(--font-sans)"}},p.name),h("div",{style:{font:"400 12px/16px var(--font-sans)",color:"var(--ink-muted)"}},p.note)),
+    h("div",{style:{position:"relative",height:28,background:"var(--surface-sunken)",border:"1px solid var(--hairline)",borderRadius:2}},
+      h("span",{style:{position:"absolute",top:3,left:p.go?"calc(100% - 26px)":3,width:20,height:20,background:"var(--brand)",borderRadius:2,boxShadow:"0 3px 0 var(--saffron)",transition:"left "+p.dur+" "+p.ease}})));
+}
+function App(){
+  var st=React.useState(false), go=st[0], setGo=st[1];
+  function replay(){ setGo(false); setTimeout(function(){ setGo(true); },60); }
+  React.useEffect(function(){ var t=setTimeout(function(){setGo(true);},300); return function(){clearTimeout(t);}; },[]);
+  return h("div",{style:{maxWidth:640}},
+    h("div",{className:"row",style:{justifyContent:"space-between",marginBottom:6}},h("p",{className:"lbl",style:{margin:0}},"Durations, with ease-standard"),h(M.Button,{size:"sm",icon:"refresh",onClick:replay},"Replay")),
+    DUR.map(function(d){return h(Track,{key:d[0],name:d[0],note:d[1]+" · "+d[2],go:go,dur:"var(--"+d[0]+")",ease:"var(--ease-standard)"});}),
+    h("p",{className:"lbl",style:{margin:"18px 0 6px"}},"Curves, each over 600ms so you can see them"),
+    EASE.map(function(e){return h(Track,{key:e[0],name:e[0],note:e[1],go:go,dur:"600ms",ease:"var(--"+e[0]+")"});}));
+}
+show(h(App));
+</script></body></html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html data-theme="dark" lang="en"><head><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css"><script src="components/lib/react.production.min.js"></script><script src="components/lib/react-dom.production.min.js"></script><script src="components/bundle.js"></script><meta charset="utf-8"><style>
+html,body{margin:0;background:var(--surface)}body{color:var(--ink);font:400 15px/22px var(--font-sans)}#root{box-sizing:border-box;min-height:100vh;padding:20px;background:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.w{width:100%;max-width:640px}.lbl{font:700 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted);margin:0 0 6px}
+</style></head><body><div id="root"></div><script>
+var h = React.createElement, M = window.Maalah;
+function show(n){ ReactDOM.createRoot(document.getElementById("root")).render(n); }
+var NAV=[{id:"read",label:"Read",icon:"read"},{id:"search",label:"Search",icon:"search",disabled:true},{id:"library",label:"Library",icon:"library"},{id:"notes",label:"Notes & bookmarks",shortLabel:"Notes",icon:"notes",disabled:true},{id:"settings",label:"Settings",icon:"settings"}];
+var VERSES={2:[1,"And the third day there was a marriage in Cana of Galilee; and the mother of Jesus was there:"],3:[16,"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."],4:[14,"But whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be a well of water springing up into everlasting life."],5:[24,"Verily, verily, I say unto you, He that heareth my word, and believeth on him that sent me, hath everlasting life."]};
+var STD="var(--ease-standard)", W=250, SCREEN_H=440;
+function Bars(p){ var w=[100,92,96,70,100,88,60,94,100,76]; return h("div",{style:{display:"flex",flexDirection:"column",gap:9,marginTop:p.top||0}},w.slice(0,p.n).map(function(x,i){return h("div",{key:i,style:{height:8,width:x+"%",background:"var(--surface-sunken)",borderRadius:2}});})); }
+function Page(p){
+  var v=VERSES[p.ch];
+  return h("div",{style:{padding:"14px 16px 0",font:"400 14px/22px var(--font-serif)",color:"var(--ink)"}},
+    h("div",{style:{font:"600 20px/26px var(--font-display)",marginBottom:10}},"John "+p.ch),
+    v?h("p",{style:{margin:"0 0 14px"}},h("span",{style:{font:"600 10px/0 var(--font-display)",color:"var(--brand)",verticalAlign:"super",marginRight:3}},v[0]),v[1]):null,
+    h(Bars,{n:v?5:10}),h(Bars,{n:10,top:18}),h(Bars,{n:8,top:18}),
+    h("div",{style:{padding:"26px 0 92px",display:"flex",flexDirection:"column",gap:8}},
+      h(M.Button,{variant:"primary",onClick:p.onNext,style:{width:"100%"}},"Next: John "+(p.ch+1)),
+      h(M.Button,{variant:"ghost",onClick:p.onPrev,style:{width:"100%"}},"Previous: John "+Math.max(1,p.ch-1))));
+}
+/* Phone: top notch, screen (page + floating circle), tab bar. children = circle, shown over the page. */
+function Phone(p){
+  return h("div",Object.assign({style:{width:W,height:SCREEN_H,boxSizing:"border-box",border:"2px solid var(--control-border)",borderRadius:26,background:"var(--surface)",display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"var(--shadow-2)"}},p.inert?{inert:""}:{}),
+    h("div",{style:{height:22,flex:"none",display:"flex",justifyContent:"center",alignItems:"center"}},h("span",{style:{width:48,height:5,borderRadius:3,background:"var(--hairline)"}})),
+    h("div",{ref:p.screenRef,style:{flex:1,position:"relative",overflow:"hidden"}},
+      h("div",{ref:p.scrollRef,onScroll:p.onScroll,className:"ml-swp-page",style:{position:"absolute",inset:0,overflowY:p.scrollable?"auto":"hidden",transform:"translateX("+p.x+"px)",transition:p.pd?("transform "+p.pd+"ms "+STD):"none"}},
+        h("div",{ref:p.innerRef,style:{transform:p.sy?("translateY("+p.sy+"px)"):"none",transition:p.sd?("transform "+p.sd+"ms "+STD):"none"}},p.page)),
+      h("div",{style:{position:"absolute",left:"50%",bottom:12,marginLeft:-32,width:64,height:64}},p.circle)),
+    h(M.TabBar,{items:NAV,active:"read"}));
+}
+/* Watch: scripted, loops */
+var START={ch:3,x:0,pd:0,sy:0,sd:0,cx:0,cd:0,touch:false,hide:false,armed:undefined,cap:"John 3. At rest the circle is a small 48px disc above the tab bar."};
+function Watch(){
+  var rs=React.useState(0), run=rs[0], setRun=rs[1], ss=React.useState(START), s=ss[0], setS=ss[1];
+  var inner=React.useRef(null), screen=React.useRef(null);
+  React.useEffect(function(){
+    var ts=[]; setS(START);
+    function max(){ return inner.current&&screen.current?Math.max(0,inner.current.offsetHeight-screen.current.clientHeight):300; }
+    function at(t,patch){ ts.push(setTimeout(function(){ setS(function(o){return Object.assign({},o,typeof patch==="function"?patch():patch);}); },t)); }
+    at(900,{sy:-150,sd:900,hide:true,cap:"1. Scroll down to read: the circle slides away and leaves the text clear"});
+    at(2700,{sy:-90,sd:500,hide:false,cap:"2. Scroll up a little: it slides back"});
+    at(3800,{touch:true,cap:"3. Press the circle: it grows to 64px and the two labels appear"});
+    at(4500,{cx:-14,cd:420,x:-38,pd:420,armed:"next",cap:"4. Swipe left: the page follows and the next label lights up"});
+    at(5500,{touch:false,cx:0,cd:240,armed:undefined,x:-300,pd:280,cap:"5. Let go past 40px: the next chapter slides in and the circle shrinks"});
+    at(5800,{ch:4,x:300,pd:0,sy:0,sd:0});
+    at(5860,{x:0,pd:320});
+    at(7000,{sy:-9999,sd:0,cap:"John 4"});
+    at(7010,function(){ return {sy:-max(),sd:1100,hide:false,cap:"6. At the end of a chapter the circle stays and a Next button waits for anyone who never swipes"}; });
+    at(9600,{touch:true,cap:"7. Press again, swipe right to go back"});
+    at(10100,{cx:14,cd:420,x:38,pd:420,armed:"prev"});
+    at(10900,{touch:false,cx:0,cd:240,armed:undefined,x:300,pd:280});
+    at(11200,{ch:3,x:-300,pd:0,sy:0,sd:0});
+    at(11260,{x:0,pd:320,cap:"Back on John 3"});
+    ts.push(setTimeout(function(){ setRun(function(r){return r+1;}); },12800));
+    return function(){ ts.forEach(clearTimeout); };
+  },[run]);
+  var circle=h("div",{className:"ml-cc ml-cc--compact","data-dir":s.armed,"data-press":s.touch?"true":undefined,"data-hidden":s.hide?"true":undefined,"aria-hidden":"true"},
+    h("span",{className:"ml-cc__btn"},h(M.Icon,{name:"left",size:16}),"John "+Math.max(1,s.ch-1)),
+    h("span",{className:"ml-cc__circle","data-drag":s.touch?"true":undefined,style:{transform:"translateX("+s.cx+"px)",transition:s.cd?("transform "+s.cd+"ms "+(s.touch?STD:"var(--ease-settle)")):"none"}},
+      h("span",{className:"ml-cc__face"},h("span",null,s.ch),h("span",{className:"ml-cc__sub"},"John")),
+      h("span",{style:{position:"absolute",left:"50%",top:"50%",width:30,height:30,margin:"-15px 0 0 -15px",borderRadius:"50%",border:"2px solid var(--on-brand)",background:"color-mix(in srgb, var(--on-brand) 28%, transparent)",opacity:s.touch?1:0,transform:"scale("+(s.touch?1:0.4)+")",transition:"opacity var(--duration-fast) "+STD+", transform var(--duration-fast) "+STD}})),
+    h("span",{className:"ml-cc__btn"},"John "+(s.ch+1),h(M.Icon,{name:"right",size:16})));
+  return h("div",{className:"col",style:{gap:10}},
+    h("div",{className:"row",style:{justifyContent:"space-between",width:W}},h("p",{className:"lbl",style:{margin:0}},"Watch"),h(M.Button,{size:"sm",icon:"refresh",onClick:function(){setRun(run+1);}},"Replay")),
+    h(Phone,{inert:true,x:s.x,pd:s.pd,sy:s.sy,sd:s.sd,innerRef:inner,screenRef:screen,page:h(Page,{ch:s.ch}),circle:circle}),
+    h("p",{"aria-live":"polite",style:{margin:0,width:W,minHeight:54,font:"500 13px/18px var(--font-sans)",color:"var(--ink-muted)"}},s.cap));
+}
+/* Try it: the real component, real scrolling */
+function Try(){
+  var ss=React.useState({ch:3,x:0,pd:0}), s=ss[0], setS=ss[1], ns=React.useState(""), note=ns[0], setNote=ns[1], hs=React.useState(false), hide=hs[0], setHide=hs[1];
+  var busy=React.useRef(false), cur=React.useRef(3), scroller=React.useRef(null), last=React.useRef(0);
+  function go(dir){
+    if(busy.current) return; var nc=cur.current+(dir<0?1:-1); if(nc<1||nc>21) return;
+    busy.current=true; var out=dir<0?-300:300;
+    setS({ch:cur.current,x:out,pd:280});
+    setTimeout(function(){ cur.current=nc; if(scroller.current) scroller.current.scrollTop=0; setS({ch:nc,x:-out,pd:0});
+      setTimeout(function(){ setS({ch:nc,x:0,pd:320}); setTimeout(function(){ busy.current=false; },330); },60); },290);
+  }
+  function drag(d){ if(busy.current) return; setS(function(o){ return d===0?{ch:o.ch,x:0,pd:160}:{ch:o.ch,x:Math.max(-60,Math.min(60,d*0.8)),pd:0}; }); }
+  function open(){ setNote("The passage picker would open here."); setTimeout(function(){ setNote(""); },2200); }
+  function scroll(e){
+    var el=e.currentTarget, t=el.scrollTop, d=t-last.current, end=el.scrollHeight-t-el.clientHeight<8;
+    if(t<8||end||d<-4) setHide(false); else if(d>6) setHide(true);
+    last.current=t;
+  }
+  var circle=h(M.ChapterCircle,{compact:true,hidden:hide,book:"John",chapter:s.ch,prevLabel:"John "+Math.max(1,s.ch-1),nextLabel:"John "+Math.min(21,s.ch+1),onPrev:function(){go(1);},onNext:function(){go(-1);},onOpen:open,onDrag:drag});
+  return h("div",{className:"col",style:{gap:10}},
+    h("p",{className:"lbl",style:{margin:0,height:32,lineHeight:"32px"}},"Try it"),
+    h(Phone,{scrollable:true,scrollRef:scroller,onScroll:scroll,x:s.x,pd:s.pd,page:h(Page,{ch:s.ch,onNext:function(){go(-1);},onPrev:function(){go(1);}}),circle:circle}),
+    h("p",{"aria-live":"polite",style:{margin:0,width:W,minHeight:54,font:"500 13px/18px var(--font-sans)",color:note?"var(--brand)":"var(--ink-muted)"}},note||"Scroll the page, press and drag the circle sideways past 40px, or tap it."));
+}
+show(h("div",{className:"row",style:{alignItems:"flex-start",gap:28}},h(Watch),h(Try)));
+</script></body></html>
