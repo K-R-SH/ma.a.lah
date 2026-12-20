@@ -16,9 +16,9 @@ export function applyCachedTheme() {
   } catch {
     // no storage: use System
   }
-  document.documentElement.dataset.theme = resolveTheme(
-    theme,
-    matchMedia("(prefers-color-scheme: dark)").matches,
+  document.documentElement.setAttribute(
+    "data-theme",
+    resolveTheme(theme, matchMedia("(prefers-color-scheme: dark)").matches),
   );
 }
 
@@ -36,7 +36,7 @@ export function useApplySettings(settings: Settings | undefined) {
     }
     const query = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      document.documentElement.dataset.theme = resolveTheme(theme, query.matches);
+      document.documentElement.setAttribute("data-theme", resolveTheme(theme, query.matches));
     };
     apply();
     if (theme !== "system") return;

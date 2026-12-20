@@ -1,6 +1,25 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { IconButton } from "./Button";
 
+const FOCUSABLE =
+  "button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
+
+/** Tab and Shift+Tab wrap around inside the dialog instead of reaching the page behind it. */
+function keepFocusInside(e: KeyboardEvent, dialog: HTMLElement) {
+  const items = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (!first || !last) return;
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || active === dialog)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 /** A modal dialog: focus moves in, Escape closes, focus goes back to where it came from. */
 export function Dialog({
   title,
@@ -23,24 +42,7 @@ export function Dialog({
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRef.current();
-      if (e.key === "Tab" && ref.current) {
-        const items = ref.current.querySelectorAll<HTMLElement>(
-          "button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-        );
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (!first || !last) return;
-        if (
-          e.shiftKey &&
-          (document.activeElement === first || document.activeElement === ref.current)
-        ) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
+      if (e.key === "Tab" && ref.current) keepFocusInside(e, ref.current);
     };
     document.addEventListener("keydown", onKey);
     return () => {

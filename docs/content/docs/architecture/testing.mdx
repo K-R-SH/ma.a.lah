@@ -46,7 +46,29 @@ The reference is the JSword branch `jsword-stepbible-2026Q1` of STEPBible/jsword
 - **Fuzzing** the markup parsers with malformed input (Proposed: `cargo fuzz`).
 - **End-to-end tests** of the Tauri app (Proposed: Playwright, later).
 - **CI:** build the core crates alone to enforce [ADR 0001](/docs/adr/0001-core-crates-without-tauri).
-- **Static checks in CI:** `cargo fmt --check` and `cargo clippy -- -D warnings` for the Rust crates; Biome (lint and format) and `tsc --noEmit` for the docs site; `openspec validate --all` for the specs. Rust has no null and the compiler checks types; the docs use TypeScript strict mode.
+- **Static checks in CI:** `cargo fmt --check` and `cargo clippy -- -D warnings` for the Rust crates; Biome (lint and format) and `tsc --noEmit` for the app; `openspec validate --all` for the specs. The checks for code quality are listed under [Code quality](#code-quality).
+
+## Code quality
+
+Issue 27 asked for four checks. Each runs in CI.
+
+| Check | How | Where it is set |
+| --- | --- | --- |
+| No unsafe Rust | `unsafe_code = "forbid"` for every crate through the workspace lints. A script checks that each crate opts in and that no `unsafe` appears. | `Cargo.toml`, `tools/ci/check_lints_opt_in.sh` |
+| Complexity | Clippy `cognitive_complexity` (25), `too_many_lines` (150) and `too_many_arguments` (7) fail the build. Biome `noExcessiveCognitiveComplexity` (20) fails the app lint. A function that needs more has to say why in an `allow` with a reason. | `clippy.toml`, `app/biome.json` |
+| Strict TypeScript | `strict` plus `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noImplicitReturns`, `allowUnreachableCode: false`, `allowUnusedLabels: false` and `verbatimModuleSyntax`. Biome also rejects `any`, non-null assertions and `console`. | `app/tsconfig.json`, `app/biome.json` |
+| Test coverage | `cargo llvm-cov` for `jsword-rs` and `step-core`, and Vitest's v8 coverage for the app. Both print a summary on each run and upload a report. A run fails below a floor a few points under today's level: 82% of lines for Rust and 80% for the app. Raise the floors as the tests grow. | `.github/workflows/quality.yml` |
+
+Run the coverage reports locally with `cargo llvm-cov -p jsword-rs -p step-core` and `pnpm coverage` in `app`.
+
+## Dependencies
+
+| Check | How | Where it is set |
+| --- | --- | --- |
+| Security | `cargo deny check` fails on a known vulnerability or a yanked crate, on a licence outside the allow list (no copyleft except our own `jsword-rs`), and on a crate from anywhere but crates.io. `pnpm audit` fails on a moderate or worse vulnerability in what ships, and on a high one in build tools, for the app and the docs site. Both also run every Monday, since new advisories appear without any code change. | `deny.toml`, `.github/workflows/dependencies.yml` |
+| Updates | Dependabot opens a pull request each week for Cargo, the app, the docs site and GitHub Actions, with minor and patch updates grouped into one pull request. A security fix gets its own pull request at once. Two versions of one crate show as a warning only. | `.github/dependabot.yml` |
+
+Run the Rust check locally with `cargo deny check` (install it with `cargo install cargo-deny --locked`) and the npm check with `pnpm audit` in `app` or `docs`.
 
 ## Test modules
 

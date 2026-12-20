@@ -320,6 +320,10 @@ impl<'a> Parser<'a> {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one pass over the input, as in JSword's SAX handler; splitting it would hide the state it shares"
+    )]
     fn parse(&mut self) -> Vec<Xml> {
         // Open elements, with the byte offset where each started.
         let mut stack: Vec<(Element, usize)> = Vec::new();

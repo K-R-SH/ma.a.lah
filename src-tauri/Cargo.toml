@@ -5,7 +5,11 @@ description = "ma.a.lah: a Bible study app. A thin Tauri shell over step-core."
 edition.workspace = true
 license = "MIT-0"
 rust-version.workspace = true
+publish = false
 default-run = "maalah"
+
+[lints]
+workspace = true
 
 [lib]
 name = "maalah_lib"

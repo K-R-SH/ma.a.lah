@@ -621,7 +621,7 @@ impl Conf {
         self.warnings.push(format!("{internal}: {m}"));
     }
 
-    fn load_initials(&mut self, r: &mut Reader) {
+    fn load_initials(&mut self, r: &mut Reader<'_>) {
         let mut initials: Option<String> = None;
         while let Some(line) = r.advance() {
             if line.starts_with('[') && line.ends_with(']') && line.len() >= 2 {
@@ -639,7 +639,7 @@ impl Conf {
         self.initials = initials;
     }
 
-    fn load_contents(&mut self, r: &mut Reader) {
+    fn load_contents(&mut self, r: &mut Reader<'_>) {
         while let Some(line) = r.advance() {
             if line.is_empty() {
                 continue;
@@ -697,7 +697,7 @@ impl Conf {
         }
     }
 
-    fn get_continuation(&mut self, r: &mut Reader, key: &str, allows: bool, buf: &mut String) {
+    fn get_continuation(&mut self, r: &mut Reader<'_>, key: &str, allows: bool, buf: &mut String) {
         while let Some(line) = r.advance() {
             let expected = buf.ends_with('\\');
             if expected {
