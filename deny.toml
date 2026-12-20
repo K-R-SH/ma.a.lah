@@ -1,0 +1,45 @@
+# cargo-deny: known vulnerabilities, licences, odd sources. Run with `cargo deny check`.
+# CI runs it on every pull request and once a week (new advisories appear without any code change).
+
+[graph]
+all-features = false
+
+[advisories]
+# A crate pulled from the registry after a bad release.
+yanked = "deny"
+# Add an advisory id here only with a reason and a date to look at it again.
+ignore = []
+
+[licenses]
+# Licences of the dependencies the app ships. The repository itself is MIT-0 and jsword-rs is
+# LGPL-2.1-or-later (see THIRD-PARTY-NOTICES.md), so no other copyleft is allowed in.
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "0BSD",
+  "CC0-1.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+  "MPL-2.0",
+]
+confidence-threshold = 0.8
+exceptions = [
+  # Our own JSword port.
+  { allow = ["LGPL-2.1-or-later"], crate = "jsword-rs" },
+]
+
+[bans]
+# Two versions of one crate bloat the app but are not a security problem: warn, do not fail.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

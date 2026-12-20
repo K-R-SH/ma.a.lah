@@ -5,6 +5,7 @@ description = "The app's core: module library and settings. No UI, no Tauri."
 edition.workspace = true
 license = "MIT-0"
 rust-version.workspace = true
+publish = false
 
 [lints]
 workspace = true

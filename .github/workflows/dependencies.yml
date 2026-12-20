@@ -1,0 +1,56 @@
+name: dependencies
+
+# Dependency security (issue 27): known vulnerabilities, licences and sources for Rust crates
+# (cargo-deny, rules in deny.toml) and known vulnerabilities for the npm packages (pnpm audit).
+# It also runs every Monday, because new advisories appear without any change to the code.
+# Update checks are Dependabot's job: see .github/dependabot.yml.
+
+on:
+  push:
+    branches: [main]
+    paths: ['Cargo.toml', 'Cargo.lock', 'deny.toml', 'crates/**/Cargo.toml', 'src-tauri/Cargo.toml', 'app/package.json', 'app/pnpm-lock.yaml', 'docs/package.json', 'docs/pnpm-lock.yaml', '.github/workflows/dependencies.yml']
+  pull_request:
+    paths: ['Cargo.toml', 'Cargo.lock', 'deny.toml', 'crates/**/Cargo.toml', 'src-tauri/Cargo.toml', 'app/package.json', 'app/pnpm-lock.yaml', 'docs/package.json', 'docs/pnpm-lock.yaml', '.github/workflows/dependencies.yml']
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-deny:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
+      - name: Check out
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - name: Advisories, licences, bans and sources
+        run: cargo deny check
+
+  pnpm-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [app, docs]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - name: Check out
+        working-directory: ${{ github.workspace }}
+        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # What ships: any vulnerability of moderate severity or worse fails.
+      - name: Audit packages that ship
+        run: pnpm audit --prod --audit-level moderate
+      # Build tools: only high and critical fail, since these never reach a user.
+      - name: Audit build tools too
+        run: pnpm audit --audit-level high

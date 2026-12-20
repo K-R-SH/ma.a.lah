@@ -61,6 +61,15 @@ Issue 27 asked for four checks. Each runs in CI.
 
 Run the coverage reports locally with `cargo llvm-cov -p jsword-rs -p step-core` and `pnpm coverage` in `app`.
 
+## Dependencies
+
+| Check | How | Where it is set |
+| --- | --- | --- |
+| Security | `cargo deny check` fails on a known vulnerability or a yanked crate, on a licence outside the allow list (no copyleft except our own `jsword-rs`), and on a crate from anywhere but crates.io. `pnpm audit` fails on a moderate or worse vulnerability in what ships, and on a high one in build tools, for the app and the docs site. Both also run every Monday, since new advisories appear without any code change. | `deny.toml`, `.github/workflows/dependencies.yml` |
+| Updates | Dependabot opens a pull request each week for Cargo, the app, the docs site and GitHub Actions, with minor and patch updates grouped into one pull request. A security fix gets its own pull request at once. Two versions of one crate show as a warning only. | `.github/dependabot.yml` |
+
+Run the Rust check locally with `cargo deny check` (install it with `cargo install cargo-deny --locked`) and the npm check with `pnpm audit` in `app` or `docs`.
+
 ## Test modules
 
 The spikes used eight modules supplied by the owner (ASV, BSB, THOT, LXX_th, OSHB, TSK, StrongsGreek, StrongsHebrew), plus a Greek polyglot module. They cover Protestant, Masoretic and Septuagint numbering, Hebrew and Greek text, Strong's data and lexicons. MorphGNT (NRSV numbering) and SBLGNT were tried locally. The list is in the spike findings.
