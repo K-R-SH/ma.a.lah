@@ -26,7 +26,7 @@ Work is split into three PRs. Each waits for the previous one to merge. No code 
 - [x] 2.5 Navigate dialog as in the design: reference field with a live "Reads as" line and errors, the book list with the Old and New Testament switch, chapter and verse grids that follow the field, focus handling. The Recent row of the design is not built (it needs a list of recent places in the reading state)
 - [x] 2.6 Place in the URL, scroll to and mark the verse (reduced motion), last place restored
 - [x] 2.7 Tests: component tests with the fake `Api`; Tauri mock-runtime tests; axe check of Reader and Navigate and the version dialog in light and dark (structure, in jsdom). Colour contrast and the two widths, 1280 and 360 px, were checked by hand in Chromium with axe, in the PR; no browser test runs in CI yet
-- [x] 2.7b Measure the render of Psalm 119 with Study marks on (a test that fails above 1 s, best of three, in jsdom with coverage on, as a guard against much slower code; the 300 ms target is checked in a real Chromium and the figure is in the PR); update the rendering page
+- [x] 2.7b Measure the render of Psalm 119 with Study marks on (a test that fails above 300 ms on a developer machine and above 1 s on CI, best of three, in jsdom; the figure in a real Chromium is in the PR); update the rendering page
 - [x] 2.8 Docs: rendering page, screens page status, Help page text (how to go to a place)
 
 ## 3. Parallel (PR C)
