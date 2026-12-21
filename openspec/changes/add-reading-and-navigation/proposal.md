@@ -12,7 +12,7 @@ Reading a chapter and moving around is the core of the app. It is the first thin
 - Show two to four versions side by side with verses lined up through the verse mapping, in a resizable split (shadcn Resizable). The number of panes that fit depends on the window width.
 - Remember the last place and the chosen versions between runs.
 
-**Needs your decision (see design.md, "Open questions"):** the stub of this change also promised the phone chapter circle (a disc you press and drag to change chapter, tucked away while you scroll). The design docs list every phone layout, including that circle, under **M4**. This plan keeps the circle out of M2a and gives the same function with Previous and Next buttons that work at every width. If you want the circle in M2a, it becomes a fourth PR.
+**Phone chapter circle.** The stub of this change also promised the phone chapter circle (a disc you press and drag to change chapter, tucked away while you scroll). The design docs list every phone layout, including that circle, under **M4**, and the owner agreed (see design.md, "Questions settled in review"). M2a gives the same function with Previous and Next buttons that work at every width.
 
 Out of scope: search, word study (tapping a word does nothing yet; M2b), interlinear display, notes and bookmarks, grammar colours (M3), the phone-only layouts and gestures (M4), reading commentaries, dictionaries and other module types, restricted (key-needing) modules.
 

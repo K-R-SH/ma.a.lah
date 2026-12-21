@@ -52,7 +52,7 @@ The chapter is rendered whole, not virtualised. The longest chapter (Psalm 119, 
 
 **Navigation.**
 - The place lives in the URL (the hash router already exists): `#/read/<module>/<book>/<chapter>?v=16`. Reload and the browser's own back keep working in `pnpm dev`, and the shell needs no router state of its own.
-- `resolve_reference` uses `VerseKey::parse`, so every book name and abbreviation of `jsword-rs` works, and so does `Jn3.16`. A chapter alone (`John 3`) opens the chapter without a verse. A book alone opens chapter 1. A range (`John 3:16-18`) opens the chapter at the first verse and marks the whole range (see Open questions). Anything else gives `invalid_reference` with a message that names what was typed and what the version has (`John has 21 chapters`), and the current place stays.
+- `resolve_reference` uses `VerseKey::parse`, so every book name and abbreviation of `jsword-rs` works, and so does `Jn3.16`. A chapter alone (`John 3`) opens the chapter without a verse. A book alone opens chapter 1. A range (`John 3:16-18`) opens the chapter at the first verse and marks the whole range (see Questions settled in review). Anything else gives `invalid_reference` with a message that names what was typed and what the version has (`John has 21 chapters`), and the current place stays.
 - The Navigate dialog has the reference field and three pickers (book with an Old and New Testament switch, chapter, verse). Books come from `list_books` for the open version, so the pickers cannot offer a place that does not exist. Verse numbers come from `Versification::last_verse`.
 - A `?v=` verse is scrolled into view and highlighted for a short time. With reduced motion the highlight stays without animation.
 - Previous and next chapter: buttons at the top and bottom of the chapter, and `Alt+←` / `Alt+→`. Next at the last chapter of a book goes to chapter 1 of the next book of the same versification.
@@ -83,13 +83,15 @@ Rows are aligned in one scroll area, so the panes scroll together and a verse is
 - **Notes open inline.** No popover component exists in the design system, and an inline note works with a keyboard and a screen reader.
 - **Unsupported modules are visible.** A Bible that cannot be read says so, instead of an empty page.
 
-## Open questions (for your review)
+## Questions settled in review
 
-1. **Chapter circle and phone layouts.** The design docs put all phone layouts, including the compact chapter circle, in M4. The stub proposal had the circle in M2a. This plan leaves it for M4 and ships Previous/Next buttons now. Say if you want it earlier.
+The owner accepted the proposed answer to each question (2026-12-21).
+
+1. **Chapter circle and phone layouts.** Left for M4, as in the design docs. M2a ships Previous and Next buttons that work at every width.
 2. **Structure follows the module.** Poetry lines, paragraphs and headings are shown where the module marks them, and text flows where it does not (one module may mark the lines of a psalm and another not). The check is the rendering-rules table, the Java-recorded document trees that M1 already compares against, and screenshots of STEP run locally, all on a test passage set per module.
-3. **Word tap before M2b.** The design shows words as tappable. In M2a a word does nothing when tapped (it only shows the Study line). OK?
-4. **Verse ranges.** `John 3:16-18` opens at verse 16. Highlight all three verses, or only scroll to the first?
-5. **Notes.** One marker style for footnotes and cross-references, opened inline. Fine for M2a?
+3. **Word tap before M2b.** A tapped word does nothing in M2a; it only shows the Study line.
+4. **Verse ranges.** `John 3:16-18` opens at verse 16 and marks all three verses.
+5. **Notes.** One marker style for footnotes and cross-references, opened inline.
 6. **Parallel on a narrow window.** Fewer panes fit, down to one, which is then just the Reader. The design's phone layout (version toggle, "Both") is M4.
 
 ## Risks
