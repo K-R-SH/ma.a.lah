@@ -27,6 +27,7 @@ export function Dialog({
   actions,
   onClose,
   wide,
+  sheet,
 }: {
   title: string;
   children: ReactNode;
@@ -34,6 +35,8 @@ export function Dialog({
   onClose: () => void;
   /** A wide dialog (880px) that sits near the top, for a dialog with several columns. */
   wide?: boolean;
+  /** Fill the window, as a phone does: the body is a column that the content divides itself. */
+  sheet?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -62,14 +65,26 @@ export function Dialog({
     <div
       className="ml-overlay"
       // Inline: the design system's own rule for the overlay would win over utility classes.
-      style={wide ? { alignItems: "flex-start", paddingTop: 56, overflowY: "auto" } : undefined}
+      style={
+        sheet
+          ? { padding: 0, alignItems: "stretch" }
+          : wide
+            ? { alignItems: "flex-start", paddingTop: 56, overflowY: "auto" }
+            : undefined
+      }
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         className="ml-dialog"
-        style={wide ? { width: "min(880px, 100%)" } : undefined}
+        style={
+          sheet
+            ? { width: "100%", maxHeight: "none", borderRadius: 0, border: 0 }
+            : wide
+              ? { width: "min(880px, 100%)" }
+              : undefined
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -77,12 +92,32 @@ export function Dialog({
         ref={ref}
       >
         <div className="ml-dialog__head">
-          <h2 className="ml-dialog__title" id={titleId}>
+          <h2
+            className="ml-dialog__title"
+            id={titleId}
+            style={sheet ? { fontFamily: "var(--font-sans)" } : undefined}
+          >
             {title}
           </h2>
           <IconButton icon="x" label="Close" onClick={onClose} />
         </div>
-        <div className="ml-dialog__body">{children}</div>
+        <div
+          className="ml-dialog__body"
+          style={
+            sheet
+              ? {
+                  display: "flex",
+                  flexDirection: "column",
+                  flex: 1,
+                  minHeight: 0,
+                  padding: 0,
+                  overflow: "hidden",
+                }
+              : undefined
+          }
+        >
+          {children}
+        </div>
         {actions ? <div className="ml-dialog__foot">{actions}</div> : null}
       </div>
     </div>

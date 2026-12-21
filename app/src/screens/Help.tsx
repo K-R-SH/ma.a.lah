@@ -6,7 +6,7 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
   {
     id: "reading",
     title: "Reading a chapter",
-    body: "The app opens at the last place you read. Use the arrow buttons at the top to turn the page; Alt with the left or right arrow key does the same. The version button next to the passage name shows which version you read; choose it to read the same place in another. Small numbers mark verses, and a boxed letter opens a note in place. The pencil button turns Study marks on and off, and the T button opens the text settings.",
+    body: "The app opens at the last place you read. Use the arrow buttons at the top to turn the page (on a narrow screen, the buttons at the end of the chapter); Alt with the left or right arrow key does the same. The version button next to the passage name shows which version you read; choose it to read the same place in another. Small numbers mark verses, and a boxed letter opens a note in place. The pencil button turns Study marks on and off, and the T button opens the text settings.",
   },
   {
     id: "passage",

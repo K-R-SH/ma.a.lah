@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } fr
 import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
+import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
@@ -43,7 +44,7 @@ function Tile({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-11 min-w-11 cursor-pointer items-center rounded-[var(--radius-md)] border px-1.5 text-[15px] leading-[22px] text-ink hover:bg-[var(--brand-tint)]",
+        "inline-flex min-h-11 min-w-0 cursor-pointer sm:min-w-11 items-center rounded-[var(--radius-md)] border px-1.5 text-[15px] leading-[22px] text-ink hover:bg-[var(--brand-tint)]",
         wide ? "justify-start px-3.5" : "justify-center",
         on
           ? "border-[var(--brand)] bg-[var(--brand-tint)] font-bold text-[var(--brand-strong)] shadow-[inset_0_-3px_0_var(--saffron)]"
@@ -73,8 +74,9 @@ export function NavigateDialog({
   onClose: () => void;
 }) {
   const books = useBooks(module);
+  const phone = useMediaQuery(PHONE);
   return (
-    <Dialog title="Go to passage" onClose={onClose} wide>
+    <Dialog title="Go to passage" onClose={onClose} wide={!phone} sheet={phone}>
       {books.isError ? (
         <p role="alert">{toIpcError(books.error).message}</p>
       ) : books.data ? (
@@ -82,10 +84,11 @@ export function NavigateDialog({
           module={module}
           current={current}
           all={books.data.filter((b) => b.hasText)}
+          phone={phone}
           onGo={onGo}
         />
       ) : (
-        <p className="text-muted" role="status">
+        <p className="text-muted" role="status" style={{ padding: phone ? 20 : 0 }}>
           Loading the books…
         </p>
       )}
@@ -97,11 +100,14 @@ function NavigateForm({
   module,
   current,
   all,
+  phone,
   onGo,
 }: {
   module: string;
   current: Place;
   all: BookInfo[];
+  /** A phone: the dialog is the whole window, the lists are boxes and the button sits at the foot. */
+  phone: boolean;
   onGo: (place: Place) => void;
 }) {
   const api = useApi();
@@ -170,135 +176,223 @@ function NavigateForm({
   const typedNothing = !text.trim();
   const error = reading.kind === "error" && !typedNothing ? reading.message : null;
 
+  const go = (
+    <button
+      type="submit"
+      className={cn("ml-btn ml-btn--primary", phone && "w-full justify-center")}
+      disabled={busy || typedNothing || error !== null || reading.kind !== "place"}
+    >
+      Go to {formatPlace(name, place)}
+      <Icon name="right" size={18} />
+    </button>
+  );
+
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className={phone ? "flex min-h-0 flex-1 flex-col" : undefined}>
+      <div className={phone ? "min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4" : undefined}>
+        <div
+          className={cn(
+            "ml-field focus-within:border-[var(--brand)] focus-within:shadow-[0_0_0_3px_var(--surface-sunken)]",
+            error && "ml-field--error",
+          )}
+          style={{ margin: "8px 0 6px" }}
+        >
+          <Icon name="search" size={20} />
+          <label htmlFor={inputId} className="sr-only">
+            Reference
+          </label>
+          <input
+            id={inputId}
+            value={text}
+            ref={field}
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={noteId}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              skip.current = null;
+              setText(e.target.value);
+            }}
+          />
+          <span className="ml-chip ml-chip--muted" aria-hidden="true">
+            Enter
+          </span>
+        </div>
+        <p
+          id={noteId}
+          aria-live="polite"
+          className={cn("text-[13.5px]", error ? "text-[var(--danger)]" : "text-muted")}
+          style={{ marginBottom: phone ? 14 : 18 }}
+        >
+          <Hint
+            error={error}
+            typedNothing={typedNothing}
+            reads={reading.kind === "place" && reading.text === text ? reading.place : null}
+            name={name}
+            phone={phone}
+          />
+        </p>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.15fr)]">
+          <BookSection
+            books={inTestament}
+            testament={testament}
+            current={place.book}
+            phone={phone}
+            onTestament={setView}
+            onPick={(b) => choose({ book: b.osis, chapter: 1 }, b.name)}
+          />
+
+          <NumberGrid
+            heading="Chapter"
+            count={chapters}
+            current={place.chapter}
+            phone={phone}
+            labelOf={(n) => `Chapter ${n}`}
+            onPick={(n) => choose({ book: place.book, chapter: n }, `${name} ${n}`)}
+          />
+          <NumberGrid
+            heading="Verse"
+            count={verses}
+            current={place.verse}
+            phone={phone}
+            labelOf={(n) => `Verse ${n}`}
+            onPick={(n) =>
+              choose(
+                { book: place.book, chapter: place.chapter, verse: n },
+                `${name} ${place.chapter}:${n}`,
+              )
+            }
+          />
+        </div>
+
+        {phone ? null : (
+          <div className="mt-5 flex items-center justify-end border-t border-t-[var(--hairline)] pt-4">
+            {go}
+          </div>
+        )}
+      </div>
+      {phone ? (
+        <div className="border-t border-t-[var(--hairline)] bg-[var(--surface-raised)] px-5 py-3.5">
+          {go}
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
+/** The books of one testament, with the switch between the two. */
+function BookSection({
+  books,
+  testament,
+  current,
+  phone,
+  onTestament,
+  onPick,
+}: {
+  books: BookInfo[];
+  testament: BookTestament;
+  current: string;
+  phone: boolean;
+  onTestament: (testament: BookTestament) => void;
+  onPick: (book: BookInfo) => void;
+}) {
+  return (
+    <section aria-label="Books">
+      {phone ? (
+        <p className="label" style={{ marginBottom: 8 }}>
+          Book
+        </p>
+      ) : null}
+      <SegmentedControl
+        className="mb-2.5"
+        label="Testament"
+        options={[
+          { value: "ot", label: "Old Testament" },
+          { value: "nt", label: "New Testament" },
+        ]}
+        value={testament}
+        onChange={onTestament}
+      />
       <div
         className={cn(
-          "ml-field focus-within:border-[var(--brand)] focus-within:shadow-[0_0_0_3px_var(--surface-sunken)]",
-          error && "ml-field--error",
+          "flex flex-col gap-0.5 overflow-y-auto",
+          phone
+            ? "max-h-[190px] rounded-[var(--radius-md)] border border-[var(--hairline)] bg-[var(--surface-raised)] p-1"
+            : "max-h-[360px] pr-1",
         )}
-        style={{ margin: "8px 0 6px" }}
       >
-        <Icon name="search" size={20} />
-        <label htmlFor={inputId} className="sr-only">
-          Reference
-        </label>
-        <input
-          id={inputId}
-          value={text}
-          ref={field}
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={noteId}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => {
-            skip.current = null;
-            setText(e.target.value);
-          }}
-        />
-        <span className="ml-chip ml-chip--muted" aria-hidden="true">
-          Enter
-        </span>
+        {books.map((b) => (
+          <Tile key={b.osis} wide on={b.osis === current} onClick={() => onPick(b)}>
+            {b.name}
+          </Tile>
+        ))}
       </div>
-      <p
-        id={noteId}
-        aria-live="polite"
-        className={cn("text-[13.5px]", error ? "text-[var(--danger)]" : "text-muted")}
-        style={{ marginBottom: 18 }}
-      >
-        {error ? (
-          error
-        ) : typedNothing ? (
-          "Type a reference, or choose from the lists."
-        ) : reading.kind === "place" && reading.text === text ? (
-          <>
-            Reads as <b className="text-ink">{formatPlace(name, reading.place)}</b>. Try “jn
-            3:16-18” or “1 cor 13”.
-          </>
-        ) : (
-          "Reading what you typed…"
-        )}
+    </section>
+  );
+}
+
+/** The line under the field: what the text means, what is wrong with it, or what to do. */
+function Hint({
+  error,
+  typedNothing,
+  reads,
+  name,
+  phone,
+}: {
+  error: string | null;
+  typedNothing: boolean;
+  reads: Place | null;
+  name: string;
+  phone: boolean;
+}) {
+  if (error) return error;
+  if (typedNothing) return "Type a reference, or choose from the lists.";
+  if (!reads) return "Reading what you typed…";
+  return (
+    <>
+      Reads as <b className="text-ink">{formatPlace(name, reads)}</b>.
+      {phone ? null : " Try “jn 3:16-18” or “1 cor 13”."}
+    </>
+  );
+}
+
+/** The chapter or the verse numbers of the chosen book, as tiles to tap. */
+function NumberGrid({
+  heading,
+  count,
+  current,
+  phone,
+  labelOf,
+  onPick,
+}: {
+  heading: string;
+  count: number;
+  current: number | undefined;
+  phone: boolean;
+  labelOf: (n: number) => string;
+  onPick: (n: number) => void;
+}) {
+  return (
+    <section aria-label={`${heading}s`}>
+      <p className="label" style={{ marginBottom: phone ? 8 : 10 }}>
+        {heading}
       </p>
-
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.15fr)]">
-        <section aria-label="Books">
-          <SegmentedControl
-            className="mb-2.5"
-            label="Testament"
-            options={[
-              { value: "ot", label: "Old Testament" },
-              { value: "nt", label: "New Testament" },
-            ]}
-            value={testament}
-            onChange={setView}
-          />
-          <div className="flex max-h-[200px] flex-col gap-0.5 overflow-y-auto pr-1 sm:max-h-[360px]">
-            {inTestament.map((b) => (
-              <Tile
-                key={b.osis}
-                wide
-                on={b.osis === place.book}
-                onClick={() => choose({ book: b.osis, chapter: 1 }, b.name)}
-              >
-                {b.name}
-              </Tile>
-            ))}
-          </div>
-        </section>
-
-        <section aria-label="Chapters">
-          <p className="label" style={{ marginBottom: 10 }}>
-            Chapter
-          </p>
-          <div className="grid max-h-[360px] grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-2 overflow-y-auto p-0.5">
-            {Array.from({ length: chapters }, (_, i) => i + 1).map((n) => (
-              <Tile
-                key={n}
-                label={`Chapter ${n}`}
-                on={n === place.chapter}
-                onClick={() => choose({ book: place.book, chapter: n }, `${name} ${n}`)}
-              >
-                {n}
-              </Tile>
-            ))}
-          </div>
-        </section>
-
-        <section aria-label="Verses">
-          <p className="label" style={{ marginBottom: 10 }}>
-            Verse
-          </p>
-          <div className="grid max-h-[360px] grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-2 overflow-y-auto p-0.5">
-            {Array.from({ length: verses }, (_, i) => i + 1).map((n) => (
-              <Tile
-                key={n}
-                label={`Verse ${n}`}
-                on={n === place.verse}
-                onClick={() =>
-                  choose(
-                    { book: place.book, chapter: place.chapter, verse: n },
-                    `${name} ${place.chapter}:${n}`,
-                  )
-                }
-              >
-                {n}
-              </Tile>
-            ))}
-          </div>
-        </section>
+      <div
+        className={cn(
+          "grid gap-2 overflow-y-auto",
+          phone
+            ? "max-h-[136px] grid-cols-6 rounded-[var(--radius-md)] border border-[var(--hairline)] bg-[var(--surface-raised)] p-1.5"
+            : "max-h-[360px] grid-cols-[repeat(auto-fill,minmax(48px,1fr))] p-0.5",
+        )}
+      >
+        {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
+          <Tile key={n} label={labelOf(n)} on={n === current} onClick={() => onPick(n)}>
+            {n}
+          </Tile>
+        ))}
       </div>
-
-      <div className="mt-5 flex items-center justify-end border-t border-t-[var(--hairline)] pt-4">
-        <button
-          type="submit"
-          className="ml-btn ml-btn--primary"
-          disabled={busy || typedNothing || error !== null || reading.kind !== "place"}
-        >
-          Go to {formatPlace(name, place)}
-          <Icon name="right" size={18} />
-        </button>
-      </div>
-    </form>
+    </section>
   );
 }

@@ -189,7 +189,7 @@ function ChapterScreen({
         onGoTo={() => setDialog("go")}
         onVersion={() => setDialog("version")}
       />
-      <div ref={top} className="mx-auto w-full max-w-[720px] px-4 pt-9 pb-12 sm:px-8">
+      <div ref={top} className="mx-auto w-full max-w-[720px] px-5 pt-9 pb-12 sm:px-8">
         <p className="label" style={{ marginBottom: 6 }}>
           {data?.bookName ?? nameOf(book)}
         </p>
@@ -211,6 +211,9 @@ function ChapterScreen({
           faded={faded}
           onAsk={() => setDialog("go")}
         />
+        {opened ? (
+          <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
+        ) : null}
       </div>
 
       {dialog === "go" ? (
@@ -255,13 +258,15 @@ function ReaderBar({
   const { update } = useUpdateSettings();
   return (
     <header className="sticky top-0 z-10 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
-      <IconButton
-        icon="left"
-        variant="secondary"
-        label="Previous chapter"
-        disabled={!previous}
-        onClick={() => previous && go(previous)}
-      />
+      <span className="hidden sm:contents">
+        <IconButton
+          icon="left"
+          variant="secondary"
+          label="Previous chapter"
+          disabled={!previous}
+          onClick={() => previous && go(previous)}
+        />
+      </span>
       <button
         type="button"
         aria-label={`${title}. Go to a passage`}
@@ -272,13 +277,15 @@ function ReaderBar({
         {title}
         <Icon name="down" size={16} />
       </button>
-      <IconButton
-        icon="right"
-        variant="secondary"
-        label="Next chapter"
-        disabled={!next}
-        onClick={() => next && go(next)}
-      />
+      <span className="hidden sm:contents">
+        <IconButton
+          icon="right"
+          variant="secondary"
+          label="Next chapter"
+          disabled={!next}
+          onClick={() => next && go(next)}
+        />
+      </span>
       <button
         type="button"
         className="ml-chip cursor-pointer"
@@ -307,6 +314,48 @@ function ReaderBar({
         </Link>
       </div>
     </header>
+  );
+}
+
+/** On a phone the bar has no arrows: the chapter ends with the two ways on instead. */
+function EndPager({
+  previous,
+  next,
+  nameOf,
+  onGo,
+}: {
+  previous: Place | null;
+  next: Place | null;
+  nameOf: (osis: string) => string;
+  onGo: (to: Place) => void;
+}) {
+  if (!previous && !next) return null;
+  const nameFor = (p: Place) => `${nameOf(p.book)} ${p.chapter}`;
+  return (
+    <nav aria-label="Chapters" className="mt-9 flex gap-3 sm:hidden">
+      {previous ? (
+        <Button
+          variant="secondary"
+          icon="left"
+          className="min-w-0 flex-1 justify-center"
+          onClick={() => onGo(previous)}
+        >
+          {nameFor(previous)}
+        </Button>
+      ) : (
+        <span className="flex-1" />
+      )}
+      {next ? (
+        <Button className="min-w-0 flex-1 justify-center" onClick={() => onGo(next)}>
+          <span className="inline-flex items-center gap-1.5">
+            {nameFor(next)}
+            <Icon name="right" size={18} />
+          </span>
+        </Button>
+      ) : (
+        <span className="flex-1" />
+      )}
+    </nav>
   );
 }
 

@@ -20,12 +20,16 @@ export function renderApp(api: Api, route = "/read") {
   );
 }
 
-/** Pretend the operating system prefers dark (or not), and let a test change its mind. */
-export function mockColorScheme(initialDark: boolean) {
+/**
+ * Pretend the operating system prefers dark (or not), and let a test change its mind. With
+ * `phone`, the window also counts as narrower than 640 px.
+ */
+export function mockColorScheme(initialDark: boolean, phone = false) {
   let dark = initialDark;
   const listeners = new Set<() => void>();
   window.matchMedia = ((query: string) => ({
     get matches() {
+      if (query.includes("max-width")) return phone;
       return query.includes("prefers-color-scheme: dark") ? dark : false;
     },
     media: query,

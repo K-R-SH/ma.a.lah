@@ -245,6 +245,64 @@ describe("Reader: the bar", () => {
   });
 });
 
+describe("Reader: on a phone", () => {
+  // jsdom has no CSS, so the bar's arrows and the end of the chapter's pager are both in the
+  // page here; the stylesheet shows one of them for the width.
+  it("ends the chapter with the two ways on, named by chapter", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await heading("John 3");
+    const pager = screen.getByRole("navigation", { name: "Chapters" });
+    expect(within(pager).getByRole("button", { name: "John 2" })).toBeInTheDocument();
+    await user.click(within(pager).getByRole("button", { name: "John 4" }));
+    expect(await heading("John 4")).toBeInTheDocument();
+  });
+
+  it("crosses a book at the end of the chapter, and has one way at the edges", async () => {
+    const first = renderApp(createFakeApi(), "/read/BSB/Gen/1");
+    await heading("Genesis 1");
+    let pager = screen.getByRole("navigation", { name: "Chapters" });
+    expect(
+      within(pager)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Genesis 2"]);
+    first.unmount();
+    renderApp(createFakeApi(), "/read/BSB/Matt/28");
+    await heading("Matthew 28");
+    pager = screen.getByRole("navigation", { name: "Chapters" });
+    expect(within(pager).getByRole("button", { name: "John 1" })).toBeInTheDocument();
+  });
+
+  it("opens Go to passage as a whole-window sheet with the button at the foot", async () => {
+    mockColorScheme(false, true);
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await heading("John 3");
+    await user.click(screen.getByRole("button", { name: /Go to a passage/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Go to passage" });
+    expect(within(dialog).getByText("Book")).toBeInTheDocument();
+    // The hint about what to try is left out to save room.
+    expect(await within(dialog).findByText("John 3")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Try/)).toBeNull();
+    const go = within(dialog).getByRole("button", { name: /Go to John 3/ });
+    expect(go.closest("form")?.lastElementChild).toContainElement(go);
+    await user.click(within(dialog).getByRole("button", { name: "Chapter 5" }));
+    await user.click(within(dialog).getByRole("button", { name: /Go to John 5/ }));
+    expect(await heading("John 5")).toBeInTheDocument();
+  });
+
+  it("has no structural problems in the sheet", async () => {
+    mockColorScheme(false, true);
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await heading("John 3");
+    await user.click(screen.getByRole("button", { name: /Go to a passage/ }));
+    await screen.findByRole("dialog", { name: "Go to passage" });
+    expect(await violations(document.body)).toEqual([]);
+  });
+});
+
 describe("Reader: Go to passage", () => {
   const open = async (route = "/read/BSB/John/1", options = {}) => {
     const user = userEvent.setup();
