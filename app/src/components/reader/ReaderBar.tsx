@@ -3,6 +3,7 @@ import { Button, IconButton } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
+import { useRail } from "@/hooks/rail";
 import type { Place } from "@/ipc/types";
 
 /** The bar above the text: turn the page, go to a passage, change version, Study marks, settings. */
@@ -33,9 +34,18 @@ export function ReaderBar({
 }) {
   const settings = useSettings().data;
   const { update } = useUpdateSettings();
+  const rail = useRail();
   return (
     <header className="sticky top-0 z-10 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
       <span className="hidden sm:contents">
+        <IconButton
+          icon="panel"
+          variant="ghost"
+          label={rail.hidden ? "Show sidebar" : "Hide sidebar"}
+          title={rail.hidden ? "Show sidebar" : "Hide sidebar"}
+          aria-expanded={!rail.hidden}
+          onClick={rail.toggle}
+        />
         <IconButton
           icon="left"
           variant="secondary"
