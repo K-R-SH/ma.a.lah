@@ -1,8 +1,14 @@
 import { cn } from "@/lib/utils";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
 
 export interface SegmentOption<T extends string> {
   value: T;
   label: string;
+  icon?: IconName;
+  disabled?: boolean;
+  /** Why the option is disabled, or what it does. */
+  title?: string;
 }
 
 export function SegmentedControl<T extends string>({
@@ -28,10 +34,16 @@ export function SegmentedControl<T extends string>({
         <button
           key={o.value}
           type="button"
-          className={cn("ml-seg__btn", fill && "flex-1")}
+          className={cn(
+            "ml-seg__btn disabled:cursor-not-allowed disabled:opacity-50",
+            fill && "flex-1",
+          )}
           aria-pressed={o.value === value}
+          disabled={o.disabled}
+          title={o.title}
           onClick={() => onChange(o.value)}
         >
+          {o.icon ? <Icon name={o.icon} size={16} /> : null}
           {o.label}
         </button>
       ))}

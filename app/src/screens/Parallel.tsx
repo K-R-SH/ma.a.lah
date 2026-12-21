@@ -1,0 +1,296 @@
+import { type ReactNode, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Banner } from "@/components/ds/Banner";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { NavigateDialog } from "@/components/reader/NavigateDialog";
+import { MIN_PANE_PX, ParallelGrid } from "@/components/reader/ParallelGrid";
+import { PROBLEM_TITLE } from "@/components/reader/problems";
+import { ReaderBar } from "@/components/reader/ReaderBar";
+import { VersionDialog } from "@/components/reader/VersionDialog";
+import { VersionsDialog } from "@/components/reader/VersionsDialog";
+import { useElementWidth } from "@/hooks/media";
+import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
+import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
+import { toIpcError } from "@/ipc/api";
+import { useApi } from "@/ipc/context";
+import type { ParallelChapter, Place } from "@/ipc/types";
+import { parseVerseParam, readPath } from "@/lib/place";
+
+/** The most versions side by side. */
+const MAX_PANES = 4;
+
+type Dialog = "go" | "manage" | { pane: number } | null;
+
+/** Where the versions go: the first one is in the path and the others after it. */
+const pathOf = (versions: readonly string[], place: Place) =>
+  readPath(versions[0] ?? "", place, versions.slice(1));
+
+/** How many panes fit, and what stops another from being added (`null` when nothing does). */
+export function paneLimits(fit: number, versions: readonly string[], installed: readonly string[]) {
+  const room = Math.min(MAX_PANES, fit);
+  const why =
+    fit < MAX_PANES
+      ? `No room for another pane: each needs ${MIN_PANE_PX} px.`
+      : "Four versions is the most.";
+  const everyone = installed.length > 0 && installed.every((id) => versions.includes(id));
+  const addReason = everyone
+    ? "Every installed Bible is already shown."
+    : versions.length >= room
+      ? why
+      : null;
+  return { room, why, addReason };
+}
+
+/**
+ * The Reader with several versions side by side (`/read/BSB/John/3?with=KJV,WEB`). The first
+ * version is the one the place belongs to; the others follow it verse for verse. How many panes
+ * are drawn depends on the width of the window, and the rest stay in the address.
+ */
+export function Parallel({
+  module,
+  also,
+  book,
+  chapter: chapterNo,
+}: {
+  module: string;
+  also: readonly string[];
+  book: string;
+  chapter: number;
+}) {
+  const api = useApi();
+  const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const verseParam = search.get("v");
+  const range = useMemo(() => parseVerseParam(verseParam), [verseParam]);
+  const place = useMemo<Place>(
+    () => ({
+      book,
+      chapter: chapterNo,
+      ...(range ? { verse: range.from, verseEnd: range.to } : {}),
+    }),
+    [book, chapterNo, range],
+  );
+  const versions = useMemo(() => [module, ...also], [module, also]);
+  const box = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(box);
+  const fit = Math.min(MAX_PANES, Math.max(1, Math.floor(width / MIN_PANE_PX)));
+  const count = Math.min(fit, versions.length);
+
+  const query = useParallel(versions, book, chapterNo);
+  const data = query.data;
+  const books = useBooks(module);
+  const settings = useSettings();
+  const modules = useModules();
+  const [dialog, setDialog] = useState<Dialog>(null);
+
+  const opened = !!data && data.panes[0]?.empty === false;
+  useRememberPlace(module, place, opened, also);
+  const { top, faded } = useShowVerse(!!data, range);
+  const go = useMemo(
+    () => (to: Place) => {
+      setDialog(null);
+      navigate(pathOf(versions, to));
+    },
+    [navigate, versions],
+  );
+  useTurnPages(data, dialog === null, go);
+  const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
+  const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
+
+  const show = (next: readonly string[], to: Place = place) => {
+    setDialog(null);
+    navigate(pathOf(next, to));
+  };
+  const replace = (index: number, id: string, to: Place) =>
+    show(
+      versions.map((v, i) => (i === index ? id : v)),
+      index === 0 ? to : place,
+    );
+  const remove = async (id: string) => {
+    const left = versions.filter((v) => v !== id);
+    const first = left[0];
+    if (first && id === versions[0]) {
+      // The place belongs to the first version: carry it over to the one that takes its place.
+      show(left, await api.convertPlace(id, first, place));
+    } else {
+      show(left);
+    }
+  };
+
+  const installed = (modules.data ?? []).filter((m) => m.kind === "bible").map((m) => m.id);
+  const { room, why, addReason } = paneLimits(fit, versions, installed);
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <ReaderBar
+        title={title}
+        module={module}
+        previous={data?.previous ?? null}
+        next={data?.next ?? null}
+        go={go}
+        onGoTo={() => setDialog("go")}
+        onVersion={() => setDialog({ pane: 0 })}
+        layout={{
+          parallel: true,
+          unavailable: null,
+          onChange: (parallel) => {
+            if (!parallel) navigate(readPath(module, place));
+          },
+        }}
+      />
+      <div
+        ref={top}
+        className="mx-auto w-full max-w-[1680px] scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9"
+      >
+        <div ref={box}>
+          <h1 className="sr-only">{title}</h1>
+          {count < versions.length ? (
+            <Banner
+              tone="info"
+              title={`Only ${count} of ${versions.length} versions fit`}
+              className="mb-3"
+            >
+              Widen the window to see the rest, or take a version away.
+            </Banner>
+          ) : null}
+          <Body
+            query={query}
+            data={data}
+            ready={!!settings.data}
+            label={`${nameOf(book)} ${chapterNo}`}
+            onAsk={() => setDialog("go")}
+          >
+            {data && settings.data ? (
+              <ParallelGrid
+                key={count}
+                data={data}
+                count={count}
+                settings={settings.data}
+                marked={range}
+                faded={faded}
+                onPane={(index) => setDialog({ pane: index })}
+                add={{ reason: addReason, onClick: () => setDialog("manage") }}
+              />
+            ) : null}
+          </Body>
+        </div>
+      </div>
+
+      <Dialogs
+        dialog={dialog}
+        module={module}
+        versions={versions}
+        place={place}
+        room={room}
+        why={why}
+        onGo={go}
+        onReplace={replace}
+        onAdd={(id) => show([...versions, id])}
+        onRemove={remove}
+        onClose={() => setDialog(null)}
+      />
+    </div>
+  );
+}
+
+/** Whichever dialog is open: go to a passage, change one version, or add and remove versions. */
+function Dialogs({
+  dialog,
+  module,
+  versions,
+  place,
+  room,
+  why,
+  onGo,
+  onReplace,
+  onAdd,
+  onRemove,
+  onClose,
+}: {
+  dialog: Dialog;
+  module: string;
+  versions: readonly string[];
+  place: Place;
+  room: number;
+  why: string;
+  onGo: (to: Place) => void;
+  onReplace: (pane: number, id: string, to: Place) => void;
+  onAdd: (id: string) => void;
+  onRemove: (id: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  if (dialog === "go")
+    return <NavigateDialog module={module} current={place} onGo={onGo} onClose={onClose} />;
+  if (dialog === "manage")
+    return (
+      <VersionsDialog
+        shown={versions}
+        room={room}
+        why={why}
+        onAdd={onAdd}
+        onRemove={onRemove}
+        onClose={onClose}
+      />
+    );
+  if (dialog)
+    return (
+      <VersionDialog
+        module={versions[dialog.pane] ?? module}
+        place={place}
+        taken={versions}
+        convert={dialog.pane === 0}
+        onChoose={(id, to) => onReplace(dialog.pane, id, to)}
+        onStop={() => onRemove(versions[dialog.pane] ?? module)}
+        onClose={onClose}
+      />
+    );
+  return null;
+}
+
+/** What stands in place of the panes while they load, or when they cannot be had. */
+function Body({
+  query,
+  data,
+  ready,
+  label,
+  onAsk,
+  children,
+}: {
+  query: { isError: boolean; error: unknown };
+  data: ParallelChapter | undefined;
+  ready: boolean;
+  label: string;
+  onAsk: () => void;
+  children: ReactNode;
+}) {
+  if (query.isError) {
+    const e = toIpcError(query.error);
+    return (
+      <Banner
+        tone="danger"
+        title={PROBLEM_TITLE[e.code] ?? "Could not open this chapter"}
+        actions={
+          <Button size="sm" onClick={onAsk}>
+            Go to a passage
+          </Button>
+        }
+      >
+        {e.message}
+      </Banner>
+    );
+  }
+  if (!data || !ready)
+    return (
+      <p className="text-muted" role="status">
+        Loading {label}…
+      </p>
+    );
+  if (data.panes[0]?.empty)
+    return (
+      <EmptyState icon="read" title={`${data.panes[0].module} has no text for ${data.title}`}>
+        Another chapter or another version may have it.
+      </EmptyState>
+    );
+  return children;
+}

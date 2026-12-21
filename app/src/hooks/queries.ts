@@ -20,6 +20,8 @@ export const keys = {
   books: (module: string) => ["books", module] as const,
   chapter: (module: string, book: string, chapter: number) =>
     ["chapter", module, book, chapter] as const,
+  parallel: (modules: readonly string[], book: string, chapter: number) =>
+    ["parallel", modules.join("+"), book, chapter] as const,
 };
 
 export function useSettings() {
@@ -132,6 +134,16 @@ export function useChapter(module: string | undefined, book: string, chapter: nu
     queryKey: keys.chapter(module ?? "", book, chapter),
     queryFn: () => api.getChapter(module ?? "", book, chapter),
     enabled: !!module,
+    staleTime: 60_000,
+  });
+}
+
+/** One chapter in several versions, with the first version giving the rows. */
+export function useParallel(modules: readonly string[], book: string, chapter: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.parallel(modules, book, chapter),
+    queryFn: () => api.getParallel([...modules], book, chapter),
     staleTime: 60_000,
   });
 }

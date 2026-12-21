@@ -63,9 +63,9 @@ The chapter is rendered whole, not virtualised. The longest chapter (Psalm 119, 
 1. The first module is the base. Its chapter gives the rows.
 2. For every other module, each base verse is mapped with `map_verse(key, target_versification)`. The result is a passage in the other module's numbering: empty (no counterpart), one verse, or several (the other version splits or merges).
 3. Each row is `{ label, cells[] }`. A cell holds the verse numbers it stands for and their blocks, or nothing. A cell that already appeared in the row above (the other version merges two base verses) is shown once, spanning both rows.
-4. Verses that the other version has and the base lacks (a psalm title counted as verse 1 in one numbering) are added as extra rows next to the verse they map back to, so no text is dropped.
+4. Verses that the other version has and the base lacks are added as extra rows (with no verse number) before the next base verse, and never inside a cell that spans rows, so no text is dropped. A verse that belongs to another base chapter (Malachi 3:19-24 in the Hebrew numbering is Malachi 4 in the KJV) is left to that chapter. The book introduction is not shown in Parallel.
 
-Rows are aligned in one scroll area, so the panes scroll together and a verse is always level with its counterparts. The split is shadcn Resizable: panes can be dragged and moved with the keyboard (arrow keys on the handle), and each pane has a minimum width of 280 px. The number of versions allowed is therefore the number that fit: up to four on a desktop window, one pane per 280 px, and "Add version" is disabled with the reason when nothing more fits. The first version can be changed, and any can be removed down to two (one version is the Reader).
+Rows are aligned in one scroll area, so the panes scroll together and a verse is always level with its counterparts. The splitter is our own, from the design system's `ml-split` handle (shadcn Resizable would add a library for two behaviours): panes can be dragged and moved with the keyboard (arrow keys, Home and End on the handle, a focusable `separator`), and each pane has a minimum width of 280 px. The number of versions allowed is therefore the number that fit: up to four on a desktop window, one pane per 280 px, and "Add version" is disabled with the reason when nothing more fits. The first version can be changed (the place goes through the mapping), and any can be removed; with one left the screen is the Reader. A window that fits fewer panes than were asked for draws the first ones and says so. The versions are in the address (`?with=KJV,WEB`), and `reading.json` keeps them.
 
 **Remembered state.** `reading.json` in the data folder (same atomic write as `settings.json`) holds the last place, the chosen versions and whether Parallel is on. First start: the default Bible (BSB) at John 1. A saved version that was removed is dropped, and the first installed Bible takes its place.
 
@@ -79,7 +79,7 @@ Rows are aligned in one scroll area, so the panes scroll together and a verse is
 - **Own view types, not `ts-rs` on `osis::Node`.** Keeps `jsword-rs` free of UI concerns and lets the view add block structure.
 - **Place in the URL; remembered place in Rust.** The URL is the single source of truth while the app runs, and `reading.json` survives restarts and keeps all stored data in one folder.
 - **Alignment by `map_verse`, one base version.** The first version decides the rows. The mapping code is the M1 port of JSword's and has its own golden tests, so Parallel adds no new numbering rules.
-- **Panes limited by width, not by a fixed number.** Four on desktop falls out of a 280 px minimum; narrow windows get fewer without a separate phone layout.
+- **Panes limited by width, not by a fixed number.** Four on desktop falls out of a 280 px minimum; narrow windows get fewer. A phone reads one version until the phone layout of M4.
 - **Notes open inline.** No popover component exists in the design system, and an inline note works with a keyboard and a screen reader.
 - **Unsupported modules are visible.** A Bible that cannot be read says so, instead of an empty page.
 
@@ -92,7 +92,7 @@ The owner accepted the proposed answer to each question (2026-12-21).
 3. **Word tap before M2b.** A tapped word does nothing in M2a; it only shows the Study line.
 4. **Verse ranges.** `John 3:16-18` opens at verse 16 and marks all three verses.
 5. **Notes.** One marker style for footnotes and cross-references, opened inline.
-6. **Parallel on a narrow window.** Fewer panes fit, down to one, which is then just the Reader. The design's phone layout (version toggle, "Both") is M4.
+6. **Parallel on a narrow window.** Fewer panes fit, down to one, which is then just the Reader. The design's phone layout (version toggle, "Both") is M4, and the owner chose (2026-12-21) to leave how to start Parallel on a phone to M4 as well: under 640 px the app reads one version and keeps the remembered Parallel choice.
 
 ## Risks
 

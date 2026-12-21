@@ -11,6 +11,7 @@ import type {
   InstallProgress,
   InstallStatus,
   ModuleSummary,
+  ParallelChapter,
   Place,
   ReadingState,
   Settings,
@@ -35,6 +36,8 @@ export const tauriApi: Api = {
     listen<ImportProgress>("import-progress", (e) => listener(e.payload)),
   listBooks: (module) => call<BookInfo[]>("list_books", { module }),
   getChapter: (module, book, chapter) => call<Chapter>("get_chapter", { module, book, chapter }),
+  getParallel: (modules, book, chapter) =>
+    call<ParallelChapter>("get_parallel", { modules, book, chapter }),
   resolveReference: (module, text) => call<Place>("resolve_reference", { module, text }),
   convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
   getReadingState: () => call<ReadingState>("get_reading_state"),

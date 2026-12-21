@@ -1,0 +1,156 @@
+import { Link } from "react-router-dom";
+import { Button, IconButton } from "@/components/ds/Button";
+import { Icon } from "@/components/ds/Icon";
+import { SegmentedControl } from "@/components/ds/SegmentedControl";
+import { useSettings, useUpdateSettings } from "@/hooks/queries";
+import type { Place } from "@/ipc/types";
+
+/** The bar above the text: turn the page, go to a passage, change version, Study marks, settings. */
+export function ReaderBar({
+  title,
+  module,
+  previous,
+  next,
+  go,
+  onGoTo,
+  onVersion,
+  layout,
+}: {
+  title: string;
+  module: string;
+  previous: Place | null;
+  next: Place | null;
+  go: (to: Place) => void;
+  onGoTo: () => void;
+  onVersion: () => void;
+  /** The Single and Parallel switch (wide windows). Left out where Parallel is not offered. */
+  layout?: {
+    parallel: boolean;
+    /** Why Parallel cannot be turned on, or `null` when it can. */
+    unavailable: string | null;
+    onChange: (parallel: boolean) => void;
+  };
+}) {
+  const settings = useSettings().data;
+  const { update } = useUpdateSettings();
+  return (
+    <header className="sticky top-0 z-10 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
+      <span className="hidden sm:contents">
+        <IconButton
+          icon="left"
+          variant="secondary"
+          label="Previous chapter"
+          disabled={!previous}
+          onClick={() => previous && go(previous)}
+        />
+      </span>
+      <button
+        type="button"
+        aria-label={`${title}. Go to a passage`}
+        onClick={onGoTo}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--control-border)] bg-[var(--surface-raised)] px-3.5 text-[17px] leading-6 font-semibold text-ink shadow-[var(--shadow-1)]"
+        style={{ fontFamily: "var(--font-display)" }}
+      >
+        {title}
+        <Icon name="down" size={16} />
+      </button>
+      <span className="hidden sm:contents">
+        <IconButton
+          icon="right"
+          variant="secondary"
+          label="Next chapter"
+          disabled={!next}
+          onClick={() => next && go(next)}
+        />
+      </span>
+      <button
+        type="button"
+        className="ml-chip cursor-pointer"
+        aria-label={`Version ${module}. Change version`}
+        onClick={onVersion}
+      >
+        {module} <Icon name="down" size={14} />
+      </button>
+      <div className="ml-auto flex items-center gap-[10px]">
+        {layout ? (
+          <span className="hidden sm:contents">
+            <SegmentedControl
+              label="Layout"
+              value={layout.parallel ? "parallel" : "single"}
+              onChange={(v) => layout.onChange(v === "parallel")}
+              options={[
+                { value: "single", label: "Single", icon: "single" },
+                {
+                  value: "parallel",
+                  label: "Parallel",
+                  icon: "columns",
+                  disabled: layout.unavailable !== null,
+                  ...(layout.unavailable ? { title: layout.unavailable } : {}),
+                },
+              ]}
+            />
+          </span>
+        ) : null}
+        {settings ? (
+          <IconButton
+            icon="mark"
+            label="Study marks"
+            title="Study marks"
+            aria-pressed={settings.studyMarks}
+            onClick={() => update({ studyMarks: !settings.studyMarks })}
+          />
+        ) : null}
+        <Link
+          to="/settings"
+          className="ml-btn ml-btn--icon"
+          aria-label="Text and display settings"
+          title="Text and display settings"
+        >
+          <Icon name="type" />
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+/** On a phone the bar has no arrows: the chapter ends with the two ways on instead. */
+export function EndPager({
+  previous,
+  next,
+  nameOf,
+  onGo,
+}: {
+  previous: Place | null;
+  next: Place | null;
+  nameOf: (osis: string) => string;
+  onGo: (to: Place) => void;
+}) {
+  if (!previous && !next) return null;
+  const nameFor = (p: Place) => `${nameOf(p.book)} ${p.chapter}`;
+  return (
+    <nav aria-label="Chapters" className="mt-9 flex gap-3 sm:hidden">
+      {previous ? (
+        <Button
+          variant="secondary"
+          icon="left"
+          className="min-w-0 flex-1 justify-center"
+          onClick={() => onGo(previous)}
+        >
+          {nameFor(previous)}
+        </Button>
+      ) : (
+        <span className="flex-1" />
+      )}
+      {next ? (
+        <Button className="min-w-0 flex-1 justify-center" onClick={() => onGo(next)}>
+          <span className="inline-flex items-center gap-1.5">
+            {nameFor(next)}
+            <Icon name="right" size={18} />
+          </span>
+        </Button>
+      ) : (
+        <span className="flex-1" />
+      )}
+    </nav>
+  );
+}

@@ -9,6 +9,9 @@ import type {
   ImportReport,
   Inline,
   ModuleSummary,
+  ParallelChapter,
+  ParallelPane,
+  ParallelRow,
   Place,
   ReadingState,
   Settings,
@@ -220,6 +223,33 @@ function fakeChapter(module: string, book: FakeBook, chapter: number): Chapter {
   };
 }
 
+/** One verse of a version, as a cell of the Parallel view: many words with Strong's numbers. */
+function fakeParallelBlocks(
+  module: string,
+  book: FakeBook,
+  chapter: number,
+  verse: number,
+): Block[] {
+  const filler = ["the", "word", "of", "the", "LORD", "endures", "for", "ever", "and", "ever"];
+  return [
+    {
+      type: "paragraph",
+      children: [
+        { type: "verse", number: verse },
+        ...[module, "text", "of", `${book.name}`, `${chapter}:${verse}`, ...filler].map(
+          (w, j): Inline => ({
+            type: "word",
+            strongs: [`G${100 + j}`],
+            lemma: [`lemma${j}`],
+            morph: [],
+            children: [{ type: "text", text: `${w} `, marks: [] }],
+          }),
+        ),
+      ],
+    },
+  ];
+}
+
 function chapterBefore(books: FakeBook[], book: string, chapter: number): Place | null {
   const i = books.findIndex((b) => b.osis === book);
   if (chapter > 1) return { book, chapter: chapter - 1 };
@@ -263,6 +293,11 @@ export interface FakeOptions {
   reading?: Partial<ReadingState>;
   /** Chapters that fail, keyed `module/Book/chapter`. */
   chapterErrors?: Record<string, { code: ErrorCode; message: string }>;
+  /**
+   * Parallel chapters to use instead of the invented, level ones: return `undefined` to fall back.
+   * For the shapes that need real numbering (a cell that spans rows, an extra verse).
+   */
+  parallel?: (modules: string[], book: string, chapter: number) => ParallelChapter | undefined;
 }
 
 /** An in-memory Api for tests and for running the UI in a plain browser. */
@@ -275,6 +310,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     asked: string[];
     reading: ReadingState;
     chaptersAsked: string[];
+    parallelAsked: string[];
   };
 } {
   const state = {
@@ -284,6 +320,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     asked: [] as string[],
     reading: { modules: [], parallel: false, place: null, ...options.reading } as ReadingState,
     chaptersAsked: [] as string[],
+    parallelAsked: [] as string[],
   };
   const lacks = (module: string, book: string) =>
     options.bookless?.[module]?.includes(book) ?? false;
@@ -403,6 +440,63 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         previous: chapterBefore(books, book, chapter),
         next: chapterAfter(books, book, chapter),
         ...options.chapters?.[`${module}/${book}/${chapter}`],
+      };
+    },
+    async getParallel(modules, book, chapter) {
+      await wait();
+      state.parallelAsked.push(`${modules.join("+")}/${book}/${chapter}`);
+      const first = modules[0];
+      if (first === undefined || modules.length > 4)
+        throw new IpcError("module", "Choose from one to 4 versions.");
+      const given = options.parallel?.(modules, book, chapter);
+      if (given) return given;
+      const b = bookIn(first, book);
+      if (lacks(first, book))
+        throw new IpcError("no_such_book", `${first} has no text for ${b.name}.`);
+      if (chapter < 1 || chapter > b.chapters)
+        throw new IpcError(
+          "invalid_reference",
+          `${b.name} has ${b.chapters} chapters, so chapter ${chapter} does not exist.`,
+        );
+      const panes = modules.map((module, i): ParallelPane => {
+        const summary = state.modules.find((m) => m.id === module);
+        const problem =
+          i > 0 && lacks(module, book) ? `${module} has no text for ${b.name}.` : null;
+        return {
+          module,
+          description: summary?.description ?? module,
+          direction: "ltr",
+          language: "en",
+          problem,
+          empty: false,
+        };
+      });
+      const rows = Array.from(
+        { length: fakeVerses(book, chapter) },
+        (_, i): ParallelRow => ({
+          label: String(i + 1),
+          cells: panes.map((pane) =>
+            pane.problem
+              ? { kind: "empty" }
+              : {
+                  kind: "text",
+                  verses: [i + 1],
+                  span: 1,
+                  blocks: fakeParallelBlocks(pane.module, b, chapter, i + 1),
+                },
+          ),
+        }),
+      );
+      const books = withText(first);
+      return {
+        book,
+        bookName: b.name,
+        chapter,
+        title: `${b.name} ${chapter}`,
+        previous: chapterBefore(books, book, chapter),
+        next: chapterAfter(books, book, chapter),
+        panes,
+        rows,
       };
     },
     async resolveReference(module, input) {
