@@ -12,7 +12,8 @@
     "format": "biome check --write .",
     "types": "tsc --noEmit",
     "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "contrast": "node e2e/contrast.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
@@ -42,6 +43,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "^4.14.1",
     "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
