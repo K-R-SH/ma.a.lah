@@ -4,11 +4,15 @@ import { type Api, toIpcError } from "./api";
 import type {
   AppError,
   AppInfo,
+  BookInfo,
+  Chapter,
   ImportProgress,
   ImportReport,
   InstallProgress,
   InstallStatus,
   ModuleSummary,
+  Place,
+  ReadingState,
   Settings,
 } from "./types";
 
@@ -29,6 +33,12 @@ export const tauriApi: Api = {
   importModules: (kind) => call<ImportReport | null>("import_modules", { kind }),
   onImportProgress: (listener) =>
     listen<ImportProgress>("import-progress", (e) => listener(e.payload)),
+  listBooks: (module) => call<BookInfo[]>("list_books", { module }),
+  getChapter: (module, book, chapter) => call<Chapter>("get_chapter", { module, book, chapter }),
+  resolveReference: (module, text) => call<Place>("resolve_reference", { module, text }),
+  convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
+  getReadingState: () => call<ReadingState>("get_reading_state"),
+  setReadingState: (reading) => call<ReadingState>("set_reading_state", { reading }),
   appInfo: () => call<AppInfo>("app_info"),
   installStatus: () => call<InstallStatus>("install_status"),
   onInstallProgress: (listener) =>

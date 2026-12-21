@@ -29,9 +29,9 @@ export function Scripture({
   );
 }
 
-export function VerseNumber({ n }: { n: number }) {
+export function VerseNumber({ n, id }: { n: number; id?: string }) {
   return (
-    <span className="ml-vn" role="img" aria-label={`Verse ${n}`}>
+    <span className="ml-vn" role="img" aria-label={`Verse ${n}`} id={id} data-verse={n}>
       {n}
     </span>
   );
@@ -42,6 +42,22 @@ export function RedLetter({ children }: { children: ReactNode }) {
 }
 
 /** A word that has Strong's data. In the Settings preview it is not interactive. */
-export function StrongsWord({ children }: { children: ReactNode }) {
-  return <span className="ml-sw">{children}</span>;
+export function StrongsWord({
+  children,
+  data,
+}: {
+  children: ReactNode;
+  /** What the word study will use. Not shown. */
+  data?: { strongs: string; lemma: string; morph: string };
+}) {
+  return (
+    <span
+      className="ml-sw"
+      data-strongs={data?.strongs}
+      data-lemma={data?.lemma || undefined}
+      data-morph={data?.morph || undefined}
+    >
+      {children}
+    </span>
+  );
 }

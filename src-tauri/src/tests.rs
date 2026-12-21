@@ -372,3 +372,114 @@ fn the_window_cannot_choose_the_path() {
     // Only the two kinds are accepted.
     assert!(invoke(&h, "import_modules", json!({"kind": "anything"})).is_err());
 }
+
+// ------------------------------------------------------------------------------------ reading
+
+#[test]
+fn books_come_with_names_chapter_counts_and_verses() {
+    let h = harness(&["ASV"], None);
+    let books = invoke(&h, "list_books", json!({"module": "ASV"})).unwrap();
+    let books = books.as_array().unwrap();
+    let john = books.iter().find(|b| b["osis"] == "John").unwrap();
+    assert_eq!(john["name"], "John");
+    assert_eq!(john["chapters"], 21);
+    assert_eq!(john["testament"], "nt");
+    assert_eq!(john["hasText"], true);
+    assert_eq!(john["verses"][2], 36); // John 3 has 36 verses
+    let err = invoke(&h, "list_books", json!({"module": "Nope"})).unwrap_err();
+    assert_eq!(err["code"], "module_not_found");
+}
+
+#[test]
+fn a_chapter_crosses_the_boundary_as_a_view_tree_in_camel_case() {
+    let h = harness(&["ASV"], None);
+    let chapter = invoke(
+        &h,
+        "get_chapter",
+        json!({"module": "ASV", "book": "Ps", "chapter": 23}),
+    )
+    .unwrap();
+    assert_eq!(chapter["title"], "Psalms 23");
+    assert_eq!(chapter["bookName"], "Psalms");
+    assert_eq!(chapter["direction"], "ltr");
+    assert_eq!(chapter["empty"], false);
+    assert_eq!(chapter["previous"]["chapter"], 22);
+    assert_eq!(chapter["next"]["chapter"], 24);
+    assert!(chapter["blocks"][0]["type"].is_string());
+    let err = invoke(
+        &h,
+        "get_chapter",
+        json!({"module": "ASV", "book": "John", "chapter": 99}),
+    )
+    .unwrap_err();
+    assert_eq!(err["code"], "invalid_reference");
+}
+
+#[test]
+fn a_typed_reference_becomes_a_place_or_a_message() {
+    let h = harness(&["ASV"], None);
+    let place = invoke(
+        &h,
+        "resolve_reference",
+        json!({"module": "ASV", "text": "Jn 3:16-18"}),
+    )
+    .unwrap();
+    assert_eq!(
+        place,
+        json!({"book": "John", "chapter": 3, "verse": 16, "verseEnd": 18})
+    );
+    let err = invoke(
+        &h,
+        "resolve_reference",
+        json!({"module": "ASV", "text": "John 99"}),
+    )
+    .unwrap_err();
+    assert_eq!(err["code"], "invalid_reference");
+    assert!(err["message"]
+        .as_str()
+        .unwrap()
+        .contains("John has 21 chapters"));
+}
+
+#[test]
+fn a_place_follows_the_verse_mapping_to_another_version() {
+    let h = harness(&["ASV", "OSHB"], None);
+    let place = invoke(
+        &h,
+        "convert_place",
+        json!({"from": "ASV", "to": "OSHB", "place": {"book": "Ps", "chapter": 3, "verse": 1}}),
+    )
+    .unwrap();
+    assert_eq!(place["verse"], 2);
+    let err = invoke(
+        &h,
+        "convert_place",
+        json!({"from": "ASV", "to": "OSHB", "place": {"book": "John", "chapter": 1}}),
+    )
+    .unwrap_err();
+    assert_eq!(err["code"], "no_such_book");
+}
+
+#[test]
+fn the_reading_state_is_kept_and_made_usable() {
+    let h = harness(&["ASV", "FxEnglish"], None);
+    let first = invoke(&h, "get_reading_state", json!({})).unwrap();
+    assert_eq!(first["parallel"], false);
+    assert_eq!(first["place"]["book"], "John");
+    let saved = invoke(
+        &h,
+        "set_reading_state",
+        json!({"reading": {
+            "modules": ["FxEnglish", "Gone"],
+            "parallel": true,
+            "place": {"book": "Ps", "chapter": 23}
+        }}),
+    )
+    .unwrap();
+    // The removed version is dropped, and one version cannot be parallel.
+    assert_eq!(saved["modules"], json!(["FxEnglish"]));
+    assert_eq!(saved["parallel"], false);
+    assert_eq!(saved["place"]["chapter"], 23);
+    let again = invoke(&h, "get_reading_state", json!({})).unwrap();
+    assert_eq!(again, saved);
+}

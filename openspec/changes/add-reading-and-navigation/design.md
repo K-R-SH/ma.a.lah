@@ -22,7 +22,7 @@ flowchart LR
 | `get_chapter(module, book, chapter)` | `Chapter` | See below. |
 | `get_parallel(modules, book, chapter)` | `ParallelChapter` | See below. |
 | `resolve_reference(module, text)` | `Place` | Parses under the module's versification. Fails with `invalid_reference`. |
-| `convert_place(from, to, place)` | `Place \| null` | Maps a place when the user changes the version. |
+| `convert_place(from, to, place)` | `Place` | Maps a place when the user changes the version. Fails with `no_such_book` when the other version lacks the book. |
 | `get_reading_state`, `set_reading_state` | `ReadingState` | Last place and versions. |
 
 `Place` is `{ book, chapter, verse? }` with the book as an OSIS id (`John`). Only a place in the versification of the module it was asked about is meaningful, so every command names the module.

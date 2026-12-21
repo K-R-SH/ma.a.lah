@@ -36,10 +36,13 @@ export function Dialog({
   const titleId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  // Taken while rendering: a field with autoFocus has taken the focus by the time effects run.
+  const opener = useRef(document.activeElement as HTMLElement | null);
 
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    const previous = opener.current;
+    // A field that took focus itself (autoFocus) keeps it.
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab" && ref.current) keepFocusInside(e, ref.current);

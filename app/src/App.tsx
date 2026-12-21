@@ -12,7 +12,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
-        <Route path="/read" element={<Reader />} />
+        <Route path="/read/:module?/:book?/:chapter?" element={<Reader />} />
         <Route path="/library" element={<Library />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/help" element={<Help />} />
