@@ -282,6 +282,10 @@ describe("Reader: on a phone", () => {
     await user.click(screen.getByRole("button", { name: /Go to a passage/ }));
     const dialog = await screen.findByRole("dialog", { name: "Go to passage" });
     expect(within(dialog).getByText("Book")).toBeInTheDocument();
+    // The Old and New Testament switch spans the width, half each, as the design has it.
+    const testaments = within(dialog).getByRole("group", { name: "Testament" });
+    expect(testaments).toHaveClass("w-full");
+    for (const b of within(testaments).getAllByRole("button")) expect(b).toHaveClass("flex-1");
     // The hint about what to try is left out to save room.
     expect(await within(dialog).findByText("John 3")).toBeInTheDocument();
     expect(within(dialog).queryByText(/Try/)).toBeNull();

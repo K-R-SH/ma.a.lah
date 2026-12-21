@@ -91,7 +91,12 @@ export function Dialog({
         tabIndex={-1}
         ref={ref}
       >
-        <div className="ml-dialog__head">
+        <div
+          className="ml-dialog__head"
+          style={
+            sheet ? { borderBottom: "1px solid var(--hairline)", paddingBottom: 12 } : undefined
+          }
+        >
           <h2
             className="ml-dialog__title"
             id={titleId}

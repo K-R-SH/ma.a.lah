@@ -1,4 +1,12 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
@@ -282,6 +290,25 @@ function NavigateForm({
   );
 }
 
+/**
+ * Keeps the chosen tile of a scrolling list in view, so a long list opens at the place and not at
+ * the top. A tile already in view stays where it is.
+ */
+function useChosenInView(list: RefObject<HTMLDivElement | null>, chosen: unknown, gap: number) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the choice changes
+  useEffect(() => {
+    const box = list.current;
+    const tile = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!box || !tile) return;
+    const b = box.getBoundingClientRect();
+    const t = tile.getBoundingClientRect();
+    if (t.top >= b.top && t.bottom <= b.bottom) return;
+    // Leave the row above in view, so that the place has something around it.
+    const padding = Number.parseFloat(getComputedStyle(box).paddingTop) || 0;
+    box.scrollTop += t.top - b.top - (t.height + gap + padding);
+  }, [list, chosen, gap]);
+}
+
 /** The books of one testament, with the switch between the two. */
 function BookSection({
   books,
@@ -298,6 +325,8 @@ function BookSection({
   onTestament: (testament: BookTestament) => void;
   onPick: (book: BookInfo) => void;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  useChosenInView(list, `${testament}/${current}`, 2);
   return (
     <section aria-label="Books">
       {phone ? (
@@ -307,6 +336,7 @@ function BookSection({
       ) : null}
       <SegmentedControl
         className="mb-2.5"
+        fill={phone}
         label="Testament"
         options={[
           { value: "ot", label: "Old Testament" },
@@ -316,6 +346,7 @@ function BookSection({
         onChange={onTestament}
       />
       <div
+        ref={list}
         className={cn(
           "flex flex-col gap-0.5 overflow-y-auto",
           phone
@@ -352,8 +383,8 @@ function Hint({
   if (!reads) return "Reading what you typed…";
   return (
     <>
-      Reads as <b className="text-ink">{formatPlace(name, reads)}</b>.
-      {phone ? null : " Try “jn 3:16-18” or “1 cor 13”."}
+      Reads as <b className="text-ink">{formatPlace(name, reads)}</b>
+      {phone ? null : ". Try “jn 3:16-18” or “1 cor 13”."}
     </>
   );
 }
@@ -374,12 +405,15 @@ function NumberGrid({
   labelOf: (n: number) => string;
   onPick: (n: number) => void;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  useChosenInView(list, `${count}/${current}`, 8);
   return (
     <section aria-label={`${heading}s`}>
       <p className="label" style={{ marginBottom: phone ? 8 : 10 }}>
         {heading}
       </p>
       <div
+        ref={list}
         className={cn(
           "grid gap-2 overflow-y-auto",
           phone
