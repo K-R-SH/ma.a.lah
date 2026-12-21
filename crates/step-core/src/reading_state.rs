@@ -1,0 +1,150 @@
+//! Where the reader was: the last place and the versions shown, kept in `reading.json`.
+//!
+//! The file is small and the app can do without it, so a missing or unreadable file gives the
+//! defaults. What the file says is checked against the library before it is used
+//! ([`Library::resolve_reading_state`]): a version that was removed is dropped and a place that
+//! does not exist falls back to the start of John.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::error::{Error, Result};
+use crate::library::{kind_of, Library, ModuleKind};
+use crate::reading::{Place, MAX_VERSIONS};
+
+const FILE_NAME: &str = "reading.json";
+const FILE_VERSION: u32 = 1;
+/// The Bible opened on a first start, when it is installed.
+const DEFAULT_BIBLE: &str = "BSB";
+
+/// What the Reader remembers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ReadingState {
+    /// The versions shown, in order; the first is the one the Reader shows. Empty means "pick one".
+    pub modules: Vec<String>,
+    /// Show the versions side by side. Needs at least two.
+    pub parallel: bool,
+    /// The place, in the numbering of the first version. `None` means "the start of John".
+    pub place: Option<Place>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct File {
+    version: u32,
+    #[serde(flatten)]
+    state: ReadingState,
+}
+
+/// The file and its in-memory copy.
+pub struct ReadingStore {
+    path: PathBuf,
+    state: Mutex<ReadingState>,
+}
+
+impl ReadingStore {
+    /// Read `<config>/reading.json`. A missing file gives the defaults, and so does one that is
+    /// not valid, which is renamed to `reading.json.bad`.
+    pub fn open(config_dir: &Path) -> Result<ReadingStore> {
+        std::fs::create_dir_all(config_dir)
+            .map_err(|e| Error::io("create the settings folder", e))?;
+        let path = config_dir.join(FILE_NAME);
+        let state = match std::fs::read(&path) {
+            Ok(bytes) => match serde_json::from_slice::<File>(&bytes) {
+                Ok(f) => f.state,
+                Err(_) => {
+                    let bad = config_dir.join(format!("{FILE_NAME}.bad"));
+                    let _ = std::fs::rename(&path, bad);
+                    ReadingState::default()
+                }
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => ReadingState::default(),
+            Err(e) => return Err(Error::io("read the reading state", e)),
+        };
+        Ok(ReadingStore {
+            path,
+            state: Mutex::new(state),
+        })
+    }
+
+    pub fn get(&self) -> ReadingState {
+        self.state.lock().unwrap().clone()
+    }
+
+    /// Save, then apply. The write goes to a temporary file that is renamed over the real one.
+    pub fn set(&self, state: ReadingState) -> Result<()> {
+        let mut current = self.state.lock().unwrap();
+        let tmp = self.path.with_extension("json.tmp");
+        let text = serde_json::to_string_pretty(&File {
+            version: FILE_VERSION,
+            state: state.clone(),
+        })
+        .expect("reading state serialises");
+        std::fs::write(&tmp, text).map_err(|e| Error::io("write the reading state", e))?;
+        std::fs::rename(&tmp, &self.path).map_err(|e| Error::io("save the reading state", e))?;
+        *current = state;
+        Ok(())
+    }
+}
+
+impl Library {
+    /// Make a remembered state usable: keep only versions that are installed Bibles (at most
+    /// four, no repeats), choose a default version when none is left, put the place somewhere that
+    /// exists, and turn Parallel off when fewer than two versions remain.
+    pub fn resolve_reading_state(&self, state: ReadingState) -> Result<ReadingState> {
+        let bibles: Vec<String> = self
+            .discover()?
+            .iter()
+            .filter(|i| kind_of(i) == ModuleKind::Bible)
+            .map(|i| i.id().to_owned())
+            .collect();
+        let mut modules: Vec<String> = Vec::new();
+        for m in &state.modules {
+            if bibles.contains(m) && !modules.contains(m) && modules.len() < MAX_VERSIONS {
+                modules.push(m.clone());
+            }
+        }
+        if modules.is_empty() {
+            let default = bibles
+                .iter()
+                .find(|b| b.as_str() == DEFAULT_BIBLE)
+                .or_else(|| bibles.first());
+            match default {
+                Some(d) => modules.push(d.clone()),
+                None => {
+                    return Ok(ReadingState {
+                        modules,
+                        parallel: false,
+                        place: state.place,
+                    })
+                }
+            }
+        }
+        let books = self.books(&modules[0])?;
+        let valid = |p: &Place| {
+            books
+                .iter()
+                .any(|b| b.osis == p.book && (1..=b.chapters).contains(&p.chapter))
+        };
+        let place = state.place.filter(valid).unwrap_or_else(|| {
+            let book = books
+                .iter()
+                .find(|b| b.osis == "John" && b.has_text)
+                .or_else(|| books.iter().find(|b| b.has_text))
+                .or_else(|| books.first());
+            match book {
+                Some(b) => Place::chapter(&b.osis, 1),
+                None => Place::chapter("John", 1),
+            }
+        });
+        let parallel = state.parallel && modules.len() >= 2;
+        Ok(ReadingState {
+            modules,
+            parallel,
+            place: Some(place),
+        })
+    }
+}

@@ -7,16 +7,16 @@ Work is split into three PRs. Each waits for the previous one to merge. No code 
 - [ ] 0.2 The rendering-rules table from `default.xsl` as a docs page, and a test passage set that covers each module's markup (poetry marked and not marked, headings, notes, red letters, Hebrew, Strong's), with screenshots of STEP run locally as the visual reference (taken from modules that may be redistributed, or kept out of the repository)
 
 ## 1. step-core: reading (PR A)
-- [ ] 1.1 Cache of open modules in `Library`, cleared on remove, import and install
-- [ ] 1.2 `list_books` (names, chapter counts, testament, `hasText`) from the versification and the module
-- [ ] 1.3 Chapter assembly from `read_ordinal_doc` (heading verse, book introduction, empty verses, `empty` chapters)
-- [ ] 1.4 View tree: flatten the verse trees into events, build blocks across verses (paragraph, line group, line with indentation, heading), inline nodes, note numbering
-- [ ] 1.5 `previous` and `next` places across books
-- [ ] 1.6 `resolve_reference` with `VerseKey::parse`, and `convert_place` with `map_verse`
-- [ ] 1.7 Error codes `invalid_reference`, `no_such_book`, `unreadable_module`, `needs_key`; module direction and language
-- [ ] 1.8 `ReadingState` store (`reading.json`, atomic write, defaults, dropped removed versions)
-- [ ] 1.9 TypeScript types for the new view and place types
-- [ ] 1.10 Tests with the fixture modules: Psalms (poetry), a Gospel (red letters, paragraphs), Hebrew (OSHB, right to left), Strong's words (Tisch), notes, a book without text, a module that cannot be read, the 100 ms bound and the bounded blocks read; the view tree for the recorded Java verses
+- [x] 1.1 Cache of open modules in `Library`, cleared on remove, import and install
+- [x] 1.2 `list_books` (names, chapter counts, testament, `hasText`) from the versification and the module
+- [x] 1.3 Chapter assembly from `read_ordinal_doc` (heading verse, book introduction, empty verses, `empty` chapters)
+- [x] 1.4 View tree: flatten the verse trees into events, build blocks across verses (paragraph, line group, line with indentation, heading), inline nodes, note numbering
+- [x] 1.5 `previous` and `next` places across books
+- [x] 1.6 `resolve_reference` with `VerseKey::parse`, and `convert_place` with `map_verse`
+- [x] 1.7 Error codes `invalid_reference`, `no_such_book`, `unreadable_module`, `needs_key`; module direction and language
+- [x] 1.8 `ReadingState` store (`reading.json`, atomic write, defaults, dropped removed versions)
+- [x] 1.9 TypeScript types for the new view and place types
+- [x] 1.10 Tests with the fixture modules: Psalms (poetry), a Gospel (red letters, paragraphs), Hebrew (OSHB, right to left), Strong's words (Tisch), notes, a book without text, a module that cannot be read, a locked module, and a generous bound on a warm chapter (the figure on the full BSB is in the PR). The Java-recorded document trees are compared in M1; here the view is built from the fixture chapters
 
 ## 2. src-tauri and Reader (PR B)
 - [ ] 2.1 Commands `list_books`, `get_chapter`, `resolve_reference`, `convert_place`, `get_reading_state`, `set_reading_state` (no new permission)

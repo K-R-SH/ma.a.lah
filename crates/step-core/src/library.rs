@@ -1,5 +1,6 @@
 //! The module library: what is installed, what comes with the app, what may be removed.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -12,6 +13,7 @@ use ts_rs::TS;
 use crate::bundled::{self, Manifest, REQUIRED_IDS};
 use crate::error::{Error, ErrorCode, Result};
 use crate::import::{self, ImportProgress, ImportReport, Limits};
+use crate::reading::Handle;
 use crate::settings::SettingsStore;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -80,9 +82,11 @@ pub struct Library {
     /// Installing and removing change files; only one of them runs at a time.
     changing: Mutex<()>,
     status: Mutex<InstallStatus>,
+    /// Opened modules, by id. Cleared whenever the library changes.
+    opened: Mutex<HashMap<String, Arc<Handle>>>,
 }
 
-fn kind_of(info: &ModuleInfo) -> ModuleKind {
+pub(crate) fn kind_of(info: &ModuleInfo) -> ModuleKind {
     match info.book_type() {
         Some(BookType::RawText | BookType::ZText | BookType::ZText4) => ModuleKind::Bible,
         Some(BookType::RawLd | BookType::RawLd4 | BookType::ZLd) => ModuleKind::Lexicon,
@@ -102,11 +106,21 @@ impl Library {
             settings,
             changing: Mutex::new(()),
             status: Mutex::new(InstallStatus::default()),
+            opened: Mutex::new(HashMap::new()),
         }
     }
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    pub(crate) fn cache(&self) -> &Mutex<HashMap<String, Arc<Handle>>> {
+        &self.opened
+    }
+
+    /// Forget the opened modules, so the next read opens them again.
+    fn forget_opened(&self) {
+        self.opened.lock().unwrap().clear();
     }
 
     fn manifest(&self) -> Option<Manifest> {
@@ -115,7 +129,7 @@ impl Library {
             .and_then(|d| Manifest::read(d).ok())
     }
 
-    fn discover(&self) -> Result<Vec<ModuleInfo>> {
+    pub(crate) fn discover(&self) -> Result<Vec<ModuleInfo>> {
         discover(&FsStorage::new(&self.root))
             .map(jsword_rs::module::supported)
             .map_err(|e| {
@@ -171,6 +185,7 @@ impl Library {
     /// module that is removed is recorded so it is not installed again at the next start.
     pub fn remove(&self, id: &str) -> Result<()> {
         let _changing = self.changing.lock().unwrap();
+        let _forget = Forget::new(self);
         let infos = self.discover()?;
         let Some(info) = infos.iter().find(|i| i.id() == id) else {
             return Err(Error::new(
@@ -232,6 +247,7 @@ impl Library {
         mut before_each_file: impl FnMut(usize) -> std::io::Result<()>,
     ) -> Result<ImportReport> {
         let _changing = self.changing.lock().unwrap();
+        let _forget = Forget::new(self);
         let installed = discover(&FsStorage::new(&self.root)).map_err(|e| {
             Error::new(
                 ErrorCode::Module,
@@ -257,6 +273,7 @@ impl Library {
         mut progress: impl FnMut(InstallProgress),
     ) -> Result<Vec<String>> {
         let _changing = self.changing.lock().unwrap();
+        let _forget = Forget::new(self);
         self.set_status(InstallStatus {
             running: true,
             progress: None,
@@ -377,6 +394,23 @@ impl Library {
                 .map_err(|e| Error::io("move a module into place", e))?;
         }
         Ok(())
+    }
+}
+
+/// Clears the opened modules when an operation that changes the library starts and again when it
+/// ends, however it ends.
+struct Forget<'a>(&'a Library);
+
+impl<'a> Forget<'a> {
+    fn new(lib: &'a Library) -> Forget<'a> {
+        lib.forget_opened();
+        Forget(lib)
+    }
+}
+
+impl Drop for Forget<'_> {
+    fn drop(&mut self) {
+        self.0.forget_opened();
     }
 }
 
