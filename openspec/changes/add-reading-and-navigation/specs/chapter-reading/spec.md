@@ -6,18 +6,96 @@ Show a chapter from an installed Bible, offline, with the formatting the module 
 ## ADDED Requirements
 
 ### Requirement: Show a chapter
-The app SHALL show any chapter of an installed Bible with correct text and verse numbers.
+The app SHALL show any chapter of an installed Bible with correct text and verse numbers, read from the module without loading the whole module.
 
 #### Scenario: Open a chapter
 - **WHEN** the user opens John 3 in an installed Bible
 - **THEN** the chapter text and its verse numbers are shown and match the module's content
 
-### Requirement: Structure and formatting
-The app SHALL show headings, notes, poetry lines and indentation, words of Jesus and divine names as the module marks them, and the output MUST match the reference screenshots recorded from STEP for the test passages.
+#### Scenario: Book introduction
+- **WHEN** a module has an introduction for a book and the user opens chapter 1 of that book
+- **THEN** the introduction is shown above chapter 1
 
-#### Scenario: Poetry
-- **WHEN** a psalm is shown
-- **THEN** poetry lines and their indentation are shown as in the reference
+### Requirement: Structure and formatting
+The app SHALL show headings, notes, poetry lines and indentation, paragraphs, words of Jesus and divine names as the module marks them, including paragraphs and poetry that start in one verse and end in another. The output MUST follow the rendering rules recorded from STEP's stylesheet, and the structure shown MUST be the structure the module marks. It MUST be reviewed against screenshots of STEP, run locally, for the test passages, module by module.
+
+#### Scenario: Poetry the module marks
+- **WHEN** a psalm is shown from a module that marks its poetry lines
+- **THEN** the lines and their indentation are shown as the module marks them
+
+#### Scenario: Poetry the module does not mark
+- **WHEN** the same psalm is shown from a module that carries no line markup
+- **THEN** the text flows as one paragraph, and the app does not invent line breaks
+
+#### Scenario: Paragraph across verses
+- **WHEN** a paragraph begins in one verse and ends in a later verse
+- **THEN** it is shown as one paragraph
+
+#### Scenario: Unknown markup
+- **WHEN** a verse contains markup the app does not model
+- **THEN** its text is still shown and nothing is dropped
+
+### Requirement: Notes
+The app SHALL show a marker for each note in the text, and opening a marker SHALL show the note's text under its verse.
+
+#### Scenario: Open a note
+- **WHEN** the user activates a note marker with the mouse or the keyboard
+- **THEN** the note text appears under the verse, and activating the marker again hides it
+
+### Requirement: Reading options
+The app SHALL apply the reading settings to the chapter: text size, red letters, verse numbers and Study marks.
+
+#### Scenario: Red letters off
+- **WHEN** red letters are off
+- **THEN** words of Jesus are shown in the normal text colour
+
+#### Scenario: Study marks
+- **WHEN** Study marks are on
+- **THEN** each word that has Strong's data has a line below it, and with Study marks off the text is clean
+
+#### Scenario: Word tap before word study
+- **WHEN** the user taps a word
+- **THEN** nothing opens (word study comes in a later change)
+
+### Requirement: Previous and next chapter
+The app SHALL offer the previous and the next chapter, across book boundaries, with buttons at the top and the end of the chapter and with the keyboard.
+
+#### Scenario: End of a book
+- **WHEN** the user goes to the next chapter from the last chapter of Matthew
+- **THEN** Mark 1 is shown
+
+#### Scenario: Ends of the Bible
+- **WHEN** the first chapter of Genesis or the last chapter of Revelation is shown
+- **THEN** there is no previous chapter, or no next chapter, and its button is disabled
+
+### Requirement: Text direction and language
+The app SHALL show a chapter in the direction and language of its module.
+
+#### Scenario: Hebrew
+- **WHEN** a Hebrew Bible chapter is shown
+- **THEN** it is shown right to left with the Hebrew language set
+
+### Requirement: Chapters that cannot be shown
+The app SHALL say so, in words, when a chapter cannot be shown, and MUST NOT show an empty page without a reason.
+
+#### Scenario: Book without text
+- **WHEN** the user opens a book for which the module has no text
+- **THEN** a message says the version has no text for that book
+
+#### Scenario: Module that cannot be read
+- **WHEN** an installed Bible is in a format the app cannot read, or needs a key
+- **THEN** a message names the module and says why it cannot be shown
+
+### Requirement: Remember the place
+The app SHALL reopen at the last place and version of the previous run.
+
+#### Scenario: Restart
+- **WHEN** the user closes the app at Romans 8 and opens it again
+- **THEN** Romans 8 is shown in the same version
+
+#### Scenario: Version removed
+- **WHEN** the remembered version has been removed
+- **THEN** the first installed Bible is used at the same place
 
 ### Requirement: Works offline
 Reading SHALL NOT need a network connection once modules are installed.
@@ -32,3 +110,10 @@ A chapter SHOULD appear within 100 milliseconds of the request once the module i
 #### Scenario: Large module
 - **WHEN** a large module is opened and a chapter requested
 - **THEN** the chapter appears within the target time and memory use stays well below the module's size
+
+### Requirement: Accessible reading
+The chapter SHALL be readable with a keyboard and a screen reader: headings are real headings, note markers are buttons with a name, and the verse that was navigated to is announced.
+
+#### Scenario: Keyboard
+- **WHEN** the user tabs through a chapter
+- **THEN** every note marker can be reached and opened, and the focus is visible
