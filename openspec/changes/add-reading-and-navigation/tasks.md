@@ -26,6 +26,7 @@ Work is split into three PRs. Each waits for the previous one to merge. No code 
 - [ ] 2.5 Navigate dialog: reference field and the three pickers, errors under the field, focus handling
 - [ ] 2.6 Place in the URL, scroll to and mark the verse (reduced motion), last place restored
 - [ ] 2.7 Tests: component tests with the fake `Api`; Tauri mock-runtime tests; axe check of Reader and Navigate in light and dark at 1280 and 360 px
+- [ ] 2.7b Measure the render of Psalm 119 with Study marks on (a test that fails above 300 ms in the test browser, and the figure written in the PR); update the rendering page
 - [ ] 2.8 Docs: rendering page, screens page status, Help page text (how to go to a place)
 
 ## 3. Parallel (PR C)
@@ -33,4 +34,5 @@ Work is split into three PRs. Each waits for the previous one to merge. No code 
 - [ ] 3.2 Parallel screen with shadcn Resizable, width-based limit of panes, add, remove and change version
 - [ ] 3.3 Panes whose version lacks the book, direction per pane, scrolling together
 - [ ] 3.4 Tests: alignment between KJV, MT, NRSV and Vulgate numbering using the fixtures; component tests; axe check
+- [ ] 3.4b Measure the render of Psalm 119 in four panes with Study marks on against the same limit, and write the figure in the PR
 - [ ] 3.5 Docs: screens page and testing page
