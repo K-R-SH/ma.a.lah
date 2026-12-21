@@ -31,6 +31,14 @@ pub enum ErrorCode {
     UnsafePath,
     /// The archive holds more than the import accepts.
     TooLarge,
+    /// Text typed as a reference is not one, or names a chapter or verse the version lacks.
+    InvalidReference,
+    /// The version has no such book.
+    NoSuchBook,
+    /// A Bible is in a format the app cannot read yet, or its files are damaged.
+    UnreadableModule,
+    /// The module is locked and needs a key before it can be read.
+    NeedsKey,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

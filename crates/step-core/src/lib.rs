@@ -1,7 +1,8 @@
 //! `step-core`: what the app does that is not drawing a window.
 //!
-//! Two things live here for now: the module [`library`] (what is installed, which modules come with
-//! the app, what may be removed) and the [`settings`] store. The crate gets its folders from the
+//! Three things live here for now: the module [`library`] (what is installed, which modules come with
+//! the app, what may be removed), reading ([`reading`] and the [`view`] tree it builds) and the
+//! [`settings`] store. The crate gets its folders from the
 //! shell and never asks the operating system itself, and it has no Tauri in its dependency
 //! tree (ADR 0001).
 
@@ -9,14 +10,20 @@ pub mod bundled;
 pub mod error;
 pub mod import;
 pub mod library;
+pub mod reading;
+pub mod reading_state;
 pub mod settings;
+pub mod view;
 
 pub use error::{Error, ErrorCode, Result};
 pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, Skipped};
 pub use library::{
     InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };
+pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
+pub use reading_state::{ReadingState, ReadingStore};
 pub use settings::{Settings, SettingsStore, Theme};
+pub use view::{Block, Inline, Line, Mark};
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -36,6 +43,7 @@ pub struct Dirs {
 /// The core, opened on its folders.
 pub struct StepCore {
     pub settings: Arc<SettingsStore>,
+    pub reading: ReadingStore,
     pub library: Library,
 }
 
@@ -44,8 +52,25 @@ impl StepCore {
     /// [`Library::install_bundled`] for that, so the shell can run it off the UI thread.
     pub fn open(dirs: Dirs) -> Result<StepCore> {
         let settings = Arc::new(SettingsStore::open(&dirs.config)?);
+        let reading = ReadingStore::open(&dirs.config)?;
         let library = Library::new(dirs.data.join("modules"), dirs.bundled, settings.clone());
-        Ok(StepCore { settings, library })
+        Ok(StepCore {
+            settings,
+            reading,
+            library,
+        })
+    }
+
+    /// The remembered reading state, made usable against what is installed now.
+    pub fn reading_state(&self) -> Result<ReadingState> {
+        self.library.resolve_reading_state(self.reading.get())
+    }
+
+    /// Remember the reading state. Returns it as it will be used.
+    pub fn set_reading_state(&self, state: ReadingState) -> Result<ReadingState> {
+        let state = self.library.resolve_reading_state(state)?;
+        self.reading.set(state.clone())?;
+        Ok(state)
     }
 }
 
@@ -70,6 +95,10 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     library::InstallStatus::export_all(&cfg)?;
     import::ImportReport::export_all(&cfg)?;
     import::ImportProgress::export_all(&cfg)?;
+    reading::Place::export_all(&cfg)?;
+    reading::BookInfo::export_all(&cfg)?;
+    reading::Chapter::export_all(&cfg)?;
+    reading_state::ReadingState::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     Ok(())
 }
