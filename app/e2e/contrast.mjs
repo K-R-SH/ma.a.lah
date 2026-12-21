@@ -1,0 +1,106 @@
+// Accessibility check in a real browser: axe-core, with colour contrast on, over the built app.
+//
+// jsdom (the unit tests) has no layout and no real colours, so it cannot measure contrast. This
+// script serves `dist` (run `pnpm build` first), opens each screen in Chromium with the in-memory
+// fake of the commands (the same as `pnpm dev`), and checks it at a desktop and a phone width,
+// in the light and the dark theme. Any violation prints and the exit code is 1.
+//
+// `CHROMIUM_PATH` picks the browser binary; without it Playwright's own (`playwright install`).
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { chromium } from "playwright";
+import { preview } from "vite";
+
+const require = createRequire(import.meta.url);
+const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+
+const out = (text) => process.stdout.write(`${text}\n`);
+
+const WIDTHS = [
+  { name: "desktop", width: 1280, height: 800 },
+  { name: "phone", width: 390, height: 844 },
+];
+const THEMES = ["light", "dark"];
+
+/** Each screen: where to go, and what to do to show the state to check. */
+const SCREENS = [
+  { name: "Reader", hash: "#/read/BSB/John/3?v=2" },
+  {
+    name: "Reader with Study marks",
+    hash: "#/read/BSB/John/3",
+    act: (page) => page.getByRole("button", { name: "Study marks" }).click(),
+  },
+  {
+    name: "Go to passage",
+    hash: "#/read/BSB/John/3?v=16",
+    act: (page) => page.getByRole("button", { name: /Go to a passage/ }).click(),
+    wait: "[role=dialog] input",
+  },
+  {
+    name: "Version dialog",
+    hash: "#/read/BSB/John/3",
+    act: (page) => page.getByRole("button", { name: /Change version/ }).click(),
+    wait: "[role=dialog]",
+  },
+  { name: "Library", hash: "#/library" },
+  { name: "Settings", hash: "#/settings" },
+  { name: "Help", hash: "#/help" },
+];
+
+/** Wait until nothing is animating, so that a fading dialog is not measured half transparent. */
+const still = (page) =>
+  page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 10000 });
+
+async function check(browser, url, size, theme, screen) {
+  const context = await browser.newContext({
+    viewport: { width: size.width, height: size.height },
+    colorScheme: theme,
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(url + screen.hash);
+    await page.waitForSelector("main");
+    if (screen.name.startsWith("Reader")) await page.waitForSelector("article");
+    if (screen.act) await screen.act(page);
+    if (screen.wait) await page.waitForSelector(screen.wait);
+    await still(page);
+    await page.addScriptTag({ content: axeSource });
+    return await page.evaluate(async () => {
+      const result = await window.axe.run(document);
+      return result.violations.flatMap((v) =>
+        v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 100)} => ${n.failureSummary}`),
+      );
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+const server = await preview({ preview: { port: 4173, strictPort: true, host: "127.0.0.1" } });
+const url = "http://127.0.0.1:4173/";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+let failed = 0;
+let checked = 0;
+try {
+  for (const size of WIDTHS) {
+    for (const theme of THEMES) {
+      for (const screen of SCREENS) {
+        const found = await check(browser, url, size, theme, screen);
+        checked += 1;
+        const label = `${size.name} ${size.width}px, ${theme}, ${screen.name}`;
+        if (found.length === 0) {
+          out(`ok    ${label}`);
+        } else {
+          failed += found.length;
+          out(`FAIL  ${label}`);
+          for (const line of found) out(`        ${line}`);
+        }
+      }
+    }
+  }
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.httpServer.close(resolve));
+}
+out(`${checked} screens checked, ${failed} violations`);
+process.exit(failed === 0 ? 0 : 1);
