@@ -147,7 +147,7 @@ describe("Reader: the text", () => {
       "/read/BSB/John/1",
     );
     expect(await screen.findByText("BSB has no text for John 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^John 2$/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next chapter" })).toBeEnabled();
   });
 
   it("says why a chapter could not be opened", async () => {
@@ -207,100 +207,146 @@ describe("Reader: turning pages", () => {
     expect(await heading("John 3")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" }); // without Alt nothing happens
     expect(screen.getByRole("heading", { level: 1, name: "John 3" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Go to…" }));
+    await user.click(screen.getByRole("button", { name: "John 3. Go to a passage" }));
     fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
     expect(screen.getByRole("heading", { level: 1, name: "John 3" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.keyboard("{Escape}");
     fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
     expect(await heading("John 2")).toBeInTheDocument();
   });
+});
 
-  it("has the pager at the bottom of the chapter as well", async () => {
-    renderApp(createFakeApi(), "/read/BSB/John/2");
-    await heading("John 2");
-    const pager = screen.getByRole("navigation", { name: "Chapters" });
-    expect(within(pager).getByRole("button", { name: "John 1" })).toBeInTheDocument();
-    expect(within(pager).getByRole("button", { name: "John 3" })).toBeInTheDocument();
+describe("Reader: the bar", () => {
+  it("shows the book and chapter above the text, as the design does", async () => {
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await heading("John 3");
+    expect(screen.getByText("Chapter 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "John 3. Go to a passage" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Text and display settings" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
+  });
+
+  it("turns Study marks on and off, and keeps the choice", async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    const { container } = renderApp(api, "/read/BSB/John/3");
+    await heading("John 3");
+    const toggle = await screen.findByRole("button", { name: "Study marks" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector("[data-strongs]")).toBeNull();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector("[data-strongs]")).not.toBeNull();
+    await waitFor(() => expect(api.state.settings.studyMarks).toBe(true));
+    await user.click(toggle);
+    expect(container.querySelector("[data-strongs]")).toBeNull();
   });
 });
 
-describe("Reader: Go to a passage", () => {
-  const open = async (route = "/read/BSB/John/1") => {
+describe("Reader: Go to passage", () => {
+  const open = async (route = "/read/BSB/John/1", options = {}) => {
     const user = userEvent.setup();
-    const api = createFakeApi();
+    const api = createFakeApi(options);
     renderApp(api, route);
     await heading("John 1");
-    await user.click(screen.getByRole("button", { name: "Go to…" }));
-    return { user, api, dialog: await screen.findByRole("dialog", { name: "Go to a passage" }) };
+    await user.click(screen.getByRole("button", { name: /Go to a passage/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Go to passage" });
+    const field = await within(dialog).findByRole("textbox", { name: "Reference" });
+    return { user, api, dialog, field };
   };
+  const pressed = (el: HTMLElement) => el.getAttribute("aria-pressed") === "true";
 
-  it("opens a typed reference with the cursor in the field", async () => {
-    const { user, dialog } = await open();
-    const field = within(dialog).getByRole("textbox", { name: "Reference" });
+  it("starts in the field with the current place, selected, and opens what is typed", async () => {
+    const { user, field } = await open();
     expect(field).toHaveFocus();
+    expect(field).toHaveValue("John 1");
+    await user.clear(field);
     await user.type(field, "Rom 8{Enter}");
     expect(await heading("Romans 8")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("opens the verse of a typed reference with a range", async () => {
-    const { user, dialog } = await open();
-    await user.type(
-      within(dialog).getByRole("textbox", { name: "Reference" }),
-      "John 3:2-3{Enter}",
+  it("says how a typed reference reads, and the lists follow it", async () => {
+    const { user, dialog, field } = await open();
+    await user.clear(field);
+    await user.type(field, "rom 8:5");
+    expect(await within(dialog).findByText("Romans 8:5")).toBeInTheDocument();
+    const books = within(dialog).getByRole("region", { name: "Books" });
+    await waitFor(() =>
+      expect(pressed(within(books).getByRole("button", { name: "Romans" }))).toBe(true),
     );
+    expect(pressed(within(dialog).getByRole("button", { name: "Chapter 8" }))).toBe(true);
+    expect(pressed(within(dialog).getByRole("button", { name: "Verse 5" }))).toBe(true);
+    expect(within(dialog).getByRole("button", { name: "Go to Romans 8:5" })).toBeEnabled();
+  });
+
+  it("opens the verses of a typed range", async () => {
+    const { user, field } = await open();
+    await user.clear(field);
+    await user.type(field, "John 3:2-3{Enter}");
     expect(await heading("John 3")).toBeInTheDocument();
     expect(document.querySelectorAll("mark").length).toBeGreaterThan(0);
   });
 
-  it("says what is wrong under the field and keeps the place", async () => {
-    const { user, dialog } = await open();
-    const field = within(dialog).getByRole("textbox", { name: "Reference" });
-    await user.type(field, "John 99{Enter}");
-    const message = await within(dialog).findByRole("alert");
-    expect(message).toHaveTextContent("John has 21 chapters");
+  it("says what is wrong, keeps the place, and does not allow going", async () => {
+    const { user, dialog, field } = await open();
+    await user.clear(field);
+    await user.type(field, "John 99");
+    expect(await within(dialog).findByText(/John has 21 chapters/)).toBeInTheDocument();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription(/John has 21 chapters/);
+    expect(within(dialog).getByRole("button", { name: /^Go to/ })).toBeDisabled();
+    await user.keyboard("{Enter}");
+    expect(await within(dialog).findByText(/John has 21 chapters/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "John 1" })).toBeInTheDocument();
     await user.clear(field);
-    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(
+      within(dialog).getByText("Type a reference, or choose from the lists."),
+    ).toBeInTheDocument();
   });
 
-  it("opens from the lists, which offer only what exists", async () => {
-    const { user, dialog } = await open();
+  it("opens from the lists, which offer only what exists, and the field follows", async () => {
+    const { user, dialog, field } = await open();
     await user.click(within(dialog).getByRole("button", { name: "Old Testament" }));
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Book" }), "Ps");
-    const chapters = within(dialog).getByRole("combobox", { name: "Chapter" });
-    expect(within(chapters).getAllByRole("option")).toHaveLength(150);
-    await user.selectOptions(chapters, "23");
-    const verses = within(dialog).getByRole("combobox", { name: "Verse" });
-    expect(within(verses).getAllByRole("option")).toHaveLength(7); // whole chapter + 6 verses
-    await user.selectOptions(verses, "4");
-    await user.click(within(dialog).getByRole("button", { name: "Go" }));
+    await user.click(within(dialog).getByRole("button", { name: "Psalms" }));
+    expect(field).toHaveValue("Psalms");
+    const chapters = within(dialog).getByRole("region", { name: "Chapters" });
+    expect(within(chapters).getAllByRole("button")).toHaveLength(150);
+    await user.click(within(dialog).getByRole("button", { name: "Chapter 23" }));
+    expect(field).toHaveValue("Psalms 23");
+    const verses = within(dialog).getByRole("region", { name: "Verses" });
+    expect(within(verses).getAllByRole("button")).toHaveLength(6);
+    await user.click(within(dialog).getByRole("button", { name: "Verse 4" }));
+    expect(field).toHaveValue("Psalms 23:4");
+    await user.click(within(dialog).getByRole("button", { name: "Go to Psalms 23:4" }));
     expect(await heading("Psalms 23")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("leaves out books the version has no text for", async () => {
-    const user = userEvent.setup();
-    renderApp(createFakeApi({ bookless: { BSB: ["Gen"] } }), "/read/BSB/John/1");
-    await heading("John 1");
-    await user.click(screen.getByRole("button", { name: "Go to…" }));
-    await user.click(await screen.findByRole("button", { name: "Old Testament" }));
-    const book = screen.getByRole("combobox", { name: "Book" });
-    expect(within(book).queryByRole("option", { name: "Genesis" })).toBeNull();
-    expect(within(book).getByRole("option", { name: "Psalms" })).toBeInTheDocument();
+    const { user, dialog } = await open("/read/BSB/John/1", { bookless: { BSB: ["Gen"] } });
+    await user.click(within(dialog).getByRole("button", { name: "Old Testament" }));
+    const books = within(dialog).getByRole("region", { name: "Books" });
+    expect(within(books).queryByRole("button", { name: "Genesis" })).toBeNull();
+    expect(within(books).getByRole("button", { name: "Psalms" })).toBeInTheDocument();
   });
 
-  it("starts the lists at the current place and closes with Escape", async () => {
+  it("starts at the current verse and closes with Escape, back to where it came from", async () => {
     const user = userEvent.setup();
-    renderApp(createFakeApi(), "/read/BSB/John/3");
+    renderApp(createFakeApi(), "/read/BSB/John/3?v=2");
     await heading("John 3");
-    await user.click(screen.getByRole("button", { name: "Go to…" }));
-    expect(await screen.findByRole("combobox", { name: "Book" })).toHaveValue("John");
-    expect(screen.getByRole("combobox", { name: "Chapter" })).toHaveValue("3");
+    const opener = screen.getByRole("button", { name: "John 3. Go to a passage" });
+    await user.click(opener);
+    const dialog = await screen.findByRole("dialog", { name: "Go to passage" });
+    expect(await within(dialog).findByRole("textbox", { name: "Reference" })).toHaveValue(
+      "John 3:2",
+    );
+    expect(pressed(within(dialog).getByRole("button", { name: "Verse 2" }))).toBe(true);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Go to…" })).toHaveFocus();
+    expect(opener).toHaveFocus();
   });
 });
 
@@ -389,10 +435,10 @@ describe("Reader: accessibility", () => {
     expect(await violations(container)).toEqual([]);
     document.documentElement.setAttribute("data-theme", "dark");
     expect(await violations(container)).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Go to…" }));
-    await screen.findByRole("dialog", { name: "Go to a passage" });
+    await user.click(screen.getByRole("button", { name: /Go to a passage/ }));
+    await screen.findByRole("dialog", { name: "Go to passage" });
     expect(await violations(document.body)).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Version BSB. Change version" }));
     await screen.findByRole("dialog", { name: "Choose a version" });
     expect(await violations(document.body)).toEqual([]);

@@ -6,12 +6,12 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
   {
     id: "reading",
     title: "Reading a chapter",
-    body: "The app opens at the last place you read. Use the arrow buttons at the top, or Previous and Next under the chapter, to turn the page. Alt with the left or right arrow key does the same. The version button shows which version you read; choose it to read the same place in another. Small numbers mark verses, and a small letter opens a note in place. Both can be changed in Settings.",
+    body: "The app opens at the last place you read. Use the arrow buttons at the top to turn the page; Alt with the left or right arrow key does the same. The version button next to the passage name shows which version you read; choose it to read the same place in another. Small numbers mark verses, and a boxed letter opens a note in place. The pencil button turns Study marks on and off, and the T button opens the text settings.",
   },
   {
     id: "passage",
     title: "Going to a passage",
-    body: "Choose Go to… at the top. Type a reference such as “jn 3:16” or “John 3:16-18”, or pick the book, chapter and verse from the lists. A verse you go to is marked for a moment.",
+    body: "Choose the passage name at the top, for example “John 3”. Type a reference such as “jn 3:16” or “John 3:16-18”, or pick the book, chapter and verse from the lists; the line under the field says how it reads. A verse you go to is marked for a moment.",
   },
   {
     id: "compare",

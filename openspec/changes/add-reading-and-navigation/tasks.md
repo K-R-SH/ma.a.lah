@@ -23,7 +23,7 @@ Work is split into three PRs. Each waits for the previous one to merge. No code 
 - [x] 2.2 `Api`, the Tauri implementation and the fake `Api` (with a few chapters of invented text)
 - [x] 2.3 Document renderer: one component per node type, options as props, Hebrew direction, notes inline
 - [x] 2.4 Reader screen: title, version chip, previous and next (buttons and `Alt+←`/`Alt+→`), messages for empty and unreadable chapters, loading and error states
-- [x] 2.5 Navigate dialog: reference field and the three pickers, errors under the field, focus handling
+- [x] 2.5 Navigate dialog as in the design: reference field with a live "Reads as" line and errors, the book list with the Old and New Testament switch, chapter and verse grids that follow the field, focus handling. The Recent row of the design is not built (it needs a list of recent places in the reading state)
 - [x] 2.6 Place in the URL, scroll to and mark the verse (reduced motion), last place restored
 - [x] 2.7 Tests: component tests with the fake `Api`; Tauri mock-runtime tests; axe check of Reader and Navigate and the version dialog in light and dark (structure, in jsdom). Colour contrast and the two widths, 1280 and 360 px, were checked by hand in Chromium with axe, in the PR; no browser test runs in CI yet
 - [x] 2.7b Measure the render of Psalm 119 with Study marks on (a test that fails above 300 ms, best of three, in jsdom; the figure in a real Chromium is in the PR); update the rendering page

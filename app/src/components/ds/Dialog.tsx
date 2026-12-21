@@ -26,11 +26,14 @@ export function Dialog({
   children,
   actions,
   onClose,
+  wide,
 }: {
   title: string;
   children: ReactNode;
   actions?: ReactNode;
   onClose: () => void;
+  /** A wide dialog (880px) that sits near the top, for a dialog with several columns. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -58,12 +61,15 @@ export function Dialog({
     // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop only closes on a click; Escape does the same from the keyboard
     <div
       className="ml-overlay"
+      // Inline: the design system's own rule for the overlay would win over utility classes.
+      style={wide ? { alignItems: "flex-start", paddingTop: 56, overflowY: "auto" } : undefined}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         className="ml-dialog"
+        style={wide ? { width: "min(880px, 100%)" } : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

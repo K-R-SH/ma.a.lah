@@ -71,14 +71,14 @@ function Marked({ on, faded, children }: { on: boolean; faded: boolean; children
   );
 }
 
-/** A note marker that opens its text right below, in the flow of the verse. */
+/** The design system's boxed note marker; it opens its text right below, in the flow of the verse. */
 function Note({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        className="ml-0.5 cursor-pointer rounded-sm border-0 bg-transparent px-0.5 align-super font-[var(--font-sans)] text-[12px] leading-none font-semibold text-brand"
+        className="ml-fn cursor-pointer bg-transparent p-0 align-super"
         aria-expanded={open}
         aria-label={`Note ${label}`}
         onClick={() => setOpen(!open)}
@@ -88,10 +88,9 @@ function Note({ label, children }: { label: string; children: ReactNode }) {
       {open ? (
         <span
           role="note"
-          className="my-1 block rounded-md border-s-2 border-s-[var(--brand)] bg-sunken px-3 py-1 font-[var(--font-sans)] text-[0.85em] leading-snug"
+          className="my-2 block border-t border-t-[var(--hairline)] pt-2 font-(family-name:--font-sans) text-[14px] leading-[1.6] text-muted"
         >
-          <b className="me-1">{label}</b>
-          {children}
+          <span className="ml-fn align-baseline text-[12px]">{label}</span> {children}
         </span>
       ) : null}
     </>
@@ -166,10 +165,9 @@ function blockNode(block: Block, w: Walk): ReactNode {
       return (
         <Tag
           key={key(w, "h")}
-          className={cn(
-            "mt-6 mb-2 font-[var(--font-display)] text-[0.9em] leading-snug font-semibold text-ink",
-            block.canonical && "text-center font-normal italic text-muted",
-          )}
+          className="ml-sec"
+          // A psalm title that is part of the verse is centred and upright-weight.
+          style={block.canonical ? { textAlign: "center", fontWeight: 400 } : undefined}
         >
           {inlineList(block.children, w)}
         </Tag>
@@ -177,13 +175,14 @@ function blockNode(block: Block, w: Walk): ReactNode {
     }
     case "paragraph":
       return (
-        <p key={key(w, "p")} className="mb-[0.9em]">
+        // Inline, because the page's `p { margin: 0 }` would win over a utility class.
+        <p key={key(w, "p")} style={{ marginBottom: 14 }}>
           {inlineList(block.children, w)}
         </p>
       );
     case "lines":
       return (
-        <div key={key(w, "l")} className="mb-[0.9em]">
+        <div key={key(w, "l")} className="mb-3.5">
           {block.lines.map((line) => (
             <div
               key={key(w, "line")}
@@ -211,7 +210,12 @@ export function ChapterView({ chapter, opts }: { chapter: Chapter; opts: ViewOpt
     <Scripture
       study={opts.settings.studyMarks}
       className="[&_.ml-sw]:pointer-events-none [&_.ml-sw]:cursor-default"
-      style={{ fontSize: textSize, lineHeight: `${Math.round(textSize * 1.68)}px` }}
+      // The column is set by the screen; the design system's narrower default would leave it ragged.
+      style={{
+        fontSize: textSize,
+        lineHeight: `${Math.round(textSize * 1.68)}px`,
+        maxWidth: "none",
+      }}
     >
       <div dir={chapter.direction} lang={chapter.language}>
         {chapter.intro.length > 0 ? (

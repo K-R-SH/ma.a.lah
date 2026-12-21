@@ -89,7 +89,9 @@ describe("ChapterView", () => {
       { type: "heading", level: 3, canonical: true, children: [text("Of David")] },
     ]);
     expect(getByRole("heading", { level: 2, name: "A heading" })).toBeInTheDocument();
-    expect(getByRole("heading", { level: 3, name: "Of David" })).toHaveClass("italic");
+    expect(getByRole("heading", { level: 3, name: "Of David" })).toHaveStyle({
+      textAlign: "center",
+    });
   });
 
   it("applies every mark", () => {

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { Banner } from "@/components/ds/Banner";
 import { Button, IconButton } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { Icon } from "@/components/ds/Icon";
 import { ChapterView } from "@/components/reader/ChapterView";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
 import { VersionDialog } from "@/components/reader/VersionDialog";
@@ -13,6 +14,7 @@ import {
   useReadingState,
   useRememberReading,
   useSettings,
+  useUpdateSettings,
 } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
 import type { Chapter, Place } from "@/ipc/types";
@@ -136,31 +138,6 @@ function useTurnPages(chapter: Chapter | undefined, active: boolean, go: (to: Pl
   }, [chapter, active, go]);
 }
 
-function Pager({
-  chapter,
-  nameOf,
-  go,
-  label,
-}: {
-  chapter: Chapter;
-  nameOf: (osis: string) => string;
-  go: (to: Place) => void;
-  label: string;
-}) {
-  const { previous, next } = chapter;
-  const name = (p: Place) => `${nameOf(p.book)} ${p.chapter}`;
-  return (
-    <nav aria-label={label} className="flex items-center justify-between gap-3">
-      <Button icon="left" disabled={!previous} onClick={() => previous && go(previous)}>
-        {previous ? name(previous) : "Start"}
-      </Button>
-      <Button disabled={!next} onClick={() => next && go(next)}>
-        {next ? name(next) : "End"}
-      </Button>
-    </nav>
-  );
-}
-
 function ChapterScreen({
   module,
   book,
@@ -202,45 +179,39 @@ function ChapterScreen({
   const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
 
   return (
-    <div className="page">
-      <div ref={top} className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="page__title w-full sm:mr-auto sm:w-auto" style={{ marginBottom: 0 }}>
-          {data?.title ?? `${nameOf(book)} ${chapterNo}`}
-        </h1>
-        <Button
-          size="sm"
-          icon="down"
-          aria-label={`Version ${module}. Change version`}
-          onClick={() => setDialog("version")}
+    <div className="flex min-h-full flex-col">
+      <ReaderBar
+        title={data?.title ?? `${nameOf(book)} ${chapterNo}`}
+        module={module}
+        previous={data?.previous ?? null}
+        next={data?.next ?? null}
+        go={go}
+        onGoTo={() => setDialog("go")}
+        onVersion={() => setDialog("version")}
+      />
+      <div ref={top} className="mx-auto w-full max-w-[720px] px-4 pt-9 pb-12 sm:px-8">
+        <p className="label" style={{ marginBottom: 6 }}>
+          {data?.bookName ?? nameOf(book)}
+        </p>
+        <h1
+          aria-label={data?.title ?? `${nameOf(book)} ${chapterNo}`}
+          style={{
+            font: "600 36px/44px var(--font-display)",
+            letterSpacing: "-.01em",
+            marginBottom: 16,
+          }}
         >
-          {module}
-        </Button>
-        <Button size="sm" icon="search" onClick={() => setDialog("go")}>
-          Go to…
-        </Button>
-        <IconButton
-          icon="left"
-          label="Previous chapter"
-          disabled={!data?.previous}
-          onClick={() => data?.previous && go(data.previous)}
-        />
-        <IconButton
-          icon="right"
-          label="Next chapter"
-          disabled={!data?.next}
-          onClick={() => data?.next && go(data.next)}
+          Chapter {chapterNo}
+        </h1>
+        <ChapterBody
+          module={module}
+          label={`${nameOf(book)} ${chapterNo}`}
+          query={chapter}
+          range={range}
+          faded={faded}
+          onAsk={() => setDialog("go")}
         />
       </div>
-
-      <ChapterBody
-        module={module}
-        label={`${nameOf(book)} ${chapterNo}`}
-        query={chapter}
-        range={range}
-        faded={faded}
-        onAsk={() => setDialog("go")}
-        footer={data ? <Pager chapter={data} nameOf={nameOf} go={go} label="Chapters" /> : null}
-      />
 
       {dialog === "go" ? (
         <NavigateDialog
@@ -262,6 +233,83 @@ function ChapterScreen({
   );
 }
 
+/** The bar above the text: turn the page, go to a passage, change version, Study marks, settings. */
+function ReaderBar({
+  title,
+  module,
+  previous,
+  next,
+  go,
+  onGoTo,
+  onVersion,
+}: {
+  title: string;
+  module: string;
+  previous: Place | null;
+  next: Place | null;
+  go: (to: Place) => void;
+  onGoTo: () => void;
+  onVersion: () => void;
+}) {
+  const settings = useSettings().data;
+  const { update } = useUpdateSettings();
+  return (
+    <header className="sticky top-0 z-10 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
+      <IconButton
+        icon="left"
+        variant="secondary"
+        label="Previous chapter"
+        disabled={!previous}
+        onClick={() => previous && go(previous)}
+      />
+      <button
+        type="button"
+        aria-label={`${title}. Go to a passage`}
+        onClick={onGoTo}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--control-border)] bg-[var(--surface-raised)] px-3.5 text-[17px] leading-6 font-semibold text-ink shadow-[var(--shadow-1)]"
+        style={{ fontFamily: "var(--font-display)" }}
+      >
+        {title}
+        <Icon name="down" size={16} />
+      </button>
+      <IconButton
+        icon="right"
+        variant="secondary"
+        label="Next chapter"
+        disabled={!next}
+        onClick={() => next && go(next)}
+      />
+      <button
+        type="button"
+        className="ml-chip cursor-pointer"
+        aria-label={`Version ${module}. Change version`}
+        onClick={onVersion}
+      >
+        {module} <Icon name="down" size={14} />
+      </button>
+      <div className="ml-auto flex items-center gap-[10px]">
+        {settings ? (
+          <IconButton
+            icon="mark"
+            label="Study marks"
+            title="Study marks"
+            aria-pressed={settings.studyMarks}
+            onClick={() => update({ studyMarks: !settings.studyMarks })}
+          />
+        ) : null}
+        <Link
+          to="/settings"
+          className="ml-btn ml-btn--icon"
+          aria-label="Text and display settings"
+          title="Text and display settings"
+        >
+          <Icon name="type" />
+        </Link>
+      </div>
+    </header>
+  );
+}
+
 function ChapterBody({
   module,
   label,
@@ -269,7 +317,6 @@ function ChapterBody({
   range,
   faded,
   onAsk,
-  footer,
 }: {
   module: string;
   label: string;
@@ -277,7 +324,6 @@ function ChapterBody({
   range: { from: number; to: number } | null;
   faded: boolean;
   onAsk: () => void;
-  footer: ReactNode;
 }) {
   const settings = useSettings();
   if (query.isError) {
@@ -310,17 +356,11 @@ function ChapterBody({
     );
   if (query.data.empty)
     return (
-      <>
-        <EmptyState icon="read" title={`${module} has no text for ${query.data.title}`}>
-          Another chapter or another version may have it.
-        </EmptyState>
-        <div className="mt-8">{footer}</div>
-      </>
+      <EmptyState icon="read" title={`${module} has no text for ${query.data.title}`}>
+        Another chapter or another version may have it.
+      </EmptyState>
     );
   return (
-    <>
-      <ChapterView chapter={query.data} opts={{ settings: settings.data, marked: range, faded }} />
-      <div className="mt-8">{footer}</div>
-    </>
+    <ChapterView chapter={query.data} opts={{ settings: settings.data, marked: range, faded }} />
   );
 }
