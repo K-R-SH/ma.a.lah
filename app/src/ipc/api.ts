@@ -1,12 +1,16 @@
 import type {
   AppError,
   AppInfo,
+  BookInfo,
+  Chapter,
   ErrorCode,
   ImportProgress,
   ImportReport,
   InstallProgress,
   InstallStatus,
   ModuleSummary,
+  Place,
+  ReadingState,
   Settings,
 } from "./types";
 
@@ -25,6 +29,16 @@ export interface Api {
   importModules(kind: ImportSource): Promise<ImportReport | null>;
   /** Progress of an import. Returns a function that stops listening. */
   onImportProgress(listener: (p: ImportProgress) => void): Promise<() => void>;
+  /** The books of a version, in its own order. */
+  listBooks(module: string): Promise<BookInfo[]>;
+  /** One chapter of a version, ready to draw. */
+  getChapter(module: string, book: string, chapter: number): Promise<Chapter>;
+  /** What the user typed (`Jn 3:16`) as a place of this version; fails with a message for people. */
+  resolveReference(module: string, text: string): Promise<Place>;
+  /** The same place in another version, through the verse mapping. */
+  convertPlace(from: string, to: string, place: Place): Promise<Place>;
+  getReadingState(): Promise<ReadingState>;
+  setReadingState(reading: ReadingState): Promise<ReadingState>;
   appInfo(): Promise<AppInfo>;
   /** Where the first-start installation stands, for a window that opens after it began. */
   installStatus(): Promise<InstallStatus>;

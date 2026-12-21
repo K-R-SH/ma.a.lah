@@ -1,10 +1,16 @@
 import { type Api, IpcError } from "./api";
 import type {
   AppInfo,
+  Block,
+  BookInfo,
+  Chapter,
   ErrorCode,
   ImportProgress,
   ImportReport,
+  Inline,
   ModuleSummary,
+  Place,
+  ReadingState,
   Settings,
 } from "./types";
 
@@ -69,6 +75,166 @@ function withRules(modules: ModuleSummary[]): ModuleSummary[] {
   });
 }
 
+// ------------------------------------------------------------------------------------ reading
+
+interface FakeBook {
+  osis: string;
+  name: string;
+  shortName: string;
+  chapters: number;
+  testament: "ot" | "nt";
+}
+
+const FAKE_BOOKS: FakeBook[] = [
+  { osis: "Gen", name: "Genesis", shortName: "Gen", chapters: 50, testament: "ot" },
+  { osis: "Ps", name: "Psalms", shortName: "Ps", chapters: 150, testament: "ot" },
+  { osis: "Matt", name: "Matthew", shortName: "Matt", chapters: 28, testament: "nt" },
+  { osis: "John", name: "John", shortName: "John", chapters: 21, testament: "nt" },
+  { osis: "Rom", name: "Romans", shortName: "Rom", chapters: 16, testament: "nt" },
+];
+
+/** Verse counts the fake knows; every other chapter has 8 to 12 verses. */
+function fakeVerses(book: string, chapter: number): number {
+  if (book === "Ps" && chapter === 23) return 6;
+  if (book === "Ps" && chapter === 119) return 176;
+  if (book === "John" && chapter === 3) return 36;
+  return 8 + ((chapter * 7) % 5);
+}
+
+const word = (text: string, strongs: string): Inline => ({
+  type: "word",
+  strongs: [strongs],
+  lemma: [],
+  morph: [],
+  children: [{ type: "text", text, marks: [] }],
+});
+/** A few invented chapters, the shapes the Reader has to draw. */
+function fakeChapter(module: string, book: FakeBook, chapter: number): Chapter {
+  const verses = fakeVerses(book.osis, chapter);
+  const note = (n: number, label: string, t: string): Inline => ({
+    type: "note",
+    number: n,
+    label,
+    children: [{ type: "text", text: t, marks: [] }],
+  });
+  let blocks: Block[];
+  if (book.osis === "Ps" && chapter === 23) {
+    const line = (v: number, t: string, indent = 0): { indent: number; children: Inline[] } => ({
+      indent,
+      children: [{ type: "verse", number: v }, word(t, `H${1000 + v}`)],
+    });
+    blocks = [
+      {
+        type: "lines",
+        lines: [
+          line(1, "The Shepherd keeps me; I shall not lack."),
+          line(2, "He makes me lie down in green pastures", 1),
+          line(3, "He restores my soul.", 1),
+          line(4, "Though I walk through the valley, I fear no evil."),
+          line(5, "You prepare a table before me."),
+          line(6, "Goodness and mercy will follow me."),
+        ],
+      },
+    ];
+  } else if (book.osis === "John" && chapter === 3) {
+    blocks = [
+      {
+        type: "heading",
+        level: 2,
+        canonical: false,
+        children: [{ type: "text", text: "Jesus and Nicodemus", marks: [] }],
+      },
+      {
+        type: "paragraph",
+        children: [
+          { type: "verse", number: 1 },
+          word("Now there was a man", "G444"),
+          { type: "text", text: " of the Pharisees named Nicodemus.", marks: [] },
+          note(1, "a", "An invented note on the name."),
+          { type: "verse", number: 2 },
+          { type: "text", text: "He came to Jesus by night and said, ", marks: [] },
+          { type: "text", text: "“Rabbi, we know you are a teacher.”", marks: [] },
+        ],
+      },
+      {
+        type: "paragraph",
+        children: [
+          { type: "verse", number: 3 },
+          { type: "text", text: "Jesus answered him, ", marks: [] },
+          {
+            type: "text",
+            text: "“Unless one is born again, he cannot see the kingdom of God.”",
+            marks: ["jesus"],
+          },
+          {
+            type: "reference",
+            target: "John.1.13",
+            children: [{ type: "text", text: " (John 1:13)", marks: [] }],
+          },
+        ],
+      },
+    ];
+  } else {
+    // Many words with Strong's numbers, as in a real chapter: this is what makes Psalm 119 heavy.
+    const filler = ["the", "word", "of", "the", "LORD", "endures", "for", "ever", "and", "ever"];
+    blocks = [
+      {
+        type: "paragraph",
+        children: Array.from({ length: verses }, (_, i): Inline[] => [
+          { type: "verse", number: i + 1 },
+          ...[`Invented`, "text", "of", `${book.name}`, `${chapter}:${i + 1}`, ...filler].map(
+            (w, j): Inline => ({
+              type: "word",
+              strongs: [`G${100 + j}`],
+              lemma: [`lemma${j}`],
+              morph: [],
+              children: [{ type: "text", text: `${w} `, marks: [] }],
+            }),
+          ),
+        ]).flat(),
+      },
+    ];
+  }
+  return {
+    module,
+    book: book.osis,
+    bookName: book.name,
+    chapter,
+    title: `${book.name} ${chapter}`,
+    previous: null,
+    next: null,
+    direction: "ltr",
+    language: "en",
+    intro:
+      chapter === 1
+        ? [
+            {
+              type: "paragraph",
+              children: [{ type: "text", text: `About ${book.name}.`, marks: [] }],
+            },
+          ]
+        : [],
+    blocks,
+    empty: false,
+    warnings: 0,
+  };
+}
+
+function chapterBefore(books: FakeBook[], book: string, chapter: number): Place | null {
+  const i = books.findIndex((b) => b.osis === book);
+  if (chapter > 1) return { book, chapter: chapter - 1 };
+  const prev = books[i - 1];
+  return prev ? { book: prev.osis, chapter: prev.chapters } : null;
+}
+
+function chapterAfter(books: FakeBook[], book: string, chapter: number): Place | null {
+  const i = books.findIndex((b) => b.osis === book);
+  const b = books[i];
+  if (b && chapter < b.chapters) return { book, chapter: chapter + 1 };
+  const next = books[i + 1];
+  return next ? { book: next.osis, chapter: 1 } : null;
+}
+
 /** What the next fake import does. By default it adds the ASV, as if a zip with it was chosen. */
 export interface FakeImport {
   cancel?: boolean;
@@ -89,18 +255,60 @@ export interface FakeOptions {
   delay?: number;
   /** Make the next setSettings call fail with this message. */
   failSave?: string;
+  /** Books a version has no text for (module id to OSIS ids). */
+  bookless?: Record<string, string[]>;
+  /** Chapters to use instead of the invented ones, keyed `module/Book/chapter`. */
+  chapters?: Record<string, Partial<Chapter>>;
+  /** Where the reading state starts. */
+  reading?: Partial<ReadingState>;
+  /** Chapters that fail, keyed `module/Book/chapter`. */
+  chapterErrors?: Record<string, { code: ErrorCode; message: string }>;
 }
 
 /** An in-memory Api for tests and for running the UI in a plain browser. */
 export function createFakeApi(options: FakeOptions = {}): Api & {
   saved: Settings[];
-  state: { settings: Settings; modules: ModuleSummary[]; importNext: FakeImport; asked: string[] };
+  state: {
+    settings: Settings;
+    modules: ModuleSummary[];
+    importNext: FakeImport;
+    asked: string[];
+    reading: ReadingState;
+    chaptersAsked: string[];
+  };
 } {
   const state = {
     settings: { ...defaultSettings, ...options.settings },
     modules: withRules(options.modules ?? sampleModules()),
     importNext: {} as FakeImport,
     asked: [] as string[],
+    reading: { modules: [], parallel: false, place: null, ...options.reading } as ReadingState,
+    chaptersAsked: [] as string[],
+  };
+  const lacks = (module: string, book: string) =>
+    options.bookless?.[module]?.includes(book) ?? false;
+  const booksOf = (module: string): FakeBook[] => {
+    if (!state.modules.some((m) => m.id === module && m.kind === "bible"))
+      throw new IpcError("module_not_found", `No module named ${module} is installed.`);
+    return FAKE_BOOKS;
+  };
+  const bookIn = (module: string, osis: string): FakeBook => {
+    const book = booksOf(module).find((b) => b.osis === osis);
+    if (!book) throw new IpcError("invalid_reference", `“${osis}” is not a book of ${module}.`);
+    return book;
+  };
+  const withText = (module: string) => booksOf(module).filter((b) => !lacks(module, b.osis));
+  /** As step-core does: installed Bibles only, the default when none is left, a place in range. */
+  const resolveState = (r: ReadingState): ReadingState => {
+    const bibles = state.modules.filter((m) => m.kind === "bible").map((m) => m.id);
+    const kept = r.modules.filter((m, i) => bibles.includes(m) && r.modules.indexOf(m) === i);
+    const first = bibles.includes("BSB") ? "BSB" : bibles[0];
+    const modules = kept.length > 0 ? kept.slice(0, 4) : first ? [first] : [];
+    return {
+      modules,
+      parallel: r.parallel && modules.length > 1,
+      place: r.place ?? { book: "John", chapter: 1 },
+    };
   };
   const importListeners = new Set<(p: ImportProgress) => void>();
   const saved: Settings[] = [];
@@ -161,6 +369,86 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     async onImportProgress(listener) {
       importListeners.add(listener);
       return () => importListeners.delete(listener);
+    },
+    async listBooks(module) {
+      await wait();
+      return booksOf(module).map(
+        (b): BookInfo => ({
+          osis: b.osis,
+          name: b.name,
+          shortName: b.shortName,
+          chapters: b.chapters,
+          verses: Array.from({ length: b.chapters }, (_, i) => fakeVerses(b.osis, i + 1)),
+          testament: b.testament,
+          hasText: !lacks(module, b.osis),
+        }),
+      );
+    },
+    async getChapter(module, book, chapter) {
+      await wait();
+      state.chaptersAsked.push(`${module}/${book}/${chapter}`);
+      const failing = options.chapterErrors?.[`${module}/${book}/${chapter}`];
+      if (failing) throw new IpcError(failing.code, failing.message);
+      const b = bookIn(module, book);
+      if (lacks(module, book))
+        throw new IpcError("no_such_book", `${module} has no text for ${b.name}.`);
+      if (chapter < 1 || chapter > b.chapters)
+        throw new IpcError(
+          "invalid_reference",
+          `${b.name} has ${b.chapters} chapters, so chapter ${chapter} does not exist.`,
+        );
+      const books = withText(module);
+      return {
+        ...fakeChapter(module, b, chapter),
+        previous: chapterBefore(books, book, chapter),
+        next: chapterAfter(books, book, chapter),
+        ...options.chapters?.[`${module}/${book}/${chapter}`],
+      };
+    },
+    async resolveReference(module, input) {
+      await wait();
+      const books = booksOf(module);
+      const m = /^\s*(.+?)\s*(?:(\d+)(?:\s*[:.]\s*(\d+)(?:\s*-\s*(\d+))?)?)?\s*$/.exec(input);
+      const key = (m?.[1] ?? "").toLowerCase().replace(/\.$/, "");
+      const book = books.find((b) =>
+        [b.osis, b.name, b.shortName].some((n) => n.toLowerCase() === key),
+      );
+      if (!m || !book) throw new IpcError("invalid_reference", `“${input}” is not a reference.`);
+      if (!m[2]) return { book: book.osis, chapter: 1 };
+      const chapter = Number(m[2]);
+      if (chapter < 1 || chapter > book.chapters)
+        throw new IpcError(
+          "invalid_reference",
+          `${book.name} has ${book.chapters} chapters, so chapter ${chapter} does not exist.`,
+        );
+      if (!m[3]) return { book: book.osis, chapter };
+      const last = fakeVerses(book.osis, chapter);
+      const verse = Number(m[3]);
+      if (verse < 1 || verse > last)
+        throw new IpcError(
+          "invalid_reference",
+          `${book.name} ${chapter} has ${last} verses, so verse ${verse} does not exist.`,
+        );
+      return m[4]
+        ? { book: book.osis, chapter, verse, verseEnd: Math.min(Number(m[4]), last) }
+        : { book: book.osis, chapter, verse };
+    },
+    async convertPlace(from, to, place) {
+      await wait();
+      booksOf(from);
+      booksOf(to);
+      if (lacks(to, place.book))
+        throw new IpcError("no_such_book", `${to} has no text for ${place.book}.`);
+      return { ...place };
+    },
+    async getReadingState() {
+      await wait();
+      return resolveState(state.reading);
+    },
+    async setReadingState(reading) {
+      await wait();
+      state.reading = resolveState(reading);
+      return { ...state.reading };
     },
     async appInfo() {
       return info;

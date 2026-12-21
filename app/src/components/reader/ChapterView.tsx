@@ -1,0 +1,230 @@
+import { Fragment, type ReactNode, useState } from "react";
+import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
+import type { Block, Chapter, Inline, Mark, Settings } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+
+/** What the page looks like: the settings that matter to the text, and which verses are marked. */
+export interface ViewOptions {
+  settings: Pick<Settings, "redLetters" | "verseNumbers" | "studyMarks" | "textSize">;
+  /** First and last verse to mark (a place with `verse` and `verseEnd`). */
+  marked?: { from: number; to: number } | null;
+  /** The mark has faded (it is shown for a short time unless the person prefers no motion). */
+  faded?: boolean;
+  /** Prefix of the element ids of the verses, so two panes of one page do not clash. */
+  idPrefix?: string;
+}
+
+/** Walks the chapter in order; `verse` is the verse the text being drawn belongs to. */
+interface Walk {
+  opts: ViewOptions;
+  verse: number;
+  seq: number;
+}
+
+const key = (w: Walk, kind: string) => `${kind}-${w.seq++}`;
+
+function isMarked(w: Walk): boolean {
+  const m = w.opts.marked;
+  return !!m && w.verse >= m.from && w.verse <= m.to;
+}
+
+function withMarks(marks: Mark[], children: ReactNode, redLetters: boolean, id: string): ReactNode {
+  return marks.reduce<ReactNode>((inner, mark, i) => {
+    const k = `${id}-${mark}-${i}`;
+    switch (mark) {
+      case "jesus":
+        return redLetters ? <RedLetter key={k}>{inner}</RedLetter> : inner;
+      case "italic":
+      case "added":
+        return <i key={k}>{inner}</i>;
+      case "bold":
+        return <b key={k}>{inner}</b>;
+      case "small_caps":
+      case "divine_name":
+        return (
+          <span key={k} className="[font-variant:small-caps]">
+            {inner}
+          </span>
+        );
+      case "sup":
+        return <sup key={k}>{inner}</sup>;
+      case "sub":
+        return <sub key={k}>{inner}</sub>;
+      default:
+        return inner;
+    }
+  }, children);
+}
+
+/** The text of a verse that is part of the marked range gets the mark. */
+function Marked({ on, faded, children }: { on: boolean; faded: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <mark
+      className={cn(
+        "rounded-sm text-inherit transition-colors duration-700",
+        faded ? "bg-transparent" : "bg-[var(--phrase-highlight)]",
+      )}
+    >
+      {children}
+    </mark>
+  );
+}
+
+/** The design system's boxed note marker; it opens its text right below, in the flow of the verse. */
+function Note({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="ml-fn cursor-pointer bg-transparent p-0 align-super"
+        aria-expanded={open}
+        aria-label={`Note ${label}`}
+        onClick={() => setOpen(!open)}
+      >
+        {label}
+      </button>
+      {open ? (
+        <span
+          role="note"
+          className="my-2 block border-t border-t-[var(--hairline)] pt-2 font-(family-name:--font-sans) text-[14px] leading-[1.6] text-muted"
+        >
+          <span className="ml-fn align-baseline text-[12px]">{label}</span> {children}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function inlineNode(node: Inline, w: Walk): ReactNode {
+  switch (node.type) {
+    case "verse": {
+      w.verse = node.number;
+      const id = `${w.opts.idPrefix ?? "v"}${node.number}`;
+      // The anchor stays when the numbers are hidden, so a place can still be scrolled to.
+      return w.opts.settings.verseNumbers ? (
+        <VerseNumber key={key(w, "v")} n={node.number} id={id} />
+      ) : (
+        <span key={key(w, "v")} id={id} data-verse={node.number} />
+      );
+    }
+    case "text": {
+      const id = key(w, "t");
+      return (
+        <Marked key={id} on={isMarked(w)} faded={!!w.opts.faded}>
+          {withMarks(node.marks, node.text, w.opts.settings.redLetters, id)}
+        </Marked>
+      );
+    }
+    case "word": {
+      const id = key(w, "w");
+      const inner = inlineList(node.children, w);
+      // Without Study marks a word is just its text: fewer elements in a long chapter.
+      return w.opts.settings.studyMarks ? (
+        <StrongsWord
+          key={id}
+          data={{
+            strongs: node.strongs.join(" "),
+            lemma: node.lemma.join(" "),
+            morph: node.morph.join(" "),
+          }}
+        >
+          {inner}
+        </StrongsWord>
+      ) : (
+        <Fragment key={id}>{inner}</Fragment>
+      );
+    }
+    case "note": {
+      // The text of a note is not marked, and does not move the verse the walk is at.
+      const inner = inlineList(node.children, { ...w, opts: { ...w.opts, marked: null } });
+      return (
+        <Note key={key(w, "n")} label={node.label}>
+          {inner}
+        </Note>
+      );
+    }
+    case "reference":
+      // A cross-reference is shown as its text.
+      return <Fragment key={key(w, "r")}>{inlineList(node.children, w)}</Fragment>;
+    case "variant":
+      // A variant reading is kept in the data and not shown yet.
+      return null;
+  }
+}
+
+function inlineList(nodes: Inline[], w: Walk): ReactNode[] {
+  return nodes.map((n) => inlineNode(n, w));
+}
+
+function blockNode(block: Block, w: Walk): ReactNode {
+  switch (block.type) {
+    case "heading": {
+      const Tag = (block.level ?? 1) <= 2 ? "h2" : "h3";
+      return (
+        <Tag
+          key={key(w, "h")}
+          className="ml-sec"
+          // A psalm title that is part of the verse is centred and upright-weight.
+          style={block.canonical ? { textAlign: "center", fontWeight: 400 } : undefined}
+        >
+          {inlineList(block.children, w)}
+        </Tag>
+      );
+    }
+    case "paragraph":
+      return (
+        // Inline, because the page's `p { margin: 0 }` would win over a utility class.
+        <p key={key(w, "p")} style={{ marginBottom: 14 }}>
+          {inlineList(block.children, w)}
+        </p>
+      );
+    case "lines":
+      return (
+        <div key={key(w, "l")} className="mb-3.5">
+          {block.lines.map((line) => (
+            <div
+              key={key(w, "line")}
+              // A line that wraps hangs under its start; each level indents one step further.
+              style={{ paddingInlineStart: `${(line.indent + 1) * 1.5}em`, textIndent: "-1.5em" }}
+            >
+              {inlineList(line.children, w)}
+            </div>
+          ))}
+        </div>
+      );
+  }
+}
+
+/** Draw blocks of a chapter. Pure: the same chapter and options draw the same page. */
+export function Blocks({ blocks, opts }: { blocks: Block[]; opts: ViewOptions }) {
+  const w: Walk = { opts, verse: 0, seq: 0 };
+  return <>{blocks.map((b) => blockNode(b, w))}</>;
+}
+
+/** The text of one chapter, in the settings the person chose. */
+export function ChapterView({ chapter, opts }: { chapter: Chapter; opts: ViewOptions }) {
+  const { textSize } = opts.settings;
+  return (
+    <Scripture
+      study={opts.settings.studyMarks}
+      className="[&_.ml-sw]:pointer-events-none [&_.ml-sw]:cursor-default"
+      // The column is set by the screen; the design system's narrower default would leave it ragged.
+      style={{
+        fontSize: textSize,
+        lineHeight: `${Math.round(textSize * 1.68)}px`,
+        maxWidth: "none",
+      }}
+    >
+      <div dir={chapter.direction} lang={chapter.language}>
+        {chapter.intro.length > 0 ? (
+          <section aria-label={`About ${chapter.bookName}`} className="mb-6 text-muted">
+            <Blocks blocks={chapter.intro} opts={{ ...opts, marked: null }} />
+          </section>
+        ) : null}
+        <Blocks blocks={chapter.blocks} opts={opts} />
+      </div>
+    </Scripture>
+  );
+}

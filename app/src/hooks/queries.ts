@@ -3,12 +3,23 @@ import { useEffect, useState } from "react";
 import type { ImportSource } from "@/ipc/api";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
-import type { AppError, ImportProgress, InstallProgress, Settings } from "@/ipc/types";
+import type {
+  AppError,
+  ImportProgress,
+  InstallProgress,
+  Place,
+  ReadingState,
+  Settings,
+} from "@/ipc/types";
 
 export const keys = {
   settings: ["settings"] as const,
   modules: ["modules"] as const,
   appInfo: ["appInfo"] as const,
+  reading: ["reading"] as const,
+  books: (module: string) => ["books", module] as const,
+  chapter: (module: string, book: string, chapter: number) =>
+    ["chapter", module, book, chapter] as const,
 };
 
 export function useSettings() {
@@ -101,6 +112,62 @@ export function useImportModules() {
     error: mutation.isError ? toIpcError(mutation.error) : null,
     dismiss: mutation.reset,
   };
+}
+
+/** The books of a version. Waits until a version is known. */
+export function useBooks(module: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.books(module ?? ""),
+    queryFn: () => api.listBooks(module ?? ""),
+    enabled: !!module,
+    staleTime: 60_000,
+  });
+}
+
+/** One chapter. Kept for a minute so going back and forth costs no call. */
+export function useChapter(module: string | undefined, book: string, chapter: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.chapter(module ?? "", book, chapter),
+    queryFn: () => api.getChapter(module ?? "", book, chapter),
+    enabled: !!module,
+    staleTime: 60_000,
+  });
+}
+
+/** Where the Reader was left: versions, parallel on or off, and the place. */
+export function useReadingState() {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.reading,
+    queryFn: () => api.getReadingState(),
+    staleTime: Infinity,
+  });
+}
+
+/** Remember the reading state. The screen does not wait for the file to be written. */
+export function useRememberReading() {
+  const api = useApi();
+  const qc = useQueryClient();
+  const mutation = useMutation({
+    scope: { id: "reading" },
+    mutationFn: (next: ReadingState) => api.setReadingState(next),
+    onSuccess: (saved) => qc.setQueryData(keys.reading, saved),
+  });
+  const { mutate } = mutation; // stable between renders, so effects that call it do not loop
+  return mutate;
+}
+
+export function samePlace(a: Place | null | undefined, b: Place | null | undefined): boolean {
+  return (
+    !!a &&
+    !!b &&
+    a.book === b.book &&
+    a.chapter === b.chapter &&
+    a.verse === b.verse &&
+    a.verseEnd === b.verseEnd
+  );
 }
 
 export function useAppInfo() {

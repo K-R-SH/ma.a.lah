@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use step_core::{
-    library::InstallProgress, AppInfo, Dirs, Error, ErrorCode, ImportProgress, ImportReport,
-    InstallStatus, ModuleSummary, Settings, StepCore,
+    library::InstallProgress, AppInfo, BookInfo, Chapter, Dirs, Error, ErrorCode, ImportProgress,
+    ImportReport, InstallStatus, ModuleSummary, Place, ReadingState, Settings, StepCore,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -109,6 +109,57 @@ fn pick_and_import(
     }
 }
 
+/// The books of a version, in its own order, for the pickers.
+#[tauri::command]
+async fn list_books(state: State<'_, AppState>, module: String) -> Result<Vec<BookInfo>, Error> {
+    state.core.library.books(&module)
+}
+
+/// One chapter of a version, ready to draw.
+#[tauri::command]
+async fn get_chapter(
+    state: State<'_, AppState>,
+    module: String,
+    book: String,
+    chapter: u32,
+) -> Result<Chapter, Error> {
+    state.core.library.chapter(&module, &book, chapter)
+}
+
+/// Turn what the user typed (`Jn 3:16`) into a place of this version.
+#[tauri::command]
+async fn resolve_reference(
+    state: State<'_, AppState>,
+    module: String,
+    text: String,
+) -> Result<Place, Error> {
+    state.core.library.resolve_reference(&module, &text)
+}
+
+/// Carry a place over to another version, through the verse mapping.
+#[tauri::command]
+async fn convert_place(
+    state: State<'_, AppState>,
+    from: String,
+    to: String,
+    place: Place,
+) -> Result<Place, Error> {
+    state.core.library.convert_place(&from, &to, &place)
+}
+
+#[tauri::command]
+async fn get_reading_state(state: State<'_, AppState>) -> Result<ReadingState, Error> {
+    state.core.reading_state()
+}
+
+#[tauri::command]
+async fn set_reading_state(
+    state: State<'_, AppState>,
+    reading: ReadingState,
+) -> Result<ReadingState, Error> {
+    state.core.set_reading_state(reading)
+}
+
 #[tauri::command]
 fn app_info(state: State<'_, AppState>) -> AppInfo {
     AppInfo {
@@ -150,7 +201,13 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         remove_module,
         import_modules,
         app_info,
-        install_status
+        install_status,
+        list_books,
+        get_chapter,
+        resolve_reference,
+        convert_place,
+        get_reading_state,
+        set_reading_state
     ])
 }
 

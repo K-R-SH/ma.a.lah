@@ -69,14 +69,10 @@ describe("navigation", () => {
     expect(tabs).toEqual(["Read", "Search", "Library", "Notes", "Settings"]);
   });
 
-  it("has an empty Reader frame", () => {
-    renderApp(createFakeApi(), "/read");
-    expect(screen.getByRole("heading", { name: "Read" })).toBeInTheDocument();
-  });
-
   it("sends unknown addresses to Read", async () => {
     renderApp(createFakeApi(), "/search");
-    expect(await screen.findByRole("heading", { name: "Read" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "John 1" })).toBeInTheDocument();
+    expect(inRail("Read")).toHaveAttribute("aria-current", "page");
   });
 });
 

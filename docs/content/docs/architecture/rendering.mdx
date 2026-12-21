@@ -12,7 +12,7 @@ description: From verse bytes to a React component tree, without XSLT.
 1. The parser builds a [document tree](/docs/domain/document-model).
 2. `step-core` adds view-specific data (selected options, note numbering, verse grouping).
 3. The tree is sent to the UI as JSON.
-4. React renders one component per node type.
+4. React renders one component per node type. The Reader does this in `ChapterView`: it walks the chapter once, in order, so it always knows which verse the text it draws belongs to (a marked verse range, the verse anchors and the notes need that).
 
 ## Why not keep XSLT
 
@@ -24,7 +24,13 @@ description: From verse bytes to a React component tree, without XSLT.
 
 - Options such as "show Strong's numbers" or "hide notes" are props, not a second XSLT run.
 - Words carry data attributes through the tree, so taps do not parse HTML.
-- Long chapters use list virtualisation.
+- A chapter is drawn whole, not virtualised. Virtualising would break find-in-page, scrolling to a verse and selecting across a long stretch. Without Study marks a word is just its text; with them, each word with Strong's data is its own element.
+- Where a module marks structure, it is drawn: poetry lines with their indentation, paragraphs, headings. Where it does not, the text flows. A verse range in the address (`?v=16-18`) is marked, and the mark fades after a moment unless the person prefers no motion.
+- A note marker (the design system's boxed letter) opens its text in place, under the verse, in the style the design gives to a footnote at the end of a chapter. A cross-reference is shown as its text, and a variant reading is kept in the data and not shown yet.
+
+## How long a long chapter takes
+
+The test `chapterView.test.tsx` draws Psalm 119 with Study marks on (about 2,600 words, 2,800 elements) and fails above 300 ms, or above one second when it runs in CI, where the shared runners with coverage on are much slower (472 ms measured). It takes the best of three draws, so a busy machine does not fail it. In the test environment (jsdom, no layout) the figure is between 70 and 320 ms on a developer machine, the first draw being the slowest. A browser also does layout and paint, so the figure for a real window is in the pull request that added the Reader (60 to 155 ms in Chromium). If a slow device misses the limit, the first remedy is to draw only the verses near the view; that is not built.
 - Poetry and indentation are real nodes, not CSS hacks over text.
 
 ## Porting the stylesheet
