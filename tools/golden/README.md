@@ -4,7 +4,7 @@
 
 Running it twice on the same input gives byte-identical files.
 
-Two more programs sit beside it. `ConfDump.java` prints selected parsed configuration values per module, to compare with another reader. `Search.java` builds JSword's own Lucene index for a module and prints the verses each query finds (queries `t:<words>` or `s:<G1234>`); run it with `-Duser.home=<empty dir>` and a UTF-8 locale so the index goes to a scratch folder and Greek and Hebrew arguments survive.
+Two more programs sit beside it. `ConfDump.java` prints selected parsed configuration values per module, to compare with another reader. `Search.java` builds JSword's own Lucene index for a module and prints the verses each query finds (queries `t:<words>`, `p:<phrase>` or `s:<G1234 ...>`); run it with `-Duser.home=<empty dir>` and a UTF-8 locale so the index goes to a scratch folder and Greek and Hebrew arguments survive.
 
 ## Build and run
 

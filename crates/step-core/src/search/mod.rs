@@ -1,0 +1,180 @@
+//! Search: one Tantivy index per Bible, built in the background, and the queries over it.
+//!
+//! The text that is searched is [`verse_text`], the words are [`tokens`], and both are the same for
+//! indexing, querying and marking the results.
+
+mod index;
+mod query;
+mod service;
+mod text;
+mod tokens;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+pub use service::Search;
+pub use text::{verse_text, VerseText};
+pub use tokens::{fold, tokens, Word};
+
+use crate::error::Error;
+use crate::reading::Place;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchMode {
+    /// Every word, anywhere in the verse.
+    Words,
+    /// The words next to each other, in order.
+    Phrase,
+    /// Every Strong's number.
+    Strongs,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Scope {
+    All,
+    OldTestament,
+    NewTestament,
+    /// A typed book or passage range: `John`, `Gen-Deut`, `Mt 5-7`.
+    Range {
+        text: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct SearchQuery {
+    pub module: String,
+    pub mode: SearchMode,
+    pub text: String,
+    pub scope: Scope,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Progress {
+    pub done: u32,
+    /// 0 while the build waits its turn.
+    pub total: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchState {
+    Ready,
+    Building,
+}
+
+/// A stretch of a shown verse.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Marked {
+    pub text: String,
+    /// The query matched it.
+    pub marked: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Hit {
+    pub place: Place,
+    pub text: Vec<Marked>,
+}
+
+/// A number the matched words carry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct StrongsMatch {
+    pub number: String,
+    /// In how many of the listed verses.
+    pub count: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub headword: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub transliteration: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResults {
+    pub state: SearchState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub progress: Option<Progress>,
+    /// All the hits in the scope.
+    pub total: u32,
+    /// The requested page of them.
+    pub hits: Vec<Hit>,
+    pub has_strongs_data: bool,
+    /// Words and phrase searches, first page only.
+    pub strongs_matches: Vec<StrongsMatch>,
+    /// Why there is nothing to search: the Bible lacks the testament.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub scope_note: Option<String>,
+}
+
+impl SearchResults {
+    fn building(progress: Option<Progress>) -> SearchResults {
+        SearchResults {
+            state: SearchState::Building,
+            progress,
+            total: 0,
+            hits: Vec::new(),
+            has_strongs_data: false,
+            strongs_matches: Vec::new(),
+            scope_note: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum IndexState {
+    Ready,
+    Building,
+    NoIndex,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexStatus {
+    pub state: IndexState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub progress: Option<Progress>,
+    /// Known once the index is built.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub has_strongs_data: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum CountScope {
+    Ot,
+    Nt,
+    Both,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct StrongsCount {
+    pub state: SearchState,
+    pub count: u32,
+    pub scope: CountScope,
+}
+
+/// What a build tells the shell.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum IndexEvent {
+    Progress {
+        module: String,
+        done: u32,
+        total: u32,
+    },
+    Done {
+        module: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        error: Option<Error>,
+    },
+}

@@ -3,21 +3,21 @@
 Work is split into two PRs (E and F; A to D are `add-tei-parser` and `add-word-study`). Each waits for the previous one. No code is written before the plan is approved.
 
 ## 0. Before code
-- [ ] 0.1 You review this plan and answer the questions in `design.md`
+- [x] 0.1 You review this plan and answer the questions in `design.md`
 
 ## 1. step-core: search (PR E)
-- [ ] 1.1 `StrongsNumber` (from `add-word-study`, or here if that has not merged), normalisation tests
-- [ ] 1.2 `verse_text`: flatten a verse document (included and excluded node rules, spacing, per-range Strong's numbers) with tests for notes, variants, headings, poetry lines and Hebrew
-- [ ] 1.3 The fold tokenizer (UAX #29, maqaf, range-based mark folding, final sigma), with tests per script (Latin, Greek polytonic, Hebrew pointed and cantillated, Arabic and Devanagari unchanged) and a test that the index and the query use the same function
-- [ ] 1.4 Index build (verse numbers 1 and up only): schema, worker, progress, atomic rename, `meta.json`, cancel, cleanup of old and half-built directories, bumped schema version
-- [ ] 1.5 Build queue: after install and import, for the bundled BSB after first start, and on demand; hooks in the Library's install, import and remove paths
-- [ ] 1.6 Queries: words, phrase, Strong's; scope (whole, OT, NT, passage text) with the module's versification; paging
-- [ ] 1.7 Highlighting and cutting long verses; `Matches by Strong's number`; `count_strongs`
-- [ ] 1.8 Recorded query list: extend `tools/golden/Search.java` and the spike's 44 queries (words, accents, Hebrew points, Strong's padded and unpadded) with phrase queries in English, Greek and Hebrew, one-word phrases, a phrase across a maqaf and across a line break, and common words. Record JSword's sets for the fixture modules; list every difference with its reason in `tests/golden/CHANGES.md`
-- [ ] 1.9 Phrase check with the real `verse_text` and tokenizer: repeat the spike's 31 phrase queries (listed in `design.md`) against a brute-force scan before anything else is built on top; report the result
-- [ ] 1.10 Tests: every query of the list equals the scan, and equals JSword's or is a listed superset; a damaged index is rebuilt; a replaced module gets a new index; highlighting marks at least one token for every hit
-- [ ] 1.11 Figures on the full BSB, in release mode: build time, index size, search time of a common word; in the PR. Compare with the 10 s rebuild and 100 ms search targets
-- [ ] 1.12 `cargo deny` and the coverage floors; new dependencies noted in the PR
+- [x] 1.1 `StrongsNumber` (from `add-word-study`, or here if that has not merged), normalisation tests
+- [x] 1.2 `verse_text`: flatten a verse document (included and excluded node rules, spacing, per-range Strong's numbers) with tests for notes, variants, headings, poetry lines and Hebrew
+- [x] 1.3 The fold tokenizer (UAX #29, maqaf, range-based mark folding, final sigma), with tests per script (Latin, Greek polytonic, Hebrew pointed and cantillated, Arabic and Devanagari unchanged) and a test that the index and the query use the same function
+- [x] 1.4 Index build (verse numbers 1 and up only): schema, worker, progress, atomic rename, `built.json`, cancel, cleanup of old and half-built directories, bumped schema version
+- [x] 1.5 Build queue: after install and import, for the bundled BSB after first start, and on demand; hooks in the Library's install, import and remove paths
+- [x] 1.6 Queries: words, phrase, Strong's; scope (whole, OT, NT, passage text) with the module's versification; paging
+- [x] 1.7 Highlighting and cutting long verses; `Matches by Strong's number`; `count_strongs`
+- [x] 1.8 Recorded query list: extend `tools/golden/Search.java` and the spike's 44 queries (words, accents, Hebrew points, Strong's padded and unpadded) with phrase queries in English, Greek and Hebrew, one-word phrases, a phrase across a maqaf and across a line break, and common words. Record JSword's sets for the fixture modules; list every difference with its reason in `tests/golden/CHANGES.md`
+- [x] 1.9 Phrase check with the real `verse_text` and tokenizer: repeat the spike's 31 phrase queries (listed in `design.md`) against a brute-force scan before anything else is built on top; report the result
+- [x] 1.10 Tests: every query of the list equals the scan, and equals JSword's or is a listed superset; a damaged index is rebuilt; a replaced module gets a new index; highlighting marks at least one token for every hit
+- [x] 1.11 Figures on the full BSB, in release mode: build time, index size, search time of a common word; in the PR. Compare with the 10 s rebuild and 100 ms search targets
+- [x] 1.12 `cargo deny` and the coverage floors; new dependencies noted in the PR
 
 ## 2. src-tauri and the Search screen (PR F)
 - [ ] 2.1 Commands `search`, `index_status`, `ensure_index`, `count_strongs`; events `index-progress` and `index-done`; `Api`, the Tauri implementation and the fake `Api` (a tiny invented Bible)

@@ -1,0 +1,495 @@
+//! The queries: words, a phrase or Strong's numbers, in a part of the Bible, a page at a time.
+//! Results are in Bible order; there is no scoring.
+
+use std::collections::HashMap;
+use std::ops::Range;
+
+use jsword_rs::passage::Passage;
+use jsword_rs::versification::{Testament, Versification};
+use tantivy::collector::DocSetCollector;
+use tantivy::query::{BooleanQuery, Occur, PhraseQuery, Query, TermQuery};
+use tantivy::schema::{Field, IndexRecordOption};
+use tantivy::{Index, Term};
+
+use super::index::{self, failed, Fields};
+use super::text::{verse_text, VerseText};
+use super::tokens::{tokens, Word};
+use super::{
+    CountScope, Hit, Marked, Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState,
+    StrongsCount, StrongsMatch,
+};
+use crate::error::{Error, ErrorCode, Result};
+use crate::library::Library;
+use crate::reading::{read_err, Handle, Place};
+use crate::study::StrongsNumber;
+
+/// A shown verse is cut when it is longer than this, keeping the first match in sight.
+const LONGEST: usize = 240;
+/// How much text before the first match a cut verse keeps.
+const LEAD: usize = 80;
+
+/// What is looked for, read from the query's text.
+enum Sought {
+    Words(Vec<String>),
+    Phrase(Vec<String>),
+    Strongs(Vec<StrongsNumber>),
+}
+
+impl Sought {
+    /// `None` when there is nothing to look for.
+    fn read(mode: SearchMode, text: &str) -> Result<Option<Sought>> {
+        let words = || {
+            tokens(text)
+                .into_iter()
+                .map(|w| w.folded)
+                .collect::<Vec<_>>()
+        };
+        let sought = match mode {
+            SearchMode::Words => Sought::Words(words()),
+            SearchMode::Phrase => Sought::Phrase(words()),
+            SearchMode::Strongs => Sought::Strongs(
+                text.split_whitespace()
+                    .map(|item| {
+                        StrongsNumber::parse(item).ok_or_else(|| {
+                            Error::new(
+                                ErrorCode::BadStrongsNumber,
+                                format!(
+                                    "Write G (Greek) or H (Hebrew) before the number, as in G509. \"{item}\" is not a Strong's number."
+                                ),
+                            )
+                        })
+                    })
+                    .collect::<Result<_>>()?,
+            ),
+        };
+        let empty = match &sought {
+            Sought::Words(w) | Sought::Phrase(w) => w.is_empty(),
+            Sought::Strongs(n) => n.is_empty(),
+        };
+        Ok((!empty).then_some(sought))
+    }
+
+    fn query(&self, f: Fields) -> Box<dyn Query> {
+        let term = |field: Field, text: &str| -> Box<dyn Query> {
+            Box::new(TermQuery::new(
+                Term::from_field_text(field, text),
+                IndexRecordOption::Basic,
+            ))
+        };
+        let all = |queries: Vec<Box<dyn Query>>| -> Box<dyn Query> {
+            Box::new(BooleanQuery::new(
+                queries.into_iter().map(|q| (Occur::Must, q)).collect(),
+            ))
+        };
+        match self {
+            Sought::Words(w) => all(w.iter().map(|w| term(f.text, w)).collect()),
+            Sought::Phrase(w) => match w.as_slice() {
+                [one] => term(f.text, one),
+                _ => Box::new(PhraseQuery::new(
+                    w.iter().map(|w| Term::from_field_text(f.text, w)).collect(),
+                )),
+            },
+            Sought::Strongs(n) => all(n.iter().map(|n| term(f.strongs, &n.to_string())).collect()),
+        }
+    }
+
+    /// The stretches of a verse that matched.
+    fn marks(&self, verse: &VerseText) -> Vec<Range<usize>> {
+        let words = tokens(&verse.text);
+        let range = |w: &Word| w.start..w.end;
+        match self {
+            Sought::Words(sought) => words
+                .iter()
+                .filter(|w| sought.contains(&w.folded))
+                .map(range)
+                .collect(),
+            Sought::Phrase(sought) => words
+                .windows(sought.len())
+                .filter(|run| run.iter().map(|w| &w.folded).eq(sought.iter()))
+                .map(|run| run[0].start..run[run.len() - 1].end)
+                .fold(Vec::new(), join),
+            Sought::Strongs(sought) => verse
+                .tagged
+                .iter()
+                .filter(|(_, numbers)| {
+                    numbers
+                        .iter()
+                        .any(|n| sought.iter().any(|s| carries(*n, *s)))
+                })
+                .map(|(r, _)| r.clone())
+                .collect(),
+        }
+    }
+}
+
+/// Whether a word tagged `tag` carries the number looked for: without a letter, any extension of
+/// the number counts.
+fn carries(tag: StrongsNumber, sought: StrongsNumber) -> bool {
+    if sought.suffix.is_some() {
+        tag == sought
+    } else {
+        tag.entry() == sought
+    }
+}
+
+/// Add a range, joining it to the one before when they overlap (a phrase that repeats a word).
+fn join(mut ranges: Vec<Range<usize>>, next: Range<usize>) -> Vec<Range<usize>> {
+    match ranges.last_mut() {
+        Some(last) if next.start <= last.end => last.end = last.end.max(next.end),
+        _ => ranges.push(next),
+    }
+    ranges
+}
+
+/// The verse as pieces, marked where it matched, and cut around the first match when it is long.
+fn pieces(verse: &VerseText, marks: &[Range<usize>]) -> Vec<Marked> {
+    let text = verse.text.as_str();
+    let (from, to) = window(text, marks.first().map_or(0, |m| m.start));
+    let mut out = Vec::new();
+    let mut at = from;
+    let mut push = |range: Range<usize>, marked: bool| {
+        if !range.is_empty() {
+            out.push(Marked {
+                text: text[range].to_owned(),
+                marked,
+            });
+        }
+    };
+    for m in marks {
+        let (start, end) = (m.start.clamp(at, to), m.end.clamp(at, to));
+        if start < end {
+            push(at..start, false);
+            push(start..end, true);
+            at = end;
+        }
+    }
+    push(at..to, false);
+    if from > 0 {
+        out.insert(0, ellipsis());
+    }
+    if to < text.len() {
+        out.push(ellipsis());
+    }
+    out
+}
+
+fn ellipsis() -> Marked {
+    Marked {
+        text: "…".to_owned(),
+        marked: false,
+    }
+}
+
+/// The part of the text to show: all of it, or about [`LONGEST`] bytes that hold `first`, cut
+/// between words.
+fn window(text: &str, first: usize) -> (usize, usize) {
+    if text.chars().count() <= LONGEST {
+        return (0, text.len());
+    }
+    let back = |from: usize, chars: usize| {
+        text[..from]
+            .char_indices()
+            .rev()
+            .nth(chars.saturating_sub(1))
+            .map_or(0, |(i, _)| i)
+    };
+    let ahead = |from: usize, chars: usize| {
+        text[from..]
+            .char_indices()
+            .nth(chars)
+            .map_or(text.len(), |(i, _)| from + i)
+    };
+    let mut start = back(first, LEAD);
+    if start > 0 {
+        start = text[start..first]
+            .find(char::is_whitespace)
+            .map_or(first, |i| start + i + 1);
+    }
+    let mut end = ahead(start, LONGEST);
+    if end < text.len() {
+        end = text[first..end]
+            .rfind(char::is_whitespace)
+            .map_or(end, |i| first + i);
+    }
+    (start, end.max(start))
+}
+
+/// Every verse ordinal that matches, in order.
+fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
+    let searcher = index.reader().map_err(failed)?.searcher();
+    let found = searcher.search(query, &DocSetCollector).map_err(failed)?;
+    let mut columns = HashMap::new();
+    let mut out = Vec::with_capacity(found.len());
+    for address in found {
+        let column = match columns.entry(address.segment_ord) {
+            std::collections::hash_map::Entry::Occupied(c) => c.into_mut(),
+            std::collections::hash_map::Entry::Vacant(v) => v.insert(
+                searcher
+                    .segment_reader(address.segment_ord)
+                    .fast_fields()
+                    .u64("ord")
+                    .map_err(failed)?,
+            ),
+        };
+        if let Some(ordinal) = column.first(address.doc_id) {
+            out.push(u32::try_from(ordinal).map_err(failed)?);
+        }
+    }
+    out.sort_unstable();
+    Ok(out)
+}
+
+/// The verse ordinals a scope allows, as inclusive ranges, or why the Bible has none there.
+enum Allowed {
+    All,
+    Within(Vec<(u32, u32)>),
+    Nothing(String),
+}
+
+impl Allowed {
+    fn holds(&self, ordinal: u32) -> bool {
+        match self {
+            Allowed::All => true,
+            Allowed::Within(r) => r.iter().any(|&(a, b)| (a..=b).contains(&ordinal)),
+            Allowed::Nothing(_) => false,
+        }
+    }
+}
+
+/// The names of the testaments the module has text in.
+fn testaments(h: &Handle) -> Result<(bool, bool)> {
+    let v11n = h.v11n();
+    let entries = h.module.entry_ordinals().map_err(|e| read_err(h.id(), e))?;
+    let has = |t: Testament| {
+        entries
+            .iter()
+            .any(|&o| v11n.testament(o) == t && v11n.decode_ordinal(o).2 > 0)
+    };
+    Ok((has(Testament::Old), has(Testament::New)))
+}
+
+fn testament_range(v11n: &Versification, testament: Testament) -> (u32, u32) {
+    match testament {
+        Testament::Old => (0, v11n.max_ot_ordinal()),
+        Testament::New => (v11n.max_ot_ordinal() + 1, v11n.max_ordinal()),
+    }
+}
+
+fn allowed(h: &Handle, scope: &Scope) -> Result<Allowed> {
+    let v11n = h.v11n();
+    let (testament, name) = match scope {
+        Scope::All => return Ok(Allowed::All),
+        Scope::OldTestament => (Testament::Old, "Old Testament"),
+        Scope::NewTestament => (Testament::New, "New Testament"),
+        Scope::Range { text } => return range(h, text.trim()),
+    };
+    let (old, new) = testaments(h)?;
+    let has = match testament {
+        Testament::Old => old,
+        Testament::New => new,
+    };
+    Ok(if has {
+        Allowed::Within(vec![testament_range(v11n, testament)])
+    } else {
+        Allowed::Nothing(format!("The Bible has no {name} text."))
+    })
+}
+
+/// A typed book or passage range, in the module's own numbering.
+fn range(h: &Handle, text: &str) -> Result<Allowed> {
+    let v11n = h.v11n();
+    let wrong = |why: String| Error::new(ErrorCode::InvalidScope, why);
+    let has = || -> Result<String> {
+        let (old, new) = testaments(h)?;
+        Ok(match (old, new) {
+            (true, false) => "the Old Testament",
+            (false, true) => "the New Testament",
+            _ => "the Old and New Testaments",
+        }
+        .to_owned())
+    };
+    let parsed = Passage::parse(v11n, text).ok().filter(|p| !p.is_empty());
+    let Some(passage) = parsed else {
+        return Err(wrong(format!(
+            "\"{text}\" is not a book or passage. {} has {}.",
+            h.description,
+            has()?
+        )));
+    };
+    let ranges = passage.ranges().to_vec();
+    let entries = h.module.entry_ordinals().map_err(|e| read_err(h.id(), e))?;
+    let within = Allowed::Within(ranges);
+    if !entries
+        .iter()
+        .any(|&o| v11n.decode_ordinal(o).2 > 0 && within.holds(o))
+    {
+        return Err(wrong(format!(
+            "{} has no text for \"{text}\". It has {}.",
+            h.description,
+            has()?
+        )));
+    }
+    Ok(within)
+}
+
+fn place(v11n: &Versification, ordinal: u32) -> Place {
+    let (book, chapter, verse) = v11n.decode_ordinal(ordinal);
+    Place {
+        book: book.to_owned(),
+        chapter,
+        verse: Some(verse),
+        verse_end: None,
+    }
+}
+
+impl Search {
+    /// Search one Bible. Never waits for a build: a Bible without an index is queued at the head
+    /// and the answer says so, with progress. An index that cannot be read is built again.
+    pub fn search(
+        &self,
+        library: &Library,
+        query: &SearchQuery,
+        offset: u32,
+        limit: u32,
+    ) -> Result<SearchResults> {
+        let h = library.handle(&query.module)?;
+        let sought = Sought::read(query.mode, &query.text)?;
+        let allowed = allowed(&h, &query.scope)?;
+        let Some((dir, meta)) = self.finished(&query.module)? else {
+            if let Some(e) = self.failure(&query.module) {
+                // report it once; the next search tries again
+                self.ensure_index(&query.module, true)?;
+                return Err(e);
+            }
+            self.ensure_index(&query.module, true)?;
+            return Ok(SearchResults::building(self.progress(&query.module)));
+        };
+        let mut results = SearchResults {
+            state: SearchState::Ready,
+            has_strongs_data: meta.words_with_strongs > 0,
+            ..SearchResults::building(None)
+        };
+        if let Allowed::Nothing(why) = &allowed {
+            results.scope_note = Some(why.clone());
+            return Ok(results);
+        }
+        let Some(sought) = sought else {
+            return Ok(results);
+        };
+        let found = index::open(&dir)
+            .and_then(|(index, fields)| matching(&index, sought.query(fields).as_ref()));
+        let found = match found {
+            Ok(f) => f,
+            Err(_) => {
+                self.rebuild(&query.module)?;
+                return Ok(SearchResults::building(self.progress(&query.module)));
+            }
+        };
+        let found: Vec<u32> = found.into_iter().filter(|&o| allowed.holds(o)).collect();
+        results.total = u32::try_from(found.len()).unwrap_or(u32::MAX);
+        let mut carried: HashMap<StrongsNumber, u32> = HashMap::new();
+        for &ordinal in found.iter().skip(offset as usize).take(limit as usize) {
+            let doc = h
+                .module
+                .read_ordinal_doc(ordinal)
+                .map_err(|e| read_err(h.id(), e))?;
+            let verse = verse_text(&doc);
+            let marks = sought.marks(&verse);
+            count_carried(&verse, &marks, &mut carried);
+            results.hits.push(Hit {
+                place: place(h.v11n(), ordinal),
+                text: pieces(&verse, &marks),
+            });
+        }
+        if offset == 0 && !matches!(sought, Sought::Strongs(_)) {
+            results.strongs_matches = top_matches(library, carried);
+        }
+        Ok(results)
+    }
+
+    /// How many verses of a Bible carry a number, and in which testament. Queues the index when
+    /// there is none.
+    pub fn count_strongs(
+        &self,
+        library: &Library,
+        module: &str,
+        number: &str,
+    ) -> Result<StrongsCount> {
+        let h = library.handle(module)?;
+        let number = StrongsNumber::parse(number).ok_or_else(|| {
+            Error::new(
+                ErrorCode::BadStrongsNumber,
+                format!("\"{number}\" is not a Strong's number."),
+            )
+        })?;
+        let Some((dir, _)) = self.finished(module)? else {
+            self.ensure_index(module, true)?;
+            return Ok(StrongsCount {
+                state: SearchState::Building,
+                count: 0,
+                scope: CountScope::Both,
+            });
+        };
+        let sought = Sought::Strongs(vec![number]);
+        let found = index::open(&dir)
+            .and_then(|(index, fields)| matching(&index, sought.query(fields).as_ref()));
+        let Ok(found) = found else {
+            self.rebuild(module)?;
+            return Ok(StrongsCount {
+                state: SearchState::Building,
+                count: 0,
+                scope: CountScope::Both,
+            });
+        };
+        let v11n = h.v11n();
+        let old = found.iter().any(|&o| v11n.testament(o) == Testament::Old);
+        let new = found.iter().any(|&o| v11n.testament(o) == Testament::New);
+        Ok(StrongsCount {
+            state: SearchState::Ready,
+            count: u32::try_from(found.len()).unwrap_or(u32::MAX),
+            scope: match (old, new) {
+                (true, false) => CountScope::Ot,
+                (false, true) => CountScope::Nt,
+                _ => CountScope::Both,
+            },
+        })
+    }
+}
+
+/// Count, once for this verse, each number on a tagged word that a match touches.
+fn count_carried(
+    verse: &VerseText,
+    marks: &[Range<usize>],
+    carried: &mut HashMap<StrongsNumber, u32>,
+) {
+    let mut here: Vec<StrongsNumber> = verse
+        .tagged
+        .iter()
+        .filter(|(r, _)| marks.iter().any(|m| m.start < r.end && r.start < m.end))
+        .flat_map(|(_, numbers)| numbers.iter().map(|n| n.entry()))
+        .collect();
+    here.sort_by_key(|n| n.to_string());
+    here.dedup();
+    for n in here {
+        *carried.entry(n).or_default() += 1;
+    }
+}
+
+/// The three numbers carried in the most verses, with the lexicon's words for them.
+fn top_matches(library: &Library, carried: HashMap<StrongsNumber, u32>) -> Vec<StrongsMatch> {
+    let mut counted: Vec<_> = carried.into_iter().collect();
+    counted.sort_by_key(|(n, count)| (std::cmp::Reverse(*count), n.to_string()));
+    counted
+        .into_iter()
+        .take(3)
+        .map(|(number, count)| {
+            let entry = library.get_lexicon_entry(&number.to_string()).ok();
+            StrongsMatch {
+                number: number.to_string(),
+                count,
+                headword: entry.as_ref().and_then(|e| e.headword.clone()),
+                transliteration: entry.and_then(|e| e.transliteration),
+            }
+        })
+        .collect()
+}

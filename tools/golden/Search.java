@@ -6,7 +6,7 @@ import org.crosswire.jsword.index.*;
 import org.crosswire.jsword.passage.*;
 
 /** Build JSword's Lucene index for a module and print result sets for queries.
- *  usage: Search <module-root> <module> <query>...   queries as "t:<words>" or "s:<G1234>" */
+ *  usage: Search <module-root> <module> <query>...   queries as "t:<words>" (all of them), "p:<phrase>" or "s:<G1234 ...>" (all of them) */
 public class Search {
     public static void main(String[] a) throws Exception {
         SwordBookPath.setDownloadDir(new File(a[0]));
@@ -23,7 +23,8 @@ public class Search {
             String q = a[i], kind = q.substring(0, 2), arg = q.substring(2);
             String req;
             if (kind.equals("r:")) req = arg;
-            else if (kind.equals("s:")) req = "strong:" + arg.toUpperCase();
+            else if (kind.equals("p:")) req = "\"" + arg + "\"";
+            else if (kind.equals("s:")) { StringBuilder b = new StringBuilder(); for (String n : arg.split("\\s+")) b.append("+strong:").append(n.toUpperCase()).append(" "); req = b.toString().trim(); }
             else { StringBuilder b = new StringBuilder(); for (String w : arg.split("\\s+")) b.append("+").append(w).append(" "); req = b.toString().trim(); }
             Key k = book.find(req);
             List<String> refs = new ArrayList<String>();

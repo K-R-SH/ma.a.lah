@@ -1,0 +1,576 @@
+//! Search over the fixture Bibles: the builds, the queries, and every answer against a plain scan
+//! of the same verse texts with a second, independent word splitter.
+
+mod common;
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+use std::sync::mpsc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use jsword_rs::module::discover;
+use jsword_rs::storage::FsStorage;
+use jsword_rs::sword::Module;
+use step_core::search::{fold, verse_text, VerseText};
+use step_core::{
+    CountScope, Dirs, ErrorCode, IndexEvent, IndexState, Place, Scope, SearchMode, SearchQuery,
+    SearchResults, SearchState, StepCore,
+};
+
+const BIBLES: [&str; 3] = ["ASV", "OSHB", "Tisch"];
+
+fn open(dir: &Path, ids: &[&str]) -> StepCore {
+    let data = dir.join("data");
+    common::copy_modules(&data.join("modules"), ids);
+    StepCore::open(Dirs {
+        data,
+        config: dir.join("config"),
+        bundled: None,
+    })
+    .unwrap()
+}
+
+fn ready(core: &StepCore, module: &str) {
+    core.search.ensure_index(module, true).unwrap();
+    let start = Instant::now();
+    while core.search.index_status(module).unwrap().state != IndexState::Ready {
+        assert!(start.elapsed() < Duration::from_secs(120), "no index");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn query(module: &str, mode: SearchMode, text: &str, scope: Scope) -> SearchQuery {
+    SearchQuery {
+        module: module.to_owned(),
+        mode,
+        text: text.to_owned(),
+        scope,
+    }
+}
+
+fn search(core: &StepCore, module: &str, mode: SearchMode, text: &str) -> SearchResults {
+    let q = query(module, mode, text, Scope::All);
+    core.search.search(&core.library, &q, 0, u32::MAX).unwrap()
+}
+
+/// Every verse of a fixture with its searched text.
+fn verses(module: &str) -> Vec<(Place, VerseText)> {
+    let storage = Arc::new(FsStorage::new(common::fixtures()));
+    let info = discover(storage.as_ref())
+        .unwrap()
+        .into_iter()
+        .find(|i| i.id() == module)
+        .unwrap();
+    let m = Module::open(storage, &info).unwrap();
+    let v11n = m.versification();
+    m.entry_ordinals()
+        .unwrap()
+        .into_iter()
+        .filter_map(|o| {
+            let (book, chapter, verse) = v11n.decode_ordinal(o);
+            let place = Place {
+                book: book.to_owned(),
+                chapter,
+                verse: Some(verse),
+                verse_end: None,
+            };
+            (verse > 0).then(|| (place, verse_text(&m.read_ordinal_doc(o).unwrap())))
+        })
+        .collect()
+}
+
+/// The reference's own word splitter: letters, marks, digits and an apostrophe between letters.
+fn reference_words(s: &str) -> Vec<String> {
+    let cs: Vec<char> = s.chars().collect();
+    let mut out = vec![];
+    let mut word = String::new();
+    for (i, &c) in cs.iter().enumerate() {
+        let mark = ('\u{300}'..='\u{36F}').contains(&c)
+            || (('\u{591}'..='\u{5C7}').contains(&c)
+                && !['\u{5BE}', '\u{5C0}', '\u{5C3}', '\u{5C6}'].contains(&c));
+        let apostrophe = (c == '\'' || c == '’')
+            && i > 0
+            && i + 1 < cs.len()
+            && cs[i - 1].is_alphabetic()
+            && cs[i + 1].is_alphabetic();
+        if c.is_alphanumeric() || mark || apostrophe {
+            word.push(c);
+        } else if !word.is_empty() {
+            out.push(fold(&word));
+            word.clear();
+        }
+    }
+    if !word.is_empty() {
+        out.push(fold(&word));
+    }
+    out
+}
+
+fn places(r: &SearchResults) -> Vec<String> {
+    r.hits.iter().map(|h| name(&h.place)).collect()
+}
+
+fn name(p: &Place) -> String {
+    format!("{}.{}.{}", p.book, p.chapter, p.verse.unwrap_or(0))
+}
+
+fn scan(texts: &[(Place, VerseText)], sought: &str, phrase: bool) -> Vec<String> {
+    let sought = reference_words(sought);
+    texts
+        .iter()
+        .filter(|(_, v)| {
+            let words = reference_words(&v.text);
+            if phrase {
+                words.windows(sought.len()).any(|w| w == sought)
+            } else {
+                sought.iter().all(|s| words.contains(s))
+            }
+        })
+        .map(|(p, _)| name(p))
+        .collect()
+}
+
+#[test]
+fn every_phrase_and_words_query_equals_a_scan_and_marks_every_hit() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    let asv: &[&str] = &[
+        "God so loved",
+        "loved the world",
+        "the world",
+        "to be",
+        "in the beginning",
+        "born of water",
+        "light",
+        "world, that",
+        "of God",
+        "God’s",
+        "Jesus said",
+        "and the",
+        "ye must be born",
+    ];
+    let tisch: &[&str] = &[
+        "εν αρχη",
+        "ἐν ἀρχῇ ἦν",
+        "ο λογος",
+        "ὁ λόγος",
+        "και ο λογος",
+        "θεος",
+        "τον κοσμον",
+    ];
+    let oshb: &[&str] = &[
+        "בראשית ברא",
+        "בְּרֵאשִׁ֖ית בָּרָ֣א",
+        "ברא אלהים",
+        "את השמים",
+        "אלהים את",
+        "ויאמר אלהים",
+        "השמים ואת הארץ",
+    ];
+    let mut checked = 0;
+    for (module, queries) in [("ASV", asv), ("Tisch", tisch), ("OSHB", oshb)] {
+        ready(&core, module);
+        let texts = verses(module);
+        let mut queries: Vec<String> = queries.iter().map(|q| (*q).to_owned()).collect();
+        if module == "OSHB" {
+            // four phrases from the text itself that cross a maqaf
+            let across: Vec<String> = texts
+                .iter()
+                .filter_map(|(_, v)| {
+                    let words: Vec<&str> = v.text.split_whitespace().collect();
+                    let at = words.iter().position(|w| w.contains('\u{5BE}'))?;
+                    Some(words[at.saturating_sub(1)..(at + 2).min(words.len())].join(" "))
+                })
+                .take(4)
+                .collect();
+            queries.extend(across);
+        }
+        for q in &queries {
+            for (mode, phrase) in [(SearchMode::Phrase, true), (SearchMode::Words, false)] {
+                let got = search(&core, module, mode, q);
+                let want = scan(&texts, q, phrase);
+                assert_eq!(places(&got), want, "{module} {mode:?} {q}");
+                assert_eq!(got.total as usize, want.len());
+                for hit in &got.hits {
+                    assert!(
+                        hit.text.iter().any(|p| p.marked),
+                        "{module} {q} {} has no mark",
+                        name(&hit.place)
+                    );
+                }
+            }
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 31);
+}
+
+#[test]
+fn strongs_queries_equal_a_scan_of_the_tagged_words() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    for (module, queries) in [
+        ("ASV", vec!["G25", "G3056", "G2316 G25", "H430", "H07225"]),
+        (
+            "OSHB",
+            vec!["H430", "H1254a", "H1254", "H1254b", "H776 H8064"],
+        ),
+    ] {
+        ready(&core, module);
+        let texts = verses(module);
+        for q in queries {
+            let want: Vec<String> = texts
+                .iter()
+                .filter(|(_, v)| {
+                    q.split(' ').all(|sought| {
+                        let sought = sought.replace("H0", "H");
+                        v.tagged
+                            .iter()
+                            .flat_map(|(_, n)| n)
+                            .any(|n| n.to_string() == sought || n.entry().to_string() == sought)
+                    })
+                })
+                .map(|(p, _)| name(p))
+                .collect();
+            let got = search(&core, module, SearchMode::Strongs, q);
+            assert_eq!(places(&got), want, "{module} {q}");
+            assert!(got.hits.iter().all(|h| h.text.iter().any(|p| p.marked)));
+            assert!(got.strongs_matches.is_empty());
+        }
+    }
+}
+
+#[test]
+fn a_search_without_an_index_builds_one_and_says_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    common::copy_modules(&data.join("modules"), &["ASV"]);
+    let core = StepCore::open(Dirs {
+        data: data.clone(),
+        config: dir.path().join("config"),
+        bundled: None,
+    })
+    .unwrap();
+    let (send, receive) = mpsc::channel();
+    core.search.on_event(move |e| {
+        let _ = send.send(e);
+    });
+    let first = search(&core, "ASV", SearchMode::Words, "light");
+    assert_eq!(first.state, SearchState::Building);
+    assert!(first.hits.is_empty());
+    let mut progressed = false;
+    loop {
+        match receive.recv_timeout(Duration::from_secs(120)).unwrap() {
+            IndexEvent::Progress {
+                module,
+                done,
+                total,
+            } => {
+                assert_eq!(module, "ASV");
+                assert!(done <= total);
+                progressed = true;
+            }
+            IndexEvent::Done { module, error } => {
+                assert_eq!((module.as_str(), error), ("ASV", None));
+                break;
+            }
+        }
+    }
+    assert!(progressed);
+    let after = search(&core, "ASV", SearchMode::Words, "light");
+    assert_eq!(after.state, SearchState::Ready);
+    assert!(after.total > 0);
+    let status = core.search.index_status("ASV").unwrap();
+    assert_eq!(status.has_strongs_data, Some(true));
+
+    // A damaged index is built again without a fuss.
+    let folder = data.join("indexes/ASV");
+    let index = fs::read_dir(&folder)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    for file in fs::read_dir(&index).unwrap() {
+        let path = file.unwrap().path();
+        if path.file_name().unwrap() != "built.json" {
+            fs::write(path, b"junk").unwrap();
+        }
+    }
+    let damaged = search(&core, "ASV", SearchMode::Words, "light");
+    assert_eq!(damaged.state, SearchState::Building);
+    ready(&core, "ASV");
+    assert_eq!(search(&core, "ASV", SearchMode::Words, "light"), after);
+}
+
+#[test]
+fn changed_and_removed_modules_lose_their_indexes() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["ASV", "Tisch"]);
+    let data = dir.path().join("data");
+    // an index left by older files, and a build a crash left half done
+    let stale = data.join("indexes/ASV/0000000000000000-v1");
+    let half = data.join("indexes/ASV/1111111111111111-v1.tmp");
+    fs::create_dir_all(&stale).unwrap();
+    fs::create_dir_all(&half).unwrap();
+    fs::create_dir_all(data.join("indexes/Gone/x")).unwrap();
+    core.search.sync().unwrap();
+    ready(&core, "ASV");
+    ready(&core, "Tisch");
+    assert!(!stale.exists() && !half.exists() && !data.join("indexes/Gone").exists());
+    // the files of a module change: it gets a new index, and the old one goes
+    let index_of = || {
+        let mut names = fs::read_dir(data.join("indexes/ASV")).unwrap();
+        let name = names.next().unwrap().unwrap().file_name();
+        assert!(names.next().is_none());
+        name
+    };
+    let before = index_of();
+    let conf = data.join("modules/mods.d/asv.conf");
+    let text = fs::read_to_string(&conf).unwrap();
+    fs::write(&conf, format!("{text}\nAbout=Replaced.\n")).unwrap();
+    core.search.sync().unwrap();
+    ready(&core, "ASV");
+    assert_ne!(index_of(), before);
+
+    core.library.remove("Tisch").unwrap();
+    assert!(!data.join("indexes/Tisch").exists());
+    assert_eq!(
+        core.search.index_status("Tisch").unwrap_err().code,
+        ErrorCode::ModuleNotFound
+    );
+}
+
+#[test]
+fn closing_the_app_stops_a_build() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    for module in BIBLES {
+        core.search.ensure_index(module, false).unwrap();
+    }
+    let start = Instant::now();
+    drop(core);
+    assert!(start.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn scopes_pages_and_messages() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    for module in BIBLES {
+        ready(&core, module);
+    }
+    let run = |module, mode, text, scope, offset, limit| {
+        let q = query(module, mode, text, scope);
+        core.search.search(&core.library, &q, offset, limit)
+    };
+    let range = |t: &str| Scope::Range { text: t.to_owned() };
+    let words = SearchMode::Words;
+
+    let all = run("ASV", words, "God", Scope::All, 0, 10_000).unwrap();
+    let old = run("ASV", words, "God", Scope::OldTestament, 0, 10_000).unwrap();
+    let new = run("ASV", words, "God", Scope::NewTestament, 0, 10_000).unwrap();
+    assert_eq!(all.total, old.total + new.total);
+    let john = run("ASV", words, "God", range("John"), 0, 10_000).unwrap();
+    assert!(!john.hits.is_empty() && john.hits.iter().all(|h| h.place.book == "John"));
+    let page = run("ASV", words, "God", Scope::All, 5, 5).unwrap();
+    assert_eq!(page.total, all.total);
+    assert_eq!(places(&page), places(&all)[5..10]);
+    assert!(page.strongs_matches.is_empty());
+
+    let note = run("Tisch", words, "θεος", Scope::OldTestament, 0, 10).unwrap();
+    assert_eq!(note.total, 0);
+    assert!(note.scope_note.unwrap().contains("Old Testament"));
+    for bad in ["Hezekiah 3", "Gen"] {
+        let e = run("Tisch", words, "θεος", range(bad), 0, 10).unwrap_err();
+        assert_eq!(e.code, ErrorCode::InvalidScope, "{bad}");
+        assert!(e.message.contains("New Testament"), "{}", e.message);
+    }
+    let e = run("ASV", SearchMode::Strongs, "25", Scope::All, 0, 10).unwrap_err();
+    assert_eq!(e.code, ErrorCode::BadStrongsNumber);
+    assert!(e.message.contains("G (Greek) or H (Hebrew)"));
+    for (mode, text) in [
+        (words, "  ,;! "),
+        (SearchMode::Phrase, ""),
+        (SearchMode::Strongs, " "),
+    ] {
+        let r = run("ASV", mode, text, Scope::All, 0, 10).unwrap();
+        assert_eq!((r.state, r.total), (SearchState::Ready, 0));
+    }
+}
+
+#[test]
+fn matches_by_number_and_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["ASV", "Tisch", "StrongsGreek"]);
+    ready(&core, "ASV");
+    ready(&core, "Tisch");
+    let r = search(&core, "Tisch", SearchMode::Words, "λογος");
+    let top = &r.strongs_matches[0];
+    assert_eq!(top.number, "G3056");
+    assert!(top.headword.is_some() && top.count > 0);
+    assert!(r.strongs_matches.len() <= 3);
+
+    let count = core
+        .search
+        .count_strongs(&core.library, "Tisch", "G3056")
+        .unwrap();
+    assert_eq!(count.scope, CountScope::Nt);
+    assert_eq!(
+        count.count,
+        search(&core, "Tisch", SearchMode::Strongs, "G3056").total
+    );
+}
+
+/// Where our answer and Java JSword's differ: module, kind, query, the verses only we find.
+/// Each has its reason in `crates/jsword-rs/tests/golden/CHANGES.md`. We never find fewer.
+const EXTRA: &[(&str, &str, &str, &[&str])] = &[
+    // JSword finds a number only as the module spells it (ASV H7225, OSHB H0430).
+    ("ASV", "s:", "H07225", &["Gen.1.1"]),
+    (
+        "OSHB",
+        "s:",
+        "H430",
+        &[
+            "Gen.1.1",
+            "Gen.1.10",
+            "Gen.1.11",
+            "Gen.1.12",
+            "Gen.1.14",
+            "Gen.1.16",
+            "Gen.1.17",
+            "Gen.1.18",
+            "Gen.1.2",
+            "Gen.1.20",
+            "Gen.1.21",
+            "Gen.1.22",
+            "Gen.1.24",
+            "Gen.1.25",
+            "Gen.1.26",
+            "Gen.1.27",
+            "Gen.1.28",
+            "Gen.1.29",
+            "Gen.1.3",
+            "Gen.1.31",
+            "Gen.1.4",
+            "Gen.1.5",
+            "Gen.1.6",
+            "Gen.1.7",
+            "Gen.1.8",
+            "Gen.1.9",
+            "Isa.53.4",
+            "Joel.4.17",
+            "Mal.3.14",
+            "Mal.3.15",
+            "Mal.3.18",
+            "Mal.3.8",
+            "Ps.3.3",
+            "Ps.3.8",
+        ],
+    ),
+    ("OSHB", "s:", "H1254", &["Gen.1.1", "Gen.1.21", "Gen.1.27"]),
+    (
+        "OSHB",
+        "s:",
+        "H776 H8064",
+        &[
+            "Gen.1.1",
+            "Gen.1.15",
+            "Gen.1.17",
+            "Gen.1.20",
+            "Gen.1.26",
+            "Gen.1.28",
+            "Gen.1.30",
+            "Joel.4.16",
+        ],
+    ),
+    // JSword does not fold Greek accents and breathings.
+    ("Tisch", "p:", "εν αρχη", &["John.1.1", "John.1.2"]),
+    ("Tisch", "t:", "εν αρχη", &["John.1.1", "John.1.2"]),
+    ("Tisch", "p:", "ο λογος", &["John.1.1", "John.1.14"]),
+    ("Tisch", "t:", "ο λογος", &["John.1.1", "John.1.14"]),
+    ("Tisch", "p:", "και ο λογος", &["John.1.1", "John.1.14"]),
+    ("Tisch", "t:", "και ο λογος", &["John.1.1", "John.1.14"]),
+    ("Tisch", "p:", "θεος", &["John.1.1"]),
+    ("Tisch", "t:", "θεος", &["John.1.1"]),
+    ("Tisch", "p:", "τον κοσμον", &["John.1.9", "Mark.16.15"]),
+    ("Tisch", "t:", "τον κοσμον", &["John.1.9", "Mark.16.15"]),
+    // A paseq between the words hides the phrase from JSword.
+    ("OSHB", "p:", "אלהים את", &["Gen.1.27"]),
+    // JSword's query side drops a typed maqaf, joining the two words.
+    ("OSHB", "p:", "וְחֹ֖שֶׁךְ עַל־פְּנֵ֣י תְה֑וֹם", &["Gen.1.2"]),
+    ("OSHB", "t:", "וְחֹ֖שֶׁךְ עַל־פְּנֵ֣י תְה֑וֹם", &["Gen.1.2"]),
+    ("OSHB", "p:", "א֑וֹר וַֽיְהִי־אֽוֹר׃", &["Gen.1.3"]),
+    ("OSHB", "t:", "א֑וֹר וַֽיְהִי־אֽוֹר׃", &["Gen.1.3"]),
+    ("OSHB", "p:", "אֱלֹהִ֛ים אֶת־הָא֖וֹר כִּי־ט֑וֹב", &["Gen.1.4"]),
+    ("OSHB", "t:", "אֱלֹהִ֛ים אֶת־הָא֖וֹר כִּי־ט֑וֹב", &["Gen.1.4"]),
+    ("OSHB", "p:", "לָ֑יְלָה וַֽיְהִי־עֶ֥רֶב וַֽיְהִי־בֹ֖קֶר", &["Gen.1.5"]),
+    ("OSHB", "t:", "לָ֑יְלָה וַֽיְהִי־עֶ֥רֶב וַֽיְהִי־בֹ֖קֶר", &["Gen.1.5"]),
+];
+
+#[test]
+fn every_recorded_jsword_query_gives_its_verses_or_a_listed_superset() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    for module in BIBLES {
+        ready(&core, module);
+    }
+    let recorded =
+        fs::read_to_string(common::fixtures().join("../golden/fixtures/search.tsv")).unwrap();
+    let mut differences = Vec::new();
+    let mut checked = 0;
+    for line in recorded.lines() {
+        let mut fields = line.split('\t');
+        let mut next = || fields.next().unwrap_or_default();
+        let (module, kind, text, count, ids) = (next(), next(), next(), next(), next());
+        let jsword: BTreeSet<&str> = ids.split(',').filter(|i| !i.is_empty()).collect();
+        assert_eq!(jsword.len().to_string(), count, "{line}");
+        let mode = match kind {
+            "p:" => SearchMode::Phrase,
+            "t:" => SearchMode::Words,
+            _ => SearchMode::Strongs,
+        };
+        let found = places(&search(&core, module, mode, text));
+        let ours: BTreeSet<&str> = found.iter().map(String::as_str).collect();
+        let missing: Vec<_> = jsword.difference(&ours).collect();
+        let extra: Vec<&str> = ours.difference(&jsword).copied().collect();
+        let listed = EXTRA
+            .iter()
+            .find(|(m, k, t, _)| (*m, *k, *t) == (module, kind, text))
+            .map_or(&[][..], |(_, _, _, e)| *e);
+        if !missing.is_empty() || extra != listed {
+            differences.push(format!(
+                "{module} {kind}{text}: jsword {count}, missing {missing:?}, extra {extra:?}"
+            ));
+        }
+        checked += 1;
+    }
+    assert!(checked >= 70, "{checked}");
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
+fn a_build_that_fails_is_reported_and_tried_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["ASV"]);
+    // a file where the indexes' folder belongs
+    let blocker = dir.path().join("data/indexes");
+    fs::write(&blocker, "").unwrap();
+    let (send, receive) = mpsc::channel();
+    core.search.on_event(move |e| {
+        let _ = send.send(e);
+    });
+    core.search.ensure_index("ASV", true).unwrap();
+    let IndexEvent::Done { error, .. } = receive.recv_timeout(Duration::from_secs(60)).unwrap()
+    else {
+        panic!("expected the end of the build");
+    };
+    assert_eq!(error.unwrap().code, ErrorCode::IndexFailed);
+    let q = query("ASV", SearchMode::Words, "light", Scope::All);
+    let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
+    assert_eq!(e.code, ErrorCode::IndexFailed);
+    fs::remove_file(blocker).unwrap();
+    ready(&core, "ASV");
+}

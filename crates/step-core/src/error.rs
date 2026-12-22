@@ -43,6 +43,12 @@ pub enum ErrorCode {
     NoLexicon,
     /// The lexicon has no entry for the number, or the text is not a Strong's number.
     NoSuchEntry,
+    /// The text of a search range is not a book or passage the Bible has.
+    InvalidScope,
+    /// A search by number got text that is not a Strong's number.
+    BadStrongsNumber,
+    /// A search index could not be built or read.
+    IndexFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

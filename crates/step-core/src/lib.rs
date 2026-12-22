@@ -14,6 +14,7 @@ pub mod library;
 pub mod parallel;
 pub mod reading;
 pub mod reading_state;
+pub mod search;
 pub mod settings;
 pub mod study;
 pub mod view;
@@ -21,11 +22,15 @@ pub mod view;
 pub use error::{Error, ErrorCode, Result};
 pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, Skipped};
 pub use library::{
-    InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
+    Change, InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };
 pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
 pub use reading_state::{ReadingState, ReadingStore};
+pub use search::{
+    CountScope, Hit, IndexEvent, IndexState, IndexStatus, Marked, Progress, Scope, Search,
+    SearchMode, SearchQuery, SearchResults, SearchState, StrongsCount, StrongsMatch,
+};
 pub use settings::{Settings, SettingsStore, Theme};
 pub use study::{
     LexiconEntry, MorphPart, MorphRow, MorphRun, Morphology, Piece, StrongsLanguage, StrongsNumber,
@@ -38,7 +43,7 @@ use std::sync::Arc;
 /// Folders the shell hands to the core.
 #[derive(Debug, Clone)]
 pub struct Dirs {
-    /// Modules (and later indexes) live under here. The library is `<data>/modules`.
+    /// Modules and search indexes live under here: `<data>/modules` and `<data>/indexes`.
     pub data: PathBuf,
     /// `settings.json` lives here.
     pub config: PathBuf,
@@ -52,6 +57,7 @@ pub struct StepCore {
     pub settings: Arc<SettingsStore>,
     pub reading: ReadingStore,
     pub library: Library,
+    pub search: Arc<Search>,
 }
 
 impl StepCore {
@@ -61,10 +67,22 @@ impl StepCore {
         let settings = Arc::new(SettingsStore::open(&dirs.config)?);
         let reading = ReadingStore::open(&dirs.config)?;
         let library = Library::new(dirs.data.join("modules"), dirs.bundled, settings.clone());
+        // The indexes follow the library: each install, import and removal brings them in line.
+        let search = Arc::new(Search::new(
+            dirs.data.join("modules"),
+            dirs.data.join("indexes"),
+        ));
+        let follow = search.clone();
+        library.on_change(move |change| match change {
+            Change::Removing(module) => follow.cancel(module),
+            // a library that cannot be read is reported where it is read
+            Change::Done => drop(follow.sync()),
+        });
         Ok(StepCore {
             settings,
             reading,
             library,
+            search,
         })
     }
 
@@ -109,6 +127,11 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     reading_state::ReadingState::export_all(&cfg)?;
     study::LexiconEntry::export_all(&cfg)?;
     study::Morphology::export_all(&cfg)?;
+    search::SearchQuery::export_all(&cfg)?;
+    search::SearchResults::export_all(&cfg)?;
+    search::IndexStatus::export_all(&cfg)?;
+    search::StrongsCount::export_all(&cfg)?;
+    search::IndexEvent::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     Ok(())
 }
