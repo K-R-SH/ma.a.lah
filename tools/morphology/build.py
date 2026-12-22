@@ -3,7 +3,7 @@
 
     python3 tools/morphology/build.py <STEPBible-Data checkout> crates/step-core/data
 
-Reads the "Full morphology codes" part of TEGMC (Greek). The data is by STEP Bible
+Reads the "Full morphology codes" part of TEGMC (Greek) and of TEHMC (Hebrew and Aramaic). The data is by STEP Bible
 (www.STEPBible.org), based on work at Tyndale House Cambridge, licensed CC BY 4.0, from
 https://github.com/STEPBible/STEPBible-Data. Its owners ask that the raw files are not reposted, so
 only the derived file is committed.
@@ -17,6 +17,8 @@ Each record of the source is separated by a line holding only `$`, and has four 
 
 The output keeps the code, the labelled fields, the summary and the sentence. It leaves out the
 example sentences (the panel has no place for them) and the text that follows the last record.
+TEHMC writes some fields inside a field, `Stem=Qal (hence Action=Simple; Voice=Active)`: they are
+written as fields of their own.
 Changes made to the text: the double quotes that enclose some sentences are removed, and runs of
 white space are collapsed to one space. Nothing else is edited, so a typo in the source is a typo in
 the output; send corrections to STEPBible@gmail.com as the licence asks.
@@ -29,14 +31,19 @@ import re
 import sys
 
 GREEK = "TEGMC - Translators Expansion of Greek Morphhology Codes - STEPBible.org CC BY.txt"
+HEBREW = "TEHMC - Translators Expansion of Hebrew Morphology Codes - STEPBible.org CC BY.txt"
 SECTION = "FULL MORPHOLOGY CODES"
 
-HEADER = {
-    "source": "TEGMC, Translators Expansion of Greek Morphology Codes, by STEP Bible (www.STEPBible.org), based on work at Tyndale House Cambridge",
-    "link": "https://github.com/STEPBible/STEPBible-Data",
-    "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Reformatted as JSON by tools/morphology/build.py: kept the code, fields, summary and sentence of each full morphology code; left out the example sentences; removed enclosing double quotes and collapsed white space.",
-}
+CHANGES = "Reformatted as JSON by tools/morphology/build.py: kept the code, fields, summary and sentence of each full morphology code; left out the example sentences; removed enclosing double quotes and collapsed white space."
+
+
+def header(name, extra=""):
+    return {
+        "source": name + ", by STEP Bible (www.STEPBible.org), based on work at Tyndale House Cambridge",
+        "link": "https://github.com/STEPBible/STEPBible-Data",
+        "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+        "changes": CHANGES + extra,
+    }
 
 
 def clean(s):
@@ -48,6 +55,7 @@ def clean(s):
 
 def fields(s):
     out = []
+    s = re.sub(r"\s*\(hence ([^()]*)\)", r"; \1", s)
     for part in s.split(";"):
         part = part.strip()
         if not part:
@@ -80,8 +88,8 @@ def read_records(path):
     return codes
 
 
-def write(path, codes):
-    doc = dict(HEADER)
+def write(path, head, codes):
+    doc = dict(head)
     doc["codes"] = {k: codes[k] for k in sorted(codes)}
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
@@ -94,9 +102,22 @@ def main():
         sys.exit(__doc__)
     src, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    codes = read_records(os.path.join(src, "Morphology codes", GREEK))
-    size = write(os.path.join(out, "morphology-greek.json"), codes)
-    print("morphology-greek.json: %d codes, %d bytes" % (len(codes), size))
+    tables = [
+        ("greek", GREEK, header("TEGMC, Translators Expansion of Greek Morphology Codes")),
+        (
+            "hebrew",
+            HEBREW,
+            header(
+                "TEHMC, Translators Expansion of Hebrew Morphology Codes",
+                " Fields written inside a field (hence ...) are written as fields of their own.",
+            ),
+        ),
+    ]
+    for name, file, head in tables:
+        codes = read_records(os.path.join(src, "Morphology codes", file))
+        path = "morphology-%s.json" % name
+        size = write(os.path.join(out, path), head, codes)
+        print("%s: %d codes, %d bytes" % (path, len(codes), size))
 
 
 if __name__ == "__main__":

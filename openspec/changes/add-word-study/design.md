@@ -65,7 +65,19 @@ Morphology =
 
 **Greek.** An exact lookup. The panel shows the labelled fields as rows, in file order, and the sentence below them with the capitalised words in bold and lower-cased. On the Tisch fixture the table expands 99.6% of code occurrences (1,576 of 1,582); `HEB` and `COND-K` are not in it.
 
-**Hebrew.** The OSHB module's code `HR/Ncfsa` is a word of several parts joined by `/`: the first part carries the language letter, the others do not. TEHMC lists each part as its own code (`HR`, `HNcfsa`), so a code is split at `/` and each part is looked up with the language letter put back in front of the later parts. On the OSHB fixture this expands 87% of code occurrences (1,186 of 1,366). The misses come from codes the OSHB module has and STEP's finer data does not (`HNp`, a proper noun with no gender, where TEHMC has `HNpm`, `HNpf` and `HNpl`; pronominal suffixes such as `Sp1cs`; `HTa`). The plan is to measure on the whole module first (task 3.1), then for each missing code either map it to the nearest TEHMC code by an explicit, listed rule (for example `HNp` to a generic "proper noun" row built from the shared fields) or show it as unknown. Nothing is guessed silently. `tos_morph.js` stays an available fallback source if the gaps are too many, as it covers the Open Scriptures codes.
+**Hebrew.** The OSHB module's code `HR/Ncfsa` is a word of several parts joined by `/`: the first part carries the language letter, the others do not. TEHMC lists each part as its own code (`HR`, `HNcfsa`), so a code is split at `/` and each part is looked up with the language letter put back in front of the later parts. In a code of several parts, the last part that is not a pronominal or other suffix (`S…`) is labelled "Word", the ones before it "Prefix" and the ones after it "Suffix".
+
+**Mapping rules.** An exact lookup wins. Only where it fails:
+
+| OSHB writes | TEHMC has | Rule |
+|---|---|---|
+| `c`, common gender (`HSp1cs`, `HPp1cp`) | `b`, "either gender" (`HSp1bs`) | a `c` in the gender position is read as `b` |
+| an infinitive with no state: `HVqc`, `HVqa` | `HVqcc`, `HVqaa` | the last letter is written twice |
+| a proper noun with no gender: `HNp`, `ANp` | `HNpm`, `HNpf`, `HNpl` | rows "Function: Noun" and "Form: Proper", what the three share; no sentence |
+
+A part with no rule keeps its raw code with a note that nothing is guessed, and the other parts of the word are still explained. A code of which no part is known is reported as unknown.
+
+**Measured on the whole OSHB module** (222,258 code occurrences, 2,540 different codes, split into 341,823 parts). Exact lookup alone: 81.1% of occurrences expand completely, 87.7% of parts. With the three rules: 98.1% of occurrences and 98.7% of parts. 172 part codes stay unknown, 4,311 occurrences in all. The largest are the demonstrative pronouns (`HPdxms` 976, `HPdxcp` 577, `HPdxfs` 508), the affirmation and exhortation particles (`HTa` 781, `HTe` 300), dual cardinal numbers (`HAcmdc` 274, `HAcmda` 141) and first-person cohortatives (`HVqh1cp` 121, `HVqh1cs` 116); the rest are rare verb stems. That is few enough that `tos_morph.js` is not needed, and it stays a possible source if these are wanted later.
 
 **Coverage first.** Before the Greek table was committed, the codes used in real Bibles were counted (task 1.1), on the complete modules kept outside the repository. The decision rule, written before the numbers were known: TEGMC alone if at least 99.5% of the *occurrences* of codes in those Bibles are in it; otherwise the missing codes are listed and the CrossWire Robinson module is read as a fallback table (an optional install, never bundled: its licence text is inconsistent, the conf says CC BY-SA, its distribution licence line says 4.0 and its notes say 3.0).
 
@@ -130,7 +142,7 @@ Defaults are what the tasks assume.
 
 ## Risks
 
-- **Hebrew codes the table lacks.** On the OSHB fixture 13% of code occurrences are not in TEHMC. Mitigation: measured on the full module (kept outside the repository), each missing code is mapped by a listed rule or shown as unknown, and the list is in the PR.
+- **Hebrew codes the table lacks.** On the whole OSHB module 1.9% of word occurrences have a part that TEHMC lacks, after the three listed rules. That part is shown as its raw code.
 - **Licence terms of the data repository.** CC BY 4.0 asks for credit, a link and a note of changes, and asks that files are not reposted. Mitigation: only a derived file is committed, with a header and the notice; the raw files are read from a checkout.
 - **The etymology/renderings split** is a heuristic. Mitigation: the reassembly test on every entry of both lexicons, and a fallback to "everything is the meaning".
 - **Bibles that tag words with a Strong's number the lexicon lacks** (a number past the end, a number from another scheme): shown as "no entry for G9999", not an error.

@@ -350,12 +350,41 @@ fn greek_codes_expand_with_or_without_a_prefix() {
 }
 
 #[test]
+fn hebrew_codes_expand_part_by_part() {
+    let e = env();
+    // codes of the OSHB module: a word with a prefix and a suffix, and one with a part the table lacks
+    let out = e
+        .lib
+        .expand_morphology(&codes(&["oshm:HC/Ncmpc/Sp3ms", "oshm:HTa/Ncmsa"]));
+    let step_core::Morphology::Expanded {
+        scheme,
+        source,
+        parts,
+        ..
+    } = &out[0]
+    else {
+        panic!("{:?}", out[0])
+    };
+    assert_eq!((scheme.as_str(), source.as_str()), ("oshm", "table"));
+    let labels: Vec<_> = parts.iter().map(|p| p.label.as_deref()).collect();
+    assert_eq!(labels, [Some("Prefix"), Some("Word"), Some("Suffix")]);
+    assert!(parts
+        .iter()
+        .all(|p| !p.rows.is_empty() && p.unknown.is_none()));
+    let step_core::Morphology::Expanded { parts, .. } = &out[1] else {
+        panic!("{:?}", out[1])
+    };
+    assert_eq!(parts[0].unknown.as_deref(), Some("HTa"));
+    assert!(!parts[1].rows.is_empty());
+}
+
+#[test]
 fn codes_that_cannot_be_expanded_come_back_as_they_are() {
     let e = env();
     let list = [
         "robinson:ZZZ-NOPE",
         "strongsMorph:G5719",
-        "oshm:HVqp3ms",
+        "oshm:HTa",
         "junk",
         "",
     ];

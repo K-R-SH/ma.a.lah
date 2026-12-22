@@ -172,8 +172,16 @@ function Unknown({ code, reason }: { code: string; reason: string }) {
 }
 
 function Expanded({ m }: { m: Extract<Morphology, { kind: "expanded" }> }) {
+  const code = (
+    <Row label="Code">
+      <span style={MONO}>{bareCode(m.code)}</span>
+    </Row>
+  );
+  // The code of a joined word belongs to all its parts, so it stands above them.
+  const joined = m.parts.length > 1;
   return (
     <>
+      {joined ? <div style={{ marginBottom: 16 }}>{code}</div> : null}
       {m.parts.map((part, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a code have a fixed order
         <div key={i} style={i > 0 ? { marginTop: 16 } : undefined}>
@@ -195,9 +203,11 @@ function Expanded({ m }: { m: Extract<Morphology, { kind: "expanded" }> }) {
               )}
             </p>
           ) : null}
-          {i === 0 ? (
-            <Row label="Code">
-              <span style={MONO}>{bareCode(m.code)}</span>
+          {joined ? null : code}
+          {part.unknown ? (
+            <Row label="Not in tables">
+              <span style={MONO}>{part.unknown}</span>
+              <span className="muted"> Nothing is guessed.</span>
             </Row>
           ) : null}
           {part.rows.map((r) => (
@@ -257,10 +267,12 @@ function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: str
   );
 }
 
-/** The part of speech, as a chip: the first thing a code says. */
+/** The part of speech, as a chip: what the code says first of the word, not of its prefixes. */
 function partOfSpeech(data: Morphology[] | undefined): string | null {
   const first = data?.find((m) => m.kind === "expanded");
-  return first?.kind === "expanded" ? (first.parts[0]?.rows[0]?.value ?? null) : null;
+  if (first?.kind !== "expanded") return null;
+  const word = first.parts.find((p) => p.label === "Word") ?? first.parts[0];
+  return word?.rows[0]?.value ?? null;
 }
 
 /** The code and what it says in one line, for the Lexicon tab. */
@@ -269,7 +281,7 @@ function parsingLine(data: Morphology[] | undefined): string | null {
     m.kind === "expanded"
       ? [
           `${bareCode(m.code)}: ${m.parts
-            .map((p) => p.summary)
+            .map((p) => p.summary ?? p.unknown)
             .filter(Boolean)
             .join(" · ")}`,
         ]

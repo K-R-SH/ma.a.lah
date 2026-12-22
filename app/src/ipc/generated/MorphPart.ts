@@ -7,7 +7,7 @@ import type { MorphRun } from "./MorphRun";
  */
 export type MorphPart = { 
 /**
- * `Prefix` or `Word` for the parts of a joined Hebrew code, none otherwise.
+ * `Prefix`, `Word` or `Suffix` for the parts of a joined Hebrew code, none otherwise.
  */
 label?: string, rows: Array<MorphRow>, 
 /**
@@ -17,4 +17,8 @@ summary?: string,
 /**
  * What the code means, in plain words. Empty when the source has none.
  */
-sentence: Array<MorphRun>, };
+sentence: Array<MorphRun>, 
+/**
+ * The code of a part the table lacks; the part then has no rows and no sentence.
+ */
+unknown?: string, };

@@ -7,7 +7,7 @@ export type Morphology = { "kind": "expanded",
  */
 code: string, 
 /**
- * `robinson`.
+ * `robinson` or `oshm`.
  */
 scheme: string, 
 /**
