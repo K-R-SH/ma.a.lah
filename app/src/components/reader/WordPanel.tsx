@@ -290,14 +290,13 @@ function parsingLine(data: Morphology[] | undefined): string | null {
   return lines.length > 0 ? lines.join("; ") : null;
 }
 
-/** Where the morphology came from, in words. */
+/** Where the morphology came from, in words. The built-in tables are credited by name (CC BY). */
 function morphSource(data: Morphology[] | undefined): string | null {
-  if (!data || data.length === 0) return null;
-  const sources = data.flatMap((m) => (m.kind === "expanded" ? [m.source] : []));
-  if (sources.includes("table+oshm"))
-    return "the app's built-in tables, with Open Scriptures for what STEP Bible's lacks";
+  const sources = (data ?? []).flatMap((m) => (m.kind === "expanded" ? [m.source] : []));
+  if (sources.length === 0) return null;
+  if (sources.includes("table+oshm")) return "STEP Bible and Open Scriptures (CC BY 4.0)";
   const module = sources.find((s) => s !== "table");
-  return module ? `the ${module} module` : "the app's built-in table";
+  return module ? `the ${module} module` : "STEP Bible (CC BY 4.0)";
 }
 
 const TABS: { id: Tab; label: string }[] = [

@@ -107,7 +107,7 @@ The app SHALL expand each morphology code of the word into labelled rows (part o
 
 #### Scenario: Source named
 - **WHEN** morphology is shown
-- **THEN** the panel says it comes from the app's built-in table
+- **THEN** the panel names whose table it comes from and its licence (STEP Bible, and Open Scriptures when it filled a part)
 
 ### Requirement: Search from the panel
 The panel SHALL offer "Search G509" for the chosen number, and the verse count of that number in the open Bible once its search index exists. Both depend on `add-search`: until it is built, neither is shown.

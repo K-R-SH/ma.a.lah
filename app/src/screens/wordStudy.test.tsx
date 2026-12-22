@@ -80,7 +80,7 @@ describe("Word study: opening", () => {
     expect(within(panel).getByText("ADV: Adverb")).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        "Lexicon: Strong's Greek Dictionary, installed in Library. Morphology: the app's built-in table.",
+        "Lexicon: Strong's Greek Dictionary, installed in Library. Morphology: STEP Bible (CC BY 4.0).",
       ),
     ).toBeInTheDocument();
     // The board's Verses tab and Add note, and Search G509, are not here yet.
@@ -144,7 +144,9 @@ describe("Word study: opening", () => {
     renderApp(createFakeApi(verse3(word("land", ["H1001"], [code]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "land" }));
-    expect(await within(card()).findByText(/with Open Scriptures for what/)).toBeInTheDocument();
+    expect(
+      await within(card()).findByText(/STEP Bible and Open Scriptures \(CC BY 4.0\)/),
+    ).toBeInTheDocument();
   });
 
   it("leaves a word with no data alone", async () => {
@@ -224,7 +226,7 @@ describe("Word study: what is missing", () => {
     expect(within(panel).getByText("Adverb")).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
     expect(await within(panel).findByText("ADV")).toBeInTheDocument();
-    expect(within(panel).getByText("Morphology: the app's built-in table.")).toBeInTheDocument();
+    expect(within(panel).getByText("Morphology: STEP Bible (CC BY 4.0).")).toBeInTheDocument();
   });
 
   it("says so when the lexicon has no entry for the number", async () => {
