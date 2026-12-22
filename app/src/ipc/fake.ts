@@ -363,8 +363,34 @@ const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | 
   },
 };
 
+/** A joined Hebrew code, part by part; `HTa` is a part the tables lack. */
+function fakeHebrewMorph(code: string): Morphology {
+  const codes = code.slice("oshm:".length).split("/");
+  const word = codes.length - 1 - [...codes].reverse().findIndex((c) => !c.startsWith("S"));
+  return {
+    kind: "expanded",
+    code,
+    scheme: "oshm",
+    source: "table",
+    parts: codes.map((c, i) => {
+      const label = codes.length > 1 ? { label: i < word ? "Prefix" : "Word" } : {};
+      const suffix = i > word ? { label: "Suffix" } : {};
+      if (c === "HTa") return { ...label, rows: [], sentence: [], unknown: c };
+      const what = c.includes("N") ? "Noun" : c.startsWith("S") ? "Suffix" : "Preposition";
+      return {
+        ...label,
+        ...suffix,
+        rows: [{ label: "Function", value: what }],
+        summary: what,
+        sentence: [],
+      };
+    }),
+  };
+}
+
 /** What the fake says of a code: `ZZ…` is not in its tables, the rest is invented words. */
 function fakeMorph(code: string): Morphology {
+  if (code.startsWith("oshm:")) return fakeHebrewMorph(code);
   if (/^[a-z]+:ZZ/i.test(code) || code.startsWith("strongsMorph:")) {
     return {
       kind: "unknown",

@@ -26,12 +26,12 @@ Work is split into three PRs (B, C and D; the letters run through all three M2b 
 - [x] 2.6 The `chapter-reading` spec change: tap opens word study (the delta keeps the old scenario name "Word tap before word study" because the validator requires it; rename the scenario when the change is archived); update the screens page and the milestones page
 
 ## 3. Hebrew morphology (PR D)
-- [ ] 3.1 Measure on the full OSHB module (kept outside the repository): every code and how often it occurs, split at `/`, against TEHMC. On the fixture 87% of occurrences expand; list the missing codes (for example `HNp`, `Sp1cs`, `HTa`) with their counts
-- [ ] 3.2 Extend the script to write `morphology-hebrew.json` from TEHMC; the notice from 1.4 already covers it
-- [ ] 3.3 For each missing code that matters, an explicit mapping rule written in `design.md` (or "shown as unknown"); no silent guessing. If the gaps are too many, add `tos_morph.js` assembly for those codes as the fallback and say so in the PR
-- [ ] 3.4 Lookup in `step-core`: split at `/`, put the language letter back on later parts, label the parts (prefix, word, suffix), unknown parts keep their raw code
-- [ ] 3.5 Panel: parts under their own headings; tests with `oshm:` codes from the fixtures, including a prefix and a suffix
-- [ ] 3.6 Real-screen check on a Hebrew word (right to left headword and text), compared with the nearest board and a note on what the boards lack
+- [x] 3.1 Measure on the full OSHB module (kept outside the repository): every code and how often it occurs, split at `/`, against TEHMC. On the fixture 87% of occurrences expand; list the missing codes (for example `HNp`, `Sp1cs`, `HTa`) with their counts
+- [x] 3.2 Extend the script to write `morphology-hebrew.json` from TEHMC; the notice from 1.4 already covers it
+- [x] 3.3 For each missing code that matters, an explicit mapping rule written in `design.md` (or "shown as unknown"); no silent guessing. If the gaps are too many, add `tos_morph.js` assembly for those codes as the fallback and say so in the PR
+- [x] 3.4 Lookup in `step-core`: split at `/`, put the language letter back on later parts, label the parts (prefix, word, suffix), unknown parts keep their raw code
+- [x] 3.5 Panel: parts under their own headings; tests with `oshm:` codes from the fixtures, including a prefix and a suffix
+- [x] 3.6 Real-screen check on a Hebrew word (right to left headword and text), compared with the nearest board and a note on what the boards lack
 
 ## 4. After `add-search` (done in that change's PR F)
 - [ ] 4.1 "Search G509" button and the verse-count row, wired to search; hidden when the Bible has no index yet

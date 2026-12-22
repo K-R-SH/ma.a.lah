@@ -121,6 +121,24 @@ describe("Word study: opening", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a joined Hebrew code part by part, under its own headings", async () => {
+    const code = "oshm:HTa/R/Ncfsa/Sp3ms";
+    renderApp(createFakeApi(verse3(word("land", ["H1001"], [code]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "land" }));
+    const panel = card();
+    // The chip says what the word is, not what its first prefix is.
+    expect(await within(panel).findByText("Noun")).toHaveClass("ml-chip--muted");
+    await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
+    expect(within(panel).getByText("HTa/R/Ncfsa/Sp3ms")).toBeInTheDocument();
+    expect(within(panel).getAllByText("Prefix")).toHaveLength(2);
+    expect(within(panel).getByText("Word")).toBeInTheDocument();
+    // "Suffix" is both the heading and what the fake says of the part.
+    expect(within(panel).getAllByText("Suffix")).toHaveLength(2);
+    expect(within(panel).getByText("HTa")).toBeInTheDocument();
+    expect(within(panel).getByText("Nothing is guessed.")).toBeInTheDocument();
+  });
+
   it("leaves a word with no data alone", async () => {
     renderApp(createFakeApi(verse3(word("plain", []))), "/read/BSB/John/3");
     await opened("John 3");
