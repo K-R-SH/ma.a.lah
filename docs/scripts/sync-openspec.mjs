@@ -96,6 +96,18 @@ function toMdx(markdown) {
   return out.join("\n");
 }
 
+// Remove HTML comments. One pass can leave a new comment behind (`<!<!-- x -->-- y -->` becomes
+// `<!-- y -->`), so it repeats until the text stops changing.
+function stripComments(text) {
+  let previous;
+  let result = text;
+  do {
+    previous = result;
+    result = result.replace(/<!--[\s\S]*?-->/g, "");
+  } while (result !== previous);
+  return result;
+}
+
 function section(markdown, heading) {
   const m = markdown.match(
     new RegExp(
@@ -105,8 +117,7 @@ function section(markdown, heading) {
   );
   if (!m) return "";
   const para =
-    m[1]
-      .replace(/<!--[\s\S]*?-->/g, "")
+    stripComments(m[1])
       .trim()
       .split(/\n\s*\n/)[0] ?? "";
   return para.replace(/\s+/g, " ").trim();
