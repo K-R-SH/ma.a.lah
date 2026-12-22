@@ -28,7 +28,7 @@ All of them are built and run like `Golden.java`, and `make_golden.py <java-out>
 |---|---|---|---|
 | `Golden.java` | every verse and entry as raw text | `entries.json`, `modules.jsonl` | yes |
 | `ConfGolden.java` | parsed configuration of every module | `conf.jsonl` | yes |
-| `OsisDump.java` | structure of JSword's normalised OSIS per verse | `osis.json` | yes (OSIS Bibles) |
+| `OsisDump.java` | structure of JSword's normalised OSIS per verse; text and structure of every dictionary entry | `osis.json`, `entrydoc.json` | yes (OSIS Bibles, dictionaries) |
 | `KeyCorpus.java` | parsing and printing of a corpus of references | `refs.tsv` | no |
 | `MapDump.java` | every verse mapped into every other system | `mapping.json` | no |
 | `V11nDump.java` | the 19 versification systems | `crates/jsword-rs/data/versifications.json` | no |

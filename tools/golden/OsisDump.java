@@ -17,6 +17,11 @@ import org.jdom2.input.SAXBuilder;
  * Comments and processing instructions are left out. Also written: a hash of all text in
  * document order, counts of words with Strong's numbers and morphology, and whether the
  * text parsed as XML without any repair.
+ *
+ * Dictionary modules (lexicons) are dumped too, into the folder next to the output folder called
+ * entrydoc: one line per entry with the text of the entry after the module's own filter (the one
+ * JSword reads that module with) and, for the plain-text filter, the structure. OSISFilter keeps
+ * only text for TEI markup, so a TEI entry has no structure to compare, only its text.
  */
 public class OsisDump {
     static String esc(String s) {
@@ -116,6 +121,36 @@ public class OsisDump {
             }
             w.close();
             System.err.println(bk.getInitials() + ": verses=" + n + " repaired=" + repaired);
+        }
+        File entryOut = new File(out.getAbsoluteFile().getParentFile(), "entrydoc");
+        entryOut.mkdirs();
+        for (Book bk : books) {
+            if (bk.getBookCategory() != BookCategory.DICTIONARY) continue;
+            // only the source types the Rust parser reads: TEI markup and plain text
+            String st = String.valueOf(bk.getBookMetaData().getProperty("SourceType"));
+            if (!st.equalsIgnoreCase("TEI") && !st.equalsIgnoreCase("Plain") && !st.equalsIgnoreCase("Plaintext") && !st.equals("null") && !st.isEmpty()) continue;
+            org.crosswire.jsword.book.filter.Filter f = ((SwordBookMetaData) bk.getBookMetaData()).getFilter();
+            boolean plain = f instanceof org.crosswire.jsword.book.filter.plaintext.PlainTextFilter;
+            PrintWriter w = new PrintWriter(new File(entryOut, bk.getInitials() + ".entrydoc.jsonl"), "UTF-8");
+            int n = 0;
+            for (Key k : bk.getGlobalKeyList()) {
+                String raw;
+                try { raw = bk.getRawText(k); } catch (Throwable t) { continue; }
+                if (raw == null || raw.isEmpty()) continue;
+                text.setLength(0); words = strongs = morphs = elements = texts = 0;
+                StringBuilder sig = new StringBuilder();
+                for (Content c : f.toOSIS(bk, k, raw)) walk(c, sig);
+                // All text as one string: how it is cut into runs differs between the two trees.
+                String all = text.toString().replace("\u0001", "");
+                // For TEI the filter pads every element with spaces, which the Rust tree does not do,
+                // so the text is also given without space, tab and newline.
+                String bare = all.replaceAll("[ \\t\\n\\r]", "");
+                w.println("{\"key\":" + esc(k.getName()) + ",\"structure\":" + plain + ",\"text_len\":" + all.length()
+                    + ",\"text_sha256\":\"" + sha(all) + "\",\"bare_sha256\":\"" + sha(bare) + "\",\"sig\":" + esc(plain ? sig.toString() : "") + "}");
+                n++;
+            }
+            w.close();
+            System.err.println(bk.getInitials() + ": entries=" + n + " filter=" + f.getClass().getSimpleName());
         }
     }
 }

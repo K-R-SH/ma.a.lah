@@ -226,6 +226,32 @@ pub struct Plain {
     pub children: Vec<Node>,
 }
 
+/// A headword or other form of a dictionary entry (TEI `<orth>`): the headword itself, its
+/// transliteration (`type="trans"`) or a legacy spelling (`type="writing"`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Orth {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// How the form is set (`rend`): `bold`, `italic`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rend: Option<String>,
+    #[serde(default, skip_serializing_if = "no_attrs")]
+    pub attrs: Attrs,
+    #[serde(default, skip_serializing_if = "no_children")]
+    pub children: Vec<Node>,
+}
+
+/// The pronunciation of a dictionary entry (TEI `<pron>`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Pron {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rend: Option<String>,
+    #[serde(default, skip_serializing_if = "no_attrs")]
+    pub attrs: Attrs,
+    #[serde(default, skip_serializing_if = "no_children")]
+    pub children: Vec<Node>,
+}
+
 /// An element the model does not know, kept whole.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Unknown {
@@ -240,7 +266,9 @@ pub struct Unknown {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Node {
-    Text { text: String },
+    Text {
+        text: String,
+    },
     Word(Word),
     Verse(Verse),
     Division(Division),
@@ -260,6 +288,14 @@ pub enum Node {
     Cell(Plain),
     List(Plain),
     Item(Plain),
+    /// A dictionary entry (TEI `<entryFree>`).
+    Entry(Plain),
+    /// A headword, transliteration or other form (TEI `<orth>`).
+    Orth(Orth),
+    /// The pronunciation (TEI `<pron>`).
+    Pron(Pron),
+    /// The definition (TEI `<def>`).
+    Def(Plain),
     Unknown(Unknown),
 }
 
@@ -282,6 +318,29 @@ pub fn parse(raw: &str) -> Document {
     Document {
         nodes: fragment.nodes.into_iter().map(convert).collect(),
         warnings: fragment.warnings,
+    }
+}
+
+/// A plain-text entry as a document: one text node per line with a line break between lines, as
+/// JSword's plain-text filter makes it. Nothing in the text is read as markup, so `<` stays text.
+/// An empty line has no text node, only its line breaks.
+pub fn plain_text_document(raw: &str) -> Document {
+    let mut nodes = Vec::new();
+    for (i, line) in raw.split('\n').enumerate() {
+        if i > 0 {
+            nodes.push(Node::Unknown(Unknown {
+                tag: "lb".into(),
+                attrs: Attrs::new(),
+                children: Vec::new(),
+            }));
+        }
+        if !line.is_empty() {
+            nodes.push(Node::Text { text: line.into() });
+        }
+    }
+    Document {
+        nodes,
+        warnings: Vec::new(),
     }
 }
 
@@ -446,6 +505,19 @@ fn convert(x: Xml) -> Node {
         "cell" => Node::Cell(Plain { attrs, children }),
         "list" => Node::List(Plain { attrs, children }),
         "item" => Node::Item(Plain { attrs, children }),
+        "entryFree" => Node::Entry(Plain { attrs, children }),
+        "orth" => Node::Orth(Orth {
+            kind: take(&mut attrs, "type"),
+            rend: take(&mut attrs, "rend"),
+            attrs,
+            children,
+        }),
+        "pron" => Node::Pron(Pron {
+            rend: take(&mut attrs, "rend"),
+            attrs,
+            children,
+        }),
+        "def" => Node::Def(Plain { attrs, children }),
         _ => Node::Unknown(Unknown {
             tag: name,
             attrs,
@@ -481,6 +553,10 @@ impl Node {
             Node::Cell(_) => "cell",
             Node::List(_) => "list",
             Node::Item(_) => "item",
+            Node::Entry(_) => "entryFree",
+            Node::Orth(_) => "orth",
+            Node::Pron(_) => "pron",
+            Node::Def(_) => "def",
             Node::Unknown(u) => &u.tag,
         }
     }
@@ -502,7 +578,11 @@ impl Node {
             | Node::Row(n)
             | Node::Cell(n)
             | Node::List(n)
-            | Node::Item(n) => &n.children,
+            | Node::Item(n)
+            | Node::Entry(n)
+            | Node::Def(n) => &n.children,
+            Node::Orth(n) => &n.children,
+            Node::Pron(n) => &n.children,
             Node::Emphasis(n) => &n.children,
             Node::Transchange(n) => &n.children,
             Node::Variant(n) => &n.children,
@@ -607,7 +687,15 @@ impl Node {
             | Node::Row(n)
             | Node::Cell(n)
             | Node::List(n)
-            | Node::Item(n) => push(&mut v, &n.attrs, &[]),
+            | Node::Item(n)
+            | Node::Entry(n)
+            | Node::Def(n) => push(&mut v, &n.attrs, &[]),
+            Node::Orth(n) => push(
+                &mut v,
+                &n.attrs,
+                &[("type", n.kind.is_some()), ("rend", n.rend.is_some())],
+            ),
+            Node::Pron(n) => push(&mut v, &n.attrs, &[("rend", n.rend.is_some())]),
             Node::Unknown(n) => push(&mut v, &n.attrs, &[]),
         }
         v
@@ -701,6 +789,91 @@ pub fn plain_text(nodes: &[Node]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const GREEK: &str = "<orth>\u{3b6}\u{3c9}\u{3ae}</orth><lb/>\n<orth type=\"writing\">zwhv</orth> <orth rend=\"bold\" type=\"trans\">zoe</orth> <pron rend=\"italic\">{dzo-ay'}</pron>\n<def>\n from 2198; life\n<lb/> see GREEK for 2198\n</def>\n\n</entryFree>";
+
+    #[test]
+    fn tei_entry_parts_are_typed() {
+        let d = parse(GREEK);
+        let kinds: Vec<(Option<&str>, Option<&str>)> = d
+            .nodes
+            .iter()
+            .filter_map(|n| match n {
+                Node::Orth(o) => Some((o.kind.as_deref(), o.rend.as_deref())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![
+                (None, None),
+                (Some("writing"), None),
+                (Some("trans"), Some("bold"))
+            ]
+        );
+        let Some(Node::Pron(p)) = d.nodes.iter().find(|n| matches!(n, Node::Pron(_))) else {
+            panic!("no pron")
+        };
+        assert_eq!(p.rend.as_deref(), Some("italic"));
+        assert_eq!(plain_text(&p.children), "{dzo-ay'}");
+        let Some(Node::Def(def)) = d.nodes.iter().find(|n| matches!(n, Node::Def(_))) else {
+            panic!("no def")
+        };
+        assert!(plain_text(&def.children).contains("from 2198; life"));
+        assert!(def
+            .children
+            .iter()
+            .any(|n| matches!(n, Node::Unknown(u) if u.tag == "lb")));
+    }
+
+    #[test]
+    fn stray_closing_tag_is_a_counted_warning() {
+        let d = parse(GREEK);
+        assert_eq!(d.warnings.len(), 1);
+        assert!(d.warnings[0].message.contains("entryFree"));
+        // text after the stray tag is kept
+        let d = parse("<def>one</def></entryFree> after");
+        assert_eq!(d.warnings.len(), 1);
+        assert_eq!(plain_text(&d.nodes), "one after");
+    }
+
+    #[test]
+    fn entry_wrapper_is_typed_and_other_tei_is_kept() {
+        let d = parse("<entryFree n=\"1\"><orth>a</orth><gloss rend=\"x\">b</gloss></entryFree>");
+        let Node::Entry(e) = &d.nodes[0] else {
+            panic!("{:?}", d.nodes)
+        };
+        assert_eq!(e.attrs, vec![("n".to_string(), "1".to_string())]);
+        assert!(matches!(&e.children[1], Node::Unknown(u)
+            if u.tag == "gloss" && u.attrs == vec![("rend".to_string(), "x".to_string())]));
+        assert_eq!(
+            structure(&d.nodes),
+            "entryFree[n](orth[](T1);gloss[rend](T1););"
+        );
+        // the tree goes to JSON and back unchanged
+        let json = serde_json::to_string(&d).unwrap();
+        assert_eq!(serde_json::from_str::<Document>(&json).unwrap(), d);
+    }
+
+    #[test]
+    fn plain_text_entry_has_a_break_between_lines() {
+        let d = plain_text_document("776  'erets  eh'-rets\nland\n\nsecond < paragraph & more");
+        assert!(d.warnings.is_empty());
+        assert_eq!(structure(&d.nodes), "T21lb[];T4lb[];lb[];T25");
+        assert_eq!(
+            plain_text(&d.nodes),
+            "776  'erets  eh'-rets\nland\n\nsecond < paragraph & more".replace('\n', "")
+        );
+        // markup is not read: a `<` stays text
+        assert!(matches!(&d.nodes[5], Node::Text { text } if text.contains('<')));
+    }
+
+    #[test]
+    fn empty_entries_have_no_nodes() {
+        assert!(plain_text_document("").nodes.is_empty());
+        assert!(parse("").nodes.is_empty());
+        assert_eq!(structure(&plain_text_document("\n").nodes), "lb[];");
+    }
 
     #[test]
     fn plain_verse_is_one_text_node() {

@@ -595,6 +595,29 @@ impl Module {
         self.read_entry_inner(key, 0)
     }
 
+    /// A dictionary entry as a document tree, chosen by the module's `SourceType`: TEI (and OSIS)
+    /// markup is parsed, a module with no source type, `Plain` or `Plaintext` is plain text, one text node per
+    /// line with a line break between lines. Other source types give [`Error::Unsupported`].
+    pub fn read_entry_doc(&self, key: &str) -> Result<crate::osis::Document> {
+        let source = self.conf.get("SourceType").unwrap_or("").trim();
+        let tei = source.eq_ignore_ascii_case("TEI") || source.eq_ignore_ascii_case("OSIS");
+        let plain = source.is_empty()
+            || source.eq_ignore_ascii_case("Plain")
+            || source.eq_ignore_ascii_case("Plaintext");
+        if !tei && !plain {
+            return Err(Error::Unsupported {
+                module: self.id().to_string(),
+                what: format!("source type {source}: only TEI and plain text entries are parsed"),
+            });
+        }
+        let text = self.read_entry(key)?;
+        Ok(if tei {
+            crate::osis::parse(&text)
+        } else {
+            crate::osis::plain_text_document(&text)
+        })
+    }
+
     fn read_entry_inner(&self, key: &str, depth: u32) -> Result<String> {
         let not_found = || Error::KeyNotFound {
             module: self.id().to_string(),
