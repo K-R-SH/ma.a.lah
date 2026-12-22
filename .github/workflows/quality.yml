@@ -63,6 +63,12 @@ jobs:
           retention-days: 7
 
   app-coverage:
+    # Started after the Rust coverage job. That job is the longest one in this workflow, so by the
+    # time this one starts the runners are less busy, and the timed render tests of the app (Psalm
+    # 119 in four versions) run with less competition. `!cancelled()` keeps it running when the
+    # Rust job fails, so one failure does not hide the other result.
+    needs: rust-coverage
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     defaults:
       run:
