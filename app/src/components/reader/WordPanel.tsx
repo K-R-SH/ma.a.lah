@@ -1,0 +1,481 @@
+import { type ReactNode, useId, useState } from "react";
+import { Link } from "react-router-dom";
+import { Banner } from "@/components/ds/Banner";
+import { IconButton } from "@/components/ds/Button";
+import { Dock } from "@/components/reader/Dock";
+import type { PickedWord } from "@/components/reader/words";
+import { shortNumber } from "@/components/reader/words";
+import { useLexiconEntry, useMorphology } from "@/hooks/queries";
+import { toIpcError } from "@/ipc/api";
+import type { LexiconEntry, Morphology, Piece } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+
+type Tab = "lexicon" | "morphology";
+
+/** The code as the Bible writes it, without the name of the scheme (`robinson:ADV` is `ADV`). */
+const bareCode = (code: string) => code.replace(/^[A-Za-z]+:/, "");
+
+/** A Greek code can be expanded by a Robinson module; a Hebrew one cannot. */
+const isGreekCode = (code: string) => /^(robinson|sb):/i.test(code) || !code.includes(":");
+
+const MONO = { fontFamily: "ui-monospace, Menlo, monospace" } as const;
+
+/** One line of the panel: a muted label and the value. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        gap: 12,
+        padding: "9px 0",
+        borderTop: "1px solid var(--hairline)",
+      }}
+    >
+      <span className="muted" style={{ flex: "0 0 112px", fontSize: 13.5 }}>
+        {label}
+      </span>
+      <span style={{ fontSize: 14.5, flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+        {children}
+      </span>
+    </div>
+  );
+}
+
+/** Text of an entry, with the numbers it mentions as links to their own entries. */
+function Pieces({ pieces, onOpen }: { pieces: Piece[]; onOpen: (number: string) => void }) {
+  return (
+    <>
+      {pieces.map((p, i) =>
+        p.kind === "link" ? (
+          <button
+            // biome-ignore lint/suspicious/noArrayIndexKey: the pieces never change order
+            key={i}
+            type="button"
+            className="cursor-pointer bg-transparent p-0 text-(--brand-strong) underline [font:inherit]"
+            aria-label={`Open ${shortNumber(p.number)}`}
+            onClick={() => onOpen(p.number)}
+          >
+            {shortNumber(p.number)}
+          </button>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the pieces never change order
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+const hasPieces = (pieces: Piece[]) => pieces.some((p) => p.text.trim() !== "");
+
+/** What the person sees for a missing lexicon, a missing entry, or a failed call. */
+function EntryProblem({ error }: { error: unknown }) {
+  const e = toIpcError(error);
+  if (e.code === "no_lexicon")
+    return (
+      <Banner tone="warn" title="No lexicon is installed">
+        Meanings come from a lexicon module. Add Strong's Greek or Hebrew in the{" "}
+        <Link to="/library" className="underline">
+          Library
+        </Link>
+        .
+      </Banner>
+    );
+  if (e.code === "no_such_entry")
+    return (
+      <Banner tone="warn" title="The lexicon has no entry for this number">
+        {e.message}
+      </Banner>
+    );
+  return (
+    <Banner tone="danger" title="Could not read the lexicon">
+      {e.message}
+    </Banner>
+  );
+}
+
+function LexiconTab({
+  entry,
+  parsing,
+  hasNumber,
+  onOpen,
+}: {
+  entry: ReturnType<typeof useLexiconEntry>;
+  parsing: string | null;
+  hasNumber: boolean;
+  onOpen: (number: string) => void;
+}) {
+  if (!hasNumber) return <p className="muted">This word has no Strong's number in this version.</p>;
+  if (entry.isError) return <EntryProblem error={entry.error} />;
+  if (!entry.data)
+    return (
+      <p className="muted" role="status">
+        Loading the entry…
+      </p>
+    );
+  const e = entry.data;
+  return (
+    <>
+      {hasPieces(e.meaning) ? (
+        <p
+          style={{
+            font: "400 16px/1.6 var(--font-serif)",
+            marginBottom: 12,
+            overflowWrap: "anywhere",
+          }}
+        >
+          <Pieces pieces={e.meaning} onOpen={onOpen} />
+        </p>
+      ) : null}
+      <Row label="Strong's">
+        {shortNumber(e.number)}
+        {hasPieces(e.etymology) ? (
+          <>
+            {", "}
+            <Pieces pieces={e.etymology} onOpen={onOpen} />
+          </>
+        ) : null}
+      </Row>
+      {e.renderings ? <Row label="KJV renders">{e.renderings}</Row> : null}
+      {e.pronunciation ? <Row label="Pronounced">{e.pronunciation}</Row> : null}
+      {parsing ? <Row label="Parsing">{parsing}</Row> : null}
+      {hasPieces(e.see) ? (
+        <Row label="See also">
+          <Pieces pieces={e.see} onOpen={onOpen} />
+        </Row>
+      ) : null}
+    </>
+  );
+}
+
+function Unknown({ code, reason }: { code: string; reason: string }) {
+  return (
+    <>
+      <Banner tone="warn" title="This code is not in the app's tables" className="mb-3">
+        {reason} Nothing is guessed, and the code stays visible.
+        {isGreekCode(code) ? (
+          <>
+            {" "}
+            A Robinson module added in the{" "}
+            <Link to="/library" className="underline">
+              Library
+            </Link>{" "}
+            can put it in words.
+          </>
+        ) : null}
+      </Banner>
+      <Row label="Code">
+        <span style={MONO}>{bareCode(code)}</span>
+      </Row>
+    </>
+  );
+}
+
+function Expanded({ m }: { m: Extract<Morphology, { kind: "expanded" }> }) {
+  return (
+    <>
+      {m.parts.map((part, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a code have a fixed order
+        <div key={i} style={i > 0 ? { marginTop: 16 } : undefined}>
+          {part.label ? (
+            <p className="label" style={{ marginBottom: 6 }}>
+              {part.label}
+            </p>
+          ) : null}
+          {part.sentence.length > 0 ? (
+            <p style={{ font: "400 16px/1.6 var(--font-serif)", marginBottom: 12 }}>
+              {part.sentence.map((run, j) =>
+                run.strong ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: runs have a fixed order
+                  <strong key={j}>{run.text}</strong>
+                ) : (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: runs have a fixed order
+                  <span key={j}>{run.text}</span>
+                ),
+              )}
+            </p>
+          ) : null}
+          {i === 0 ? (
+            <Row label="Code">
+              <span style={MONO}>{bareCode(m.code)}</span>
+            </Row>
+          ) : null}
+          {part.rows.map((r) => (
+            <Row key={`${r.label}/${r.value}`} label={r.label}>
+              {r.value}
+            </Row>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function MorphologyTab({
+  codes,
+  query,
+}: {
+  codes: string[];
+  query: ReturnType<typeof useMorphology>;
+}) {
+  if (codes.length === 0)
+    return <p className="muted">This word has no morphology code in this version.</p>;
+  if (query.isError)
+    return (
+      <Banner tone="danger" title="Could not read the morphology tables">
+        {toIpcError(query.error).message}
+      </Banner>
+    );
+  if (!query.data)
+    return (
+      <p className="muted" role="status">
+        Loading…
+      </p>
+    );
+  return (
+    <>
+      {query.data.map((m, i) => (
+        <div key={m.code} style={i > 0 ? { marginTop: 20 } : undefined}>
+          {m.kind === "expanded" ? <Expanded m={m} /> : <Unknown code={m.code} reason={m.reason} />}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The line that says where the words come from. */
+function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: string | null }) {
+  const parts = [
+    entry ? `Lexicon: ${entry.moduleName}, installed in Library.` : null,
+    morph ? `Morphology: ${morph}.` : null,
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return (
+    <p className="muted" style={{ fontSize: 12.5, marginTop: 14 }}>
+      {parts.join(" ")}
+    </p>
+  );
+}
+
+/** The part of speech, as a chip: the first thing a code says. */
+function partOfSpeech(data: Morphology[] | undefined): string | null {
+  const first = data?.find((m) => m.kind === "expanded");
+  return first?.kind === "expanded" ? (first.parts[0]?.rows[0]?.value ?? null) : null;
+}
+
+/** The code and what it says in one line, for the Lexicon tab. */
+function parsingLine(data: Morphology[] | undefined): string | null {
+  const lines = (data ?? []).flatMap((m) =>
+    m.kind === "expanded"
+      ? [
+          `${bareCode(m.code)}: ${m.parts
+            .map((p) => p.summary)
+            .filter(Boolean)
+            .join(" · ")}`,
+        ]
+      : [],
+  );
+  return lines.length > 0 ? lines.join("; ") : null;
+}
+
+/** Where the morphology came from, in words. */
+function morphSource(data: Morphology[] | undefined): string | null {
+  if (!data || data.length === 0) return null;
+  const first = data.find((m) => m.kind === "expanded");
+  return first?.kind === "expanded" && first.source !== "table"
+    ? `the ${first.source} module`
+    : "the app's built-in table";
+}
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "lexicon", label: "Lexicon" },
+  { id: "morphology", label: "Morphology" },
+];
+
+function Content({ word, title, stacked }: { word: PickedWord; title: string; stacked: boolean }) {
+  const ids = useId();
+  const [tab, setTab] = useState<Tab>("lexicon");
+  // The entry on show: the word's own number, or one that an entry sent the person to.
+  const [viewing, setViewing] = useState<string | null>(word.strongs[0] ?? null);
+  const entry = useLexiconEntry(viewing);
+  const morph = useMorphology(word.morph);
+  const e = entry.data;
+  const numbers =
+    viewing && !word.strongs.includes(viewing) ? [...word.strongs, viewing] : word.strongs;
+  const pos = partOfSpeech(morph.data);
+  const headword = e?.headword ?? e?.transliteration ?? word.text;
+  const greek = !!e?.headword;
+  const tabKey = (event: React.KeyboardEvent, i: number) => {
+    const to = event.key === "ArrowRight" ? i + 1 : event.key === "ArrowLeft" ? i - 1 : null;
+    const next = to === null ? undefined : TABS[(to + TABS.length) % TABS.length];
+    if (!next) return;
+    event.preventDefault();
+    setTab(next.id);
+    document.getElementById(`${ids}-tab-${next.id}`)?.focus();
+  };
+
+  const side = stacked ? "px-5" : "px-6";
+  return (
+    <>
+      <div
+        className={cn("pb-3", side, !stacked && "w-[400px] flex-none overflow-y-auto border-r")}
+        style={stacked ? undefined : { borderColor: "var(--hairline)" }}
+      >
+        {stacked ? null : (
+          <p className="muted" style={{ fontSize: 13.5, marginBottom: 2 }}>
+            {tapped(word, title)}
+          </p>
+        )}
+        <p
+          lang={greek ? "grc" : undefined}
+          style={{
+            font: `400 ${stacked ? 36 : 40}px/${stacked ? 48 : 52}px var(--font-original)`,
+            color: "var(--ink)",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {headword}
+        </p>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+            marginTop: 6,
+          }}
+        >
+          {e?.headword && e.transliteration ? (
+            <span className="muted" style={{ fontSize: 15 }}>
+              {e.transliteration}
+            </span>
+          ) : null}
+          {numbers.map((n) =>
+            numbers.length > 1 ? (
+              <button
+                key={n}
+                type="button"
+                className={cn(
+                  "ml-chip cursor-pointer",
+                  n === viewing ? "ml-chip--warn" : "ml-chip--muted",
+                )}
+                aria-pressed={n === viewing}
+                aria-label={`Strong's ${shortNumber(n)}`}
+                onClick={() => setViewing(n)}
+              >
+                {shortNumber(n)}
+              </button>
+            ) : (
+              <span key={n} className="ml-chip ml-chip--warn">
+                {shortNumber(n)}
+              </span>
+            ),
+          )}
+          {pos ? <span className="ml-chip ml-chip--muted">{pos}</span> : null}
+        </div>
+      </div>
+
+      <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
+        <div className={side}>
+          <div
+            className="ml-tabs"
+            role="tablist"
+            aria-label="Word study sections"
+            style={{ width: "100%" }}
+          >
+            {TABS.map((t, i) => (
+              <button
+                key={t.id}
+                id={`${ids}-tab-${t.id}`}
+                type="button"
+                role="tab"
+                className="ml-tabs__tab"
+                aria-selected={tab === t.id}
+                aria-controls={`${ids}-panel`}
+                tabIndex={tab === t.id ? 0 : -1}
+                style={{ flex: 1, justifyContent: "center" }}
+                onClick={() => setTab(t.id)}
+                onKeyDown={(event) => tabKey(event, i)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          id={`${ids}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${ids}-tab-${tab}`}
+          className={side}
+          style={{ paddingBlock: "16px 22px" }}
+        >
+          {tab === "lexicon" ? (
+            <LexiconTab
+              entry={entry}
+              parsing={parsingLine(morph.data)}
+              hasNumber={viewing !== null}
+              onOpen={setViewing}
+            />
+          ) : (
+            <MorphologyTab codes={word.morph} query={morph} />
+          )}
+          <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Where in the text the word stands: `John 3:3`, or `John 3` for a word of a heading. */
+const place = (word: PickedWord, title: string) =>
+  word.verse > 0 ? `${title}:${word.verse}` : title;
+
+const tapped = (word: PickedWord, title: string) =>
+  `Tapped in ${place(word, title)}: “${word.text}”`;
+
+/**
+ * The word study: what the lexicon and the morphology tables say of the word the person chose.
+ * It is docked under the text, in the column of the text, and can be made taller or shorter. Under
+ * about 960 px it is one column, so it reads the same on a phone. The same word is shown until the
+ * person closes it or chooses another.
+ */
+export function WordPanel({
+  word,
+  title,
+  stacked,
+  byKeyboard,
+  onClose,
+}: {
+  word: PickedWord;
+  /** The passage the text is from, as it is named in the bar (`John 3`). */
+  title: string;
+  /** One column: the name of the word and its sections follow each other. */
+  stacked: boolean;
+  /** Opened with the keyboard: the focus moves into the panel. */
+  byKeyboard: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Dock label="Word study" focusKey={word.key} focus={byKeyboard} onClose={onClose}>
+      <div
+        className={cn(
+          "flex flex-none items-center gap-2 pt-3",
+          stacked ? "pr-3 pl-5" : "pr-4 pl-6",
+        )}
+      >
+        {stacked ? (
+          <p className="muted min-w-0 flex-1" style={{ fontSize: 13 }}>
+            {`“${word.text}” in ${place(word, title)}`}
+          </p>
+        ) : (
+          <span className="label flex-1">Word study</span>
+        )}
+        <IconButton icon="x" label={stacked ? "Close" : "Close panel"} onClick={onClose} />
+      </div>
+      <div className={cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex")}>
+        <Content key={word.key} word={word} title={title} stacked={stacked} />
+      </div>
+    </Dock>
+  );
+}

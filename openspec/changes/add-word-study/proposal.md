@@ -6,7 +6,7 @@ Original-language study is a main reason people use STEP. A user needs to tap a 
 
 ## What Changes
 
-- Tapping (or choosing with the keyboard) a word that has data opens a word panel beside the text, or a sheet in a narrow window.
+- Tapping (or choosing with the keyboard) a word that has data opens a word panel docked under the text, which can be made taller or shorter.
 - The panel shows the word's Strong's numbers, the headword and the lexicon entry of the chosen number (Lexicon tab).
 - The Morphology tab expands the word's morphology codes into words: Greek (Robinson codes) and Hebrew (the Open Scriptures codes the OSHB module uses), from STEP's published code tables.
 - "Search G509" hands over to search once `add-search` is built.

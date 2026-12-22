@@ -24,11 +24,13 @@ export function renderApp(api: Api, route = "/read") {
  * Pretend the operating system prefers dark (or not), and let a test change its mind. With
  * `phone`, the window also counts as narrower than 640 px.
  */
-export function mockColorScheme(initialDark: boolean, phone = false) {
+export function mockColorScheme(initialDark: boolean, phone = false, narrow = phone) {
   let dark = initialDark;
   const listeners = new Set<() => void>();
   window.matchMedia = ((query: string) => ({
     get matches() {
+      // The word study is one column under 960 px; a phone is narrower still.
+      if (query.includes("959")) return narrow;
       if (query.includes("max-width")) return phone;
       return query.includes("prefers-color-scheme: dark") ? dark : false;
     },

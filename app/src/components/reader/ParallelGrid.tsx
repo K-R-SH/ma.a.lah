@@ -3,6 +3,7 @@ import { Button } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
+import { type PickedWord, useWordKeys } from "@/components/reader/words";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -64,6 +65,7 @@ export function ParallelGrid({
   faded,
   onPane,
   add,
+  words,
 }: {
   data: ParallelChapter;
   count: number;
@@ -73,6 +75,12 @@ export function ParallelGrid({
   onPane: (index: number) => void;
   /** Add a version; `reason` is why it cannot be done now. */
   add: { reason: string | null; onClick: () => void };
+  /** The word study: the chosen word, and what to do when one is picked or the panel is closed. */
+  words: {
+    selected: string | null;
+    onPick: (word: PickedWord, byKeyboard: boolean) => void;
+    onClose: () => void;
+  };
 }) {
   const panes = data.panes.slice(0, count);
   const wrap = useRef<HTMLDivElement>(null);
@@ -81,6 +89,7 @@ export function ParallelGrid({
   const [dragging, setDragging] = useState<number | null>(null);
   const template = fr.map((f) => `minmax(0, ${f}fr)`).join(" ");
   const keys = rowKeys(data.rows);
+  const wordKeys = useWordKeys({ groups: panes.map((p) => p.module), ...words });
 
   const resize = (i: number, left: number) =>
     setFr((prev) => {
@@ -189,55 +198,77 @@ export function ParallelGrid({
         </p>
       ) : null}
 
-      <ScriptureBox settings={settings} className="grid" style={{ gridTemplateColumns: template }}>
-        {panes.map((pane, p) => {
-          const note = paneNote(pane, data.title);
-          if (!note) return null;
-          return (
-            <div
-              key={`note-${pane.module}`}
-              className={cn(
-                "border-t border-t-[var(--hairline)] py-3 text-muted",
-                p < count - 1 && "border-r border-r-[var(--hairline)]",
-              )}
-              style={{
-                gridColumn: p + 1,
-                gridRow: `1 / span ${Math.max(data.rows.length, 1)}`,
-                ...padding(p, count),
-              }}
-            >
-              <p style={{ fontSize: 15, lineHeight: "22px" }}>{note}</p>
-            </div>
-          );
-        })}
-        {data.rows.map((row, i) =>
-          panes.map((pane, p) => {
-            const cell = row.cells[p];
-            if (paneNote(pane, data.title) || !cell || cell.kind === "covered") return null;
-            const span = cell.kind === "text" ? cell.span : 1;
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the words inside are buttons; this only hears their clicks and arrow keys */}
+      <div
+        ref={wordKeys.ref}
+        onClick={wordKeys.onClick}
+        onKeyDown={wordKeys.onKeyDown}
+        onFocus={wordKeys.onFocus}
+      >
+        <ScriptureBox
+          settings={settings}
+          className="grid"
+          style={{ gridTemplateColumns: template }}
+        >
+          {panes.map((pane, p) => {
+            const note = paneNote(pane, data.title);
+            if (!note) return null;
             return (
               <div
-                key={`${keys[i]}/${pane.module}`}
-                id={p === 0 && row.label ? `v${row.label}` : undefined}
-                data-row={i + 1}
-                data-span={span}
+                key={`note-${pane.module}`}
                 className={cn(
-                  "border-t border-t-[var(--hairline)] py-3 transition-colors",
+                  "border-t border-t-[var(--hairline)] py-3 text-muted",
                   p < count - 1 && "border-r border-r-[var(--hairline)]",
-                  isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
                 )}
                 style={{
                   gridColumn: p + 1,
-                  gridRow: `${i + 1} / span ${span}`,
+                  gridRow: `1 / span ${Math.max(data.rows.length, 1)}`,
                   ...padding(p, count),
                 }}
               >
-                <CellBody cell={cell} pane={pane} settings={settings} prefix={`p${p}v`} />
+                <p style={{ fontSize: 15, lineHeight: "22px" }}>{note}</p>
               </div>
             );
-          }),
-        )}
-      </ScriptureBox>
+          })}
+          {data.rows.map((row, i) =>
+            panes.map((pane, p) => {
+              const cell = row.cells[p];
+              if (paneNote(pane, data.title) || !cell || cell.kind === "covered") return null;
+              const span = cell.kind === "text" ? cell.span : 1;
+              return (
+                <div
+                  key={`${keys[i]}/${pane.module}`}
+                  id={p === 0 && row.label ? `v${row.label}` : undefined}
+                  data-row={i + 1}
+                  data-span={span}
+                  className={cn(
+                    "border-t border-t-[var(--hairline)] py-3 transition-colors",
+                    p < count - 1 && "border-r border-r-[var(--hairline)]",
+                    isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
+                  )}
+                  style={{
+                    gridColumn: p + 1,
+                    gridRow: `${i + 1} / span ${span}`,
+                    ...padding(p, count),
+                  }}
+                >
+                  <CellBody
+                    cell={cell}
+                    pane={pane}
+                    settings={settings}
+                    prefix={`p${p}v`}
+                    study={{
+                      selected: words.selected,
+                      group: pane.module,
+                      scope: `${pane.module}/${keys[i]}`,
+                    }}
+                  />
+                </div>
+              );
+            }),
+          )}
+        </ScriptureBox>
+      </div>
     </div>
   );
 }

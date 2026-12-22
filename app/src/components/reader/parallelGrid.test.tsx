@@ -37,6 +37,7 @@ describe("ParallelGrid", () => {
           faded={false}
           onPane={() => {}}
           add={{ reason: "Four versions is the most.", onClick: () => {} }}
+          words={{ selected: null, onPick: () => {}, onClose: () => {} }}
         />,
       );
       times.push(performance.now() - started);
@@ -50,5 +51,7 @@ describe("ParallelGrid", () => {
     );
     expect(container.querySelectorAll("[data-strongs]").length).toBe(words);
     expect(ms).toBeLessThan(limit);
-  });
+    // Three draws of 13,000 elements can pass the 5 s a test gets by default on a busy runner
+    // (the check failed that way twice in CI); the limit above is what is being held, not this.
+  }, 30_000);
 });

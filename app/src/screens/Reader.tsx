@@ -8,6 +8,7 @@ import { NavigateDialog } from "@/components/reader/NavigateDialog";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { EndPager, ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
+import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
@@ -137,51 +138,58 @@ function ChapterScreen({
   const { top, faded } = useShowVerse(!!data, range);
   useTurnPages(data, dialog === null, go);
   const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
+  const settings = useSettings();
+  const study = useWordStudy(settings.data?.studyMarks ?? false);
+  const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
 
   return (
-    <div className="flex min-h-full flex-col">
-      <ReaderBar
-        title={data?.title ?? `${nameOf(book)} ${chapterNo}`}
-        module={module}
-        previous={data?.previous ?? null}
-        next={data?.next ?? null}
-        go={go}
-        onGoTo={() => setDialog("go")}
-        onVersion={() => setDialog("version")}
-        layout={{
-          parallel: false,
-          unavailable: start.length === 0 ? "Install another Bible to compare" : null,
-          onChange: (parallel) => parallel && navigate(readPath(module, place, start)),
-        }}
-      />
-      <div
-        ref={top}
-        className="mx-auto w-full max-w-[720px] scroll-mt-[68px] px-5 pt-9 pb-12 sm:px-8"
-      >
-        <p className="label" style={{ marginBottom: 6 }}>
-          {data?.bookName ?? nameOf(book)}
-        </p>
-        <h1
-          aria-label={data?.title ?? `${nameOf(book)} ${chapterNo}`}
-          style={{
-            font: "600 36px/44px var(--font-display)",
-            letterSpacing: "-.01em",
-            marginBottom: 16,
-          }}
-        >
-          Chapter {chapterNo}
-        </h1>
-        <ChapterBody
+    <div className="flex min-h-full">
+      <div className="@container flex min-w-0 flex-1 flex-col">
+        <ReaderBar
+          title={data?.title ?? `${nameOf(book)} ${chapterNo}`}
           module={module}
-          label={`${nameOf(book)} ${chapterNo}`}
-          query={chapter}
-          range={range}
-          faded={faded}
-          onAsk={() => setDialog("go")}
+          previous={data?.previous ?? null}
+          next={data?.next ?? null}
+          go={go}
+          onGoTo={() => setDialog("go")}
+          onVersion={() => setDialog("version")}
+          layout={{
+            parallel: false,
+            unavailable: start.length === 0 ? "Install another Bible to compare" : null,
+            onChange: (parallel) => parallel && navigate(readPath(module, place, start)),
+          }}
         />
-        {opened ? (
-          <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
-        ) : null}
+        <div
+          ref={top}
+          className="mx-auto w-full max-w-[720px] scroll-mt-[68px] px-5 pt-9 pb-12 sm:px-8"
+        >
+          <p className="label" style={{ marginBottom: 6 }}>
+            {data?.bookName ?? nameOf(book)}
+          </p>
+          <h1
+            aria-label={data?.title ?? `${nameOf(book)} ${chapterNo}`}
+            style={{
+              font: "600 36px/44px var(--font-display)",
+              letterSpacing: "-.01em",
+              marginBottom: 16,
+            }}
+          >
+            Chapter {chapterNo}
+          </h1>
+          <ChapterBody
+            module={module}
+            label={`${nameOf(book)} ${chapterNo}`}
+            query={chapter}
+            range={range}
+            faded={faded}
+            study={study}
+            onAsk={() => setDialog("go")}
+          />
+          {opened ? (
+            <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
+          ) : null}
+        </div>
+        <WordStudyPanel study={study} title={title} />
       </div>
 
       {dialog === "go" ? (
@@ -210,6 +218,7 @@ function ChapterBody({
   query,
   range,
   faded,
+  study,
   onAsk,
 }: {
   module: string;
@@ -217,6 +226,7 @@ function ChapterBody({
   query: ReturnType<typeof useChapter>;
   range: { from: number; to: number } | null;
   faded: boolean;
+  study: ReturnType<typeof useWordStudy>;
   onAsk: () => void;
 }) {
   const settings = useSettings();
@@ -255,6 +265,15 @@ function ChapterBody({
       </EmptyState>
     );
   return (
-    <ChapterView chapter={query.data} opts={{ settings: settings.data, marked: range, faded }} />
+    <ChapterView
+      chapter={query.data}
+      opts={{
+        settings: settings.data,
+        marked: range,
+        faded,
+        study: { selected: study.words.selected, group: module, scope: module },
+      }}
+      words={study.words}
+    />
   );
 }

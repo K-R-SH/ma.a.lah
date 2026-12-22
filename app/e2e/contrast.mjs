@@ -22,6 +22,13 @@ const WIDTHS = [
 ];
 const THEMES = ["light", "dark"];
 
+/** Study marks on, a word chosen, and its entry on show (docked under the text). */
+async function openWord(page) {
+  await page.getByRole("button", { name: "Study marks" }).click();
+  await page.getByRole("button", { name: "again" }).click();
+  await page.getByText("ἄνωθεν").first().waitFor();
+}
+
 /** Each screen: where to go, and what to do to show the state to check. */
 const SCREENS = [
   { name: "Reader", hash: "#/read/BSB/John/3?v=2" },
@@ -41,6 +48,20 @@ const SCREENS = [
     hash: "#/read/BSB/John/3",
     act: (page) => page.getByRole("button", { name: /Change version/ }).click(),
     wait: "[role=dialog]",
+  },
+  {
+    name: "Word study, Lexicon",
+    hash: "#/read/BSB/John/3",
+    act: openWord,
+  },
+  {
+    name: "Word study, Morphology",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      await openWord(page);
+      await page.getByRole("tab", { name: "Morphology" }).click();
+      await page.getByText("An invented").waitFor();
+    },
   },
   // Side by side is for wide windows; on a phone the address opens the Reader (design: M4).
   { name: "Parallel", hash: "#/read/BSB/John/3?with=KJV&v=2" },

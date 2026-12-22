@@ -485,6 +485,53 @@ fn a_place_follows_the_verse_mapping_to_another_version() {
 }
 
 #[test]
+fn a_lexicon_entry_crosses_the_boundary_in_camel_case() {
+    let h = harness(&["StrongsGreek", "StrongsHebrew"], None);
+    let entry = invoke(&h, "get_lexicon_entry", json!({"strongs": "G26"})).unwrap();
+    assert_eq!(entry["number"], "G26");
+    assert_eq!(entry["module"], "StrongsGreek");
+    assert!(entry["moduleName"].is_string());
+    assert_eq!(entry["headword"], "ἀγάπη");
+    assert_eq!(entry["etymology"][1]["kind"], "link");
+    assert_eq!(entry["etymology"][1]["number"], "G25");
+    assert!(entry["renderings"].is_string());
+    // Hebrew has no headword: the key is left out
+    let h776 = invoke(&h, "get_lexicon_entry", json!({"strongs": "H776"})).unwrap();
+    assert!(h776.get("headword").is_none());
+    assert_eq!(h776["transliteration"], "'erets");
+    // errors keep their codes
+    let missing = invoke(&h, "get_lexicon_entry", json!({"strongs": "G9999"})).unwrap_err();
+    assert_eq!(missing["code"], "no_such_entry");
+    let bad = invoke(&h, "get_lexicon_entry", json!({"strongs": "nonsense"})).unwrap_err();
+    assert_eq!(bad["code"], "no_such_entry");
+    let only_greek = harness(&["StrongsGreek"], None);
+    let none = invoke(&only_greek, "get_lexicon_entry", json!({"strongs": "H776"})).unwrap_err();
+    assert_eq!(none["code"], "no_lexicon");
+}
+
+#[test]
+fn morphology_codes_come_back_expanded_or_as_unknown_values() {
+    let h = harness(&["ASV"], None);
+    let out = invoke(
+        &h,
+        "expand_morphology",
+        json!({"codes": ["robinson:V-IAI-3S", "robinson:V-XYZ-3S"]}),
+    )
+    .unwrap();
+    assert_eq!(out[0]["kind"], "expanded");
+    assert_eq!(out[0]["source"], "table");
+    assert_eq!(out[0]["parts"][0]["rows"][0]["label"], "Function");
+    assert_eq!(out[0]["parts"][0]["rows"][0]["value"], "Verb");
+    assert_eq!(out[1]["kind"], "unknown");
+    assert_eq!(out[1]["code"], "robinson:V-XYZ-3S");
+    assert!(out[1]["reason"].is_string());
+    assert_eq!(
+        invoke(&h, "expand_morphology", json!({"codes": []})).unwrap(),
+        json!([])
+    );
+}
+
+#[test]
 fn the_reading_state_is_kept_and_made_usable() {
     let h = harness(&["ASV", "FxEnglish"], None);
     let first = invoke(&h, "get_reading_state", json!({})).unwrap();

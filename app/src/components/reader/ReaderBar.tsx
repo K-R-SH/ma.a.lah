@@ -86,6 +86,8 @@ export function ReaderBar({
           <span className="hidden sm:contents">
             <SegmentedControl
               label="Layout"
+              // Beside the word study card the bar is narrow: the icons say it, the names stay for screen readers.
+              labelClass="@max-[760px]:sr-only"
               value={layout.parallel ? "parallel" : "single"}
               onChange={(v) => layout.onChange(v === "parallel")}
               options={[

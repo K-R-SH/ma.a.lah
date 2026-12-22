@@ -1,0 +1,557 @@
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createFakeApi, type FakeOptions } from "@/ipc/fake";
+import type { Block, Inline } from "@/ipc/types";
+import { violations } from "@/test/axe";
+import { mockColorScheme, renderApp } from "@/test/render";
+
+beforeEach(() => {
+  localStorage.clear();
+  mockColorScheme(false);
+});
+
+const study = { settings: { studyMarks: true } } satisfies FakeOptions;
+
+/** The chapter, once it has arrived (the title shows while it loads). */
+const opened = async (name: string) => {
+  await screen.findByRole("heading", { level: 1, name });
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+};
+
+const text = (t: string): Inline => ({ type: "text", text: t, marks: [] });
+const word = (t: string, strongs: string[], morph: string[] = []): Inline => ({
+  type: "word",
+  strongs,
+  lemma: [],
+  morph,
+  children: [text(t)],
+});
+/** A chapter with these words in verse 3. */
+const verse3 = (...words: Inline[]): FakeOptions => ({
+  ...study,
+  chapters: {
+    "BSB/John/3": {
+      blocks: [
+        {
+          type: "paragraph",
+          children: [{ type: "verse", number: 3 }, ...words.flatMap((w) => [w, text(" ")])],
+        } satisfies Block,
+      ],
+    },
+  },
+});
+
+/** The word study, as it is docked under the text. */
+const card = () => screen.getByRole("region", { name: "Word study" });
+
+describe("Word study: opening", () => {
+  it("does nothing for a word while Study marks are off", async () => {
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.queryByRole("button", { name: "again" })).toBeNull();
+    await userEvent.click(screen.getByText(/how a man can be born/));
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+
+  it("opens the panel for a word with Study marks on, and marks the word", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+    const again = screen.getByRole("button", { name: "again" });
+    await userEvent.click(again);
+
+    const panel = card();
+    expect(within(panel).getByText("Tapped in John 3:4: “again”")).toBeInTheDocument();
+    expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
+    expect(within(panel).getByText("anōthen")).toBeInTheDocument();
+    expect(within(panel).getByText("G509")).toHaveClass("ml-chip--warn");
+    expect(within(panel).getByText("Adverb")).toHaveClass("ml-chip--muted");
+    expect(again).toHaveAttribute("data-state", "selected");
+    expect(again).toHaveAttribute("aria-pressed", "true");
+
+    // The Lexicon tab: meaning, then rows.
+    expect(within(panel).getByRole("tab", { name: "Lexicon" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(panel).getByText(/From above; by analogy/)).toBeInTheDocument();
+    expect(within(panel).getByText("KJV renders")).toBeInTheDocument();
+    expect(within(panel).getByText("from above, again, from the beginning")).toBeInTheDocument();
+    expect(within(panel).getByText("ADV: Adverb")).toBeInTheDocument();
+    expect(
+      within(panel).getByText(
+        "Lexicon: Strong's Greek Dictionary, installed in Library. Morphology: the app's built-in table.",
+      ),
+    ).toBeInTheDocument();
+    // The board's Verses tab and Add note, and Search G509, are not here yet.
+    expect(within(panel).queryByRole("tab", { name: "Verses" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /Search/ })).toBeNull();
+  });
+
+  it("says how a word reads in the Morphology tab", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    const panel = card();
+    expect(await within(panel).findByText("ADV")).toBeInTheDocument();
+    expect(within(panel).getByText("Code")).toBeInTheDocument();
+    expect(within(panel).getByText("Part of speech")).toBeInTheDocument();
+    // The words that STEP stresses are strong.
+    expect(within(panel).getByText("reading").tagName).toBe("STRONG");
+  });
+
+  it("shows a Hebrew word by its transliteration, as the lexicon has no Hebrew letters", async () => {
+    renderApp(createFakeApi(verse3(word("land", ["H1001"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "land" }));
+    const panel = card();
+    expect(await within(panel).findByText("'erets")).toBeInTheDocument();
+    // The number is a chip and the first line of the Strong's row.
+    expect(within(panel).getAllByText("H1001")).toHaveLength(2);
+    expect(within(panel).getByText("country, earth, land")).toBeInTheDocument();
+    expect(
+      within(panel).getByText("Lexicon: Strong's Hebrew Dictionary, installed in Library."),
+    ).toBeInTheDocument();
+    // No morphology code, so nothing on the parsing line and no source for it.
+    expect(within(panel).queryByText("Parsing")).toBeNull();
+    await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
+    expect(
+      within(panel).getByText("This word has no morphology code in this version."),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves a word with no data alone", async () => {
+    renderApp(createFakeApi(verse3(word("plain", []))), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.queryByRole("button", { name: "plain" })).toBeNull();
+    await userEvent.click(screen.getByText("plain"));
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+
+  it("does not move the reading position", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    const before = scroll.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
+    expect(scroll.mock.calls.length).toBe(before);
+  });
+});
+
+describe("Word study: several numbers and other entries", () => {
+  it("has a chip for each number and shows the one that is chosen", async () => {
+    const { container } = renderApp(
+      createFakeApi(verse3(word("love", ["G26", "G509"]))),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "love" }));
+    const panel = card();
+    expect(await within(panel).findByText("ἀγάπη")).toBeInTheDocument();
+    const g26 = within(panel).getByRole("button", { name: "Strong's G26" });
+    const g509 = within(panel).getByRole("button", { name: "Strong's G509" });
+    expect(g26).toHaveClass("ml-chip--warn");
+    expect(g509).toHaveClass("ml-chip--muted");
+    await userEvent.click(g509);
+    expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
+    expect(g509).toHaveClass("ml-chip--warn");
+    expect(g26).toHaveClass("ml-chip--muted");
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("opens the entry of a number that an entry mentions, and can go back", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    const panel = card();
+    await within(panel).findByText("ἄνωθεν");
+    await userEvent.click(within(panel).getByRole("button", { name: "Open G507" }));
+    expect(await within(panel).findByText("ἄνω")).toBeInTheDocument();
+    // The word's own number stays as a chip to go back to.
+    const back = within(panel).getByRole("button", { name: "Strong's G509" });
+    expect(within(panel).getByRole("button", { name: "Strong's G507" })).toHaveClass(
+      "ml-chip--warn",
+    );
+    await userEvent.click(back);
+    expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
+  });
+});
+
+describe("Word study: what is missing", () => {
+  it("says so when no lexicon is installed, and still reads the morphology", async () => {
+    renderApp(createFakeApi({ ...study, noLexicon: true }), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    const panel = card();
+    expect(await within(panel).findByText("No lexicon is installed")).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "Library" })).toHaveAttribute(
+      "href",
+      "/library",
+    );
+    // The word as written takes the headword's place, and the chips are still there.
+    expect(within(panel).getByText("G509")).toBeInTheDocument();
+    expect(within(panel).getByText("Adverb")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
+    expect(await within(panel).findByText("ADV")).toBeInTheDocument();
+    expect(within(panel).getByText("Morphology: the app's built-in table.")).toBeInTheDocument();
+  });
+
+  it("says so when the lexicon has no entry for the number", async () => {
+    renderApp(createFakeApi(verse3(word("odd", ["G9999"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "odd" }));
+    expect(
+      await within(card()).findByText("The lexicon has no entry for this number"),
+    ).toBeInTheDocument();
+    expect(within(card()).getByText("The lexicon has no entry for G9999.")).toBeInTheDocument();
+  });
+
+  it("says so when a word has a code but no number", async () => {
+    renderApp(createFakeApi(verse3(word("thing", [], ["robinson:ADV"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "thing" }));
+    expect(
+      within(card()).getByText("This word has no Strong's number in this version."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps an unknown Greek code visible, says why, and points to the Library", async () => {
+    renderApp(createFakeApi(verse3(word("odd", ["G509"], ["robinson:ZZ-1"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "odd" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    const panel = card();
+    expect(
+      await within(panel).findByText("This code is not in the app's tables"),
+    ).toBeInTheDocument();
+    expect(within(panel).getByText("ZZ-1")).toBeInTheDocument();
+    expect(
+      within(panel).getByText(/The code is not in the app's morphology tables\./),
+    ).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "Library" })).toHaveAttribute(
+      "href",
+      "/library",
+    );
+  });
+
+  it("gives no Library hint for a code that no module could expand", async () => {
+    renderApp(
+      createFakeApi(verse3(word("odd", ["G509"], ["strongsMorph:G5719"]))),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "odd" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    expect(
+      await within(card()).findByText("This code is not in the app's tables"),
+    ).toBeInTheDocument();
+    expect(within(card()).queryByRole("link", { name: "Library" })).toBeNull();
+    expect(within(card()).getByText("G5719")).toBeInTheDocument();
+  });
+});
+
+describe("Word study: keyboard", () => {
+  it("has one tab stop in the text, moves with the arrows, and opens with Enter", async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createFakeApi(verse3(word("one", ["G509"]), word("two", ["G26"]), word("three", ["G444"]))),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    const words = ["one", "two", "three"].map((n) => screen.getByRole("button", { name: n }));
+    expect(words.map((w) => w.getAttribute("tabindex"))).toEqual(["0", "-1", "-1"]);
+
+    words[0]?.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(words[1]).toHaveFocus();
+    expect(words.map((w) => w.getAttribute("tabindex"))).toEqual(["-1", "0", "-1"]);
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(words[2]).toHaveFocus(); // there is no word after the last
+    await user.keyboard("{ArrowLeft}");
+    expect(words[1]).toHaveFocus();
+
+    // Enter opens the panel and the focus goes into it.
+    await user.keyboard("{Enter}");
+    const panel = card();
+    await within(panel).findByText("ἀγάπη");
+    expect(panel).toHaveFocus();
+
+    // Escape closes it and the focus is back on the word.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+    await waitFor(() => expect(words[1]).toHaveFocus());
+  });
+
+  it("keeps the focus in the text when the word is opened with the mouse", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    const again = screen.getByRole("button", { name: "again" });
+    await userEvent.click(again);
+    await within(card()).findByText("ἄνωθεν");
+    expect(card()).not.toHaveFocus();
+    // Escape from the text closes the panel too.
+    again.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+
+  it("moves the other way in a right-to-left text", async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createFakeApi({
+        ...verse3(word("one", ["H1001"]), word("two", ["H1001"])),
+        chapters: {
+          "BSB/John/3": {
+            direction: "rtl",
+            language: "he",
+            blocks: [
+              {
+                type: "paragraph",
+                children: [
+                  { type: "verse", number: 3 },
+                  word("one", ["H1001"]),
+                  text(" "),
+                  word("two", ["H1001"]),
+                ],
+              },
+            ],
+          },
+        },
+      }),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    const one = screen.getByRole("button", { name: "one" });
+    const two = screen.getByRole("button", { name: "two" });
+    one.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(one).toHaveFocus(); // to the right is the word before
+    await user.keyboard("{ArrowLeft}");
+    expect(two).toHaveFocus();
+  });
+});
+
+describe("Word study: closing", () => {
+  it("closes with its button and with Escape from inside the panel", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "again" })).toHaveFocus());
+
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    const tab = await within(card()).findByRole("tab", { name: "Lexicon" });
+    tab.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+
+  it("closes when Study marks are turned off", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    await userEvent.click(screen.getByRole("button", { name: "Study marks" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Word study" })).toBeNull());
+    expect(screen.queryByRole("button", { name: "again" })).toBeNull();
+  });
+
+  it("shows another word in the same panel when another is chosen", async () => {
+    renderApp(
+      createFakeApi(verse3(word("one", ["G509"]), word("two", ["G26"]))),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "one" }));
+    await within(card()).findByText("ἄνωθεν");
+    await userEvent.click(screen.getByRole("button", { name: "two" }));
+    expect(await within(card()).findByText("ἀγάπη")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "one" })).not.toHaveAttribute("data-state");
+    expect(screen.getByRole("button", { name: "two" })).toHaveAttribute("data-state", "selected");
+  });
+
+  it("is not left open on a word that the next chapter does not have", async () => {
+    // A new chapter is a new screen, so nothing from the last one stays.
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    await userEvent.click(screen.getByRole("button", { name: "Next chapter" }));
+    await opened("John 4");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+});
+
+describe("Word study: a narrow window", () => {
+  it("is one column, does not hold the page, closes with Escape and gives the focus back", async () => {
+    mockColorScheme(false, false, true);
+    const { container } = renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    const again = screen.getByRole("button", { name: "again" });
+    again.focus();
+    await userEvent.click(again);
+    const dock = await screen.findByRole("region", { name: "Word study" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await within(dock).findByText("ἄνωθεν")).toBeInTheDocument();
+    expect(within(dock).getByText("“again” in John 3:4")).toBeInTheDocument();
+    expect(within(dock).queryByText(/^Tapped in/)).toBeNull();
+    expect(await violations(container)).toEqual([]);
+
+    // Nothing is dimmed or held: the text is still there to be used.
+    expect(screen.getByRole("button", { name: "again" })).toBeEnabled();
+    await userEvent.click(within(dock).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+    await waitFor(() => expect(again).toHaveFocus());
+
+    await userEvent.click(again);
+    const tab = await within(await screen.findByRole("region", { name: "Word study" })).findByRole(
+      "tab",
+      { name: "Lexicon" },
+    );
+    tab.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+});
+
+describe("Word study: the height of the dock", () => {
+  const grip = () => within(card()).getByRole("separator", { name: "Resize word study" });
+  const height = () => Number(grip().getAttribute("aria-valuenow"));
+  const openIt = async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+  };
+
+  it("grows and shrinks with the arrow keys, within limits, and is kept for the next time", async () => {
+    await openIt();
+    const start = height();
+    grip().focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(height()).toBe(start + 24);
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(height()).toBe(start - 24);
+    await userEvent.keyboard("{Home}");
+    expect(height()).toBe(180);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(height()).toBe(180);
+    await userEvent.keyboard("{End}");
+    expect(height()).toBe(Number(grip().getAttribute("aria-valuemax")));
+    await userEvent.keyboard("a");
+    expect(card()).toHaveStyle({ height: `${height()}px` });
+
+    // Closed and opened again, it has the height the person left it at.
+    const left = height();
+    await userEvent.keyboard("{Home}{Escape}");
+    expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    expect(height()).not.toBe(left);
+    expect(height()).toBe(180);
+  });
+
+  it("follows a drag on the grip", async () => {
+    await openIt();
+    const start = height();
+    const g = grip();
+    fireEvent.pointerDown(g, { clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(g, { clientY: 450, pointerId: 1 });
+    expect(height()).toBe(start + 50);
+    fireEvent.pointerMove(g, { clientY: 480, pointerId: 1 });
+    fireEvent.pointerUp(g, { pointerId: 1 });
+    expect(height()).toBe(start + 20);
+    // A move with no button held changes nothing.
+    fireEvent.pointerMove(g, { clientY: 100, pointerId: 1 });
+    expect(height()).toBe(start + 20);
+    expect(localStorage.getItem("maalah.dock-height")).toBe(String(start + 20));
+  });
+
+  it("scrolls the word up when the dock would hide it", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    const page = document.querySelector("main") as HTMLElement;
+    page.scrollTop = 0;
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const at = (top: number, h: number) =>
+        ({ top, bottom: top + h, height: h, left: 0, right: 0, width: 0, x: 0, y: top }) as DOMRect;
+      if (this.tagName === "MAIN") return at(0, 800);
+      if (this.getAttribute("aria-label") === "Word study") return at(500, 300);
+      if (this.hasAttribute("data-word-key")) return at(600, 20);
+      return at(0, 0);
+    });
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "again" }));
+      await within(card()).findByText("ἄνωθεν");
+      // The word ends at 620 and the dock starts at 500 (12 px of room are kept).
+      await waitFor(() => expect(page.scrollTop).toBe(132));
+    } finally {
+      rects.mockRestore();
+    }
+  });
+});
+
+describe("Word study: Parallel", () => {
+  it("opens from a word of any version, with one tab stop for each", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3?with=KJV");
+    await screen.findByRole("heading", { level: 1, name: "John 3" });
+    await waitFor(() => expect(screen.queryByText(/^Loading /)).toBeNull());
+    const stops = screen
+      .getAllByRole("button", { name: /^BSB$|^KJV$/ })
+      .filter((b) => b.hasAttribute("data-word-key"));
+    expect(stops.length).toBeGreaterThan(0);
+    const tabbable = document.querySelectorAll('[data-word-key][tabindex="0"]');
+    expect(tabbable.length).toBe(2);
+    const groups = Array.from(tabbable).map((t) =>
+      t.closest("[data-group]")?.getAttribute("data-group"),
+    );
+    expect(groups.sort()).toEqual(["BSB", "KJV"]);
+
+    const kjvWord = document.querySelector<HTMLElement>('[data-group="KJV"] [data-word-key]');
+    if (!kjvWord) throw new Error("no word in the KJV pane");
+    await userEvent.click(kjvWord);
+    const panel = await screen.findByRole("region", { name: "Word study" });
+    expect(within(panel).getByText(/^Tapped in John 3:1: “KJV/)).toBeInTheDocument();
+    expect(kjvWord).toHaveAttribute("data-state", "selected");
+    // The same word in the other version is not marked.
+    expect(document.querySelectorAll('[data-state="selected"]').length).toBe(1);
+  });
+});
+
+describe("Word study: access", () => {
+  it("has no axe violations with the card open, in the Lexicon and the Morphology tab", async () => {
+    const { container } = renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    expect(await violations(container)).toEqual([]);
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    await within(card()).findByText("ADV");
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("moves between the tabs with the arrow keys", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    const lexicon = await within(card()).findByRole("tab", { name: "Lexicon" });
+    lexicon.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    const morphology = within(card()).getByRole("tab", { name: "Morphology" });
+    expect(morphology).toHaveFocus();
+    expect(morphology).toHaveAttribute("aria-selected", "true");
+    expect(within(card()).getByRole("tabpanel")).toHaveAccessibleName("Morphology");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(lexicon).toHaveFocus();
+    await act(async () => {});
+  });
+});

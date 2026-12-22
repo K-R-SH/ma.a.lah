@@ -7,8 +7,8 @@ use std::sync::Arc;
 use serde::Deserialize;
 use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Chapter, Dirs, Error, ErrorCode, ImportProgress,
-    ImportReport, InstallStatus, ModuleSummary, ParallelChapter, Place, ReadingState, Settings,
-    StepCore,
+    ImportReport, InstallStatus, LexiconEntry, ModuleSummary, Morphology, ParallelChapter, Place,
+    ReadingState, Settings, StepCore,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -160,6 +160,25 @@ async fn convert_place(
     state.core.library.convert_place(&from, &to, &place)
 }
 
+/// The lexicon entry of a Strong's number (`G509`), from the installed lexicon of its language.
+#[tauri::command]
+async fn get_lexicon_entry(
+    state: State<'_, AppState>,
+    strongs: String,
+) -> Result<LexiconEntry, Error> {
+    state.core.library.get_lexicon_entry(&strongs)
+}
+
+/// Expand morphology codes into labelled rows. A code that cannot be expanded is a value, not an
+/// error.
+#[tauri::command]
+async fn expand_morphology(
+    state: State<'_, AppState>,
+    codes: Vec<String>,
+) -> Result<Vec<Morphology>, Error> {
+    Ok(state.core.library.expand_morphology(&codes))
+}
+
 #[tauri::command]
 async fn get_reading_state(state: State<'_, AppState>) -> Result<ReadingState, Error> {
     state.core.reading_state()
@@ -220,6 +239,8 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         get_parallel,
         resolve_reference,
         convert_place,
+        get_lexicon_entry,
+        expand_morphology,
         get_reading_state,
         set_reading_state
     ])
