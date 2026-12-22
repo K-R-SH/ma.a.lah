@@ -8,7 +8,7 @@ Original-language study is a main reason people use STEP. A user needs to tap a 
 
 - Tapping (or choosing with the keyboard) a word that has data opens a word panel beside the text, or a sheet in a narrow window.
 - The panel shows the word's Strong's numbers, the headword and the lexicon entry of the chosen number (Lexicon tab).
-- The Morphology tab expands the word's morphology codes into words: Greek (Robinson codes) with STEP's table, and Hebrew (the Open Scriptures codes the OSHB module uses) with STEP's Hebrew table.
+- The Morphology tab expands the word's morphology codes into words: Greek (Robinson codes) and Hebrew (the Open Scriptures codes the OSHB module uses), from STEP's published code tables.
 - "Search G509" hands over to search once `add-search` is built.
 - Strong's numbers in the lexicon text that point to other entries become links.
 
@@ -26,7 +26,7 @@ Milestone: M2b.
 
 ## Impact
 
-- Needs the lexicon entries as documents (`add-tei-parser`) and the morphology tables. The Strong's lexicons come with the app ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)). Morphology codes are expanded with STEP's own tables, as STEP does: `robinson_morphology.csv` from `step-core-data` (1,647 Greek codes, with plain-English descriptions) and the Hebrew table in `tos_morph.js`. A script turns them into compact files built into the app. This is data copied from STEP, so its BSD-3-Clause notice goes in `THIRD-PARTY-NOTICES.md`. It is not a SWORD module.
+- Needs the lexicon entries as documents (`add-tei-parser`) and the morphology tables. The Strong's lexicons come with the app ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)); the owner confirmed on 2026-12-22 that M2b uses them. STEP's richer lexicons (TBESG and TBESH, from the same data repository) are a candidate for M3, with a lexicon picker. Morphology codes are expanded with STEP's own published tables, from the [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) repository (CC BY 4.0): TEGMC for Greek (Robinson codes, 1,645 of them) and TEHMC for Hebrew. A script turns them into compact files built into the app. The licence allows this without asking; it asks for credit to "STEP Bible" with a link, a note of what we changed, and no reposting of the data files, so the files themselves are not committed, only the script and the derived data. The credit goes in `THIRD-PARTY-NOTICES.md` and in the panel's source line. This is not a SWORD module.
 - `step-core`: a `study` area (Strong's numbers, lexicon lookup, morphology). `src-tauri`: two read-only commands. `app`: the word panel, word selection in the Reader.
 - Uses the word annotations of the document model, which the Reader's view tree already carries.
 - Docs: screens page, milestones page, architecture notes, `THIRD-PARTY-NOTICES.md`.
