@@ -6,6 +6,8 @@ import type {
   ErrorCode,
   ImportProgress,
   ImportReport,
+  IndexEvent,
+  IndexStatus,
   InstallProgress,
   InstallStatus,
   LexiconEntry,
@@ -14,7 +16,10 @@ import type {
   ParallelChapter,
   Place,
   ReadingState,
+  SearchQuery,
+  SearchResults,
   Settings,
+  StrongsCount,
 } from "./types";
 
 export type ImportSource = "zip" | "folder";
@@ -49,6 +54,16 @@ export interface Api {
   getLexiconEntry(strongs: string): Promise<LexiconEntry>;
   /** What morphology codes say in words; a code the tables do not know comes back as `unknown`. */
   expandMorphology(codes: string[]): Promise<Morphology[]>;
+  /** One page of a search. A Bible without an index is queued and answers `building`. */
+  search(query: SearchQuery, offset: number, limit: number): Promise<SearchResults>;
+  /** How a typed search range reads (`mt 5-7` is `Matthew 5-7`); fails when it cannot be used. */
+  readSearchRange(module: string, text: string): Promise<string>;
+  indexStatus(module: string): Promise<IndexStatus>;
+  ensureIndex(module: string): Promise<void>;
+  /** In how many verses of a Bible a Strong's number stands. */
+  countStrongs(module: string, number: string): Promise<StrongsCount>;
+  /** How the builds of the search indexes go. Returns a function that stops listening. */
+  onIndexEvent(listener: (e: IndexEvent) => void): Promise<() => void>;
   getReadingState(): Promise<ReadingState>;
   setReadingState(reading: ReadingState): Promise<ReadingState>;
   appInfo(): Promise<AppInfo>;

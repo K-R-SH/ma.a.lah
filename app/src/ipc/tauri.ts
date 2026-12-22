@@ -8,6 +8,8 @@ import type {
   Chapter,
   ImportProgress,
   ImportReport,
+  IndexEvent,
+  IndexStatus,
   InstallProgress,
   InstallStatus,
   LexiconEntry,
@@ -16,7 +18,9 @@ import type {
   ParallelChapter,
   Place,
   ReadingState,
+  SearchResults,
   Settings,
+  StrongsCount,
 } from "./types";
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -44,6 +48,21 @@ export const tauriApi: Api = {
   convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
   getLexiconEntry: (strongs) => call<LexiconEntry>("get_lexicon_entry", { strongs }),
   expandMorphology: (codes) => call<Morphology[]>("expand_morphology", { codes }),
+  search: (query, offset, limit) => call<SearchResults>("search", { query, offset, limit }),
+  readSearchRange: (module, text) => call<string>("read_search_range", { module, text }),
+  indexStatus: (module) => call<IndexStatus>("index_status", { module }),
+  ensureIndex: (module) => call<void>("ensure_index", { module }),
+  countStrongs: (module, number) => call<StrongsCount>("count_strongs", { module, number }),
+  onIndexEvent: async (listener) => {
+    const stops = await Promise.all(
+      ["index-progress", "index-done"].map((name) =>
+        listen<IndexEvent>(name, (e) => listener(e.payload)),
+      ),
+    );
+    return () => {
+      for (const stop of stops) stop();
+    };
+  },
   getReadingState: () => call<ReadingState>("get_reading_state"),
   setReadingState: (reading) => call<ReadingState>("set_reading_state", { reading }),
   appInfo: () => call<AppInfo>("app_info"),

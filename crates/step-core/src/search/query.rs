@@ -297,6 +297,11 @@ fn allowed(h: &Handle, scope: &Scope) -> Result<Allowed> {
 
 /// A typed book or passage range, in the module's own numbering.
 fn range(h: &Handle, text: &str) -> Result<Allowed> {
+    Ok(Allowed::Within(passage(h, text)?.ranges().to_vec()))
+}
+
+/// The passage the text names, if the Bible has text in it.
+fn passage(h: &Handle, text: &str) -> Result<Passage> {
     let v11n = h.v11n();
     let wrong = |why: String| Error::new(ErrorCode::InvalidScope, why);
     let has = || -> Result<String> {
@@ -316,9 +321,8 @@ fn range(h: &Handle, text: &str) -> Result<Allowed> {
             has()?
         )));
     };
-    let ranges = passage.ranges().to_vec();
     let entries = h.module.entry_ordinals().map_err(|e| read_err(h.id(), e))?;
-    let within = Allowed::Within(ranges);
+    let within = Allowed::Within(passage.ranges().to_vec());
     if !entries
         .iter()
         .any(|&o| v11n.decode_ordinal(o).2 > 0 && within.holds(o))
@@ -329,7 +333,7 @@ fn range(h: &Handle, text: &str) -> Result<Allowed> {
             has()?
         )));
     }
-    Ok(within)
+    Ok(passage)
 }
 
 fn place(v11n: &Versification, ordinal: u32) -> Place {
@@ -343,6 +347,12 @@ fn place(v11n: &Versification, ordinal: u32) -> Place {
 }
 
 impl Search {
+    /// How a typed scope reads (`mt 5-7` is `Matthew 5-7`), or why it cannot be searched.
+    pub fn read_scope(&self, library: &Library, module: &str, text: &str) -> Result<String> {
+        let h = library.handle(module)?;
+        Ok(passage(&h, text.trim())?.name())
+    }
+
     /// Search one Bible. Never waits for a build: a Bible without an index is queued at the head
     /// and the answer says so, with progress. An index that cannot be read is built again.
     pub fn search(

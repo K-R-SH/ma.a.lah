@@ -19,6 +19,11 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
     body: "On a wide window, choose Parallel at the top to read versions side by side. Add a version with Add version, change one with its name above the text, and drag the line between two versions to give one more room. Verses line up by reference. On a phone the app shows one version at a time.",
   },
   {
+    id: "search",
+    title: "Searching",
+    body: "Open Search, type and press Enter. Words finds verses that hold every word, in any order; Phrase finds the words next to each other; Strong's number finds a number such as G509 or H430. Search looks at the text of the verses and psalm titles, not at footnotes, cross-references or section headings. Accents, Greek breathings and Hebrew points do not matter. Words are matched whole: love does not find loved. Each Bible has its own index, built in the background.",
+  },
+  {
     id: "adding",
     title: "Adding a Bible",
     body: "Open Library, then choose a module .zip file or a folder that holds modules. The files are checked first, and nothing changes if they are not valid. A module you already have is skipped, not replaced.",

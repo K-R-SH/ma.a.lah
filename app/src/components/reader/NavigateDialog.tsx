@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Link } from "react-router-dom";
 import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
@@ -15,6 +16,7 @@ import { useBooks } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { BookInfo, BookTestament, Place } from "@/ipc/types";
+import { searchPath } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 /** How long to wait after typing before asking what was typed means. */
@@ -234,6 +236,7 @@ function NavigateForm({
           style={{ marginBottom: phone ? 14 : 18 }}
         >
           <Hint
+            search={searchPath({ q: text.trim(), in: module })}
             error={error}
             typedNothing={typedNothing}
             reads={reading.kind === "place" && reading.text === text ? reading.place : null}
@@ -366,19 +369,30 @@ function BookSection({
 
 /** The line under the field: what the text means, what is wrong with it, or what to do. */
 function Hint({
+  search,
   error,
   typedNothing,
   reads,
   name,
   phone,
 }: {
+  /** Where the typed text is searched for, when it is not a reference. */
+  search: string;
   error: string | null;
   typedNothing: boolean;
   reads: Place | null;
   name: string;
   phone: boolean;
 }) {
-  if (error) return error;
+  if (error)
+    return (
+      <>
+        {error}{" "}
+        <Link to={search} className="underline">
+          Search for it instead
+        </Link>
+      </>
+    );
   if (typedNothing) return "Type a reference, or choose from the lists.";
   if (!reads) return "Reading what you typed…";
   return (

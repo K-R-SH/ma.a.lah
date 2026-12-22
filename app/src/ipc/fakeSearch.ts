@@ -1,0 +1,257 @@
+/**
+ * Search for the browser preview and the tests: a few invented verses, searched the plain way.
+ * The real thing is step-core's index; this only has to behave like it at the screen.
+ */
+import { type Api, IpcError } from "./api";
+import type { IndexEvent, Marked, Place, SearchQuery, SearchResults, StrongsMatch } from "./types";
+
+interface FakeWord {
+  text: string;
+  strongs?: string;
+}
+
+interface FakeVerse {
+  place: Place;
+  words: FakeWord[];
+}
+
+/** `born|G1080 again|G509,` as words, each with its number. */
+const verse = (book: string, chapter: number, n: number, line: string): FakeVerse => ({
+  place: { book, chapter, verse: n },
+  words: line.split(" ").map((w) => {
+    const [text = "", tail = ""] = w.split("|");
+    const [, strongs, after = ""] = /^([GH]\d+)?(.*)$/.exec(tail) ?? [];
+    return strongs ? { text: text + after, strongs } : { text: text + after };
+  }),
+});
+
+const OT = ["Gen", "Ps"];
+
+export const FAKE_VERSES: FakeVerse[] = [
+  verse("Gen", 1, 1, "In the beginning God|H430 made the heavens and the earth."),
+  // Enough verses with one word to need more than one page.
+  ...Array.from({ length: 150 }, (_, i) =>
+    verse("Ps", 119, i + 1, `An invented line about light|H216, number ${i + 1}.`),
+  ),
+  verse("John", 1, 13, "Born|G1080, not of blood, but of God|G2316."),
+  verse(
+    "John",
+    3,
+    3,
+    "Except a man be born|G1080 again|G509, he cannot see the kingdom|G932 of God|G2316.",
+  ),
+  verse("John", 3, 7, "Marvel not that I said, Ye must be born|G1080 again|G509."),
+  verse("Rom", 1, 1, "An invented servant, called and set apart."),
+];
+
+const HEADWORDS: Record<string, { headword: string; transliteration: string }> = {
+  G509: { headword: "ἄνωθεν", transliteration: "anōthen" },
+  G1080: { headword: "γεννάω", transliteration: "gennaō" },
+  G2316: { headword: "θεός", transliteration: "theos" },
+};
+
+const fold = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const wordsOf = (text: string) => text.split(/\s+/).map(fold).filter(Boolean);
+const number = (s: string) => s.replace(/^([GH])0*/, "$1");
+
+/** Which words of a verse the query marks; empty when the verse does not match. */
+function marks(v: FakeVerse, query: SearchQuery): number[] {
+  const folded = v.words.map((w) => fold(w.text));
+  if (query.mode === "strongs") {
+    const sought = query.text.trim().toUpperCase().split(/\s+/).map(number);
+    if (!sought.every((s) => v.words.some((w) => w.strongs === s))) return [];
+    return v.words.flatMap((w, i) => (w.strongs && sought.includes(w.strongs) ? [i] : []));
+  }
+  const sought = wordsOf(query.text);
+  if (query.mode === "words") {
+    if (!sought.every((s) => folded.includes(s))) return [];
+    return folded.flatMap((w, i) => (sought.includes(w) ? [i] : []));
+  }
+  const at = folded.findIndex((_, i) => sought.every((s, j) => folded[i + j] === s));
+  return at < 0 ? [] : sought.map((_, j) => at + j);
+}
+
+const RANGES: Record<string, string> = {
+  gen: "Genesis",
+  genesis: "Genesis",
+  ps: "Psalms",
+  psalms: "Psalms",
+  john: "John",
+  jn: "John",
+  rom: "Romans",
+  romans: "Romans",
+};
+const OSIS: Record<string, string> = { Genesis: "Gen", Psalms: "Ps", John: "John", Romans: "Rom" };
+
+function checkNumbers(text: string): void {
+  const bad = text
+    .trim()
+    .split(/\s+/)
+    .find((item) => !/^[gh]\d+[a-z]?$/i.test(item));
+  if (bad)
+    throw new IpcError(
+      "bad_strongs_number",
+      `Write G (Greek) or H (Hebrew) before the number, as in G509. "${bad}" is not a Strong's number.`,
+    );
+}
+
+/** The three numbers the marked words carry in the most verses. */
+function matched(page: { v: FakeVerse; at: number[] }[]): StrongsMatch[] {
+  const carried = new Map<string, number>();
+  for (const { v, at } of page)
+    for (const s of new Set(at.flatMap((i) => v.words[i]?.strongs ?? [])))
+      carried.set(s, (carried.get(s) ?? 0) + 1);
+  return [...carried]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([n, count]) => ({ number: n, count, ...HEADWORDS[n] }));
+}
+
+/** As step-core marks: the letters of a word, not what follows it; a phrase in one stretch. */
+function pieces(v: FakeVerse, at: number[], phrase: boolean): Marked[] {
+  const out: Marked[] = [];
+  const add = (text: string, marked: boolean) => {
+    const last = out.at(-1);
+    if (last && last.marked === marked) last.text += text;
+    else if (text) out.push({ text, marked });
+  };
+  v.words.forEach((w, i) => {
+    const [, word = "", tail = ""] = /^(.*?)([^\p{L}\p{N}]*)$/u.exec(w.text) ?? [];
+    add(word, at.includes(i));
+    add(tail + (i + 1 < v.words.length ? " " : ""), phrase && at.includes(i) && at.includes(i + 1));
+  });
+  return out;
+}
+
+export interface FakeSearchOptions {
+  /** Bibles whose index is not built: they answer `building` until `finishIndex`. */
+  unindexed?: string[];
+  /** Bibles without Strong's numbers. */
+  noStrongs?: string[];
+}
+
+export function createFakeSearch(options: FakeSearchOptions, isBible: (id: string) => boolean) {
+  const unindexed = new Set(options.unindexed);
+  const failed = new Map<string, string>();
+  const listeners = new Set<(e: IndexEvent) => void>();
+  const searches: SearchQuery[] = [];
+  const known = (module: string) => {
+    if (!isBible(module))
+      throw new IpcError("module_not_found", `No Bible named ${module} is installed.`);
+  };
+  const hasStrongs = (module: string) => !options.noStrongs?.includes(module);
+  const readRange = (module: string, text: string): string => {
+    known(module);
+    const m = /^([a-z]+)( \d+(-\d+)?)?$/i.exec(text.trim());
+    const book = m ? RANGES[(m[1] ?? "").toLowerCase()] : undefined;
+    if (!book)
+      throw new IpcError(
+        "invalid_scope",
+        `"${text}" is not a book or passage. ${module} has the Old and New Testaments.`,
+      );
+    return `${book}${m?.[2] ?? ""}`;
+  };
+  const allowed = (query: SearchQuery): ((p: Place) => boolean) => {
+    const { scope } = query;
+    if (scope.kind === "old_testament") return (p) => OT.includes(p.book);
+    if (scope.kind === "new_testament") return (p) => !OT.includes(p.book);
+    if (scope.kind === "all") return () => true;
+    const [name = "", chapters] = readRange(query.module, scope.text).split(" ");
+    const [from, to = from] = (chapters ?? "").split("-").map(Number);
+    return (p) =>
+      p.book === OSIS[name] && (!from || (p.chapter >= from && p.chapter <= (to ?? from)));
+  };
+
+  const api = {
+    async search(query: SearchQuery, offset: number, limit: number): Promise<SearchResults> {
+      known(query.module);
+      searches.push(query);
+      if (query.mode === "strongs") checkNumbers(query.text);
+      const inScope = allowed(query);
+      const empty = {
+        total: 0,
+        hits: [],
+        hasStrongsData: hasStrongs(query.module),
+        strongsMatches: [],
+      };
+      const failure = failed.get(query.module);
+      if (failure) {
+        failed.delete(query.module);
+        throw new IpcError("index_failed", failure);
+      }
+      if (unindexed.has(query.module))
+        return {
+          ...empty,
+          state: "building",
+          hasStrongsData: false,
+          progress: { done: 30, total: 120 },
+        };
+      if (query.mode === "strongs" && !hasStrongs(query.module))
+        return { ...empty, state: "ready" };
+      const found = FAKE_VERSES.filter((v) => inScope(v.place)).flatMap((v) => {
+        const at = marks(v, query);
+        return at.length > 0 ? [{ v, at }] : [];
+      });
+      const page = found.slice(offset, offset + limit);
+      const strongsMatches =
+        offset === 0 && query.mode !== "strongs" && hasStrongs(query.module) ? matched(page) : [];
+      return {
+        ...empty,
+        state: "ready",
+        total: found.length,
+        strongsMatches,
+        hits: page.map(({ v, at }) => ({
+          place: v.place,
+          text: pieces(v, at, query.mode === "phrase"),
+        })),
+      };
+    },
+    async readSearchRange(module: string, text: string) {
+      return readRange(module, text);
+    },
+    async indexStatus(module: string) {
+      known(module);
+      return unindexed.has(module)
+        ? { state: "building" as const, progress: { done: 30, total: 120 } }
+        : { state: "ready" as const, hasStrongsData: hasStrongs(module) };
+    },
+    async ensureIndex(module: string) {
+      known(module);
+    },
+    async countStrongs(module: string, text: string) {
+      known(module);
+      if (unindexed.has(module))
+        return { state: "building" as const, count: 0, scope: "both" as const };
+      const sought = number(text.toUpperCase());
+      const found = hasStrongs(module)
+        ? FAKE_VERSES.filter((v) => v.words.some((w) => w.strongs === sought))
+        : [];
+      const old = found.some((v) => OT.includes(v.place.book));
+      const young = found.some((v) => !OT.includes(v.place.book));
+      const scope = old === young ? ("both" as const) : old ? ("ot" as const) : ("nt" as const);
+      return { state: "ready" as const, count: found.length, scope };
+    },
+    async onIndexEvent(listener: (e: IndexEvent) => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  } satisfies Partial<Api>;
+
+  return {
+    api,
+    searches,
+    /** A build ends, well or with an error. */
+    finishIndex(module: string, error?: string) {
+      unindexed.delete(module);
+      if (error) failed.set(module, error);
+      for (const l of listeners)
+        l({
+          kind: "done",
+          module,
+          ...(error ? { error: { code: "index_failed", message: error } } : {}),
+        });
+    },
+  };
+}

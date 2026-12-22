@@ -1,4 +1,5 @@
 import { type Api, IpcError } from "./api";
+import { createFakeSearch, type FakeSearchOptions } from "./fakeSearch";
 import type {
   AppInfo,
   Block,
@@ -16,6 +17,7 @@ import type {
   ParallelRow,
   Place,
   ReadingState,
+  SearchQuery,
   Settings,
 } from "./types";
 
@@ -289,7 +291,7 @@ export interface FakeImport {
   progress?: ImportProgress[];
 }
 
-export interface FakeOptions {
+export interface FakeOptions extends FakeSearchOptions {
   settings?: Partial<Settings>;
   modules?: ModuleSummary[];
   /** Milliseconds each call takes, to see loading states in the browser. */
@@ -424,6 +426,7 @@ function fakeMorph(code: string): Morphology {
 /** An in-memory Api for tests and for running the UI in a plain browser. */
 export function createFakeApi(options: FakeOptions = {}): Api & {
   saved: Settings[];
+  finishIndex: (module: string, error?: string) => void;
   state: {
     settings: Settings;
     modules: ModuleSummary[];
@@ -433,6 +436,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     chaptersAsked: string[];
     parallelAsked: string[];
     entriesAsked: string[];
+    searches: SearchQuery[];
   };
 } {
   const state = {
@@ -444,7 +448,12 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     chaptersAsked: [] as string[],
     parallelAsked: [] as string[],
     entriesAsked: [] as string[],
+    searches: [] as SearchQuery[],
   };
+  const search = createFakeSearch(options, (id) =>
+    state.modules.some((m) => m.id === id && m.kind === "bible"),
+  );
+  state.searches = search.searches;
   const lacks = (module: string, book: string) =>
     options.bookless?.[module]?.includes(book) ?? false;
   const booksOf = (module: string): FakeBook[] => {
@@ -478,6 +487,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
   return {
     saved,
     state,
+    ...search.api,
+    finishIndex: search.finishIndex,
     async getSettings() {
       await wait();
       return { ...state.settings };

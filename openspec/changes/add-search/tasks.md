@@ -20,12 +20,12 @@ Work is split into two PRs (E and F; A to D are `add-tei-parser` and `add-word-s
 - [x] 1.12 `cargo deny` and the coverage floors; new dependencies noted in the PR
 
 ## 2. src-tauri and the Search screen (PR F)
-- [ ] 2.1 Commands `search`, `index_status`, `ensure_index`, `count_strongs`; events `index-progress` and `index-done`; `Api`, the Tauri implementation and the fake `Api` (a tiny invented Bible)
-- [ ] 2.2 Search screen: field, mode switch, Bible and scope menus, "Book or range" field with "Reads as", result list with marks, count line, "Show 100 more"
-- [ ] 2.3 States: empty, no results, building with progress, no Strong's data, scope not understood, no text in the testament, error
-- [ ] 2.4 "Matches by Strong's number" and "Search in" panels; narrow layout (chips and compact card)
-- [ ] 2.5 URL state, Reader's Search button, Navigate's way into Search, nav item enabled (the `app-shell` spec change)
-- [ ] 2.6 Word panel: "Search G509" and the verse-count row (`add-word-study` task 4.1)
-- [ ] 2.7 Tests: each state, keyboard path, axe, a result opens the Reader at the verse, a search survives reload, the count is announced
-- [ ] 2.8 Compare the real screens with the boards `Search` and `Search-Phone` at 1360 px and 390 px (screenshots in the PR), and list what the boards do not show
-- [ ] 2.9 Docs: the architecture page on search (what was built), ADR 0004's consequences (footnotes, tokenizer rule), a line in the app's help page on what is searched, the screens and milestones pages
+- [x] 2.1 Commands `search`, `index_status`, `ensure_index`, `count_strongs`; events `index-progress` and `index-done`; `Api`, the Tauri implementation and the fake `Api` (a tiny invented Bible)
+- [x] 2.2 Search screen: field, mode switch, Bible and scope menus, "Book or range" field with "Reads as", result list with marks, count line, "Show 100 more"
+- [x] 2.3 States: empty, no results, building with progress, no Strong's data, scope not understood, no text in the testament, error
+- [x] 2.4 "Matches by Strong's number" and "Search in" panels; narrow layout (chips and compact card)
+- [x] 2.5 URL state, Reader's Search button, Navigate's way into Search, nav item enabled (the `app-shell` spec change)
+- [x] 2.6 Word panel: "Search G509" and the verse-count row (`add-word-study` task 4.1)
+- [x] 2.7 Tests: each state, keyboard path, axe, a result opens the Reader at the verse, a search survives reload, the count is announced
+- [x] 2.8 Compare the real screens with the boards `Search` and `Search-Phone` at 1360 px and 390 px (screenshots in the PR), and list what the boards do not show
+- [x] 2.9 Docs: the architecture page on search (what was built), ADR 0004's consequences (footnotes, tokenizer rule), a line in the app's help page on what is searched, the screens and milestones pages

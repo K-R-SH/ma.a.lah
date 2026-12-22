@@ -77,7 +77,8 @@ StrongsMatch = { number: "G509", count: number, headword?, transliteration? }
 | `search(query, offset, limit)` | `SearchResults` | Never blocks on a build: it answers `building` with progress. |
 | `index_status(module)` | `{ state, progress?, hasStrongsData? }` | For the Bible chooser. |
 | `ensure_index(module)` | nothing | Queue a build if none exists. |
-| `count_strongs(module, number)` | `{ count, scope }` | For the word panel. |
+| `count_strongs(module, number)` | `{ state, count, scope }` | For the word panel. |
+| `read_search_range(module, text)` | the range as it reads | For the "Reads as" line: Navigate's parser gives one place, not a range. |
 
 Events: `index-progress { module, done, total }` and `index-done { module, error? }`. The screen re-runs its search when `index-done` arrives for its Bible. Errors: `invalid_scope` (the text is not a reference; carries what the Bible has), `bad_strongs_number`, `index_failed`.
 
@@ -88,6 +89,7 @@ Events: `index-progress { module, done, total }` and `index-done { module, error
 - Field with a clear button; mode as a three-part switch (Words, Phrase, Strong's number); "In:" menu of installed Bibles; scope menu with Whole Bible, Old Testament, New Testament and "Book or range…" (a small field using the same reference parser as Navigate, with its "Reads as" line).
 - Result count line ("3 verses contain the phrase 'born again' in the King James Version"), result rows (reference, Bible tag, text with the `phrase-highlight` mark), "Show 100 more".
 - Right column (desktop): "Matches by Strong's number" and "Search in" (the Bibles, a check on the chosen one). Below 992 px the column goes below the field and above the results as chips and a compact card.
+- A search runs on Enter; the controls re-run it at once. Navigate offers "Search for it instead" when what is typed is not a reference.
 - The search is in the address (`#/search?q=…&mode=…&in=…&scope=…`), so back and reload work and the Reader's Search button and the word panel's button are plain links.
 - States the boards do not show, drawn with design-system parts: empty field, no results, building (progress bar and "Building the search index for the BSB…"), Bible without Strong's data, scope not understood, error. This is the list for the owner's review of the real screens.
 - Differences from the boards, on purpose: no **Sort** menu (M3; Bible order only), and the scope menu has the four entries above instead of "Whole Bible" only. The board's "Search in" text says only Bibles with an index appear; the plan lists every installed Bible and marks the ones still building, so a Bible is never missing from the list.

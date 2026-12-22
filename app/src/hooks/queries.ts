@@ -9,6 +9,7 @@ import type {
   InstallProgress,
   Place,
   ReadingState,
+  SearchQuery,
   Settings,
 } from "@/ipc/types";
 
@@ -26,6 +27,12 @@ export const keys = {
   study: ["study"] as const,
   lexicon: (strongs: string) => ["study", "lexicon", strongs] as const,
   morphology: (codes: readonly string[]) => ["study", "morphology", codes.join(" ")] as const,
+  /** Everything read from the search indexes. */
+  found: ["found"] as const,
+  results: (query: SearchQuery | null) => ["found", "results", query] as const,
+  index: (module: string) => ["found", "index", module] as const,
+  count: (module: string, number: string) => ["found", "count", module, number] as const,
+  range: (module: string, text: string) => ["found", "range", module, text] as const,
 };
 
 export function useSettings() {
@@ -78,6 +85,7 @@ export function useRemoveModule() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.modules });
       qc.invalidateQueries({ queryKey: keys.study });
+      qc.invalidateQueries({ queryKey: keys.found });
     },
   });
 }
@@ -98,6 +106,7 @@ export function useImportModules() {
       qc.invalidateQueries({ queryKey: keys.modules });
       // A lexicon or a morphology module that came or went changes what a word can say.
       qc.invalidateQueries({ queryKey: keys.study });
+      qc.invalidateQueries({ queryKey: keys.found });
     },
   });
   useEffect(() => {
