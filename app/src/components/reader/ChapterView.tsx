@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useState } from "react";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
+import { type PickedWord, useWordKeys, type WordStudy } from "@/components/reader/words";
 import type { Block, Chapter, Inline, Mark, Settings } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,8 @@ export interface ViewOptions {
   faded?: boolean;
   /** Prefix of the element ids of the verses, so two panes of one page do not clash. */
   idPrefix?: string;
+  /** With Study marks on, words that have data open the word study; this says which is chosen. */
+  study?: WordStudy;
 }
 
 /** Walks the chapter in order; `verse` is the verse the text being drawn belongs to. */
@@ -97,6 +100,36 @@ function Note({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** A word that opens the word study: a button, so the keyboard and screen readers reach it. */
+function WordButton({
+  wordKey,
+  selected,
+  data,
+  children,
+}: {
+  wordKey: string;
+  selected: boolean;
+  data: { strongs: string; lemma: string; morph: string };
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="ml-sw"
+      // Which word holds the tab stop is kept on the page (see useWordKeys), so this stays -1.
+      tabIndex={-1}
+      aria-pressed={selected || undefined}
+      data-state={selected ? "selected" : undefined}
+      data-word-key={wordKey}
+      data-strongs={data.strongs || undefined}
+      data-lemma={data.lemma || undefined}
+      data-morph={data.morph || undefined}
+    >
+      {children}
+    </button>
+  );
+}
+
 function inlineNode(node: Inline, w: Walk): ReactNode {
   switch (node.type) {
     case "verse": {
@@ -120,20 +153,29 @@ function inlineNode(node: Inline, w: Walk): ReactNode {
     case "word": {
       const id = key(w, "w");
       const inner = inlineList(node.children, w);
-      // Without Study marks a word is just its text: fewer elements in a long chapter.
-      return w.opts.settings.studyMarks ? (
-        <StrongsWord
-          key={id}
-          data={{
-            strongs: node.strongs.join(" "),
-            lemma: node.lemma.join(" "),
-            morph: node.morph.join(" "),
-          }}
-        >
+      if (!w.opts.settings.studyMarks) {
+        // Without Study marks a word is just its text: fewer elements in a long chapter.
+        return <Fragment key={id}>{inner}</Fragment>;
+      }
+      const data = {
+        strongs: node.strongs.join(" "),
+        lemma: node.lemma.join(" "),
+        morph: node.morph.join(" "),
+      };
+      const study = w.opts.study;
+      // Only a word with data has anything to study; the others are marked and left alone.
+      if (study && (data.strongs || data.morph)) {
+        const wordKey = `${study.scope}/${id}`;
+        return (
+          <WordButton key={id} wordKey={wordKey} selected={study.selected === wordKey} data={data}>
+            {inner}
+          </WordButton>
+        );
+      }
+      return (
+        <StrongsWord key={id} data={data}>
           {inner}
         </StrongsWord>
-      ) : (
-        <Fragment key={id}>{inner}</Fragment>
       );
     }
     case "note": {
@@ -203,28 +245,68 @@ export function Blocks({ blocks, opts }: { blocks: Block[]; opts: ViewOptions })
   return <>{blocks.map((b) => blockNode(b, w))}</>;
 }
 
+/** What the text does when a word is chosen: pick it, or close what it opened. */
+export interface WordActions {
+  onPick: (word: PickedWord, byKeyboard: boolean) => void;
+  onClose: () => void;
+}
+
+const NO_WORDS: WordActions = { onPick: () => {}, onClose: () => {} };
+
 /** The text of one chapter, in the settings the person chose. */
-export function ChapterView({ chapter, opts }: { chapter: Chapter; opts: ViewOptions }) {
+export function ChapterView({
+  chapter,
+  opts,
+  words = NO_WORDS,
+}: {
+  chapter: Chapter;
+  opts: ViewOptions;
+  words?: WordActions;
+}) {
   const { textSize } = opts.settings;
+  const keys = useWordKeys({
+    groups: [opts.study?.group ?? ""],
+    selected: opts.study?.selected ?? null,
+    ...words,
+  });
   return (
-    <Scripture
-      study={opts.settings.studyMarks}
-      className="[&_.ml-sw]:pointer-events-none [&_.ml-sw]:cursor-default"
-      // The column is set by the screen; the design system's narrower default would leave it ragged.
-      style={{
-        fontSize: textSize,
-        lineHeight: `${Math.round(textSize * 1.68)}px`,
-        maxWidth: "none",
-      }}
+    // biome-ignore lint/a11y/noStaticElementInteractions: the words inside are buttons; this only hears their clicks and arrow keys (one handler, not one for each word)
+    <div
+      ref={keys.ref}
+      data-group={opts.study?.group ?? ""}
+      onClick={keys.onClick}
+      onKeyDown={keys.onKeyDown}
+      onFocus={keys.onFocus}
     >
-      <div dir={chapter.direction} lang={chapter.language}>
-        {chapter.intro.length > 0 ? (
-          <section aria-label={`About ${chapter.bookName}`} className="mb-6 text-muted">
-            <Blocks blocks={chapter.intro} opts={{ ...opts, marked: null }} />
-          </section>
-        ) : null}
-        <Blocks blocks={chapter.blocks} opts={opts} />
-      </div>
-    </Scripture>
+      <Scripture
+        study={opts.settings.studyMarks}
+        // A mark that is not a button (a word with no data, or Study marks without a panel) does nothing.
+        className="[&_span.ml-sw]:pointer-events-none [&_span.ml-sw]:cursor-default"
+        // The column is set by the screen; the design system's narrower default would leave it ragged.
+        style={{
+          fontSize: textSize,
+          lineHeight: `${Math.round(textSize * 1.68)}px`,
+          maxWidth: "none",
+        }}
+      >
+        <div dir={chapter.direction} lang={chapter.language}>
+          {chapter.intro.length > 0 ? (
+            <section aria-label={`About ${chapter.bookName}`} className="mb-6 text-muted">
+              <Blocks
+                blocks={chapter.intro}
+                opts={{
+                  ...opts,
+                  marked: null,
+                  ...(opts.study
+                    ? { study: { ...opts.study, scope: `${opts.study.scope}/intro` } }
+                    : {}),
+                }}
+              />
+            </section>
+          ) : null}
+          <Blocks blocks={chapter.blocks} opts={opts} />
+        </div>
+      </Scripture>
+    </div>
   );
 }

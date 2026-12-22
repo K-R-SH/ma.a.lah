@@ -117,11 +117,15 @@ The panel SHALL offer "Search G509" for the chosen number, and the verse count o
 - **THEN** the panel shows how many verses contain the number, named "In the New Testament", "In the Old Testament" or "In this Bible" by where they are
 
 ### Requirement: Panel layout
-The panel SHALL be shown to the right of the text when the window is at least 992 px wide, and as a sheet over the text below that, as in the UI design. It MUST be usable with the keyboard alone and by screen reader, and focus MUST move into it when it is opened with the keyboard and stay in the text when it is opened with a mouse or a touch.
+The panel SHALL be docked to the bottom of the text, in the column of the text and not over the sidebar, in every window width and in both Single and Parallel. It MUST NOT dim or hold the text: the text above it stays readable and scrolls on its own, and the dock is as wide as the text column. It MUST be taller or shorter at the person's choice (a drag on its grip, or the arrow keys, Home and End on the grip), with the height kept for the next start. It MUST be in two columns (the word and its chips on the left, the tabs and rows on the right) from 960 px wide, and in one column below that. Opening it or changing its height MUST NOT scroll the text, except that a tapped word the dock would hide is moved to just above it. It MUST be usable with the keyboard alone and by screen reader, and focus MUST move into it when it is opened with the keyboard and stay in the text when it is opened with a mouse or a touch.
 
 #### Scenario: Narrow window
 - **WHEN** the window is 600 px wide and the user taps a word
-- **THEN** a sheet with the same content opens over the text and closing it returns to the text
+- **THEN** the same content opens in one column under the text, with no dimming, and closing it returns to the text
+
+#### Scenario: Taller dock
+- **WHEN** the user drags the grip of the dock upwards, or presses the Up arrow on it
+- **THEN** the dock becomes taller, stays within limits (at least 180 px, at most 70% of the window) and has the same height when it is opened again
 
 #### Scenario: Screen reader
 - **WHEN** the panel opens or its content changes

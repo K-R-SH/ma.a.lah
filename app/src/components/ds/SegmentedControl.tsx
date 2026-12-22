@@ -18,6 +18,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   className,
   fill,
+  labelClass,
 }: {
   label: string;
   options: SegmentOption<T>[];
@@ -26,6 +27,8 @@ export function SegmentedControl<T extends string>({
   className?: string;
   /** Stretch across the width of the container, each option taking an equal share. */
   fill?: boolean;
+  /** Classes for the text of each option, for a screen that drops the text where room is short. */
+  labelClass?: string;
 }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: the design system's markup; a fieldset would need its own reset
@@ -44,7 +47,7 @@ export function SegmentedControl<T extends string>({
           onClick={() => onChange(o.value)}
         >
           {o.icon ? <Icon name={o.icon} size={16} /> : null}
-          {o.label}
+          {labelClass ? <span className={labelClass}>{o.label}</span> : o.label}
         </button>
       ))}
     </div>

@@ -8,7 +8,9 @@ import type {
   ImportProgress,
   ImportReport,
   Inline,
+  LexiconEntry,
   ModuleSummary,
+  Morphology,
   ParallelChapter,
   ParallelPane,
   ParallelRow,
@@ -104,11 +106,11 @@ function fakeVerses(book: string, chapter: number): number {
   return 8 + ((chapter * 7) % 5);
 }
 
-const word = (text: string, strongs: string): Inline => ({
+const word = (text: string, strongs: string, morph: string[] = []): Inline => ({
   type: "word",
   strongs: [strongs],
   lemma: [],
-  morph: [],
+  morph,
   children: [{ type: "text", text, marks: [] }],
 });
 /** A few invented chapters, the shapes the Reader has to draw. */
@@ -174,6 +176,15 @@ function fakeChapter(module: string, book: FakeBook, chapter: number): Chapter {
             target: "John.1.13",
             children: [{ type: "text", text: " (John 1:13)", marks: [] }],
           },
+        ],
+      },
+      {
+        type: "paragraph",
+        children: [
+          { type: "verse", number: 4 },
+          { type: "text", text: "Nicodemus asked how a man can be born ", marks: [] },
+          word("again", "G509", ["robinson:ADV"]),
+          { type: "text", text: " when he is old.", marks: [] },
         ],
       },
     ];
@@ -289,6 +300,8 @@ export interface FakeOptions {
   bookless?: Record<string, string[]>;
   /** Chapters to use instead of the invented ones, keyed `module/Book/chapter`. */
   chapters?: Record<string, Partial<Chapter>>;
+  /** Make the lexicon calls fail as if no lexicon module were installed. */
+  noLexicon?: boolean;
   /** Where the reading state starts. */
   reading?: Partial<ReadingState>;
   /** Chapters that fail, keyed `module/Book/chapter`. */
@@ -298,6 +311,88 @@ export interface FakeOptions {
    * For the shapes that need real numbering (a cell that spans rows, an extra verse).
    */
   parallel?: (modules: string[], book: string, chapter: number) => ParallelChapter | undefined;
+}
+
+// ------------------------------------------------------------------------------------ study
+
+const t = (text: string) => ({ kind: "text" as const, text });
+const link = (number: string) => ({ kind: "link" as const, text: number.slice(1), number });
+
+/** Invented entries (not Strong's text): enough to draw every shape the word panel has. */
+const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | "number">> = {
+  G509: {
+    headword: "ἄνωθεν",
+    transliteration: "anōthen",
+    pronunciation: "an'-o-then",
+    etymology: [t("from "), link("G507")],
+    meaning: [t("From above; by analogy, from the first, or anew. An invented gloss.")],
+    renderings: "from above, again, from the beginning",
+    see: [],
+  },
+  G507: {
+    headword: "ἄνω",
+    transliteration: "anō",
+    etymology: [t("adverb from "), link("G473")],
+    meaning: [t("Upward, or on the top. An invented gloss.")],
+    renderings: "above, up",
+    see: [],
+  },
+  G26: {
+    headword: "ἀγάπη",
+    transliteration: "agapē",
+    etymology: [t("from "), link("G25")],
+    meaning: [t("Love, goodwill. An invented gloss.")],
+    renderings: "love, charity",
+    see: [],
+  },
+  G444: {
+    headword: "ἄνθρωπος",
+    transliteration: "anthrōpos",
+    etymology: [],
+    meaning: [t("A human being. An invented gloss.")],
+    renderings: "man",
+    see: [],
+  },
+  H1001: {
+    transliteration: "'erets",
+    pronunciation: "eh'-rets",
+    etymology: [],
+    meaning: [t("Earth, land. An invented gloss.")],
+    renderings: "country, earth, land",
+    see: [],
+  },
+};
+
+/** What the fake says of a code: `ZZ…` is not in its tables, the rest is invented words. */
+function fakeMorph(code: string): Morphology {
+  if (/^[a-z]+:ZZ/i.test(code) || code.startsWith("strongsMorph:")) {
+    return {
+      kind: "unknown",
+      code,
+      reason: "The code is not in the app's morphology tables.",
+    };
+  }
+  const plain = code.replace(/^[a-z]+:/i, "");
+  return {
+    kind: "expanded",
+    code,
+    scheme: code.split(":")[0] ?? "robinson",
+    source: "table",
+    parts: [
+      {
+        rows: [
+          { label: "Part of speech", value: plain.startsWith("V") ? "Verb" : "Adverb" },
+          { label: "Tense", value: "Present" },
+        ],
+        summary: plain.startsWith("V") ? "Verb Present" : "Adverb",
+        sentence: [
+          { text: "An invented ", strong: false },
+          { text: "reading", strong: true },
+          { text: " of the code.", strong: false },
+        ],
+      },
+    ],
+  };
 }
 
 /** An in-memory Api for tests and for running the UI in a plain browser. */
@@ -311,6 +406,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     reading: ReadingState;
     chaptersAsked: string[];
     parallelAsked: string[];
+    entriesAsked: string[];
   };
 } {
   const state = {
@@ -321,6 +417,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     reading: { modules: [], parallel: false, place: null, ...options.reading } as ReadingState,
     chaptersAsked: [] as string[],
     parallelAsked: [] as string[],
+    entriesAsked: [] as string[],
   };
   const lacks = (module: string, book: string) =>
     options.bookless?.[module]?.includes(book) ?? false;
@@ -534,6 +631,25 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       if (lacks(to, place.book))
         throw new IpcError("no_such_book", `${to} has no text for ${place.book}.`);
       return { ...place };
+    },
+    async getLexiconEntry(strongs) {
+      await wait();
+      state.entriesAsked.push(strongs);
+      if (options.noLexicon)
+        throw new IpcError("no_lexicon", "No lexicon module is installed for this number.");
+      const entry = FAKE_ENTRIES[strongs.toUpperCase()];
+      if (!entry) throw new IpcError("no_such_entry", `The lexicon has no entry for ${strongs}.`);
+      const greek = strongs.toUpperCase().startsWith("G");
+      return {
+        module: greek ? "StrongsGreek" : "StrongsHebrew",
+        moduleName: greek ? "Strong's Greek Dictionary" : "Strong's Hebrew Dictionary",
+        number: strongs.toUpperCase(),
+        ...entry,
+      };
+    },
+    async expandMorphology(codes) {
+      await wait();
+      return codes.map(fakeMorph);
     },
     async getReadingState() {
       await wait();

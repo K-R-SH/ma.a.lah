@@ -18,12 +18,12 @@ Work is split into three PRs (B, C and D; the letters run through all three M2b 
 - [x] 1.10 Tests with the fixture modules; a bound on a lexicon lookup (the figure on the full modules goes in the PR)
 
 ## 2. src-tauri and the word panel (PR C)
-- [ ] 2.1 Commands `get_lexicon_entry` and `expand_morphology` (no new permission), `Api`, the Tauri implementation and the fake `Api`
-- [ ] 2.2 Roving focus hook and interactive words in the Reader (words with data only, and only with Study marks on; the panel closes when Study marks go off), mark on the chosen word, Parallel included
-- [ ] 2.3 `WordPanel`: header, chips for several numbers, Lexicon and Morphology tabs, rows, links between entries, source lines, empty and error states (no lexicon, no entry, unknown code, no morphology), sheet below 992 px
-- [ ] 2.4 Tests: panel content for a Greek and a Hebrew word, several numbers, link to another entry, missing lexicon, unknown code, keyboard path (Tab, arrows, Enter, Escape, focus returns), axe check, no reading-position change on open and close
-- [ ] 2.5 Compare the real screens with the boards `Word`, `Word-Morphology`, `Word-Unknown-Code`, `Word-Phone` at 1360 px and 390 px (screenshots in the PR); list what the boards do not show (several numbers, Hebrew, missing lexicon, loading, focus)
-- [ ] 2.6 The `chapter-reading` spec change: tap opens word study (the delta keeps the old scenario name "Word tap before word study" because the validator requires it; rename the scenario when the change is archived); update the screens page and the milestones page
+- [x] 2.1 Commands `get_lexicon_entry` and `expand_morphology` (no new permission), `Api`, the Tauri implementation and the fake `Api`
+- [x] 2.2 Roving focus hook and interactive words in the Reader (words with data only, and only with Study marks on; the panel closes when Study marks go off), mark on the chosen word, Parallel included
+- [x] 2.3 `WordPanel`: header, chips for several numbers, Lexicon and Morphology tabs, rows, links between entries, source lines, empty and error states (no lexicon, no entry, unknown code, no morphology), docked under the text (`Dock`: grip, height kept, one column under 960 px)
+- [x] 2.4 Tests: panel content for a Greek and a Hebrew word, several numbers, link to another entry, missing lexicon, unknown code, keyboard path (Tab, arrows, Enter, Escape, focus returns), axe check, no reading-position change on open and close
+- [x] 2.5 Compare the real screens with the boards `Word`, `Word-Morphology`, `Word-Unknown-Code`, `Word-Phone` at 1360 px and 390 px (screenshots in the PR); list what the boards do not show (several numbers, Hebrew, missing lexicon, loading, focus)
+- [x] 2.6 The `chapter-reading` spec change: tap opens word study (the delta keeps the old scenario name "Word tap before word study" because the validator requires it; rename the scenario when the change is archived); update the screens page and the milestones page
 
 ## 3. Hebrew morphology (PR D)
 - [ ] 3.1 Measure on the full OSHB module (kept outside the repository): every code and how often it occurs, split at `/`, against TEHMC. On the fixture 87% of occurrences expand; list the missing codes (for example `HNp`, `Sp1cs`, `HTa`) with their counts

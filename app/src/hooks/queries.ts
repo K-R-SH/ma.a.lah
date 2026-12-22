@@ -22,6 +22,10 @@ export const keys = {
     ["chapter", module, book, chapter] as const,
   parallel: (modules: readonly string[], book: string, chapter: number) =>
     ["parallel", modules.join("+"), book, chapter] as const,
+  /** Everything the word study read from lexicons and morphology tables. */
+  study: ["study"] as const,
+  lexicon: (strongs: string) => ["study", "lexicon", strongs] as const,
+  morphology: (codes: readonly string[]) => ["study", "morphology", codes.join(" ")] as const,
 };
 
 export function useSettings() {
@@ -71,7 +75,10 @@ export function useRemoveModule() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.removeModule(id),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.modules }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.modules });
+      qc.invalidateQueries({ queryKey: keys.study });
+    },
   });
 }
 
@@ -89,6 +96,8 @@ export function useImportModules() {
     onSettled: () => {
       setProgress(null);
       qc.invalidateQueries({ queryKey: keys.modules });
+      // A lexicon or a morphology module that came or went changes what a word can say.
+      qc.invalidateQueries({ queryKey: keys.study });
     },
   });
   useEffect(() => {
@@ -135,6 +144,30 @@ export function useChapter(module: string | undefined, book: string, chapter: nu
     queryFn: () => api.getChapter(module ?? "", book, chapter),
     enabled: !!module,
     staleTime: 60_000,
+  });
+}
+
+/** What the lexicon says of a Strong's number. A missing lexicon or entry is an error to show, not to retry. */
+export function useLexiconEntry(strongs: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.lexicon(strongs ?? ""),
+    queryFn: () => api.getLexiconEntry(strongs ?? ""),
+    enabled: !!strongs,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** What morphology codes say in words. */
+export function useMorphology(codes: readonly string[]) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.morphology(codes),
+    queryFn: () => api.expandMorphology([...codes]),
+    enabled: codes.length > 0,
+    staleTime: 60_000,
+    retry: false,
   });
 }
 

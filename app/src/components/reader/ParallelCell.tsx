@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Scripture } from "@/components/ds/Scripture";
 import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
+import type { WordStudy } from "@/components/reader/words";
 import type { Cell, ParallelPane, ParallelRow } from "@/ipc/types";
 
 /** The text of one cell, in the direction and language of its version. */
@@ -9,18 +10,29 @@ export function CellBody({
   pane,
   settings,
   prefix,
+  study,
 }: {
   cell: Cell | undefined;
   pane: ParallelPane;
   settings: ViewOptions["settings"];
   /** Keeps the ids of verse numbers apart from those of other cells. */
   prefix: string;
+  /** Which word of the word study is chosen, and where this cell's words belong. */
+  study?: WordStudy;
 }) {
   if (cell?.kind !== "text") return null;
   return (
     // The row has its own padding, so the last block does not add a gap of its own.
-    <div dir={pane.direction} lang={pane.language} className="[&>:last-child]:mb-0!">
-      <Blocks blocks={cell.blocks} opts={{ settings, marked: null, idPrefix: prefix }} />
+    <div
+      dir={pane.direction}
+      lang={pane.language}
+      data-group={pane.module}
+      className="[&>:last-child]:mb-0!"
+    >
+      <Blocks
+        blocks={cell.blocks}
+        opts={{ settings, marked: null, idPrefix: prefix, ...(study ? { study } : {}) }}
+      />
     </div>
   );
 }
@@ -57,7 +69,7 @@ export function ScriptureBox({
   return (
     <Scripture
       study={settings.studyMarks}
-      className={`[&_.ml-sw]:pointer-events-none [&_.ml-sw]:cursor-default ${className ?? ""}`}
+      className={`[&_span.ml-sw]:pointer-events-none [&_span.ml-sw]:cursor-default ${className ?? ""}`}
       style={{
         fontSize: settings.textSize,
         lineHeight: `${Math.round(settings.textSize * 1.68)}px`,

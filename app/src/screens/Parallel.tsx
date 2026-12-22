@@ -9,6 +9,7 @@ import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
 import { VersionsDialog } from "@/components/reader/VersionsDialog";
+import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { useElementWidth } from "@/hooks/media";
 import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
@@ -82,6 +83,7 @@ export function Parallel({
   const books = useBooks(module);
   const settings = useSettings();
   const modules = useModules();
+  const study = useWordStudy(settings.data?.studyMarks ?? false);
   const [dialog, setDialog] = useState<Dialog>(null);
 
   const opened = !!data && data.panes[0]?.empty === false;
@@ -122,59 +124,63 @@ export function Parallel({
   const { room, why, addReason } = paneLimits(fit, versions, installed);
 
   return (
-    <div className="flex min-h-full flex-col">
-      <ReaderBar
-        title={title}
-        module={module}
-        previous={data?.previous ?? null}
-        next={data?.next ?? null}
-        go={go}
-        onGoTo={() => setDialog("go")}
-        onVersion={() => setDialog({ pane: 0 })}
-        layout={{
-          parallel: true,
-          unavailable: null,
-          onChange: (parallel) => {
-            if (!parallel) navigate(readPath(module, place));
-          },
-        }}
-      />
-      <div
-        ref={top}
-        className="mx-auto w-full max-w-[1680px] scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9"
-      >
-        <div ref={box}>
-          <h1 className="sr-only">{title}</h1>
-          {count < versions.length ? (
-            <Banner
-              tone="info"
-              title={`Only ${count} of ${versions.length} versions fit`}
-              className="mb-3"
-            >
-              Widen the window to see the rest, or take a version away.
-            </Banner>
-          ) : null}
-          <Body
-            query={query}
-            data={data}
-            ready={!!settings.data}
-            label={`${nameOf(book)} ${chapterNo}`}
-            onAsk={() => setDialog("go")}
-          >
-            {data && settings.data ? (
-              <ParallelGrid
-                key={count}
-                data={data}
-                count={count}
-                settings={settings.data}
-                marked={range}
-                faded={faded}
-                onPane={(index) => setDialog({ pane: index })}
-                add={{ reason: addReason, onClick: () => setDialog("manage") }}
-              />
+    <div className="flex min-h-full">
+      <div className="@container flex min-w-0 flex-1 flex-col">
+        <ReaderBar
+          title={title}
+          module={module}
+          previous={data?.previous ?? null}
+          next={data?.next ?? null}
+          go={go}
+          onGoTo={() => setDialog("go")}
+          onVersion={() => setDialog({ pane: 0 })}
+          layout={{
+            parallel: true,
+            unavailable: null,
+            onChange: (parallel) => {
+              if (!parallel) navigate(readPath(module, place));
+            },
+          }}
+        />
+        <div
+          ref={top}
+          className="mx-auto w-full max-w-[1680px] scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9"
+        >
+          <div ref={box}>
+            <h1 className="sr-only">{title}</h1>
+            {count < versions.length ? (
+              <Banner
+                tone="info"
+                title={`Only ${count} of ${versions.length} versions fit`}
+                className="mb-3"
+              >
+                Widen the window to see the rest, or take a version away.
+              </Banner>
             ) : null}
-          </Body>
+            <Body
+              query={query}
+              data={data}
+              ready={!!settings.data}
+              label={`${nameOf(book)} ${chapterNo}`}
+              onAsk={() => setDialog("go")}
+            >
+              {data && settings.data ? (
+                <ParallelGrid
+                  key={count}
+                  data={data}
+                  count={count}
+                  settings={settings.data}
+                  marked={range}
+                  faded={faded}
+                  onPane={(index) => setDialog({ pane: index })}
+                  add={{ reason: addReason, onClick: () => setDialog("manage") }}
+                  words={study.words}
+                />
+              ) : null}
+            </Body>
+          </div>
         </div>
+        <WordStudyPanel study={study} title={title} />
       </div>
 
       <Dialogs
