@@ -1,0 +1,46 @@
+---
+title: Bishop (CrossWire)
+description: How the ma.a.lah app differs from Bishop, CrossWire's Cordova app built on SWORD, and what is worth borrowing.
+---
+
+[Bishop](https://github.com/scribe777/bishop) is a Bible study app for Android and iOS from the CrossWire Bible Society, the group behind SWORD. This page compares it with ma.a.lah. It was checked on 2026-12-21 from the repository's public file list, its `config.xml`, its README and GitHub's repository data. **The code itself was not read**, so nothing below judges its quality.
+
+## What Bishop is
+
+| Item | What was found |
+|---|---|
+| Purpose | "A Bible Study App from CrossWire" (`config.xml`), package `org.crosswire.bishop`, version 1.2.908 |
+| Stack | Apache Cordova with HTML and jQuery 3.3.1. The main script `bishop.js` is about 72 KB. Further scripts for the install manager (`installmgr.js`), a daily devotion (`dailydevo.js`), verse study (`versestudy.js`) and a data store |
+| Engine | SWORD itself, through native bindings (Java JNI for Android, Objective-C for iOS) and the Cordova plugin `cordova-plugin-crosswire-sword` |
+| Platforms | Android (minimum SDK 19, target 28) and iOS (deployment target 9.0). Phones only |
+| Build | A Makefile and Cordova. The README says the iOS command-line build does not finish, so it is completed in Xcode |
+| Files it opens | An Android intent filter handles `application/x-sword-conf` files, so a SWORD module configuration opened from another app lands in Bishop |
+| Activity | Created June 2019, last pushed July 2019, 3 stars, no releases |
+| Licence | None shown in the repository |
+
+## Compared with ma.a.lah
+
+| | Bishop | ma.a.lah |
+|---|---|---|
+| Engine | The C++ SWORD library behind per-platform bindings | `jsword-rs`, our own Rust port of JSword, and `step-core`. One core for every platform, no native bindings to build |
+| Platforms | Phones | Desktop first, then phone, then web |
+| UI | jQuery in a few large scripts | React with a design system, checked against the mockups |
+| Quality gates | Not visible | Lints, coverage floors, axe with colour contrast in a real browser, CodeQL, Opengrep, dependency audits |
+| Reading | Not checked | Reader, Navigate and Parallel (see [Screens](/docs/design/screens)) |
+| Study | Verse study view, daily devotion | Word study and search planned in M2b, grammar in M3 |
+| Modules | Install manager for SWORD modules | Import of SWORD modules, with the BSB and the Strong's lexicons bundled ([ADR 0009](/docs/adr/0009-ship-bsb-and-strongs-lexicons)) |
+| Licence | None shown | MIT-0 for the app, LGPL-2.1-or-later for `jsword-rs` |
+| Maintenance | Dormant since 2019. Targets are old (Android 28, iOS 9) | Active |
+
+## Worth borrowing
+
+These are ideas, not code. Bishop has no licence file, so its code is not ours to copy.
+
+- **A daily devotion.** Not planned in any milestone yet.
+- **Opening a module file from another app.** The Android handler for `.conf` files is a useful model for the import flow in M2a and for the phone milestone (M4).
+- **An install manager.** Bishop lists modules to install from within the app. Our Library imports from files today; browsing a source for modules is not planned.
+
+## Open questions
+
+- How Bishop shows several versions at once, if it does. No parallel view was seen in the file list, but that is not proof.
+- How its install manager gets the list of modules, and from where.
