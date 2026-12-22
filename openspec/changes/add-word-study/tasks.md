@@ -3,19 +3,19 @@
 Work is split into three PRs (B, C and D; the letters run through all three M2b changes, `add-tei-parser` being A), after PR A has merged. Each waits for the previous one. No code is written before the plan is approved.
 
 ## 0. Before code
-- [ ] 0.1 You review this plan and answer the questions in `design.md`
+- [x] 0.1 You review this plan and answer the questions in `design.md`
 
 ## 1. step-core: lexicon and Greek morphology (PR B)
-- [ ] 1.1 Measure coverage first: list the morphology codes used in the Bibles that carry them (Tisch and MorphGNT, kept outside the repository), count occurrences found in TEGMC and in the CrossWire Robinson module (the Tisch fixture gives 99.6% for TEGMC). Put the numbers in the PR
-- [ ] 1.2 Apply the rule in `design.md` (TEGMC alone at 99.5% of occurrences, otherwise a user-imported Robinson fallback) and record the result in `design.md`
-- [ ] 1.3 `tools/morphology/build.py`: reads a checkout of STEPBible-Data, writes `crates/step-core/data/morphology-greek.json` (and, in PR D, the Hebrew file) with only the fields the panel shows and a header naming source, licence and changes; deterministic; the raw files are not committed; size reported
-- [ ] 1.4 The CC BY 4.0 credit for the STEPBible-Data tables ("STEP Bible", Tyndale House Cambridge, link, note of changes) in `THIRD-PARTY-NOTICES.md` and in the panel's source line
-- [ ] 1.5 `StrongsNumber` (`parse`, `display`, equality of padded forms, suffix letters) with tests for `G509`, `g0509`, `H07225`, `strong:G25`, `H1234a`, junk
-- [ ] 1.6 `get_lexicon_entry`: pick the lexicon by `GreekDef` or `HebrewDef`, build `LexiconEntry` from the entry document (headword, transliteration, pronunciation, etymology, meaning, renderings, links), errors `no_lexicon` and `no_such_entry`
-- [ ] 1.7 Reassembly test over every entry of both lexicons (fixtures in CI, complete modules when `JSWORD_RS_MODULES` is set): etymology, meaning and renderings put back equal the source text with markup removed and wraps collapsed
-- [ ] 1.8 `expand_morphology` for Greek codes, with and without the scheme prefix; unknown codes and several codes
-- [ ] 1.9 TypeScript types for the new types; error codes
-- [ ] 1.10 Tests with the fixture modules; a bound on a lexicon lookup (the figure on the full modules goes in the PR)
+- [x] 1.1 Measure coverage first: list the morphology codes used in the Bibles that carry them (Tisch and MorphGNT, kept outside the repository), count occurrences found in TEGMC and in the CrossWire Robinson module (the Tisch fixture gives 99.6% for TEGMC). Put the numbers in the PR
+- [x] 1.2 Apply the rule in `design.md` (TEGMC alone at 99.5% of occurrences, otherwise a user-imported Robinson fallback) and record the result in `design.md`
+- [x] 1.3 `tools/morphology/build.py`: reads a checkout of STEPBible-Data, writes `crates/step-core/data/morphology-greek.json` (and, in PR D, the Hebrew file) with only the fields the panel shows and a header naming source, licence and changes; deterministic; the raw files are not committed; size reported
+- [x] 1.4 The CC BY 4.0 credit for the STEPBible-Data tables ("STEP Bible", Tyndale House Cambridge, link, note of changes) in `THIRD-PARTY-NOTICES.md` and in the panel's source line
+- [x] 1.5 `StrongsNumber` (`parse`, `display`, equality of padded forms, suffix letters) with tests for `G509`, `g0509`, `H07225`, `strong:G25`, `H1234a`, junk
+- [x] 1.6 `get_lexicon_entry`: pick the lexicon by `GreekDef` or `HebrewDef`, build `LexiconEntry` from the entry document (headword, transliteration, pronunciation, etymology, meaning, renderings, links), errors `no_lexicon` and `no_such_entry`
+- [x] 1.7 Reassembly test over every entry of both lexicons (fixtures in CI, complete modules when `JSWORD_RS_MODULES` is set): etymology, meaning and renderings put back equal the source text with markup removed and wraps collapsed
+- [x] 1.8 `expand_morphology` for Greek codes, with and without the scheme prefix; unknown codes and several codes
+- [x] 1.9 TypeScript types for the new types; error codes
+- [x] 1.10 Tests with the fixture modules; a bound on a lexicon lookup (the figure on the full modules goes in the PR)
 
 ## 2. src-tauri and the word panel (PR C)
 - [ ] 2.1 Commands `get_lexicon_entry` and `expand_morphology` (no new permission), `Api`, the Tauri implementation and the fake `Api`

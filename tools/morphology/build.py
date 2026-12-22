@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Build the morphology tables the app ships, from a checkout of STEPBible-Data.
+
+    python3 tools/morphology/build.py <STEPBible-Data checkout> crates/step-core/data
+
+Reads the "Full morphology codes" part of TEGMC (Greek). The data is by STEP Bible
+(www.STEPBible.org), based on work at Tyndale House Cambridge, licensed CC BY 4.0, from
+https://github.com/STEPBible/STEPBible-Data. Its owners ask that the raw files are not reposted, so
+only the derived file is committed.
+
+Each record of the source is separated by a line holding only `$`, and has four lines:
+
+    CODE <tab> Field=Value; Field=Value; ...
+    <tab> a summary of the parsing
+    <tab> a sentence about the meaning (capitalised words mark emphasis)
+    <tab> an example sentence
+
+The output keeps the code, the labelled fields, the summary and the sentence. It leaves out the
+example sentences (the panel has no place for them) and the text that follows the last record.
+Changes made to the text: the double quotes that enclose some sentences are removed, and runs of
+white space are collapsed to one space. Nothing else is edited, so a typo in the source is a typo in
+the output; send corrections to STEPBible@gmail.com as the licence asks.
+
+The output is deterministic: the same checkout gives the same bytes.
+"""
+import json
+import os
+import re
+import sys
+
+GREEK = "TEGMC - Translators Expansion of Greek Morphhology Codes - STEPBible.org CC BY.txt"
+SECTION = "FULL MORPHOLOGY CODES"
+
+HEADER = {
+    "source": "TEGMC, Translators Expansion of Greek Morphology Codes, by STEP Bible (www.STEPBible.org), based on work at Tyndale House Cambridge",
+    "link": "https://github.com/STEPBible/STEPBible-Data",
+    "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Reformatted as JSON by tools/morphology/build.py: kept the code, fields, summary and sentence of each full morphology code; left out the example sentences; removed enclosing double quotes and collapsed white space.",
+}
+
+
+def clean(s):
+    s = " ".join(s.split())
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+        s = s[1:-1].strip()
+    return s
+
+
+def fields(s):
+    out = []
+    for part in s.split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        label, sep, value = part.partition("=")
+        if not sep:
+            raise ValueError("field without '=': " + repr(part))
+        out.append([label.strip(), value.strip()])
+    return out
+
+
+def read_records(path):
+    text = open(path, encoding="utf-8-sig", newline="").read().replace("\r\n", "\n")
+    start = text.index(SECTION)
+    codes = {}
+    for rec in re.split(r"\n\$\n", text[start:])[1:]:
+        lines = rec.strip("\n").split("\n")
+        if len(lines) < 4:
+            continue
+        head, _, rest = lines[0].partition("\t")
+        if not head or "=" not in rest:
+            continue
+        if head in codes:
+            raise ValueError("duplicate code " + head)
+        codes[head] = {
+            "fields": fields(rest),
+            "summary": clean(lines[1]),
+            "sentence": clean(lines[2]),
+        }
+    return codes
+
+
+def write(path, codes):
+    doc = dict(HEADER)
+    doc["codes"] = {k: codes[k] for k in sorted(codes)}
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+    return os.path.getsize(path)
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    src, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    codes = read_records(os.path.join(src, "Morphology codes", GREEK))
+    size = write(os.path.join(out, "morphology-greek.json"), codes)
+    print("morphology-greek.json: %d codes, %d bytes" % (len(codes), size))
+
+
+if __name__ == "__main__":
+    main()

@@ -123,6 +123,10 @@ impl Library {
         self.opened.lock().unwrap().clear();
     }
 
+    pub(crate) fn bundled_manifest(&self) -> Option<Manifest> {
+        self.manifest()
+    }
+
     fn manifest(&self) -> Option<Manifest> {
         self.bundled_dir
             .as_deref()

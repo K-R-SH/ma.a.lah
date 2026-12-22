@@ -1,0 +1,454 @@
+mod common;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use jsword_rs::module::{discover, supported};
+use jsword_rs::storage::FsStorage;
+use jsword_rs::sword::Module;
+use step_core::{ErrorCode, Library, Piece, SettingsStore};
+
+struct Env {
+    _tmp: tempfile::TempDir,
+    lib: Library,
+    root: PathBuf,
+}
+
+/// A library over the fixture modules, or over the complete modules when `JSWORD_RS_MODULES` is set.
+fn env() -> Env {
+    let root = match std::env::var_os("JSWORD_RS_MODULES") {
+        Some(p) => PathBuf::from(p),
+        None => common::fixtures(),
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    let settings = Arc::new(SettingsStore::open(&tmp.path().join("config")).unwrap());
+    Env {
+        lib: Library::new(root.clone(), None, settings),
+        root,
+        _tmp: tmp,
+    }
+}
+
+/// A library holding only the named fixture modules.
+fn env_with(ids: &[&str]) -> (tempfile::TempDir, Library) {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("data/modules");
+    common::copy_modules(&root, ids);
+    let settings = Arc::new(SettingsStore::open(&tmp.path().join("config")).unwrap());
+    (tmp, Library::new(root, None, settings))
+}
+
+fn pieces_text(p: &[Piece]) -> String {
+    p.iter()
+        .map(|p| match p {
+            Piece::Text { text } | Piece::Link { text, .. } => text.as_str(),
+        })
+        .collect()
+}
+
+#[test]
+fn greek_entry_is_cut_into_its_parts() {
+    let e = env();
+    let entry = e.lib.get_lexicon_entry("G25").unwrap();
+    assert_eq!(entry.number, "G25");
+    assert_eq!(entry.module, "StrongsGreek");
+    assert_eq!(entry.headword.as_deref(), Some("ἀγαπάω"));
+    assert_eq!(entry.transliteration.as_deref(), Some("agapao"));
+    assert_eq!(entry.pronunciation.as_deref(), Some("ag-ap-ah'-o"));
+    assert!(pieces_text(&entry.etymology).starts_with("perhaps from agan"));
+    assert_eq!(
+        pieces_text(&entry.meaning),
+        "to love (in a social or moral sense)"
+    );
+    assert_eq!(
+        entry.renderings.as_deref(),
+        Some("(be-)love(-ed). Compare 5368.")
+    );
+    // the see-lines point at entries the fixture lexicon does not have, so they stay text
+    assert_eq!(
+        pieces_text(&entry.see),
+        " see GREEK for 5689 see GREEK for 5368"
+    );
+    assert!(entry.see.iter().all(|p| matches!(p, Piece::Text { .. })));
+}
+
+#[test]
+fn numbers_with_an_entry_are_links() {
+    let e = env();
+    // 26 comes from 25, which the fixture has
+    let entry = e.lib.get_lexicon_entry("G26").unwrap();
+    assert_eq!(
+        entry.etymology,
+        vec![
+            Piece::Text {
+                text: "from ".into()
+            },
+            Piece::Link {
+                text: "25".into(),
+                number: "G25".into()
+            }
+        ]
+    );
+    assert!(entry
+        .see
+        .iter()
+        .any(|p| matches!(p, Piece::Link { number, .. } if number == "G25")));
+}
+
+#[test]
+fn every_form_of_a_number_reads_the_same_entry() {
+    let e = env();
+    let a = e.lib.get_lexicon_entry("G26").unwrap();
+    for s in ["g0026", "G00026", "strong:G26", " G26 "] {
+        assert_eq!(e.lib.get_lexicon_entry(s).unwrap(), a, "{s}");
+    }
+    let h = e.lib.get_lexicon_entry("H776").unwrap();
+    assert_eq!(e.lib.get_lexicon_entry("H0776").unwrap(), h);
+    // an extended letter is kept out of the lookup
+    assert_eq!(e.lib.get_lexicon_entry("H776a").unwrap(), h);
+}
+
+#[test]
+fn hebrew_entry_has_a_transliteration_and_no_headword() {
+    let e = env();
+    let h = e.lib.get_lexicon_entry("H776").unwrap();
+    assert_eq!(h.module, "StrongsHebrew");
+    assert_eq!(h.headword, None);
+    assert_eq!(h.transliteration.as_deref(), Some("'erets"));
+    assert_eq!(h.pronunciation.as_deref(), Some("eh'-rets"));
+    assert!(h.etymology.is_empty(), "the first clause names no number");
+    assert!(pieces_text(&h.meaning).starts_with("from an unused root probably"));
+    assert!(h
+        .renderings
+        .as_deref()
+        .unwrap()
+        .starts_with("X common, country"));
+    // a Hebrew entry links to a Hebrew entry
+    let t = e.lib.get_lexicon_entry("H3068").unwrap();
+    assert!(t.etymology.iter().all(|p| matches!(p, Piece::Text { .. })));
+    let t = e.lib.get_lexicon_entry("H430").unwrap();
+    assert!(!t.see.is_empty());
+}
+
+#[test]
+fn a_greek_entry_that_comes_from_hebrew_links_to_hebrew() {
+    // Entry 2 is "of Hebrew origin (175)"; the Hebrew lexicon of the fixtures lacks 175
+    let e = env();
+    let a = e.lib.get_lexicon_entry("G2").unwrap();
+    assert_eq!(pieces_text(&a.etymology), "of Hebrew origin (175)");
+    assert!(a.etymology.iter().all(|p| matches!(p, Piece::Text { .. })));
+}
+
+#[test]
+fn errors_say_what_is_missing() {
+    let e = env();
+    let err = e.lib.get_lexicon_entry("G9999").unwrap_err();
+    assert_eq!(err.code, ErrorCode::NoSuchEntry);
+    for junk in ["", "twenty", "G0", "X5"] {
+        assert_eq!(
+            e.lib.get_lexicon_entry(junk).unwrap_err().code,
+            ErrorCode::NoSuchEntry,
+            "{junk}"
+        );
+    }
+    // only a Greek lexicon installed: a Hebrew number has no lexicon
+    let (_t, lib) = env_with(&["StrongsGreek", "ASV"]);
+    let err = lib.get_lexicon_entry("H776").unwrap_err();
+    assert_eq!(err.code, ErrorCode::NoLexicon);
+    assert!(err.message.contains("Hebrew"), "{}", err.message);
+    assert!(lib.get_lexicon_entry("G25").is_ok());
+    // none at all
+    let (_t, lib) = env_with(&["ASV"]);
+    assert_eq!(
+        lib.get_lexicon_entry("G25").unwrap_err().code,
+        ErrorCode::NoLexicon
+    );
+}
+
+#[test]
+fn a_greek_number_never_reads_the_hebrew_lexicon() {
+    let (_t, lib) = env_with(&["StrongsHebrew"]);
+    assert_eq!(
+        lib.get_lexicon_entry("G25").unwrap_err().code,
+        ErrorCode::NoLexicon
+    );
+    assert!(lib.get_lexicon_entry("H776").is_ok());
+}
+
+#[test]
+fn a_lexicon_is_not_a_bible_for_reading() {
+    let e = env();
+    let err = e.lib.chapter("StrongsGreek", "John", 1).unwrap_err();
+    assert_eq!(err.code, ErrorCode::Module);
+}
+
+/// The text of an entry with its markup taken away: tags removed, the old Latin-letter spelling
+/// (`orth type="writing"`) left out because the panel does not show it, the braces round the
+/// pronunciation removed.
+fn bare_source(raw: &str, tei: bool) -> String {
+    if !tei {
+        // plain text has no markup: a `<` is a letter of the text
+        return bare(raw).replace(['{', '}'], "");
+    }
+    let mut s = raw.to_owned();
+    while let Some(at) = s.find("<orth type=\"writing\">") {
+        let end = s[at..].find("</orth>").expect("closed orth") + at + "</orth>".len();
+        s.replace_range(at..end, "");
+    }
+    let mut out = String::new();
+    let mut in_tag = false;
+    for c in s.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            _ if in_tag => {}
+            _ => out.push(c),
+        }
+    }
+    out.replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace(['{', '}'], "")
+        .split_whitespace()
+        .collect()
+}
+
+fn bare(s: &str) -> String {
+    s.split_whitespace().collect()
+}
+
+#[test]
+fn every_entry_put_back_together_is_the_source_text() {
+    let e = env();
+    let storage: Arc<dyn jsword_rs::storage::Storage> = Arc::new(FsStorage::new(&e.root));
+    let infos = supported(discover(storage.as_ref()).unwrap());
+    let mut checked = 0;
+    for id in ["StrongsGreek", "StrongsHebrew"] {
+        let info = infos.iter().find(|i| i.id() == id).unwrap();
+        let module = Module::open(storage.clone(), info).unwrap();
+        let letter = if id == "StrongsGreek" { 'G' } else { 'H' };
+        let mut with_etymology = 0;
+        let mut with_renderings = 0;
+        let mut with_links = 0;
+        for key in module.keys().unwrap() {
+            let Ok(n) = key.parse::<u32>() else { continue };
+            if n == 0 {
+                continue;
+            }
+            let entry = e
+                .lib
+                .get_lexicon_entry(&format!("{letter}{n}"))
+                .unwrap_or_else(|err| panic!("{id} {key}: {err}"));
+            let raw = module.read_entry(&key).unwrap();
+            // the Hebrew header repeats the number in front of the transliteration
+            // (as the source writes it: entry 8483 begins "8383" in the complete module)
+            let lead: String = if letter == 'H' {
+                raw.trim_start()
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .collect()
+            } else {
+                String::new()
+            };
+            let parts = [
+                entry.headword.clone().unwrap_or_default(),
+                entry.transliteration.clone().unwrap_or_default(),
+                entry.pronunciation.clone().unwrap_or_default(),
+            ];
+            let split_text = [
+                pieces_text(&entry.etymology),
+                if entry.etymology.is_empty() {
+                    String::new()
+                } else {
+                    ";".into()
+                },
+                pieces_text(&entry.meaning),
+                entry
+                    .renderings
+                    .as_ref()
+                    .map(|r| format!(":--{r}"))
+                    .unwrap_or_default(),
+                pieces_text(&entry.see),
+            ]
+            .concat();
+            let whole = format!("{lead}{}{split_text}", parts.concat());
+            // braces are taken out of the source text, so they are out of this side too
+            assert_eq!(
+                bare(&whole).replace(['{', '}'], ""),
+                bare_source(&raw, letter == 'G'),
+                "{id} {key}"
+            );
+            // nothing in a piece is a line wrap or a double space
+            for p in entry.etymology.iter().chain(&entry.meaning) {
+                let t = match p {
+                    Piece::Text { text } | Piece::Link { text, .. } => text,
+                };
+                assert!(!t.contains('\n') && !t.contains("  "), "{id} {key}: {t:?}");
+            }
+            with_etymology += usize::from(!entry.etymology.is_empty());
+            with_renderings += usize::from(entry.renderings.is_some());
+            with_links += entry
+                .etymology
+                .iter()
+                .chain(&entry.see)
+                .filter(|p| matches!(p, Piece::Link { .. }))
+                .count();
+            checked += 1;
+        }
+        assert!(with_etymology > 0 && with_renderings > 0, "{id}");
+        eprintln!("{id}: {with_etymology} with etymology, {with_renderings} with renderings, {with_links} links");
+        let _ = with_links;
+    }
+    assert!(checked >= 20, "checked {checked}");
+}
+
+fn codes(list: &[&str]) -> Vec<String> {
+    list.iter().map(|s| (*s).to_owned()).collect()
+}
+
+#[test]
+fn greek_codes_expand_with_or_without_a_prefix() {
+    let e = env();
+    let out = e
+        .lib
+        .expand_morphology(&codes(&["robinson:V-IAI-3S", "sb:V-IAI-3S", "V-IAI-3S"]));
+    assert_eq!(out.len(), 3);
+    for (o, code) in out
+        .iter()
+        .zip(["robinson:V-IAI-3S", "sb:V-IAI-3S", "V-IAI-3S"])
+    {
+        let step_core::Morphology::Expanded {
+            code: c,
+            scheme,
+            source,
+            parts,
+        } = o
+        else {
+            panic!("{o:?}")
+        };
+        assert_eq!(
+            (c.as_str(), scheme.as_str(), source.as_str()),
+            (code, "robinson", "table")
+        );
+        assert_eq!(parts.len(), 1);
+        let rows: Vec<&str> = parts[0].rows.iter().map(|r| r.value.as_str()).collect();
+        assert_eq!(
+            rows,
+            [
+                "Verb",
+                "Imperfect",
+                "Active",
+                "Indicative",
+                "3rd",
+                "Singular"
+            ]
+        );
+        assert!(!parts[0].sentence.is_empty());
+    }
+}
+
+#[test]
+fn codes_that_cannot_be_expanded_come_back_as_they_are() {
+    let e = env();
+    let list = [
+        "robinson:ZZZ-NOPE",
+        "strongsMorph:G5719",
+        "oshm:HVqp3ms",
+        "junk",
+        "",
+    ];
+    let out = e.lib.expand_morphology(&codes(&list));
+    assert_eq!(out.len(), list.len());
+    for (o, want) in out.iter().zip(list) {
+        let step_core::Morphology::Unknown { code, reason } = o else {
+            panic!("{want}: {o:?}")
+        };
+        assert_eq!(code, want);
+        assert!(!reason.is_empty());
+    }
+    assert!(e.lib.expand_morphology(&[]).is_empty());
+}
+
+/// The codes that STEP's table does not list are read from an installed Robinson module if there
+/// is one (the complete modules have it, the fixtures do not).
+#[test]
+fn codes_missing_from_the_table_use_an_installed_robinson_module() {
+    let e = env();
+    let out = e.lib.expand_morphology(&codes(&["robinson:P-GS"]));
+    let robinson_installed = std::env::var_os("JSWORD_RS_MODULES").is_some();
+    match &out[0] {
+        step_core::Morphology::Expanded { source, parts, .. } if robinson_installed => {
+            assert_eq!(source, "Robinson");
+            assert_eq!(parts[0].rows[0].value, "Personal pronoun");
+        }
+        step_core::Morphology::Unknown { .. } if !robinson_installed => {}
+        other => panic!("{other:?}"),
+    }
+}
+
+/// How much of a tagged Bible the table explains (plan task 1.1).
+#[test]
+fn the_table_explains_nearly_every_code_of_the_greek_bibles() {
+    let e = env();
+    let storage: Arc<dyn jsword_rs::storage::Storage> = Arc::new(FsStorage::new(&e.root));
+    let infos = supported(discover(storage.as_ref()).unwrap());
+    let info = infos.iter().find(|i| i.id() == "Tisch").unwrap();
+    let module = Module::open(storage.clone(), info).unwrap();
+    let (mut total, mut known) = (0u32, 0u32);
+    let mut seen = std::collections::HashMap::new();
+    fn walk(n: &jsword_rs::osis::Node, out: &mut Vec<String>) {
+        if let jsword_rs::osis::Node::Word(w) = n {
+            out.extend(w.morph.iter().cloned());
+        }
+        n.children().iter().for_each(|c| walk(c, out));
+    }
+    for o in module.entry_ordinals().unwrap() {
+        let raw = module.read_ordinal(o).unwrap();
+        let mut found = Vec::new();
+        for n in &jsword_rs::osis::parse(&raw).nodes {
+            walk(n, &mut found);
+        }
+        for c in found {
+            *seen.entry(c).or_insert(0u32) += 1;
+        }
+    }
+    let list: Vec<String> = seen.keys().cloned().collect();
+    for (code, out) in list.iter().zip(e.lib.expand_morphology(&list)) {
+        let n = seen[code];
+        total += n;
+        if matches!(out, step_core::Morphology::Expanded { .. }) {
+            known += n;
+        }
+    }
+    assert!(total > 1000, "{total}");
+    let share = f64::from(known) / f64::from(total);
+    eprintln!(
+        "Tisch: {known} of {total} code occurrences expand ({:.2}%)",
+        share * 100.0
+    );
+    assert!(share >= 0.995, "{share}");
+}
+
+/// Plan target: a lookup, with the entry document built, takes under 50 ms. The limit here is wider
+/// so a slow CI machine does not fail it; the figure on the complete modules is in the pull request.
+#[test]
+fn a_lookup_is_fast() {
+    let e = env();
+    e.lib.get_lexicon_entry("G26").unwrap();
+    let start = std::time::Instant::now();
+    let rounds = 40;
+    for i in 0..rounds {
+        let number = if i % 2 == 0 { "G26" } else { "H776" };
+        e.lib.get_lexicon_entry(number).unwrap();
+    }
+    let each = start.elapsed() / rounds;
+    eprintln!("a lookup takes {each:?}");
+    let limit = if std::env::var_os("CI").is_some() {
+        250
+    } else {
+        50
+    };
+    assert!(each.as_millis() < limit, "{each:?}");
+}

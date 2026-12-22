@@ -1,0 +1,658 @@
+//! Lexicon entries: a Strong's number looked up in the installed lexicon of its language and cut
+//! into the parts the word panel shows.
+//!
+//! The source text of an entry is split by plain rules and nothing else is done to it, so the parts
+//! put back together are the entry's own text (see [`Split::text`] and the reassembly test):
+//!
+//! 1. Trailing lines `see GREEK for 25` / `see HEBREW for 0226` become `see`.
+//! 2. The text after the first `:--` is `renderings`, the list of English words the KJV uses.
+//! 3. The first clause of what is left, up to the first `;`, is the `etymology` when it names a
+//!    Strong's number (`from 507`). Otherwise there is none and the clause stays in the meaning.
+//! 4. The rest is the `meaning`.
+//!
+//! A number is made a link only when the lexicon of its language has that entry.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use jsword_rs::osis::{self, Document, Node};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::strongs::{StrongsLanguage, StrongsNumber};
+use crate::error::{Error, ErrorCode, Result};
+use crate::library::{kind_of, Library, ModuleKind};
+use crate::reading::{read_err, Handle};
+
+/// A run of entry text, or a Strong's number that opens another entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Piece {
+    Text {
+        text: String,
+    },
+    /// `text` is the number as the entry writes it (`0226`), `number` as it is shown (`H226`).
+    Link {
+        text: String,
+        number: String,
+    },
+}
+
+impl Piece {
+    fn text(s: &str) -> Piece {
+        Piece::Text { text: s.to_owned() }
+    }
+
+    #[cfg(test)]
+    fn source(&self) -> &str {
+        match self {
+            Piece::Text { text } | Piece::Link { text, .. } => text,
+        }
+    }
+}
+
+/// A Strong's number's lexicon entry, ready to draw.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct LexiconEntry {
+    /// The lexicon module it came from.
+    pub module: String,
+    /// Its description, for the line that names the source.
+    pub module_name: String,
+    /// `G509`.
+    pub number: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub headword: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub transliteration: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pronunciation: Option<String>,
+    /// `from 507`, with the number as a link. Empty when the entry has no such clause.
+    pub etymology: Vec<Piece>,
+    pub meaning: Vec<Piece>,
+    /// The text after `:--`: Strong's list of the English words the KJV renders the word with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub renderings: Option<String>,
+    /// The `see GREEK for 25` lines at the end of the entry, as one run of pieces.
+    pub see: Vec<Piece>,
+}
+
+/// What the source entry holds before it is cut.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Source {
+    pub headword: Option<String>,
+    pub transliteration: Option<String>,
+    pub pronunciation: Option<String>,
+    /// The definition with line wraps collapsed.
+    pub body: String,
+}
+
+/// The parts of a definition.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Split {
+    pub etymology: Vec<Piece>,
+    pub meaning: Vec<Piece>,
+    pub renderings: Option<String>,
+    pub see: Vec<Piece>,
+}
+
+#[cfg(test)]
+impl Split {
+    /// The parts put back in the order of the source, without the white space around `;` and `:--`.
+    pub(crate) fn text(&self) -> String {
+        let join = |p: &[Piece]| p.iter().map(Piece::source).collect::<String>();
+        let mut out = join(&self.etymology);
+        if !self.etymology.is_empty() {
+            out.push(';');
+        }
+        out.push_str(&join(&self.meaning));
+        if let Some(r) = &self.renderings {
+            out.push_str(":--");
+            out.push_str(r);
+        }
+        out.push_str(&join(&self.see));
+        out
+    }
+}
+
+pub(crate) fn collapse(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn nonempty(s: String) -> Option<String> {
+    (!s.is_empty()).then_some(s)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reading the entry document
+
+/// A TEI entry (StrongsGreek): `orth` is the headword, `orth type="trans"` the transliteration,
+/// `pron` the pronunciation and `def` the definition. `orth type="writing"` is an old spelling of
+/// the Greek in Latin letters and is not shown.
+pub(crate) fn source_from_tei(doc: &Document) -> Source {
+    fn go(nodes: &[Node], out: &mut Source, def: &mut Option<String>) {
+        for n in nodes {
+            match n {
+                Node::Orth(o) => {
+                    let text = collapse(&osis::plain_text(&o.children));
+                    match o.kind.as_deref() {
+                        None if out.headword.is_none() => out.headword = nonempty(text),
+                        Some("trans") if out.transliteration.is_none() => {
+                            out.transliteration = nonempty(text);
+                        }
+                        _ => {}
+                    }
+                }
+                Node::Pron(p) if out.pronunciation.is_none() => {
+                    let text = osis::plain_text(&p.children).replace(['{', '}'], "");
+                    out.pronunciation = nonempty(collapse(&text));
+                }
+                Node::Def(d) => {
+                    let text = collapse(&osis::plain_text(&d.children));
+                    match def {
+                        Some(prev) => *prev = collapse(&format!("{prev} {text}")),
+                        None => *def = Some(text),
+                    }
+                }
+                Node::Entry(e) => go(&e.children, out, def),
+                _ => {}
+            }
+        }
+    }
+    let mut out = Source::default();
+    let mut def = None;
+    go(&doc.nodes, &mut out, &mut def);
+    out.body = def.unwrap_or_else(|| collapse(&osis::plain_text(&doc.nodes)));
+    out
+}
+
+/// A plain-text entry (StrongsHebrew): the first line is `776  'erets  eh'-rets`, number,
+/// transliteration and pronunciation separated by two spaces, and the definition follows.
+pub(crate) fn source_from_plain(doc: &Document) -> Source {
+    let mut lines: Vec<String> = vec![String::new()];
+    for n in &doc.nodes {
+        match n {
+            Node::Text { text } => lines.last_mut().unwrap().push_str(text),
+            _ => lines.push(String::new()),
+        }
+    }
+    let first = lines.iter().position(|l| !l.trim().is_empty());
+    let Some(first) = first else {
+        return Source::default();
+    };
+    let header = lines[first].trim();
+    let starts_with_number = header.chars().next().is_some_and(|c| c.is_ascii_digit());
+    if !starts_with_number {
+        return Source {
+            body: collapse(&lines.join(" ")),
+            ..Source::default()
+        };
+    }
+    let parts: Vec<&str> = header
+        .split("  ")
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .collect();
+    let (translit, pron) = match parts.as_slice() {
+        [_, t, p] => (Some(*t), Some(*p)),
+        [_, t] => (Some(*t), None),
+        _ => {
+            let words: Vec<&str> = header.split_whitespace().skip(1).collect();
+            match words.as_slice() {
+                [] => (None, None),
+                [t] => (Some(*t), None),
+                [t, p] => (Some(*t), Some(*p)),
+                [.., p] => (Some(words[0]), Some(*p)),
+            }
+        }
+    };
+    Source {
+        headword: None,
+        transliteration: translit.map(str::to_owned),
+        pronunciation: pron.map(str::to_owned),
+        body: collapse(&lines[first + 1..].join(" ")),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cutting the definition
+
+/// Runs of digits that stand alone in the text: not part of a word or a longer number.
+fn numbers_in(text: &str) -> Vec<(usize, usize, u32)> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_digit() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+        }
+        let before = text[..start].chars().next_back();
+        let after = text[i..].chars().next();
+        let alone =
+            !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric);
+        if alone && i - start <= 6 {
+            if let Ok(n) = text[start..i].parse::<u32>() {
+                if n > 0 {
+                    out.push((start, i, n));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn contains_word(text: &str, word: &str) -> bool {
+    text.split(|c: char| !c.is_alphabetic())
+        .any(|w| w.eq_ignore_ascii_case(word))
+}
+
+/// `see GREEK for 25` as a whole: the language and the digits.
+fn parse_see(line: &str) -> Option<(StrongsLanguage, &str)> {
+    let rest = line.strip_prefix("see ")?;
+    let (language, rest) = if let Some(r) = rest.strip_prefix("GREEK for ") {
+        (StrongsLanguage::Greek, r)
+    } else {
+        (StrongsLanguage::Hebrew, rest.strip_prefix("HEBREW for ")?)
+    };
+    (!rest.is_empty() && rest.len() <= 6 && rest.bytes().all(|b| b.is_ascii_digit()))
+        .then_some((language, rest))
+}
+
+/// Cut a collapsed definition into its parts. `own` is the language of the lexicon the entry is
+/// from, `has` says whether a lexicon has an entry for a number.
+pub(crate) fn split_body(
+    body: &str,
+    own: StrongsLanguage,
+    has: &dyn Fn(StrongsNumber) -> bool,
+) -> Split {
+    // 1. trailing "see ... for N" lines, from the end
+    let mut head = body.trim();
+    let mut see_lines: Vec<(StrongsLanguage, &str)> = Vec::new();
+    while let Some(at) = head.rfind("see ") {
+        match parse_see(&head[at..]) {
+            Some(l) if at == 0 || head[..at].ends_with(' ') => {
+                see_lines.push(l);
+                head = head[..at].trim_end();
+            }
+            _ => break,
+        }
+    }
+    see_lines.reverse();
+    let mut see = Vec::new();
+    for (language, digits) in &see_lines {
+        see.push(Piece::text(&format!(
+            " see {} for ",
+            language.name().to_uppercase()
+        )));
+        let number = StrongsNumber::new(*language, digits.parse().unwrap_or(0));
+        see.push(if number.number > 0 && has(number) {
+            Piece::Link {
+                text: (*digits).to_owned(),
+                number: number.to_string(),
+            }
+        } else {
+            Piece::text(digits)
+        });
+    }
+
+    // 2. the renderings
+    let (before, renderings) = match head.find(":--") {
+        Some(at) => (&head[..at], nonempty(head[at + 3..].trim().to_owned())),
+        None => (head, None),
+    };
+    let had_marker = head.contains(":--");
+    // keep the marker even when nothing follows it, so the text is not changed
+    let renderings = match (renderings, had_marker) {
+        (None, true) => Some(String::new()),
+        (r, _) => r,
+    };
+
+    // 3. the etymology clause
+    let mut etymology = Vec::new();
+    let mut meaning = before.trim();
+    if let Some(semi) = before.find(';') {
+        let clause = before[..semi].trim();
+        if !numbers_in(clause).is_empty() {
+            let language = match own {
+                StrongsLanguage::Greek if contains_word(clause, "Hebrew") => {
+                    StrongsLanguage::Hebrew
+                }
+                StrongsLanguage::Hebrew if contains_word(clause, "Greek") => StrongsLanguage::Greek,
+                other => other,
+            };
+            etymology = link_numbers(clause, language, has);
+            meaning = before[semi + 1..].trim();
+        }
+    }
+    Split {
+        etymology,
+        meaning: if meaning.is_empty() {
+            Vec::new()
+        } else {
+            vec![Piece::text(meaning)]
+        },
+        renderings,
+        see,
+    }
+}
+
+/// The text with each stand-alone number made a link when `has` knows the entry.
+fn link_numbers(
+    text: &str,
+    language: StrongsLanguage,
+    has: &dyn Fn(StrongsNumber) -> bool,
+) -> Vec<Piece> {
+    let mut out: Vec<Piece> = Vec::new();
+    let mut at = 0;
+    let push_text = |out: &mut Vec<Piece>, s: &str| {
+        if s.is_empty() {
+            return;
+        }
+        if let Some(Piece::Text { text }) = out.last_mut() {
+            text.push_str(s);
+        } else {
+            out.push(Piece::text(s));
+        }
+    };
+    for (start, end, n) in numbers_in(text) {
+        let number = StrongsNumber::new(language, n);
+        push_text(&mut out, &text[at..start]);
+        if has(number) {
+            out.push(Piece::Link {
+                text: text[start..end].to_owned(),
+                number: number.to_string(),
+            });
+        } else {
+            push_text(&mut out, &text[start..end]);
+        }
+        at = end;
+    }
+    push_text(&mut out, &text[at..]);
+    out
+}
+
+// ---------------------------------------------------------------------------------------------
+// The library
+
+fn feature_of(language: StrongsLanguage) -> &'static str {
+    match language {
+        StrongsLanguage::Greek => "GreekDef",
+        StrongsLanguage::Hebrew => "HebrewDef",
+    }
+}
+
+impl Library {
+    /// The lexicon that serves a language: an installed lexicon module that declares `GreekDef` or
+    /// `HebrewDef`, the one that comes with the app first, then the first by module id.
+    pub(crate) fn lexicon_for(&self, language: StrongsLanguage) -> Result<Option<Arc<Handle>>> {
+        let manifest = self.bundled_manifest();
+        let mut ids: Vec<(bool, String)> = self
+            .discover()?
+            .iter()
+            .filter(|i| kind_of(i) == ModuleKind::Lexicon)
+            .filter(|i| {
+                i.conf
+                    .get_all("Feature")
+                    .iter()
+                    .any(|f| f == feature_of(language))
+            })
+            .map(|i| {
+                let id = i.id().to_owned();
+                let included = manifest.as_ref().is_some_and(|m| m.get(&id).is_some());
+                (!included, id)
+            })
+            .collect();
+        ids.sort();
+        match ids.first() {
+            Some((_, id)) => self.opened_module(id).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// The lexicon entry of a Strong's number (`G509`, `H07225`), from the installed lexicon of its
+    /// language.
+    pub fn get_lexicon_entry(&self, strongs: &str) -> Result<LexiconEntry> {
+        let Some(number) = StrongsNumber::parse(strongs) else {
+            return Err(Error::new(
+                ErrorCode::NoSuchEntry,
+                format!("{strongs:?} is not a Strong's number."),
+            ));
+        };
+        let number = number.entry();
+        let Some(h) = self.lexicon_for(number.language)? else {
+            return Err(Error::new(
+                ErrorCode::NoLexicon,
+                format!(
+                    "No {} lexicon is installed. Install one from the Library to see {number}.",
+                    number.language.name()
+                ),
+            ));
+        };
+        let doc = h
+            .module
+            .read_entry_doc(&number.lexicon_key())
+            .map_err(|e| match e {
+                jsword_rs::error::Error::KeyNotFound { .. } => Error::new(
+                    ErrorCode::NoSuchEntry,
+                    format!("{} has no entry for {number}.", h.id()),
+                ),
+                other => read_err(h.id(), other),
+            })?;
+        let tei = h
+            .module
+            .conf()
+            .get("SourceType")
+            .is_some_and(|s| s.eq_ignore_ascii_case("TEI") || s.eq_ignore_ascii_case("OSIS"));
+        let source = if tei {
+            source_from_tei(&doc)
+        } else {
+            source_from_plain(&doc)
+        };
+        // the lexicon of each language is looked for once per entry
+        let found: RefCell<HashMap<StrongsLanguage, Option<Arc<Handle>>>> =
+            RefCell::new(HashMap::new());
+        found.borrow_mut().insert(number.language, Some(h.clone()));
+        let has = |n: StrongsNumber| {
+            let mut found = found.borrow_mut();
+            let lexicon = found
+                .entry(n.language)
+                .or_insert_with(|| self.lexicon_for(n.language).ok().flatten());
+            lexicon
+                .as_ref()
+                .is_some_and(|l| l.module.read_entry(&n.lexicon_key()).is_ok())
+        };
+        let split = split_body(&source.body, number.language, &has);
+        Ok(LexiconEntry {
+            module: h.id().to_owned(),
+            module_name: h.description.clone(),
+            number: number.to_string(),
+            headword: source.headword,
+            transliteration: source.transliteration,
+            pronunciation: source.pronunciation,
+            etymology: split.etymology,
+            meaning: split.meaning,
+            renderings: split.renderings,
+            see: split.see,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jsword_rs::osis;
+
+    fn none(_: StrongsNumber) -> bool {
+        false
+    }
+
+    fn all(_: StrongsNumber) -> bool {
+        true
+    }
+
+    #[test]
+    fn etymology_renderings_and_see_lines_are_cut_out() {
+        let body =
+            "from 756; (properly abstract) a commencement:--beginning, corner. see GREEK for 756";
+        let s = split_body(body, StrongsLanguage::Greek, &all);
+        assert_eq!(
+            s.etymology,
+            vec![
+                Piece::text("from "),
+                Piece::Link {
+                    text: "756".into(),
+                    number: "G756".into()
+                }
+            ]
+        );
+        assert_eq!(
+            s.meaning,
+            vec![Piece::text("(properly abstract) a commencement")]
+        );
+        assert_eq!(s.renderings.as_deref(), Some("beginning, corner."));
+        assert_eq!(
+            s.see,
+            vec![
+                Piece::text(" see GREEK for "),
+                Piece::Link {
+                    text: "756".into(),
+                    number: "G756".into()
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn a_number_without_an_entry_stays_text() {
+        let s = split_body("from 756; a thing", StrongsLanguage::Greek, &none);
+        assert_eq!(s.etymology, vec![Piece::text("from 756")]);
+        let s = split_body("a thing see HEBREW for 0226", StrongsLanguage::Greek, &none);
+        assert_eq!(
+            s.see,
+            vec![Piece::text(" see HEBREW for "), Piece::text("0226")]
+        );
+    }
+
+    #[test]
+    fn a_first_clause_without_a_number_is_meaning() {
+        let s = split_body(
+            "from an unused root probably meaning to be firm; the earth:--land.",
+            StrongsLanguage::Hebrew,
+            &all,
+        );
+        assert!(s.etymology.is_empty());
+        assert_eq!(
+            s.meaning,
+            vec![Piece::text(
+                "from an unused root probably meaning to be firm; the earth"
+            )]
+        );
+        assert_eq!(s.renderings.as_deref(), Some("land."));
+    }
+
+    #[test]
+    fn no_marker_means_no_renderings() {
+        let s = split_body(
+            "a letter: --Alpha. Often used",
+            StrongsLanguage::Greek,
+            &all,
+        );
+        assert_eq!(s.renderings, None);
+        assert_eq!(s.meaning.len(), 1);
+        // a trailing marker is kept, so the text is not changed
+        let s = split_body("a thing:--", StrongsLanguage::Greek, &all);
+        assert_eq!(s.text(), "a thing:--");
+    }
+
+    #[test]
+    fn hebrew_origin_numbers_in_a_greek_entry_are_hebrew() {
+        let s = split_body(
+            "of Hebrew origin (175); Aaron:--Aaron. see HEBREW for 0175",
+            StrongsLanguage::Greek,
+            &|n| n.language == StrongsLanguage::Hebrew && n.number == 175,
+        );
+        assert_eq!(
+            s.etymology[1],
+            Piece::Link {
+                text: "175".into(),
+                number: "H175".into()
+            }
+        );
+        // and the Greek entry 175 is not offered
+        let s = split_body(
+            "of Hebrew origin (175); Aaron",
+            StrongsLanguage::Greek,
+            &|n| n.language == StrongsLanguage::Greek,
+        );
+        assert_eq!(s.etymology, vec![Piece::text("of Hebrew origin (175)")]);
+    }
+
+    #[test]
+    fn numbers_inside_words_or_longer_numbers_are_not_links() {
+        let s = split_body(
+            "from G25x1 and 12ab and 1234567; text",
+            StrongsLanguage::Greek,
+            &all,
+        );
+        assert!(s.etymology.is_empty(), "{:?}", s.etymology);
+        let s = split_body("from 25a; text", StrongsLanguage::Greek, &all);
+        assert!(s.etymology.is_empty());
+    }
+
+    #[test]
+    fn see_lines_in_the_middle_stay_text() {
+        let s = split_body("see GREEK for 25 more text", StrongsLanguage::Greek, &all);
+        assert!(s.see.is_empty());
+        assert_eq!(s.text(), "see GREEK for 25 more text");
+        // two lines at the end, in order
+        let s = split_body(
+            "x see GREEK for 25 see HEBREW for 03",
+            StrongsLanguage::Greek,
+            &all,
+        );
+        assert_eq!(s.see.len(), 4);
+        assert_eq!(s.text(), "x see GREEK for 25 see HEBREW for 03");
+    }
+
+    #[test]
+    fn tei_entry_gives_headword_transliteration_and_pronunciation() {
+        let raw = "<orth>ζωή</orth><lb/>\n<orth type=\"writing\">zwhv</orth> <orth rend=\"bold\" type=\"trans\">zoe</orth> <pron rend=\"italic\">{dzo-ay'}</pron>\n<def>\n from 2198; life\n (literally)\n</def>\n\n</entryFree>";
+        let s = source_from_tei(&osis::parse(raw));
+        assert_eq!(s.headword.as_deref(), Some("ζωή"));
+        assert_eq!(s.transliteration.as_deref(), Some("zoe"));
+        assert_eq!(s.pronunciation.as_deref(), Some("dzo-ay'"));
+        assert_eq!(s.body, "from 2198; life (literally)");
+    }
+
+    #[test]
+    fn plain_entry_header_has_number_transliteration_and_pronunciation() {
+        let doc =
+            osis::plain_text_document("776  'erets  eh'-rets\n\n from an unused root;\n the earth");
+        let s = source_from_plain(&doc);
+        assert_eq!(s.headword, None);
+        assert_eq!(s.transliteration.as_deref(), Some("'erets"));
+        assert_eq!(s.pronunciation.as_deref(), Some("eh'-rets"));
+        assert_eq!(s.body, "from an unused root; the earth");
+        // a header with single spaces
+        let s = source_from_plain(&osis::plain_text_document("12 abc def\n\nbody"));
+        assert_eq!(s.transliteration.as_deref(), Some("abc"));
+        assert_eq!(s.pronunciation.as_deref(), Some("def"));
+        // no header: everything is the body
+        let s = source_from_plain(&osis::plain_text_document("just some text\nmore"));
+        assert_eq!(s.body, "just some text more");
+        assert_eq!(
+            source_from_plain(&osis::plain_text_document("")),
+            Source::default()
+        );
+    }
+}

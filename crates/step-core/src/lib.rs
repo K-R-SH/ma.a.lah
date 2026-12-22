@@ -15,6 +15,7 @@ pub mod parallel;
 pub mod reading;
 pub mod reading_state;
 pub mod settings;
+pub mod study;
 pub mod view;
 
 pub use error::{Error, ErrorCode, Result};
@@ -26,6 +27,9 @@ pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
 pub use reading_state::{ReadingState, ReadingStore};
 pub use settings::{Settings, SettingsStore, Theme};
+pub use study::{
+    LexiconEntry, MorphPart, MorphRow, MorphRun, Morphology, Piece, StrongsLanguage, StrongsNumber,
+};
 pub use view::{Block, Inline, Line, Mark};
 
 use std::path::PathBuf;
@@ -103,6 +107,8 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     reading::Chapter::export_all(&cfg)?;
     parallel::ParallelChapter::export_all(&cfg)?;
     reading_state::ReadingState::export_all(&cfg)?;
+    study::LexiconEntry::export_all(&cfg)?;
+    study::Morphology::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     Ok(())
 }
