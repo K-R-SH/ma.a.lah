@@ -404,6 +404,10 @@ impl Builder {
             Node::Table(p) | Node::Row(p) | Node::Cell(p) | Node::List(p) => {
                 self.children(&p.children);
             }
+            // Dictionary entries are not part of a chapter; if one turns up, show its text.
+            Node::Entry(p) | Node::Def(p) => self.children(&p.children),
+            Node::Orth(o) => self.children(&o.children),
+            Node::Pron(o) => self.children(&o.children),
             Node::Unknown(u) => {
                 if u.tag == "lb" {
                     match attr(&u.attrs, "type") {
@@ -567,6 +571,9 @@ fn inline(node: &Node, marks: &mut Vec<Mark>, notes: &mut u32, out: &mut Vec<Inl
         Node::Table(p) | Node::Row(p) | Node::Cell(p) | Node::List(p) | Node::Item(p) => {
             with_mark(None, &p.children, marks, notes, out);
         }
+        Node::Entry(p) | Node::Def(p) => with_mark(None, &p.children, marks, notes, out),
+        Node::Orth(o) => with_mark(None, &o.children, marks, notes, out),
+        Node::Pron(o) => with_mark(None, &o.children, marks, notes, out),
         Node::Unknown(u) => with_mark(None, &u.children, marks, notes, out),
     }
 }

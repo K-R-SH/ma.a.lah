@@ -94,6 +94,24 @@ def osis(out, gold):
         json.dump(summary, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")
 
+def entrydoc(out, gold):
+    """Per dictionary module: for every entry, the length and hash of the text JSword's filter
+    makes of it and, when the filter is the plain-text one, the structure (no module text)."""
+    summary = {}
+    d = os.path.join(out, "entrydoc")
+    for name in sorted(os.listdir(d)):
+        if not name.endswith(".entrydoc.jsonl"):
+            continue
+        mod = name[: -len(".entrydoc.jsonl")]
+        entries = []
+        for line in open(os.path.join(d, name), encoding="utf-8"):
+            v = json.loads(line)
+            entries.append({k: v[k] for k in ("key", "structure", "text_len", "text_sha256", "bare_sha256", "sig")})
+        summary[mod] = {"entries": entries}
+    with open(os.path.join(gold, "entrydoc.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1, sort_keys=True)
+        f.write("\n")
+
 def mapping(out, gold):
     """Per ordered pair of versification systems: counts, a roll-up hash over the mapping of every
     verse, and a few verses whose mapping changes them (reference and result: no module text)."""
@@ -117,5 +135,7 @@ if __name__ == "__main__":
     verses(out, gold)
     if os.path.isdir(os.path.join(out, "osis")):
         osis(out, gold)
+    if os.path.isdir(os.path.join(out, "entrydoc")):
+        entrydoc(out, gold)
     if os.path.exists(os.path.join(out, "map.jsonl")):
         mapping(out, gold)
