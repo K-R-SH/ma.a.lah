@@ -16,7 +16,7 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
   {
     id: "compare",
     title: "Comparing versions",
-    body: "Choose Parallel at the top to read versions side by side. Add a version with Add version. Verses line up by reference.",
+    body: "On a wide window, choose Parallel at the top to read versions side by side. Add a version with Add version, change one with its name above the text, and drag the line between two versions to give one more room. Verses line up by reference. On a phone the app shows one version at a time.",
   },
   {
     id: "adding",

@@ -30,9 +30,9 @@ Work is split into three PRs. Each waits for the previous one to merge. No code 
 - [x] 2.8 Docs: rendering page, screens page status, Help page text (how to go to a place)
 
 ## 3. Parallel (PR C)
-- [ ] 3.1 `get_parallel` and the row alignment from `map_verse` (spans, empty cells, extra rows)
-- [ ] 3.2 Parallel screen with shadcn Resizable, width-based limit of panes, add, remove and change version
-- [ ] 3.3 Panes whose version lacks the book, direction per pane, scrolling together
-- [ ] 3.4 Tests: alignment between KJV, MT, NRSV and Vulgate numbering using the fixtures; component tests; axe check
-- [ ] 3.4b Measure the render of Psalm 119 in four panes with Study marks on against the same limit, and write the figure in the PR
-- [ ] 3.5 Docs: screens page and testing page
+- [x] 3.1 `get_parallel` and the row alignment from `map_verse` (spans, empty cells, extra rows)
+- [x] 3.2 Parallel screen with a splitter of our own (the design system's `ml-split` handle, no extra library), width-based limit of panes, add, remove and change version
+- [x] 3.3 Panes whose version lacks the book, direction per pane, scrolling together
+- [x] 3.4 Tests: alignment between KJV, MT, NRSV and Vulgate numbering using the fixtures; component tests; axe check
+- [x] 3.4b Measure the render of Psalm 119 in four panes with Study marks on (a test: 800 ms locally and 2 s in CI, four times the text of the single-version limit; the figure in a real Chromium is in the PR)
+- [x] 3.5 Docs: screens page, testing page, rendering page and the Help text; the contrast check covers Parallel

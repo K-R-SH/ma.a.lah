@@ -1,0 +1,501 @@
+//! Parallel reading: one chapter in several versions, verses level across them.
+//!
+//! The first version is the base: its verses give the rows. For every other version each base
+//! verse is mapped into that version's numbering with [`map_verse`], which gives nothing, one
+//! verse or several. Base verses that share a verse of the other version are grouped, and the
+//! group becomes one cell that spans their rows (the other version merges them) or holds several
+//! verses (the other version splits one). Verses of the other version that no base verse reaches
+//! get a row of their own, placed where they belong, so no text is dropped.
+//!
+//! The mapping code is the `jsword-rs` port, with its own golden tests; this file adds no
+//! numbering rules.
+
+use std::collections::{BTreeMap, HashSet};
+
+use jsword_rs::mapping::map_verse;
+use jsword_rs::reference::VerseKey;
+use jsword_rs::versification::Versification;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::error::{Error, ErrorCode, Result};
+use crate::library::Library;
+use crate::reading::MAX_VERSIONS;
+use crate::reading::{check_place, name_of, no_such_book, read_err, Direction, Handle, Place};
+use crate::view::{self, Block};
+
+/// What one version shows in one row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Cell {
+    /// The version has no verse here (it has no counterpart, or the pane cannot be shown).
+    Empty,
+    /// The cell above spans this row too.
+    Covered,
+    Text {
+        /// The verse numbers the cell shows, in that version's numbering.
+        verses: Vec<u32>,
+        /// How many rows the cell covers, this one included.
+        span: u32,
+        blocks: Vec<Block>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ParallelRow {
+    /// The base verse number (`3`), empty for a heading row or a row of extra verses.
+    pub label: String,
+    /// One cell for each pane, in the order of the panes.
+    pub cells: Vec<Cell>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ParallelPane {
+    pub module: String,
+    /// The module's description (`King James Version`).
+    pub description: String,
+    pub direction: Direction,
+    pub language: String,
+    /// Why the pane cannot show the chapter (the version has no such book, or cannot be read).
+    pub problem: Option<String>,
+    /// The version has no text for this chapter, though it could be read.
+    pub empty: bool,
+}
+
+/// A chapter in several versions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ParallelChapter {
+    pub book: String,
+    pub book_name: String,
+    pub chapter: u32,
+    /// `John 3`, in the base version.
+    pub title: String,
+    pub previous: Option<Place>,
+    pub next: Option<Place>,
+    pub panes: Vec<ParallelPane>,
+    pub rows: Vec<ParallelRow>,
+}
+
+/// What one pane contributes: a cell for each base verse (index 0 is the chapter heading) and
+/// the verses no base verse reaches, with the ordinal that says where they belong.
+struct PaneCells {
+    cells: Vec<Cell>,
+    /// For each base verse, the ordinal (in this version) of the first verse its cell shows.
+    anchors: Vec<Option<u32>>,
+    extras: Vec<(u32, Cell)>,
+}
+
+impl PaneCells {
+    fn empty(rows: usize) -> PaneCells {
+        PaneCells {
+            cells: vec![Cell::Empty; rows],
+            anchors: vec![None; rows],
+            extras: Vec::new(),
+        }
+    }
+}
+
+/// The blocks of some verses of a version, `None` when they hold no text.
+fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<(Vec<u32>, Vec<Block>)>> {
+    let v11n = h.v11n();
+    let mut docs = Vec::new();
+    let mut verses = Vec::new();
+    for &o in ordinals {
+        let verse = v11n.decode_ordinal(o).2;
+        docs.push((
+            verse,
+            h.module
+                .read_ordinal_doc(o)
+                .map_err(|e| read_err(h.id(), e))?,
+        ));
+        verses.push(verse);
+    }
+    let blocks = view::build(&docs).blocks;
+    Ok((!blocks.is_empty()).then_some((verses, blocks)))
+}
+
+/// The base version's cells: one verse each.
+fn base_cells(h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
+    let v11n = h.v11n();
+    let last = v11n.last_verse(book, chapter);
+    let mut out = PaneCells::empty(last as usize + 1);
+    for verse in 0..=last {
+        let ordinal = v11n.ordinal(book, chapter, verse);
+        out.anchors[verse as usize] = Some(ordinal);
+        if let Some((verses, blocks)) = blocks_of(h, &[ordinal])? {
+            out.cells[verse as usize] = Cell::Text {
+                verses,
+                span: 1,
+                blocks,
+            };
+        }
+    }
+    Ok(out)
+}
+
+/// Whether a verse of the other version belongs to another chapter of the base: it maps back
+/// there and nowhere into the chapter being shown (Malachi 3:19 in Hebrew numbering is Malachi
+/// 4:1 in the base). Such a verse is shown when that chapter is, not as an extra here.
+fn belongs_elsewhere(
+    vt: &'static Versification,
+    vb: &'static Versification,
+    (b, c, verse): (&str, u32, u32),
+    (book, chapter): (&str, u32),
+) -> bool {
+    let back: Vec<VerseKey> = VerseKey::new(vt, b, c, verse)
+        .and_then(|key| map_verse(&key, vb))
+        .map(|p| p.verses().collect())
+        .unwrap_or_default();
+    !back.is_empty()
+        && back
+            .iter()
+            .all(|k| k.book() != book || k.chapter() != chapter)
+}
+
+/// A run of base verses that share verses of the other version.
+struct Group {
+    start: usize,
+    end: usize,
+    ordinals: Vec<u32>,
+}
+
+/// Group the base verses that share a verse of the other version. `targets[i]` is what base verse
+/// `i` maps to; a verse with nothing breaks a run, and a run keeps growing while the next verse
+/// shares a verse with it, so a chain such as 1→{a}, 2→{a, b}, 3→{b} is one group.
+fn groups(targets: &[Vec<u32>]) -> Vec<Group> {
+    let mut out: Vec<Group> = Vec::new();
+    let mut open = false;
+    for (verse, t) in targets.iter().enumerate() {
+        if t.is_empty() {
+            open = false;
+            continue;
+        }
+        match out.last_mut() {
+            Some(g) if open && t.iter().any(|o| g.ordinals.contains(o)) => {
+                g.end = verse;
+                g.ordinals.extend(t.iter().copied());
+            }
+            _ => {
+                out.push(Group {
+                    start: verse,
+                    end: verse,
+                    ordinals: t.clone(),
+                });
+                open = true;
+            }
+        }
+    }
+    out
+}
+
+/// The cells of a version other than the base.
+fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
+    let (vb, vt) = (base.v11n(), h.v11n());
+    let rows = vb.last_verse(book, chapter) as usize + 1;
+    // What each base verse maps to. A verse with no counterpart, or one the mapping cannot give
+    // (JSword fails on a few), has nothing here; the verses it would have shown surface as extras.
+    let targets: Vec<Vec<u32>> = (0..rows as u32)
+        .map(|verse| {
+            VerseKey::new(vb, book, chapter, verse)
+                .and_then(|key| map_verse(&key, vt))
+                .map(|p| p.verses().map(|k| k.ordinal()).collect())
+                .unwrap_or_default()
+        })
+        .collect();
+
+    let mut out = PaneCells::empty(rows);
+    let seen: HashSet<u32> = targets.iter().flatten().copied().collect();
+    for g in groups(&targets) {
+        let mut ordinals = g.ordinals;
+        ordinals.sort_unstable();
+        ordinals.dedup();
+        let Some((verses, blocks)) = blocks_of(h, &ordinals)? else {
+            continue;
+        };
+        out.cells[g.start] = Cell::Text {
+            verses,
+            span: (g.end - g.start + 1) as u32,
+            blocks,
+        };
+        for cell in &mut out.cells[g.start + 1..=g.end] {
+            *cell = Cell::Covered;
+        }
+        out.anchors[g.start] = ordinals.first().copied();
+    }
+
+    // The chapters the verses came from; with none, the same chapter if the version has it.
+    let mut chapters: Vec<(String, u32)> = Vec::new();
+    for &o in &seen {
+        let (b, c, _) = vt.decode_ordinal(o);
+        if !chapters.iter().any(|(pb, pc)| pb == b && *pc == c) {
+            chapters.push((b.to_owned(), c));
+        }
+    }
+    if chapters.is_empty() && vt.contains_book(book) && chapter <= vt.last_chapter(book) {
+        chapters.push((book.to_owned(), chapter));
+    }
+    chapters.sort();
+    for (b, c) in chapters {
+        for verse in 0..=vt.last_verse(&b, c) {
+            let ordinal = vt.ordinal(&b, c, verse);
+            if seen.contains(&ordinal) || belongs_elsewhere(vt, vb, (&b, c, verse), (book, chapter))
+            {
+                continue;
+            }
+            if let Some((verses, blocks)) = blocks_of(h, &[ordinal])? {
+                out.extras.push((
+                    ordinal,
+                    Cell::Text {
+                        verses,
+                        span: 1,
+                        blocks,
+                    },
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// A pane that cannot show the chapter: its cells are empty and it says why.
+fn failed(h: Option<&Handle>, module: &str, problem: String) -> ParallelPane {
+    ParallelPane {
+        module: module.to_owned(),
+        description: h.map_or_else(|| module.to_owned(), |h| h.description.clone()),
+        direction: h.map_or(Direction::Ltr, Handle::direction),
+        language: h.map_or_else(|| "en".to_owned(), Handle::language),
+        problem: Some(problem),
+        empty: false,
+    }
+}
+
+impl Library {
+    /// One chapter in one to four versions. `place` is in the numbering of the first version,
+    /// which gives the rows (see the module's description). A version other than the first that
+    /// has no such book, or cannot be read, still gets a pane that says so; the rest show.
+    pub fn parallel(
+        &self,
+        modules: &[String],
+        book: &str,
+        chapter: u32,
+    ) -> Result<ParallelChapter> {
+        if modules.is_empty() || modules.len() > MAX_VERSIONS {
+            return Err(Error::new(
+                ErrorCode::Module,
+                format!("Choose from one to {MAX_VERSIONS} versions."),
+            ));
+        }
+        let base = self.handle(&modules[0])?;
+        check_place(&base, book, chapter)?;
+
+        let mut panes = vec![ParallelPane {
+            module: base.id().to_owned(),
+            description: base.description.clone(),
+            direction: base.direction(),
+            language: base.language(),
+            problem: None,
+            empty: false,
+        }];
+        let mut parts = vec![base_cells(&base, book, chapter)?];
+        for id in &modules[1..] {
+            let outcome = self.handle(id).and_then(|h| {
+                if !h.v11n().contains_book(book) {
+                    return Err(no_such_book(&h, book));
+                }
+                other_cells(&base, &h, book, chapter).map(|cells| (h, cells))
+            });
+            match outcome {
+                Ok((h, cells)) => {
+                    panes.push(ParallelPane {
+                        module: h.id().to_owned(),
+                        description: h.description.clone(),
+                        direction: h.direction(),
+                        language: h.language(),
+                        problem: None,
+                        empty: false,
+                    });
+                    parts.push(cells);
+                }
+                Err(e) => {
+                    let h = self.handle(id).ok();
+                    panes.push(failed(h.as_deref(), id, e.message));
+                    parts.push(PaneCells::empty(parts[0].cells.len()));
+                }
+            }
+        }
+
+        let rows = assemble(&parts);
+        for (pane, part) in panes.iter_mut().zip(&parts) {
+            let shows = part.cells.iter().any(|c| matches!(c, Cell::Text { .. }))
+                || !part.extras.is_empty();
+            pane.empty = pane.problem.is_none() && !shows;
+        }
+        let (previous, next) = self.neighbours(&base, book, chapter)?;
+        Ok(ParallelChapter {
+            book: book.to_owned(),
+            book_name: name_of(book),
+            chapter,
+            title: format!("{} {chapter}", name_of(book)),
+            previous,
+            next,
+            panes,
+            rows,
+        })
+    }
+}
+
+/// Put the panes' cells into rows, with each pane's extra verses where they belong.
+fn assemble(parts: &[PaneCells]) -> Vec<ParallelRow> {
+    let rows = parts[0].cells.len();
+    // Where each extra verse goes: before the first row whose verse, in that pane's numbering,
+    // comes after it; at the end if none does. Never inside a cell that spans rows.
+    let mut before: BTreeMap<usize, Vec<(usize, &Cell)>> = BTreeMap::new();
+    for (pane, part) in parts.iter().enumerate() {
+        for (ordinal, cell) in &part.extras {
+            let mut at = (0..rows)
+                .find(|&i| part.anchors[i].is_some_and(|a| a > *ordinal))
+                .unwrap_or(rows);
+            while at > 0 && at < rows && parts.iter().any(|p| p.cells[at] == Cell::Covered) {
+                at -= 1;
+            }
+            before.entry(at).or_default().push((pane, cell));
+        }
+    }
+    let extra_rows = |at: usize, out: &mut Vec<ParallelRow>| {
+        for (pane, cell) in before.get(&at).into_iter().flatten() {
+            let mut cells = vec![Cell::Empty; parts.len()];
+            cells[*pane] = (*cell).clone();
+            out.push(ParallelRow {
+                label: String::new(),
+                cells,
+            });
+        }
+    };
+    let mut out = Vec::new();
+    for i in 0..rows {
+        extra_rows(i, &mut out);
+        let cells: Vec<Cell> = parts.iter().map(|p| p.cells[i].clone()).collect();
+        // Row 0 is the chapter heading: it is a row only when some version has one.
+        if i == 0 && cells.iter().all(|c| *c == Cell::Empty) {
+            continue;
+        }
+        out.push(ParallelRow {
+            label: if i == 0 { String::new() } else { i.to_string() },
+            cells,
+        });
+    }
+    extra_rows(rows, &mut out);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(verses: &[u32], span: u32) -> Cell {
+        Cell::Text {
+            verses: verses.to_vec(),
+            span,
+            blocks: vec![Block::Paragraph { children: vec![] }],
+        }
+    }
+
+    #[test]
+    fn verses_that_share_a_target_make_one_group() {
+        // 1 and 2 map to the same verse (merged), 3 to a verse of its own, 4 to nothing,
+        // 5 and 6 to two verses of which 6 shares one with 7 (a chain).
+        let targets = vec![
+            vec![],
+            vec![10],
+            vec![10],
+            vec![11],
+            vec![],
+            vec![12, 13],
+            vec![13],
+            vec![14],
+        ];
+        let spans: Vec<(usize, usize)> =
+            groups(&targets).iter().map(|g| (g.start, g.end)).collect();
+        assert_eq!(spans, vec![(1, 2), (3, 3), (5, 6), (7, 7)]);
+    }
+
+    #[test]
+    fn a_split_verse_is_one_group_with_two_targets() {
+        let g = groups(&[vec![20, 21]]);
+        assert_eq!((g[0].start, g[0].end), (0, 0));
+        assert_eq!(g[0].ordinals, vec![20, 21]);
+    }
+
+    #[test]
+    fn a_gap_ends_a_run_even_when_the_same_verse_comes_back() {
+        let g = groups(&[vec![5], vec![], vec![5]]);
+        assert_eq!(g.len(), 2);
+    }
+
+    fn part(cells: Vec<Cell>, anchors: Vec<Option<u32>>, extras: Vec<(u32, Cell)>) -> PaneCells {
+        PaneCells {
+            cells,
+            anchors,
+            extras,
+        }
+    }
+
+    #[test]
+    fn an_extra_verse_goes_before_the_row_that_comes_after_it() {
+        let base = part(
+            vec![Cell::Empty, text(&[1], 1), text(&[2], 1)],
+            vec![Some(100), Some(101), Some(102)],
+            vec![],
+        );
+        // The other version has a verse between what rows 1 and 2 show.
+        let other = part(
+            vec![Cell::Empty, text(&[1], 1), text(&[3], 1)],
+            vec![None, Some(201), Some(203)],
+            vec![(202, text(&[2], 1))],
+        );
+        let rows = assemble(&[base, other]);
+        let labels: Vec<&str> = rows.iter().map(|r| r.label.as_str()).collect();
+        assert_eq!(labels, vec!["1", "", "2"]);
+        assert_eq!(rows[1].cells[0], Cell::Empty);
+        assert_eq!(rows[1].cells[1], text(&[2], 1));
+    }
+
+    #[test]
+    fn an_extra_verse_is_never_put_inside_a_spanning_cell() {
+        let base = part(
+            vec![Cell::Empty, text(&[1], 1), text(&[2], 1)],
+            vec![Some(100), Some(101), Some(102)],
+            vec![],
+        );
+        // One verse of the other version spans rows 1 and 2; an extra anchored at row 2.
+        let other = part(
+            vec![Cell::Empty, text(&[1], 2), Cell::Covered],
+            vec![None, Some(201), None],
+            vec![(202, text(&[2], 1)), (150, text(&[9], 1))],
+        );
+        let rows = assemble(&[base, other]);
+        // 150 comes before everything with an anchor, 202 would fall at the end.
+        assert_eq!(rows.first().unwrap().label, "");
+        assert_eq!(rows.first().unwrap().cells[1], text(&[9], 1));
+        let covered = rows
+            .iter()
+            .position(|r| r.cells[1] == Cell::Covered)
+            .unwrap();
+        assert_eq!(rows[covered - 1].cells[1], text(&[1], 2));
+    }
+
+    #[test]
+    fn a_heading_row_is_left_out_when_no_version_has_a_heading() {
+        let base = part(
+            vec![Cell::Empty, text(&[1], 1)],
+            vec![Some(1), Some(2)],
+            vec![],
+        );
+        let rows = assemble(&[base]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].label, "1");
+    }
+}

@@ -416,6 +416,30 @@ fn a_chapter_crosses_the_boundary_as_a_view_tree_in_camel_case() {
 }
 
 #[test]
+fn versions_side_by_side_come_as_rows_of_cells() {
+    let h = harness(&["ASV", "OSHB"], None);
+    let p = invoke(
+        &h,
+        "get_parallel",
+        json!({"modules": ["ASV", "OSHB"], "book": "Ps", "chapter": 23}),
+    )
+    .unwrap();
+    assert_eq!(p["title"], "Psalms 23");
+    assert_eq!(p["panes"][1]["module"], "OSHB");
+    assert_eq!(p["panes"][1]["direction"], "rtl");
+    // The Hebrew verse 1 holds the English title and verse 1, so it spans two rows.
+    assert_eq!(p["rows"][0]["cells"][1]["span"], 2);
+    assert_eq!(p["rows"][1]["cells"][1]["kind"], "covered");
+    let err = invoke(
+        &h,
+        "get_parallel",
+        json!({"modules": ["OSHB", "ASV"], "book": "John", "chapter": 3}),
+    )
+    .unwrap_err();
+    assert_eq!(err["code"], "no_such_book");
+}
+
+#[test]
 fn a_typed_reference_becomes_a_place_or_a_message() {
     let h = harness(&["ASV"], None);
     let place = invoke(

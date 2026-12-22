@@ -9,6 +9,7 @@ import type {
   InstallProgress,
   InstallStatus,
   ModuleSummary,
+  ParallelChapter,
   Place,
   ReadingState,
   Settings,
@@ -33,6 +34,11 @@ export interface Api {
   listBooks(module: string): Promise<BookInfo[]>;
   /** One chapter of a version, ready to draw. */
   getChapter(module: string, book: string, chapter: number): Promise<Chapter>;
+  /**
+   * One chapter in one to four versions, verses level across them. The place is in the
+   * numbering of the first version, which gives the rows.
+   */
+  getParallel(modules: string[], book: string, chapter: number): Promise<ParallelChapter>;
   /** What the user typed (`Jn 3:16`) as a place of this version; fails with a message for people. */
   resolveReference(module: string, text: string): Promise<Place>;
   /** The same place in another version, through the verse mapping. */

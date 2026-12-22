@@ -110,8 +110,8 @@ pub struct Chapter {
 
 /// An opened module, kept by the library.
 pub struct Handle {
-    module: Module,
-    description: String,
+    pub(crate) module: Module,
+    pub(crate) description: String,
     /// For each real book of the versification, whether the module has text for it.
     has_text: OnceLock<Vec<bool>>,
 }
@@ -121,7 +121,7 @@ fn real_books(v: &Versification) -> impl Iterator<Item = &jsword_rs::versificati
     v.books.iter().filter(|b| !b.osis.starts_with("Intro."))
 }
 
-fn read_err(module: &str, e: jsword_rs::error::Error) -> Error {
+pub(crate) fn read_err(module: &str, e: jsword_rs::error::Error) -> Error {
     use jsword_rs::error::Error as J;
     match e {
         J::KeyNeeded { .. } => Error::new(
@@ -140,18 +140,37 @@ fn read_err(module: &str, e: jsword_rs::error::Error) -> Error {
     }
 }
 
-fn name_of(osis: &str) -> String {
+pub(crate) fn name_of(osis: &str) -> String {
     let n = books::preferred_name(osis);
     if n.is_empty() { osis } else { n }.to_owned()
 }
 
 impl Handle {
-    fn id(&self) -> &str {
+    pub(crate) fn id(&self) -> &str {
         self.module.id()
     }
 
-    fn v11n(&self) -> &'static Versification {
+    pub(crate) fn v11n(&self) -> &'static Versification {
         self.module.versification()
+    }
+
+    /// Right to left for a module whose conf says `Direction=RtoL`.
+    pub(crate) fn direction(&self) -> Direction {
+        if self
+            .module
+            .conf()
+            .get("Direction")
+            .is_some_and(|d| d.eq_ignore_ascii_case("RtoL"))
+        {
+            Direction::Rtl
+        } else {
+            Direction::Ltr
+        }
+    }
+
+    /// The module's `Lang`, `en` when it names none.
+    pub(crate) fn language(&self) -> String {
+        self.module.conf().get("Lang").unwrap_or("en").to_owned()
     }
 
     /// Whether a verse has text. Reads one entry.
@@ -191,7 +210,7 @@ impl Handle {
 
 impl Library {
     /// The opened module, from the cache or opened now.
-    fn handle(&self, id: &str) -> Result<Arc<Handle>> {
+    pub(crate) fn handle(&self, id: &str) -> Result<Arc<Handle>> {
         if let Some(h) = self.cache().lock().unwrap().get(id) {
             return Ok(h.clone());
         }
@@ -275,7 +294,6 @@ impl Library {
             }
         };
         let (previous, next) = self.neighbours(&h, book, chapter)?;
-        let conf = h.module.conf();
         Ok(Chapter {
             module: h.id().to_owned(),
             book: book.to_owned(),
@@ -284,15 +302,8 @@ impl Library {
             title: format!("{} {chapter}", name_of(book)),
             previous,
             next,
-            direction: if conf
-                .get("Direction")
-                .is_some_and(|d| d.eq_ignore_ascii_case("RtoL"))
-            {
-                Direction::Rtl
-            } else {
-                Direction::Ltr
-            },
-            language: conf.get("Lang").unwrap_or("en").to_owned(),
+            direction: h.direction(),
+            language: h.language(),
             empty: !view::has_verses(&built.blocks),
             warnings: built.warnings + intro.warnings,
             intro: intro.blocks,
@@ -301,7 +312,7 @@ impl Library {
     }
 
     /// The chapters before and after, skipping books the module has no text for.
-    fn neighbours(
+    pub(crate) fn neighbours(
         &self,
         h: &Handle,
         book: &str,
@@ -424,7 +435,7 @@ impl Library {
     }
 }
 
-fn no_such_book(h: &Handle, book: &str) -> Error {
+pub(crate) fn no_such_book(h: &Handle, book: &str) -> Error {
     Error::new(
         ErrorCode::NoSuchBook,
         format!("{} has no book {}.", h.description, name_of(book)),
@@ -432,7 +443,7 @@ fn no_such_book(h: &Handle, book: &str) -> Error {
 }
 
 /// The book and chapter must exist in the module's numbering.
-fn check_place(h: &Handle, book: &str, chapter: u32) -> Result<()> {
+pub(crate) fn check_place(h: &Handle, book: &str, chapter: u32) -> Result<()> {
     let v11n = h.v11n();
     if book.starts_with("Intro.") || !v11n.contains_book(book) {
         return Err(no_such_book(h, book));

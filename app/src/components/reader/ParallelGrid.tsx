@@ -1,0 +1,243 @@
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { Button } from "@/components/ds/Button";
+import { Icon } from "@/components/ds/Icon";
+import type { ViewOptions } from "@/components/reader/ChapterView";
+import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
+import { useElementWidth } from "@/hooks/media";
+import type { ParallelChapter } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+
+/** The narrowest a pane may be, in pixels. */
+export const MIN_PANE_PX = 280;
+/** Space between the text and the line between two panes, on each side. */
+const GUTTER = 28;
+/** How far an arrow key moves a handle, as a share of the width. */
+const KEY_STEP = 0.03;
+
+const equal = (n: number) => Array.from({ length: n }, () => 1 / n);
+
+/** Where a key moves the left pane's share (`at`), or null for a key that does nothing. */
+export function keyedShare(key: string, at: number): number | null {
+  switch (key) {
+    case "ArrowLeft":
+      return at - KEY_STEP;
+    case "ArrowRight":
+      return at + KEY_STEP;
+    case "Home":
+      return 0;
+    case "End":
+      return 1;
+    default:
+      return null;
+  }
+}
+
+/** A key for each row that stays the same for the same verse: the label, then a count for repeats. */
+export function rowKeys(rows: ParallelChapter["rows"]): string[] {
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    const n = (seen.get(row.label) ?? 0) + 1;
+    seen.set(row.label, n);
+    return `${row.label}#${n}`;
+  });
+}
+
+/** Padding that keeps text off the lines between panes. */
+const padding = (index: number, count: number): CSSProperties => ({
+  paddingLeft: index > 0 ? GUTTER : 0,
+  paddingRight: index < count - 1 ? GUTTER : 0,
+});
+
+/**
+ * Versions side by side, verses level. One grid holds every cell, so a verse that another version
+ * merges with its neighbour spans two rows, and rows are as tall as their tallest cell. The
+ * panes scroll together because they are one page. The handles between panes move the lines with
+ * the mouse or the arrow keys, and no pane goes below `MIN_PANE_PX`.
+ *
+ * `count` panes are drawn (the window decides it); changing it starts the widths again.
+ */
+export function ParallelGrid({
+  data,
+  count,
+  settings,
+  marked,
+  faded,
+  onPane,
+  add,
+}: {
+  data: ParallelChapter;
+  count: number;
+  settings: ViewOptions["settings"];
+  marked: { from: number; to: number } | null;
+  faded: boolean;
+  onPane: (index: number) => void;
+  /** Add a version; `reason` is why it cannot be done now. */
+  add: { reason: string | null; onClick: () => void };
+}) {
+  const panes = data.panes.slice(0, count);
+  const wrap = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(wrap);
+  const [fr, setFr] = useState(() => equal(count));
+  const [dragging, setDragging] = useState<number | null>(null);
+  const template = fr.map((f) => `minmax(0, ${f}fr)`).join(" ");
+  const keys = rowKeys(data.rows);
+
+  const resize = (i: number, left: number) =>
+    setFr((prev) => {
+      const total = (prev[i] ?? 0) + (prev[i + 1] ?? 0);
+      const min = Math.min(MIN_PANE_PX / width, total / 2);
+      const l = Math.min(Math.max(left, min), total - min);
+      const next = [...prev];
+      next[i] = l;
+      next[i + 1] = total - l;
+      return next;
+    });
+  const before = (i: number) => fr.slice(0, i).reduce((a, b) => a + b, 0);
+
+  const onMove = (i: number) => (e: PointerEvent) => {
+    if (dragging !== i || !wrap.current) return;
+    const rect = wrap.current.getBoundingClientRect();
+    resize(i, (e.clientX - rect.left) / rect.width - before(i));
+  };
+  const onKey = (i: number) => (e: KeyboardEvent) => {
+    const to = keyedShare(e.key, fr[i] ?? 0);
+    if (to === null) return;
+    e.preventDefault();
+    resize(i, to);
+  };
+
+  return (
+    <div ref={wrap} className="relative">
+      {fr.slice(0, -1).map((_, i) => {
+        const a = panes[i]?.module;
+        const b = panes[i + 1]?.module;
+        return (
+          // biome-ignore lint/a11y/useSemanticElements: a window splitter is a focusable separator (WAI-ARIA); an hr cannot take focus or keys
+          <div
+            key={`${a}/${b}`}
+            role="separator"
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={`Resize ${a} and ${b}`}
+            aria-valuenow={Math.round((fr[i] ?? 0) * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            data-drag={dragging === i}
+            className="ml-split__handle"
+            style={{
+              position: "absolute",
+              left: `calc(${before(i + 1) * 100}% - 7px)`,
+              top: 0,
+              bottom: 0,
+              zIndex: 2,
+            }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              setDragging(i);
+            }}
+            onPointerMove={onMove(i)}
+            onPointerUp={() => setDragging(null)}
+            onPointerCancel={() => setDragging(null)}
+            onKeyDown={onKey(i)}
+          >
+            <span className="sticky top-[45vh] self-start">
+              <Icon name="grip" size={14} />
+            </span>
+          </div>
+        );
+      })}
+
+      <div className="mb-2.5 grid" style={{ gridTemplateColumns: template }}>
+        {panes.map((pane, p) => (
+          <div
+            key={pane.module}
+            className="flex min-w-0 items-center gap-2.5"
+            style={padding(p, count)}
+          >
+            <button
+              type="button"
+              className="ml-chip cursor-pointer"
+              aria-label={`Pane ${p + 1}: ${pane.module}. Change version`}
+              onClick={() => onPane(p)}
+            >
+              {pane.module} <Icon name="down" size={14} />
+            </button>
+            <span className="truncate text-muted" style={{ fontSize: 13 }}>
+              {pane.description}
+            </span>
+            {p === count - 1 ? (
+              <span className="ml-auto shrink-0">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="plus"
+                  disabled={add.reason !== null}
+                  title={add.reason ?? undefined}
+                  onClick={add.onClick}
+                >
+                  Add version
+                </Button>
+              </span>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      {add.reason ? (
+        <p className="text-muted mb-2 text-right" role="status" style={{ fontSize: 13 }}>
+          {add.reason}
+        </p>
+      ) : null}
+
+      <ScriptureBox settings={settings} className="grid" style={{ gridTemplateColumns: template }}>
+        {panes.map((pane, p) => {
+          const note = paneNote(pane, data.title);
+          if (!note) return null;
+          return (
+            <div
+              key={`note-${pane.module}`}
+              className={cn(
+                "border-t border-t-[var(--hairline)] py-3 text-muted",
+                p < count - 1 && "border-r border-r-[var(--hairline)]",
+              )}
+              style={{
+                gridColumn: p + 1,
+                gridRow: `1 / span ${Math.max(data.rows.length, 1)}`,
+                ...padding(p, count),
+              }}
+            >
+              <p style={{ fontSize: 15, lineHeight: "22px" }}>{note}</p>
+            </div>
+          );
+        })}
+        {data.rows.map((row, i) =>
+          panes.map((pane, p) => {
+            const cell = row.cells[p];
+            if (paneNote(pane, data.title) || !cell || cell.kind === "covered") return null;
+            const span = cell.kind === "text" ? cell.span : 1;
+            return (
+              <div
+                key={`${keys[i]}/${pane.module}`}
+                id={p === 0 && row.label ? `v${row.label}` : undefined}
+                data-row={i + 1}
+                data-span={span}
+                className={cn(
+                  "border-t border-t-[var(--hairline)] py-3 transition-colors",
+                  p < count - 1 && "border-r border-r-[var(--hairline)]",
+                  isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
+                )}
+                style={{
+                  gridColumn: p + 1,
+                  gridRow: `${i + 1} / span ${span}`,
+                  ...padding(p, count),
+                }}
+              >
+                <CellBody cell={cell} pane={pane} settings={settings} prefix={`p${p}v`} />
+              </div>
+            );
+          }),
+        )}
+      </ScriptureBox>
+    </div>
+  );
+}

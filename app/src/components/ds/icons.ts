@@ -10,6 +10,8 @@ export const ICON_PATHS = {
   right: '<path d="m9 6 6 6-6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
+  panel: '<rect x="3" y="4" width="18" height="16"/><path d="M9 4v16"/>',
+  single: '<rect x="5" y="4" width="14" height="16" rx="2"/>',
   columns: '<rect x="3" y="4" width="18" height="16"/><path d="M12 4v16"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   download: '<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 20h16"/>',

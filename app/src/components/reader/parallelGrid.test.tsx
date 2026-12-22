@@ -1,0 +1,54 @@
+import { render } from "@testing-library/react";
+import { ParallelGrid } from "@/components/reader/ParallelGrid";
+import { createFakeApi, defaultSettings, sampleModules } from "@/ipc/fake";
+
+const settings = { ...defaultSettings, studyMarks: true };
+
+describe("ParallelGrid", () => {
+  it("draws Psalm 119 in four versions with Study marks on within the render limit", async () => {
+    const [bsb, kjv] = sampleModules();
+    if (!bsb || !kjv) throw new Error("the sample has no two Bibles");
+    const api = createFakeApi({
+      modules: [
+        ...sampleModules(),
+        { ...kjv, id: "WEB", description: "World English Bible" },
+        { ...kjv, id: "ASV", description: "American Standard Version" },
+      ],
+    });
+    const data = await api.getParallel(["BSB", "KJV", "WEB", "ASV"], "Ps", 119);
+    const words = JSON.stringify(data).split('"type":"word"').length - 1;
+    expect(words).toBeGreaterThan(10_000); // four times the weight of the real chapter
+    // Best of three, as for one version (chapterView.test.tsx). That test holds a chapter to 300 ms;
+    // four versions are four times the words (314 ms measured in jsdom), so the limit here is more than twice
+    // that (800 ms, as coverage doubles it), and 2 s on a shared CI runner. The 300 ms target itself is checked in a real browser by
+    // hand (see the rendering page of the docs); jsdom is slower than a browser.
+    // biome-ignore lint/complexity/useLiteralKeys: strict TypeScript only allows env keys by index
+    const limit = process.env["CI"] ? 2000 : 800;
+    const times: number[] = [];
+    let container = document.body;
+    for (let i = 0; i < 3; i++) {
+      const started = performance.now();
+      const shown = render(
+        <ParallelGrid
+          data={data}
+          count={4}
+          settings={settings}
+          marked={null}
+          faded={false}
+          onPane={() => {}}
+          add={{ reason: "Four versions is the most.", onClick: () => {} }}
+        />,
+      );
+      times.push(performance.now() - started);
+      container = shown.container;
+      if (i < 2) shown.unmount();
+    }
+    const ms = Math.min(...times);
+    const elements = container.querySelectorAll("*").length;
+    process.stdout.write(
+      `Psalm 119 in four versions, Study marks on: ${words} words, ${elements} elements, ${times.map((t) => t.toFixed(0)).join("/")} ms\n`,
+    );
+    expect(container.querySelectorAll("[data-strongs]").length).toBe(words);
+    expect(ms).toBeLessThan(limit);
+  });
+});

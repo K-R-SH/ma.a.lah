@@ -42,6 +42,20 @@ const SCREENS = [
     act: (page) => page.getByRole("button", { name: /Change version/ }).click(),
     wait: "[role=dialog]",
   },
+  // Side by side is for wide windows; on a phone the address opens the Reader (design: M4).
+  { name: "Parallel", hash: "#/read/BSB/John/3?with=KJV&v=2" },
+  {
+    name: "Parallel with Study marks",
+    hash: "#/read/BSB/John/3?with=KJV",
+    act: (page) => page.getByRole("button", { name: "Study marks" }).click(),
+  },
+  {
+    name: "Parallel, change a version",
+    hash: "#/read/BSB/John/3?with=KJV",
+    act: (page) => page.getByRole("button", { name: /^Pane 2/ }).click(),
+    wait: "[role=dialog]",
+    wide: true,
+  },
   { name: "Library", hash: "#/library" },
   { name: "Settings", hash: "#/settings" },
   { name: "Help", hash: "#/help" },
@@ -60,7 +74,7 @@ async function check(browser, url, size, theme, screen) {
   try {
     await page.goto(url + screen.hash);
     await page.waitForSelector("main");
-    if (screen.name.startsWith("Reader")) await page.waitForSelector("article");
+    if (/^(Reader|Parallel)/.test(screen.name)) await page.waitForSelector("article");
     if (screen.act) await screen.act(page);
     if (screen.wait) await page.waitForSelector(screen.wait);
     await still(page);
@@ -85,6 +99,7 @@ try {
   for (const size of WIDTHS) {
     for (const theme of THEMES) {
       for (const screen of SCREENS) {
+        if (screen.wide && size.width < 640) continue;
         const found = await check(browser, url, size, theme, screen);
         checked += 1;
         const label = `${size.name} ${size.width}px, ${theme}, ${screen.name}`;

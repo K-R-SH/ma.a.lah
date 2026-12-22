@@ -1,7 +1,8 @@
 //! `step-core`: what the app does that is not drawing a window.
 //!
 //! Three things live here for now: the module [`library`] (what is installed, which modules come with
-//! the app, what may be removed), reading ([`reading`] and the [`view`] tree it builds) and the
+//! the app, what may be removed), reading ([`reading`], the [`view`] tree it builds and
+//! [`parallel`] for several versions side by side) and the
 //! [`settings`] store. The crate gets its folders from the
 //! shell and never asks the operating system itself, and it has no Tauri in its dependency
 //! tree (ADR 0001).
@@ -10,6 +11,7 @@ pub mod bundled;
 pub mod error;
 pub mod import;
 pub mod library;
+pub mod parallel;
 pub mod reading;
 pub mod reading_state;
 pub mod settings;
@@ -20,6 +22,7 @@ pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, 
 pub use library::{
     InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };
+pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
 pub use reading_state::{ReadingState, ReadingStore};
 pub use settings::{Settings, SettingsStore, Theme};
@@ -98,6 +101,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     reading::Place::export_all(&cfg)?;
     reading::BookInfo::export_all(&cfg)?;
     reading::Chapter::export_all(&cfg)?;
+    parallel::ParallelChapter::export_all(&cfg)?;
     reading_state::ReadingState::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     Ok(())

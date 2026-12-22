@@ -7,7 +7,8 @@ use std::sync::Arc;
 use serde::Deserialize;
 use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Chapter, Dirs, Error, ErrorCode, ImportProgress,
-    ImportReport, InstallStatus, ModuleSummary, Place, ReadingState, Settings, StepCore,
+    ImportReport, InstallStatus, ModuleSummary, ParallelChapter, Place, ReadingState, Settings,
+    StepCore,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -126,6 +127,18 @@ async fn get_chapter(
     state.core.library.chapter(&module, &book, chapter)
 }
 
+/// One chapter in one to four versions, verses level across them. The place is in the numbering
+/// of the first version.
+#[tauri::command]
+async fn get_parallel(
+    state: State<'_, AppState>,
+    modules: Vec<String>,
+    book: String,
+    chapter: u32,
+) -> Result<ParallelChapter, Error> {
+    state.core.library.parallel(&modules, &book, chapter)
+}
+
 /// Turn what the user typed (`Jn 3:16`) into a place of this version.
 #[tauri::command]
 async fn resolve_reference(
@@ -204,6 +217,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         install_status,
         list_books,
         get_chapter,
+        get_parallel,
         resolve_reference,
         convert_place,
         get_reading_state,

@@ -103,3 +103,27 @@ describe("theme", () => {
     await waitFor(() => expect(api.state.settings.theme).toBe("dark"));
   });
 });
+
+describe("the sidebar", () => {
+  it("is hidden from the Reader bar for more room, comes back, and is remembered", async () => {
+    const user = userEvent.setup();
+    const first = renderApp(createFakeApi(), "/read/BSB/John/3");
+    await user.click(await screen.findByRole("button", { name: "Hide sidebar" }));
+    // Only the tab bar of the phone layout is left; the rail is gone from the page.
+    expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
+    expect(document.querySelector(".ml-rail")).toBeNull();
+    expect(screen.getByRole("button", { name: "Show sidebar" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    first.unmount();
+    // The choice is kept for the next start.
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await user.click(await screen.findByRole("button", { name: "Show sidebar" }));
+    expect(document.querySelector(".ml-rail")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Hide sidebar" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+});

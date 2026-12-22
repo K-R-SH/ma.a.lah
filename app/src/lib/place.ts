@@ -1,14 +1,32 @@
 import type { Place } from "@/ipc/types";
 
-/** The address of a place: `/read/BSB/John/3?v=16` or `?v=16-18`. */
-export function readPath(module: string, place: Place): string {
+/**
+ * The address of a place: `/read/BSB/John/3?v=16` or `?v=16-18`. With `also`, the versions shown
+ * beside the first: `?with=KJV,WEB`.
+ */
+export function readPath(module: string, place: Place, also: readonly string[] = []): string {
   const base = `/read/${encodeURIComponent(module)}/${encodeURIComponent(place.book)}/${place.chapter}`;
-  if (!place.verse) return base;
-  const v =
-    place.verseEnd && place.verseEnd > place.verse
-      ? `${place.verse}-${place.verseEnd}`
-      : `${place.verse}`;
-  return `${base}?v=${v}`;
+  const query: string[] = [];
+  if (also.length > 0) query.push(`with=${also.map(encodeURIComponent).join(",")}`);
+  if (place.verse) {
+    query.push(
+      `v=${
+        place.verseEnd && place.verseEnd > place.verse
+          ? `${place.verse}-${place.verseEnd}`
+          : place.verse
+      }`,
+    );
+  }
+  return query.length > 0 ? `${base}?${query.join("&")}` : base;
+}
+
+/** The versions in `?with=`, without repeats and at most three. */
+export function parseWithParam(value: string | null, base: string): string[] {
+  const out: string[] = [];
+  for (const id of (value ?? "").split(",")) {
+    if (id && id !== base && !out.includes(id) && out.length < 3) out.push(id);
+  }
+  return out;
 }
 
 /** The verse range in `?v=`, or `null` when there is none or it makes no sense. */
