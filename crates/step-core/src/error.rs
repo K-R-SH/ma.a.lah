@@ -39,6 +39,10 @@ pub enum ErrorCode {
     UnreadableModule,
     /// The module is locked and needs a key before it can be read.
     NeedsKey,
+    /// No installed lexicon covers the language of a Strong's number.
+    NoLexicon,
+    /// The lexicon has no entry for the number, or the text is not a Strong's number.
+    NoSuchEntry,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

@@ -67,7 +67,21 @@ Morphology =
 
 **Hebrew.** The OSHB module's code `HR/Ncfsa` is a word of several parts joined by `/`: the first part carries the language letter, the others do not. TEHMC lists each part as its own code (`HR`, `HNcfsa`), so a code is split at `/` and each part is looked up with the language letter put back in front of the later parts. On the OSHB fixture this expands 87% of code occurrences (1,186 of 1,366). The misses come from codes the OSHB module has and STEP's finer data does not (`HNp`, a proper noun with no gender, where TEHMC has `HNpm`, `HNpf` and `HNpl`; pronominal suffixes such as `Sp1cs`; `HTa`). The plan is to measure on the whole module first (task 3.1), then for each missing code either map it to the nearest TEHMC code by an explicit, listed rule (for example `HNp` to a generic "proper noun" row built from the shared fields) or show it as unknown. Nothing is guessed silently. `tos_morph.js` stays an available fallback source if the gaps are too many, as it covers the Open Scriptures codes.
 
-**Coverage first.** Before the Greek table is committed, the codes used in real Bibles are counted (task 1.1): the MorphGNT and Tisch codes against TEGMC and against the CrossWire Robinson module. The decision rule, written before the numbers are known: TEGMC alone if at least 99.5% of the *occurrences* of codes in those Bibles are in it (the Tisch fixture gives 99.6%); otherwise the missing codes are listed and the CrossWire Robinson module (361 codes that STEP's older CSV lacks, 415 the other way) is read as a fallback table that the user imports. The module's licence text is inconsistent (the conf says CC BY-SA, its distribution licence line says 4.0, its notes say 3.0), so it would never be bundled: it would be an optional import.
+**Coverage first.** Before the Greek table was committed, the codes used in real Bibles were counted (task 1.1), on the complete modules kept outside the repository. The decision rule, written before the numbers were known: TEGMC alone if at least 99.5% of the *occurrences* of codes in those Bibles are in it; otherwise the missing codes are listed and the CrossWire Robinson module is read as a fallback table (an optional install, never bundled: its licence text is inconsistent, the conf says CC BY-SA, its distribution licence line says 4.0 and its notes say 3.0).
+
+| Bible | Code occurrences | In TEGMC |
+|---|---|---|
+| Tisch | 137,098 | 99.74% |
+| Byzantine (Byz) | 141,236 | 99.80% |
+| WHNU | 139,762 | 99.82% |
+| TR | 141,061 | 99.81% |
+| Elzevir | 140,784 | 99.81% |
+| Antoniades | 140,523 | 99.81% |
+| MorphGNT | 137,554 | 95.96% |
+
+(WHNU, Elzevir and Antoniades carry a second code on many words, `strongsMorph:G5719`, a Strong's number for a verb form. It is not a parsing code and is left out of these counts; the panel shows it as an unknown code with that reason.)
+
+**Result.** Six of the seven pass, with 75 distinct codes missing in all, most of them one superlative or crasis form of a few occurrences (`A-NPM-S`, `COND-K`, `HEB`). MorphGNT fails: 5,549 of its 5,564 missing occurrences are eight pronoun codes without a person (`P-GS`, `P-GP`, `P-DP`, `P-AP`, `P-NS`, `P-AS`, `P-DS`, `P-NP`), which STEP's table has only as `P-1GS` or `P-GSM` and so on. By the rule, the table is the default and the fallback is built: a code the table lacks is looked up in an installed Robinson module (a lexicon that declares `Feature = GreekParse`), which has all of these; with it installed every code of all seven Bibles expands (100% on Tisch). Without it the code is shown as it is, with the reason. No hand-written supplement for the eight pronoun codes is made (owner, 2026-12-22): MorphGNT and the Robinson module are not bundled either, because of their licences, and without an installed Robinson module those codes are shown as unknown, with a line that says how to fix it.
 
 **Unknown codes.** An unknown code gives `Unknown { code, reason }`, the raw code is shown, and nothing is guessed (as in the "unknown code" board).
 

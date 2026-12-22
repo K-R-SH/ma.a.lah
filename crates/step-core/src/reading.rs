@@ -111,6 +111,7 @@ pub struct Chapter {
 /// An opened module, kept by the library.
 pub struct Handle {
     pub(crate) module: Module,
+    pub(crate) kind: ModuleKind,
     pub(crate) description: String,
     /// For each real book of the versification, whether the module has text for it.
     has_text: OnceLock<Vec<bool>>,
@@ -211,6 +212,18 @@ impl Handle {
 impl Library {
     /// The opened module, from the cache or opened now.
     pub(crate) fn handle(&self, id: &str) -> Result<Arc<Handle>> {
+        let h = self.opened_module(id)?;
+        if h.kind != ModuleKind::Bible {
+            return Err(Error::new(
+                ErrorCode::Module,
+                format!("{id} is not a Bible, so it cannot be read here."),
+            ));
+        }
+        Ok(h)
+    }
+
+    /// The opened module of any readable kind, from the cache or opened now.
+    pub(crate) fn opened_module(&self, id: &str) -> Result<Arc<Handle>> {
         if let Some(h) = self.cache().lock().unwrap().get(id) {
             return Ok(h.clone());
         }
@@ -231,16 +244,18 @@ impl Library {
 
     fn open_handle(&self, info: &ModuleInfo) -> Result<Handle> {
         let id = info.id();
-        if kind_of(info) != ModuleKind::Bible {
+        let kind = kind_of(info);
+        if kind == ModuleKind::Other {
             return Err(Error::new(
                 ErrorCode::Module,
-                format!("{id} is not a Bible, so it cannot be read here."),
+                format!("{id} is neither a Bible nor a lexicon, so it cannot be read here."),
             ));
         }
         let module = Module::open(Arc::new(FsStorage::new(self.root())), info)
             .map_err(|e| read_err(id, e))?;
         Ok(Handle {
             module,
+            kind,
             description: info.conf.get("Description").unwrap_or(id).to_owned(),
             has_text: OnceLock::new(),
         })

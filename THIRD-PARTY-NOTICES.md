@@ -5,6 +5,7 @@
 | Everything not named below (app, `step-core`, docs, tools) | MIT-0 | [LICENSE](LICENSE) |
 | `crates/jsword-rs`, including its `data/` folder | LGPL-2.1-or-later | [crates/jsword-rs/LICENSE](crates/jsword-rs/LICENSE), [NOTICE](crates/jsword-rs/NOTICE) |
 | Anything copied from STEP | BSD-3-Clause | below |
+| `crates/step-core/data/morphology-*.json` (STEP Bible's morphology tables, reformatted) | CC BY 4.0 | [below](#stepbible-data) |
 
 ## jsword-rs
 
@@ -17,6 +18,12 @@
 > STEP's copyright line and licence text go here, copied from the LICENSE file in the STEP repository.
 
 Copied so far: nothing. The design tokens (colours, fonts) follow STEP's look; they are values, not copied files.
+
+## STEPBible-Data
+
+The tables that explain morphology codes in the word panel (`crates/step-core/data/morphology-greek.json`) are made from TEGMC, "Translators Expansion of Greek Morphology Codes", published in [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data). The data is by [STEP Bible](https://www.stepbible.org) (Tyndale House, Cambridge) and is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://github.com/STEPBible/STEPBible-Data>.
+
+**Changes.** `tools/morphology/build.py` turns the source text file into JSON. It keeps the code, the labelled fields, the one-line summary and the sentence of each full morphology code, and leaves out the example sentences, the text after the last record and the double quotes that enclose some sentences, and it collapses white space. The words STEP writes in capitals to stress them are shown in bold and in lower case by the app. Nothing else is edited. STEP asks that its files are not reposted, so the raw file is not in this repository: the script reads a checkout of STEPBible-Data.
 
 ## SWORD modules
 
