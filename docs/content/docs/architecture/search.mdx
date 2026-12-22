@@ -18,7 +18,7 @@ description: Replacing Lucene with Tantivy, and what has to be designed again.
 | Index per Bible module | One Tantivy index per module, built on first use, stored in the app data folder |
 | Fields | Verse key, text, and (when present) Strong's numbers and lemmas |
 | Tokenizers | Per language. Greek and Hebrew need accent and niqqud handling, as in JSword's `UnAccenter` |
-| Query syntax | A small parser that maps STEP and JSword query forms onto Tantivy queries |
+| Query syntax | M2b: three modes (words, phrase, Strong's number), no operators. M3: a small parser for quotes, `-word`, `*` and OR, and optional per-language stemming. JSword's own quirks are not copied |
 | Strong's search | A dedicated field, not text matching |
 | Entity indexes | Tantivy indexes for lexicon and morphology data |
 
