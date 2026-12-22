@@ -3,8 +3,8 @@
 Work is split into three PRs. Each waits for the previous one to merge. No code is written before the plan is approved.
 
 ## 0. Before code
-- [ ] 0.1 You review this plan and answer the open questions in `design.md`
-- [ ] 0.2 The rendering-rules table from `default.xsl` as a docs page, and a test passage set that covers each module's markup (poetry marked and not marked, headings, notes, red letters, Hebrew, Strong's), with screenshots of STEP run locally as the visual reference (taken from modules that may be redistributed, or kept out of the repository)
+- [x] 0.1 You review this plan and answer the open questions in `design.md`
+- [x] 0.2 The rendering-rules table from `default.xsl` as a docs page, and a test passage set that covers each module's markup (poetry marked and not marked, headings, notes, red letters, Hebrew, Strong's), with screenshots of STEP run locally as the visual reference (taken from modules that may be redistributed, or kept out of the repository) (Covered differently: the rendering rules are on the rendering page, the fixture tests cover each module's markup, and the STEP screenshots taken from a locally run STEP were taken for comparison. No single table of every `default.xsl` rule was written.)
 
 ## 1. step-core: reading (PR A)
 - [x] 1.1 Cache of open modules in `Library`, cleared on remove, import and install
