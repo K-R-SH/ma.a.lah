@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the morphology tables the app ships, from a checkout of STEPBible-Data.
+"""Build the morphology tables the app ships, from checkouts of STEPBible-Data and morphhb.
 
-    python3 tools/morphology/build.py <STEPBible-Data checkout> crates/step-core/data
+    python3 tools/morphology/build.py <STEPBible-Data checkout> <morphhb checkout> crates/step-core/data
 
 Reads the "Full morphology codes" part of TEGMC (Greek) and of TEHMC (Hebrew and Aramaic). The data is by STEP Bible
 (www.STEPBible.org), based on work at Tyndale House Cambridge, licensed CC BY 4.0, from
@@ -23,7 +23,12 @@ Changes made to the text: the double quotes that enclose some sentences are remo
 white space are collapsed to one space. Nothing else is edited, so a typo in the source is a typo in
 the output; send corrections to STEPBible@gmail.com as the licence asks.
 
-The output is deterministic: the same checkout gives the same bytes.
+The fallback table for Hebrew and Aramaic is made from `parsing/Oshm.xml` of the Open Scriptures
+Hebrew Bible project (https://github.com/openscriptures/morphhb, CC BY 4.0), the source of
+CrossWire's OSHM module. An entry there describes a whole code (`HC/Td/Ncmpa`), its parts separated
+by `;`. The output holds one description for each part, with its language letter.
+
+The output is deterministic: the same checkouts give the same bytes.
 """
 import json
 import os
@@ -88,6 +93,32 @@ def read_records(path):
     return codes
 
 
+OSHM_HEADER = {
+    "source": "Open Scriptures Hebrew Morphology (parsing/Oshm.xml), by the Open Scriptures Hebrew Bible Project",
+    "link": "https://github.com/openscriptures/morphhb",
+    "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Reformatted as JSON by tools/morphology/build.py: split each entry into one description for each part of its code, left out the language name, and collapsed white space.",
+}
+
+
+def read_oshm(path):
+    text = open(path, encoding="utf-8-sig").read()
+    codes = {}
+    for code, entry in re.findall(r'<entryFree n="([^"]+)">(.*?)</entryFree>', text, re.S):
+        _, sep, described = entry.partition(":")
+        parts = code.split("/")
+        descriptions = [" ".join(d.split()) for d in described.split(";")]
+        if not sep or len(parts) != len(descriptions):
+            raise ValueError("unexpected entry " + code)
+        for i, (part, description) in enumerate(zip(parts, descriptions)):
+            key = part if i == 0 else code[0] + part
+            if codes.setdefault(key, description) != description:
+                raise ValueError("two descriptions of " + key)
+    if not codes:
+        raise ValueError("no entries in " + path)
+    return codes
+
+
 def write(path, head, codes):
     doc = dict(head)
     doc["codes"] = {k: codes[k] for k in sorted(codes)}
@@ -98,9 +129,9 @@ def write(path, head, codes):
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
-    src, out = sys.argv[1], sys.argv[2]
+    src, morphhb, out = sys.argv[1:]
     os.makedirs(out, exist_ok=True)
     tables = [
         ("greek", GREEK, header("TEGMC, Translators Expansion of Greek Morphology Codes")),
@@ -118,6 +149,9 @@ def main():
         path = "morphology-%s.json" % name
         size = write(os.path.join(out, path), head, codes)
         print("%s: %d codes, %d bytes" % (path, len(codes), size))
+    codes = read_oshm(os.path.join(morphhb, "parsing", "Oshm.xml"))
+    size = write(os.path.join(out, "morphology-oshm.json"), OSHM_HEADER, codes)
+    print("morphology-oshm.json: %d codes, %d bytes" % (len(codes), size))
 
 
 if __name__ == "__main__":

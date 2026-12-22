@@ -1,7 +1,9 @@
 //! Morphology: the codes a tagged word carries, expanded into labelled rows and a sentence.
 //!
 //! The tables are STEP's own (TEGMC for Greek, TEHMC for Hebrew and Aramaic, from STEPBible-Data,
-//! CC BY 4.0), turned into `data/morphology-*.json` by `tools/morphology/build.py`. A Greek code the
+//! CC BY 4.0), turned into `data/morphology-*.json` by `tools/morphology/build.py`. For a Hebrew
+//! part that STEP's table lacks, the facts come from the Open Scriptures Hebrew Morphology
+//! (`data/morphology-oshm.json`, CC BY 4.0), which has no sentence. A Greek code the
 //! table lacks is looked up in an installed CrossWire Robinson module (`Feature = GreekParse`) if
 //! there is one. A Hebrew code is split at `/` into the words that are written together, and a part
 //! the table lacks keeps its raw code. Where the OSHB module and STEP write one thing in two ways,
@@ -18,6 +20,8 @@ use crate::library::{kind_of, Library, ModuleKind};
 
 /// The source line for the built-in tables, which the panel shows.
 pub const TABLE_SOURCE: &str = "table";
+/// STEP's tables, with Open Scriptures for a part they lack.
+const OSHM_SOURCE: &str = "table+oshm";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct MorphRow {
@@ -193,8 +197,43 @@ fn part_of(c: &TableCode) -> MorphPart {
     }
 }
 
-/// One part of a Hebrew code, with its language letter. The exact code wins; the three rules below
-/// cover the places where the OSHB module writes a code in another way than STEP's table.
+/// The Open Scriptures descriptions, `HPdxms` to "Pronoun demonstrative masculine singular".
+fn oshm_table() -> &'static HashMap<String, String> {
+    #[derive(Deserialize)]
+    struct Descriptions {
+        codes: HashMap<String, String>,
+    }
+    static TABLE: OnceLock<HashMap<String, String>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let t: Descriptions = serde_json::from_str(include_str!("../../data/morphology-oshm.json"))
+            .expect("the tables are built by tools/morphology/build.py");
+        t.codes
+    })
+}
+
+/// A part as Open Scriptures describes it: the part of speech, then the rest of the description.
+fn oshm_part(code: &str) -> Option<MorphPart> {
+    let described = oshm_table().get(code)?;
+    let (function, details) = described.split_once(' ').unwrap_or((described, ""));
+    let rows = [("Function", function), ("Details", details)]
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(label, value)| MorphRow {
+            label: label.to_owned(),
+            value: value.to_owned(),
+        })
+        .collect();
+    Some(MorphPart {
+        label: None,
+        rows,
+        summary: Some(described.clone()),
+        sentence: Vec::new(),
+        unknown: None,
+    })
+}
+
+/// One part of a Hebrew code from STEP's table, with its language letter. The exact code wins; the
+/// three rules below cover the places where the OSHB module writes a code in another way than STEP's table.
 ///
 /// 1. A common gender `c` is the table's `b`, "either gender": `HSp1cs` is `HSp1bs`.
 /// 2. An infinitive without a state, `a` (absolute) or `c` (construct), is written twice in the
@@ -248,8 +287,9 @@ fn hebrew_part(code: &str) -> Option<MorphPart> {
 
 /// The parts of a joined code (`HR/Ncfsa`). The first carries the language letter, which is put
 /// back on the others. The last part that is not a suffix is the word, the ones before it are
-/// prefixes. A part the table lacks keeps its code; `None` when the table has none of them.
-fn hebrew_parts(code: &str) -> Option<Vec<MorphPart>> {
+/// prefixes. STEP's table is asked first, then Open Scriptures; a part that neither has keeps its
+/// code. `None` when no part is known. The flag says that Open Scriptures was used.
+fn hebrew_parts(code: &str) -> Option<(Vec<MorphPart>, bool)> {
     let language = code.chars().next().filter(|c| matches!(c, 'H' | 'A'))?;
     let codes: Vec<String> = code
         .split('/')
@@ -267,11 +307,17 @@ fn hebrew_parts(code: &str) -> Option<Vec<MorphPart>> {
         .rposition(|c| c.chars().nth(1) != Some('S'))
         .unwrap_or(0);
     let mut known = false;
+    let mut used_oshm = false;
     let parts = codes
         .iter()
         .enumerate()
         .map(|(i, code)| {
-            let mut part = match hebrew_part(code) {
+            let found = hebrew_part(code).or_else(|| {
+                let part = oshm_part(code);
+                used_oshm |= part.is_some();
+                part
+            });
+            let mut part = match found {
                 Some(part) => {
                     known = true;
                     part
@@ -295,7 +341,7 @@ fn hebrew_parts(code: &str) -> Option<Vec<MorphPart>> {
             part
         })
         .collect();
-    known.then_some(parts)
+    known.then_some((parts, used_oshm))
 }
 
 /// An entry of the CrossWire Robinson module as a part: `<hi>Part of Speech</hi>: Verb` lines
@@ -381,10 +427,10 @@ impl Library {
             Scheme::Greek(bare) => bare,
             Scheme::Hebrew(bare) => {
                 return match hebrew_parts(bare) {
-                    Some(parts) => Morphology::Expanded {
+                    Some((parts, used_oshm)) => Morphology::Expanded {
                         code: code.to_owned(),
                         scheme: "oshm".to_owned(),
-                        source: TABLE_SOURCE.to_owned(),
+                        source: if used_oshm { OSHM_SOURCE } else { TABLE_SOURCE }.to_owned(),
                         parts,
                     },
                     None => {
@@ -532,7 +578,8 @@ mod tests {
 
     #[test]
     fn hebrew_parts_get_the_language_letter_and_a_label() {
-        let p = hebrew_parts("HC/Td/Ncfsa/Sp3ms").unwrap();
+        let (p, used_oshm) = hebrew_parts("HC/Td/Ncfsa/Sp3ms").unwrap();
+        assert!(!used_oshm);
         let labels: Vec<_> = p.iter().map(|p| p.label.as_deref()).collect();
         assert_eq!(
             labels,
@@ -541,11 +588,11 @@ mod tests {
         assert_eq!(value(&p[2], "Function"), Some("Noun"));
         assert_eq!(value(&p[2], "State"), Some("Absolute"));
         // an Aramaic code looks its later parts up as Aramaic
-        let p = hebrew_parts("AR/Sp3mp").unwrap();
+        let (p, _) = hebrew_parts("AR/Sp3mp").unwrap();
         assert_eq!(value(&p[0], "Function"), Some("Preposition"));
         assert!(p[1].unknown.is_none());
         // one word alone has no label, and the fields written inside a field are rows of their own
-        let p = hebrew_parts("HVqp3ms").unwrap();
+        let (p, _) = hebrew_parts("HVqp3ms").unwrap();
         assert_eq!(p.len(), 1);
         assert!(p[0].label.is_none());
         assert_eq!(value(&p[0], "Stem"), Some("Qal"));
@@ -578,13 +625,27 @@ mod tests {
     }
 
     #[test]
-    fn hebrew_parts_the_table_lacks_keep_their_code() {
-        let p = hebrew_parts("HTa/Ncfsa").unwrap();
-        assert_eq!(p[0].unknown.as_deref(), Some("HTa"));
+    fn hebrew_parts_step_lacks_come_from_open_scriptures() {
+        let (p, used_oshm) = hebrew_parts("HTa/Ncfsa").unwrap();
+        assert!(used_oshm);
+        assert_eq!(value(&p[0], "Function"), Some("Particle"));
+        assert_eq!(value(&p[0], "Details"), Some("affirmation"));
+        assert!(p[0].sentence.is_empty());
+        assert_eq!(
+            value(&hebrew_parts("HPdxms").unwrap().0[0], "Details"),
+            Some("demonstrative masculine singular")
+        );
+        assert!(oshm_table().len() > 900);
+    }
+
+    #[test]
+    fn hebrew_parts_no_table_has_keep_their_code() {
+        let (p, _) = hebrew_parts("HTz/Ncfsa").unwrap();
+        assert_eq!(p[0].unknown.as_deref(), Some("HTz"));
         assert!(p[0].rows.is_empty());
         assert_eq!(p[0].label.as_deref(), Some("Prefix"));
         assert!(p[1].unknown.is_none());
-        assert!(hebrew_parts("HTa").is_none());
+        assert!(hebrew_parts("HTz").is_none());
         assert!(hebrew_parts("Xyz").is_none());
         assert!(hebrew_parts("").is_none());
         assert!(hebrew_part("HPdxms").is_none());

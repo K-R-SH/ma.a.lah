@@ -5,7 +5,8 @@
 | Everything not named below (app, `step-core`, docs, tools) | MIT-0 | [LICENSE](LICENSE) |
 | `crates/jsword-rs`, including its `data/` folder | LGPL-2.1-or-later | [crates/jsword-rs/LICENSE](crates/jsword-rs/LICENSE), [NOTICE](crates/jsword-rs/NOTICE) |
 | Anything copied from STEP | BSD-3-Clause | below |
-| `crates/step-core/data/morphology-*.json` (STEP Bible's morphology tables, reformatted) | CC BY 4.0 | [below](#stepbible-data) |
+| `crates/step-core/data/morphology-greek.json` and `morphology-hebrew.json` (STEP Bible's morphology tables, reformatted) | CC BY 4.0 | [below](#stepbible-data) |
+| `crates/step-core/data/morphology-oshm.json` (Open Scriptures Hebrew Morphology, reformatted) | CC BY 4.0 | [below](#open-scriptures-hebrew-morphology) |
 
 ## jsword-rs
 
@@ -24,6 +25,12 @@ Copied so far: nothing. The design tokens (colours, fonts) follow STEP's look; t
 The tables that explain morphology codes in the word panel are made from TEGMC, "Translators Expansion of Greek Morphology Codes" (`crates/step-core/data/morphology-greek.json`), and TEHMC, "Translators Expansion of Hebrew Morphology Codes" (`morphology-hebrew.json`), both published in [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data). The data is by [STEP Bible](https://www.stepbible.org) (Tyndale House, Cambridge) and is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://github.com/STEPBible/STEPBible-Data>.
 
 **Changes.** `tools/morphology/build.py` turns the source text file into JSON. It keeps the code, the labelled fields, the one-line summary and the sentence of each full morphology code, and leaves out the example sentences, the text after the last record and the double quotes that enclose some sentences, and it collapses white space. Fields that TEHMC writes inside another field (`Stem=Qal (hence Action=Simple; Voice=Active)`) are written as fields of their own. The words STEP writes in capitals to stress them are shown in bold and in lower case by the app. Nothing else is edited. STEP asks that its files are not reposted, so the raw file is not in this repository: the script reads a checkout of STEPBible-Data.
+
+## Open Scriptures Hebrew Morphology
+
+For the Hebrew and Aramaic codes that STEP Bible's table lacks, the word panel uses the descriptions in `parsing/Oshm.xml` of the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/morphhb), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). CrossWire's `OSHM` module is made from the same file.
+
+**Changes.** `tools/morphology/build.py` splits each entry into one description for each part of its code, leaves out the language name and collapses white space. The result is `crates/step-core/data/morphology-oshm.json`.
 
 ## SWORD modules
 

@@ -75,9 +75,9 @@ Morphology =
 | an infinitive with no state: `HVqc`, `HVqa` | `HVqcc`, `HVqaa` | the last letter is written twice |
 | a proper noun with no gender: `HNp`, `ANp` | `HNpm`, `HNpf`, `HNpl` | rows "Function: Noun" and "Form: Proper", what the three share; no sentence |
 
-A part with no rule keeps its raw code with a note that nothing is guessed, and the other parts of the word are still explained. A code of which no part is known is reported as unknown.
+**Fallback: Open Scriptures.** A part that STEP's table lacks, after the rules, is looked up in the Open Scriptures Hebrew Morphology (`parsing/Oshm.xml` of the OSHB project, CC BY 4.0, the source of CrossWire's OSHM module; owner's choice, 2026-12-22). It is built into `data/morphology-oshm.json`, so nothing has to be installed. It gives facts and no sentence: the rows are "Function" and "Details", and the source line names Open Scriptures. A part that neither table has keeps its raw code with a note that nothing is guessed. A code of which no part is known is reported as unknown.
 
-**Measured on the whole OSHB module** (222,258 code occurrences, 2,540 different codes, split into 341,823 parts). Exact lookup alone: 81.1% of occurrences expand completely, 87.7% of parts. With the three rules: 98.1% of occurrences and 98.7% of parts. 172 part codes stay unknown, 4,311 occurrences in all. The largest are the demonstrative pronouns (`HPdxms` 976, `HPdxcp` 577, `HPdxfs` 508), the affirmation and exhortation particles (`HTa` 781, `HTe` 300), dual cardinal numbers (`HAcmdc` 274, `HAcmda` 141) and first-person cohortatives (`HVqh1cp` 121, `HVqh1cs` 116); the rest are rare verb stems. That is few enough that `tos_morph.js` is not needed, and it stays a possible source if these are wanted later.
+**Measured on the whole OSHB module** (222,258 code occurrences, 2,540 different codes, split into 341,823 parts). STEP by exact lookup alone: 81.1% of occurrences expand completely, 87.7% of parts. With the three rules: 98.1% of occurrences and 98.7% of parts; 172 part codes are left (4,311 occurrences), mostly demonstrative pronouns, the `HTa` and `HTe` particles, dual cardinal numbers, cohortatives and rare verb stems. With the Open Scriptures fallback: every occurrence.
 
 **Coverage first.** Before the Greek table was committed, the codes used in real Bibles were counted (task 1.1), on the complete modules kept outside the repository. The decision rule, written before the numbers were known: TEGMC alone if at least 99.5% of the *occurrences* of codes in those Bibles are in it; otherwise the missing codes are listed and the CrossWire Robinson module is read as a fallback table (an optional install, never bundled: its licence text is inconsistent, the conf says CC BY-SA, its distribution licence line says 4.0 and its notes say 3.0).
 
@@ -142,7 +142,7 @@ Defaults are what the tasks assume.
 
 ## Risks
 
-- **Hebrew codes the table lacks.** On the whole OSHB module 1.9% of word occurrences have a part that TEHMC lacks, after the three listed rules. That part is shown as its raw code.
+- **Hebrew codes the table lacks.** On the whole OSHB module 1.9% of word occurrences have a part that TEHMC lacks, after the three listed rules. Open Scriptures describes those parts, without a sentence.
 - **Licence terms of the data repository.** CC BY 4.0 asks for credit, a link and a note of changes, and asks that files are not reposted. Mitigation: only a derived file is committed, with a header and the notice; the raw files are read from a checkout.
 - **The etymology/renderings split** is a heuristic. Mitigation: the reassembly test on every entry of both lexicons, and a fallback to "everything is the meaning".
 - **Bibles that tag words with a Strong's number the lexicon lacks** (a number past the end, a number from another scheme): shown as "no entry for G9999", not an error.

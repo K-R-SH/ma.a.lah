@@ -363,7 +363,7 @@ const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | 
   },
 };
 
-/** A joined Hebrew code, part by part; `HTa` is a part the tables lack. */
+/** A joined Hebrew code, part by part; `HTz` is a part the tables lack, `HTa` one STEP lacks. */
 function fakeHebrewMorph(code: string): Morphology {
   const codes = code.slice("oshm:".length).split("/");
   const word = codes.length - 1 - [...codes].reverse().findIndex((c) => !c.startsWith("S"));
@@ -371,11 +371,11 @@ function fakeHebrewMorph(code: string): Morphology {
     kind: "expanded",
     code,
     scheme: "oshm",
-    source: "table",
+    source: codes.includes("HTa") ? "table+oshm" : "table",
     parts: codes.map((c, i) => {
       const label = codes.length > 1 ? { label: i < word ? "Prefix" : "Word" } : {};
       const suffix = i > word ? { label: "Suffix" } : {};
-      if (c === "HTa") return { ...label, rows: [], sentence: [], unknown: c };
+      if (c === "HTz") return { ...label, rows: [], sentence: [], unknown: c };
       const what = c.includes("N") ? "Noun" : c.startsWith("S") ? "Suffix" : "Preposition";
       return {
         ...label,

@@ -89,6 +89,10 @@ The app SHALL expand each morphology code of the word into labelled rows (part o
 - **WHEN** the word's code is `HTd/Ncmpa`
 - **THEN** each of the two parts is expanded in turn, and the parts are labelled as the prefix and the word
 
+#### Scenario: Hebrew part that STEP's table lacks
+- **WHEN** STEP's table lacks a part of a Hebrew code and the Open Scriptures morphology describes it
+- **THEN** the part shows its part of speech and details from Open Scriptures, without a sentence, and the source line names Open Scriptures
+
 #### Scenario: Code not in the tables
 - **WHEN** the word's morphology code is not in the app's tables
 - **THEN** the raw code is shown with a note that it cannot be expanded, nothing is guessed, and the rest of the panel works

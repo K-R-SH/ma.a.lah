@@ -293,10 +293,11 @@ function parsingLine(data: Morphology[] | undefined): string | null {
 /** Where the morphology came from, in words. */
 function morphSource(data: Morphology[] | undefined): string | null {
   if (!data || data.length === 0) return null;
-  const first = data.find((m) => m.kind === "expanded");
-  return first?.kind === "expanded" && first.source !== "table"
-    ? `the ${first.source} module`
-    : "the app's built-in table";
+  const sources = data.flatMap((m) => (m.kind === "expanded" ? [m.source] : []));
+  if (sources.includes("table+oshm"))
+    return "the app's built-in tables, with Open Scriptures for what STEP Bible's lacks";
+  const module = sources.find((s) => s !== "table");
+  return module ? `the ${module} module` : "the app's built-in table";
 }
 
 const TABS: { id: Tab; label: string }[] = [
