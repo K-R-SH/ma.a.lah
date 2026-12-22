@@ -89,6 +89,10 @@ The app SHALL expand each morphology code of the word into labelled rows (part o
 - **WHEN** the word's code is `HTd/Ncmpa`
 - **THEN** each of the two parts is expanded in turn, and the parts are labelled as the prefix and the word
 
+#### Scenario: Hebrew part that STEP's table lacks
+- **WHEN** STEP's table lacks a part of a Hebrew code and the Open Scriptures morphology describes it
+- **THEN** the part shows its part of speech and details from Open Scriptures, without a sentence, and the source line names Open Scriptures
+
 #### Scenario: Code not in the tables
 - **WHEN** the word's morphology code is not in the app's tables
 - **THEN** the raw code is shown with a note that it cannot be expanded, nothing is guessed, and the rest of the panel works
@@ -103,7 +107,7 @@ The app SHALL expand each morphology code of the word into labelled rows (part o
 
 #### Scenario: Source named
 - **WHEN** morphology is shown
-- **THEN** the panel says it comes from the app's built-in table
+- **THEN** the panel names whose table it comes from and its licence (STEP Bible, and Open Scriptures when it filled a part)
 
 ### Requirement: Search from the panel
 The panel SHALL offer "Search G509" for the chosen number, and the verse count of that number in the open Bible once its search index exists. Both depend on `add-search`: until it is built, neither is shown.

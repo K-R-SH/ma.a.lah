@@ -356,6 +356,7 @@ fn hebrew_codes_expand_part_by_part() {
     let out = e
         .lib
         .expand_morphology(&codes(&["oshm:HC/Ncmpc/Sp3ms", "oshm:HTa/Ncmsa"]));
+    // the second code has a part only Open Scriptures describes
     let step_core::Morphology::Expanded {
         scheme,
         source,
@@ -371,10 +372,11 @@ fn hebrew_codes_expand_part_by_part() {
     assert!(parts
         .iter()
         .all(|p| !p.rows.is_empty() && p.unknown.is_none()));
-    let step_core::Morphology::Expanded { parts, .. } = &out[1] else {
+    let step_core::Morphology::Expanded { source, parts, .. } = &out[1] else {
         panic!("{:?}", out[1])
     };
-    assert_eq!(parts[0].unknown.as_deref(), Some("HTa"));
+    assert_eq!(source, "table+oshm");
+    assert_eq!(parts[0].rows[0].value, "Particle");
     assert!(!parts[1].rows.is_empty());
 }
 
@@ -384,7 +386,7 @@ fn codes_that_cannot_be_expanded_come_back_as_they_are() {
     let list = [
         "robinson:ZZZ-NOPE",
         "strongsMorph:G5719",
-        "oshm:HTa",
+        "oshm:HTz",
         "junk",
         "",
     ];

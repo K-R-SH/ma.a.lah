@@ -80,7 +80,7 @@ describe("Word study: opening", () => {
     expect(within(panel).getByText("ADV: Adverb")).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        "Lexicon: Strong's Greek Dictionary, installed in Library. Morphology: the app's built-in table.",
+        "Lexicon: Strong's Greek Dictionary, installed in Library. Morphology: STEP Bible (CC BY 4.0).",
       ),
     ).toBeInTheDocument();
     // The board's Verses tab and Add note, and Search G509, are not here yet.
@@ -122,7 +122,7 @@ describe("Word study: opening", () => {
   });
 
   it("shows a joined Hebrew code part by part, under its own headings", async () => {
-    const code = "oshm:HTa/R/Ncfsa/Sp3ms";
+    const code = "oshm:HTz/R/Ncfsa/Sp3ms";
     renderApp(createFakeApi(verse3(word("land", ["H1001"], [code]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "land" }));
@@ -130,13 +130,23 @@ describe("Word study: opening", () => {
     // The chip says what the word is, not what its first prefix is.
     expect(await within(panel).findByText("Noun")).toHaveClass("ml-chip--muted");
     await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
-    expect(within(panel).getByText("HTa/R/Ncfsa/Sp3ms")).toBeInTheDocument();
+    expect(within(panel).getByText("HTz/R/Ncfsa/Sp3ms")).toBeInTheDocument();
     expect(within(panel).getAllByText("Prefix")).toHaveLength(2);
     expect(within(panel).getByText("Word")).toBeInTheDocument();
     // "Suffix" is both the heading and what the fake says of the part.
     expect(within(panel).getAllByText("Suffix")).toHaveLength(2);
-    expect(within(panel).getByText("HTa")).toBeInTheDocument();
+    expect(within(panel).getByText("HTz")).toBeInTheDocument();
     expect(within(panel).getByText("Nothing is guessed.")).toBeInTheDocument();
+  });
+
+  it("credits Open Scriptures when it fills a part", async () => {
+    const code = "oshm:HTa/Ncfsa";
+    renderApp(createFakeApi(verse3(word("land", ["H1001"], [code]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "land" }));
+    expect(
+      await within(card()).findByText(/STEP Bible and Open Scriptures \(CC BY 4.0\)/),
+    ).toBeInTheDocument();
   });
 
   it("leaves a word with no data alone", async () => {
@@ -216,7 +226,7 @@ describe("Word study: what is missing", () => {
     expect(within(panel).getByText("Adverb")).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
     expect(await within(panel).findByText("ADV")).toBeInTheDocument();
-    expect(within(panel).getByText("Morphology: the app's built-in table.")).toBeInTheDocument();
+    expect(within(panel).getByText("Morphology: STEP Bible (CC BY 4.0).")).toBeInTheDocument();
   });
 
   it("says so when the lexicon has no entry for the number", async () => {
