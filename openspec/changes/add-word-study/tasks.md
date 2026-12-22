@@ -1,11 +1,36 @@
 # Tasks
 
-Only the morphology data tasks are written so far. The rest is written when the work is near.
+Work is split into three PRs (B, C and D; the letters run through all three M2b changes, `add-tei-parser` being A), after PR A has merged. Each waits for the previous one. No code is written before the plan is approved.
 
-## 1. Morphology data
-- [ ] 1.1 Measure coverage first: list the morphology codes used in a Bible that has them (for example MorphGNT, kept outside the repository), and count how many are in STEP's table (`robinson_morphology.csv`) and how many in the CrossWire Robinson module. The two tables share 1,230 codes. STEP's has 415 the module lacks, and the module has 361 STEP's lacks.
-- [ ] 1.2 Decide from 1.1: STEP's table alone, or STEP's table with the Robinson module as a fallback that the user imports. Record the result in this change's design.
-- [ ] 1.3 Script that turns `robinson_morphology.csv` and the Hebrew table of `tos_morph.js` into one compact file built into the app (the source files are not committed whole; the script reads them from a STEP checkout)
-- [ ] 1.4 Add STEP's BSD-3-Clause notice for the copied data to `THIRD-PARTY-NOTICES.md`
-- [ ] 1.5 Lookup in `step-core`: exact code, the result in words, and "code not in the tables" with the raw code kept
-- [ ] 1.6 If the Robinson module is used as a fallback: read its TEI entries into fields, and mark its licence (CC BY-SA, the conf file names versions 3.0 and 4.0) in the Library
+## 0. Before code
+- [ ] 0.1 You review this plan and answer the questions in `design.md`
+
+## 1. step-core: lexicon and Greek morphology (PR B)
+- [ ] 1.1 Measure coverage first: list the morphology codes used in the Bibles that carry them (Tisch and MorphGNT, kept outside the repository), count occurrences found in STEP's table (`robinson_morphology.csv`) and in the CrossWire Robinson module (the two share 1,230 codes; STEP's has 415 the module lacks, the module 361 STEP's lacks). Put the numbers in the PR
+- [ ] 1.2 Apply the rule in `design.md` (STEP's table alone at 99.5% of occurrences, otherwise a user-imported Robinson fallback) and record the result in `design.md`
+- [ ] 1.3 `tools/morphology/build.py`: reads a STEP checkout, writes `crates/step-core/data/morphology-greek.json` with only the fields the panel shows; deterministic; the CSV is not committed; size reported
+- [ ] 1.4 STEP's BSD-3-Clause notice for the copied data in `THIRD-PARTY-NOTICES.md`
+- [ ] 1.5 `StrongsNumber` (`parse`, `display`, equality of padded forms, suffix letters) with tests for `G509`, `g0509`, `H07225`, `strong:G25`, `H1234a`, junk
+- [ ] 1.6 `get_lexicon_entry`: pick the lexicon by `GreekDef` or `HebrewDef`, build `LexiconEntry` from the entry document (headword, transliteration, pronunciation, etymology, meaning, renderings, links), errors `no_lexicon` and `no_such_entry`
+- [ ] 1.7 Reassembly test over every entry of both lexicons (fixtures in CI, complete modules when `JSWORD_RS_MODULES` is set): etymology, meaning and renderings put back equal the source text with markup removed and wraps collapsed
+- [ ] 1.8 `expand_morphology` for Greek codes, with and without the scheme prefix; unknown codes and several codes
+- [ ] 1.9 TypeScript types for the new types; error codes
+- [ ] 1.10 Tests with the fixture modules; a bound on a lexicon lookup (the figure on the full modules goes in the PR)
+
+## 2. src-tauri and the word panel (PR C)
+- [ ] 2.1 Commands `get_lexicon_entry` and `expand_morphology` (no new permission), `Api`, the Tauri implementation and the fake `Api`
+- [ ] 2.2 Roving focus hook and interactive words in the Reader (words with data only, and only with Study marks on; the panel closes when Study marks go off), mark on the chosen word, Parallel included
+- [ ] 2.3 `WordPanel`: header, chips for several numbers, Lexicon and Morphology tabs, rows, links between entries, source lines, empty and error states (no lexicon, no entry, unknown code, no morphology), sheet below 992 px
+- [ ] 2.4 Tests: panel content for a Greek and a Hebrew word, several numbers, link to another entry, missing lexicon, unknown code, keyboard path (Tab, arrows, Enter, Escape, focus returns), axe check, no reading-position change on open and close
+- [ ] 2.5 Compare the real screens with the boards `Word`, `Word-Morphology`, `Word-Unknown-Code`, `Word-Phone` at 1360 px and 390 px (screenshots in the PR); list what the boards do not show (several numbers, Hebrew, missing lexicon, loading, focus)
+- [ ] 2.6 The `chapter-reading` spec change: tap opens word study (the delta keeps the old scenario name "Word tap before word study" because the validator requires it; rename the scenario when the change is archived); update the screens page and the milestones page
+
+## 3. Hebrew morphology (PR D)
+- [ ] 3.1 Extend the script to write `morphology-hebrew.json` (letter maps and strings from `tos_morph.js`); notice already covers it
+- [ ] 3.2 Port the assembly of a Hebrew code into words from `step.util.js` and `view_quick_lexicon.js`, with prefixes split at `/`
+- [ ] 3.3 Check every code used in OSHB (full module outside the repository) and list those that cannot be expanded; decide in the PR whether the list is acceptable
+- [ ] 3.4 Panel: prefix and word parts; tests with `oshm:` codes from the fixtures
+- [ ] 3.5 Real-screen check on a Hebrew word (right to left headword and text), compared with the nearest board and a note on what the boards lack
+
+## 4. After `add-search` (done in that change's PR F)
+- [ ] 4.1 "Search G509" button and the verse-count row, wired to search; hidden when the Bible has no index yet

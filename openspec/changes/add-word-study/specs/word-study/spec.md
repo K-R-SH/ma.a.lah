@@ -5,31 +5,124 @@ Let a reader see the original-language data behind a word.
 
 ## ADDED Requirements
 
-### Requirement: Strong's number and lemma
-The app SHALL show the Strong's number and lemma of a word that carries them, when the user selects the word.
+### Requirement: Opening word study
+The app SHALL open word study when Study marks are on and the user taps a word that has a Strong's number or a morphology code, or chooses it with the keyboard, and SHALL mark the chosen word in the text. With Study marks off no word is interactive. A word with no study data MUST NOT be interactive, and the panel MUST NOT open empty. Opening and closing the panel MUST NOT move the reading position.
 
-#### Scenario: Word with data
+#### Scenario: Tap a word with data
 - **WHEN** the user taps a word that has a Strong's number
-- **THEN** the number and lemma are shown
+- **THEN** the panel opens with that word's data and the word is marked in the text
+
+#### Scenario: Study marks off
+- **WHEN** Study marks are off and the user taps a word that has data
+- **THEN** nothing opens, and the text stays clean
+
+#### Scenario: Study marks switched off while the panel is open
+- **WHEN** the user turns Study marks off with the panel open
+- **THEN** the panel closes and the word is no longer marked
 
 #### Scenario: Word without data
-- **WHEN** the user taps a word that has no Strong's number
-- **THEN** nothing misleading is shown, and the panel says there is no word data
+- **WHEN** the user taps a word that has no Strong's number and no morphology code
+- **THEN** nothing opens and the panel, if open, stays on its word
+
+#### Scenario: Bible without word data
+- **WHEN** the open Bible has no study data at all
+- **THEN** no word in it is interactive
+
+#### Scenario: Keyboard
+- **WHEN** the user moves into the chapter text with Tab, moves between words that have data with the left and right arrows, and presses Enter
+- **THEN** the panel opens for the focused word, and Escape closes it and returns focus to that word
+
+#### Scenario: Close
+- **WHEN** the user closes the panel
+- **THEN** the word is no longer marked and the text is where it was
+
+### Requirement: Strong's number and headword
+The panel SHALL show the tapped word as written, every Strong's number the word carries (as `G509` or `H430`, without leading zeros whichever form the module uses), and the headword and transliteration of the chosen number, and MUST show the lexicon entry of the first number at once. When a word carries several numbers, the user MUST be able to choose between them.
+
+#### Scenario: Word with data
+- **WHEN** the user taps a Greek word tagged G509
+- **THEN** the panel shows "G509", the Greek headword, its transliteration and the entry's meaning
+
+#### Scenario: Several numbers
+- **WHEN** the tapped word carries two Strong's numbers
+- **THEN** both are shown as choices, the first is chosen, and choosing the second shows its entry
+
+#### Scenario: Padded numbers
+- **WHEN** a module tags a word `H07225` and another tags it `H7225`
+- **THEN** both show "H7225" and the same entry
+
+#### Scenario: Hebrew headword
+- **WHEN** the entry has no headword in Hebrew letters (StrongsHebrew has only a transliteration)
+- **THEN** the panel shows the transliteration as the headword, and the tapped word as written in the text
 
 ### Requirement: Lexicon entry
-The app SHALL show the lexicon entry for a Strong's number, and the entry MUST match the source lexicon.
+The app SHALL show the lexicon entry for the chosen Strong's number from the installed lexicon of that language, as meaning, the part of the definition after `:--` as the renderings the source lists, and the etymology clause as "from G507" with a link. The parts MUST together contain all the text of the source entry and nothing else, so that nothing is dropped, added or reworded.
 
 #### Scenario: Open an entry
 - **WHEN** the user opens the entry for a Strong's number
-- **THEN** the definition shown equals the source lexicon's entry
+- **THEN** the etymology, meaning and renderings shown, put back together, equal the source lexicon's entry with its markup removed and its line wraps collapsed
+
+#### Scenario: Entry without a `:--` part or an etymology clause
+- **WHEN** an entry has no `:--` or its first clause names no Strong's number
+- **THEN** the whole text is shown as the meaning
+
+#### Scenario: Linked numbers
+- **WHEN** the entry's etymology clause or a "see GREEK for 25" line names a Strong's number
+- **THEN** the number is a link that shows that entry in the same panel, and a number the lexicon has no entry for is shown as plain text
+
+#### Scenario: No lexicon for the language
+- **WHEN** no installed lexicon covers the number's language (the user removed it from disk by hand, or the file cannot be read)
+- **THEN** the panel says which lexicon is missing and points to the Library, and the Morphology tab still works
+
+#### Scenario: Source named
+- **WHEN** an entry is shown
+- **THEN** the panel names the lexicon module it came from
 
 ### Requirement: Readable morphology
-The app SHALL expand a morphology code into readable text, such as part of speech, tense and case.
+The app SHALL expand each morphology code of the word into labelled rows (part of speech and, for each field the code has, tense, voice, mood, person, case, number, gender and the like) and one sentence in plain English, using STEP's tables for Greek (Robinson codes, with or without the `robinson:` or `sb:` prefix) and for Hebrew (the codes of the Open Scriptures morphology, prefixes joined by `/`). Text MUST be English in this change.
 
 #### Scenario: Verb code
-- **WHEN** the user selects a word with a verb morphology code
-- **THEN** its tense, voice, mood and person are shown in words
+- **WHEN** the user opens the Morphology tab of a word whose code is `V-IAI-3S`
+- **THEN** the rows say Verb, Imperfect, Active, Indicative, 3rd, Singular, and a sentence says what the code means in plain words
+
+#### Scenario: Hebrew code with a prefix
+- **WHEN** the word's code is `HTd/Ncmpa`
+- **THEN** each of the two parts is expanded in turn, and the parts are labelled as the prefix and the word
 
 #### Scenario: Code not in the tables
-- **WHEN** the user selects a word whose morphology code is not in the app's tables
-- **THEN** the raw code is shown with a note that it cannot be expanded, and nothing is guessed
+- **WHEN** the word's morphology code is not in the app's tables
+- **THEN** the raw code is shown with a note that it cannot be expanded, nothing is guessed, and the rest of the panel works
+
+#### Scenario: Several codes
+- **WHEN** the word carries more than one morphology code
+- **THEN** each is expanded under its own heading with its code
+
+#### Scenario: Word with a number but no code
+- **WHEN** the word has a Strong's number and no morphology code
+- **THEN** the Morphology tab says the Bible has no morphology for this word
+
+#### Scenario: Source named
+- **WHEN** morphology is shown
+- **THEN** the panel says it comes from the app's built-in table
+
+### Requirement: Search from the panel
+The panel SHALL offer "Search G509" for the chosen number, and the verse count of that number in the open Bible once its search index exists. Both depend on `add-search`: until it is built, neither is shown.
+
+#### Scenario: Search the number
+- **WHEN** the user presses "Search G509"
+- **THEN** the Search screen opens on the Strong's number tab with G509, in the Bible being read
+
+#### Scenario: Verse count
+- **WHEN** the open Bible's index exists
+- **THEN** the panel shows how many verses contain the number, named "In the New Testament", "In the Old Testament" or "In this Bible" by where they are
+
+### Requirement: Panel layout
+The panel SHALL be shown to the right of the text when the window is at least 992 px wide, and as a sheet over the text below that, as in the UI design. It MUST be usable with the keyboard alone and by screen reader, and focus MUST move into it when it is opened with the keyboard and stay in the text when it is opened with a mouse or a touch.
+
+#### Scenario: Narrow window
+- **WHEN** the window is 600 px wide and the user taps a word
+- **THEN** a sheet with the same content opens over the text and closing it returns to the text
+
+#### Scenario: Screen reader
+- **WHEN** the panel opens or its content changes
+- **THEN** the panel is a labelled region and the changed headword is announced politely
