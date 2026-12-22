@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use jsword_rs::conf::BookType;
 use jsword_rs::module::{discover, ModuleInfo};
@@ -74,6 +74,17 @@ pub struct InstallStatus {
     pub error: Option<Error>,
 }
 
+/// What [`Library::on_change`] is told.
+#[derive(Debug, Clone, Copy)]
+pub enum Change<'a> {
+    /// This module's files are about to be deleted.
+    Removing(&'a str),
+    /// The installed modules may have changed.
+    Done,
+}
+
+type Listener = Box<dyn Fn(Change<'_>) + Send + Sync>;
+
 pub struct Library {
     /// `<data>/modules`: holds `mods.d` and `modules`.
     root: PathBuf,
@@ -84,6 +95,8 @@ pub struct Library {
     status: Mutex<InstallStatus>,
     /// Opened modules, by id. Cleared whenever the library changes.
     opened: Mutex<HashMap<String, Arc<Handle>>>,
+    /// Told after every operation that may have changed what is installed.
+    changed: OnceLock<Listener>,
 }
 
 pub(crate) fn kind_of(info: &ModuleInfo) -> ModuleKind {
@@ -107,6 +120,19 @@ impl Library {
             changing: Mutex::new(()),
             status: Mutex::new(InstallStatus::default()),
             opened: Mutex::new(HashMap::new()),
+            changed: OnceLock::new(),
+        }
+    }
+
+    /// Be told before a removal, and after each install, import and removal, however it ended.
+    /// Set once.
+    pub fn on_change(&self, told: impl Fn(Change<'_>) + Send + Sync + 'static) {
+        let _ = self.changed.set(Box::new(told));
+    }
+
+    fn tell(&self, change: Change<'_>) {
+        if let Some(told) = self.changed.get() {
+            told(change);
         }
     }
 
@@ -213,6 +239,7 @@ impl Library {
         if entry.is_some() {
             self.settings.set_removed_bundled(id, true)?;
         }
+        self.tell(Change::Removing(id));
         // The conf file goes first: the module is gone from the list as soon as it is deleted.
         remove_file(&self.root.join(&files.conf))?;
         for p in &files.data {
@@ -415,6 +442,7 @@ impl<'a> Forget<'a> {
 impl Drop for Forget<'_> {
     fn drop(&mut self) {
         self.0.forget_opened();
+        self.0.tell(Change::Done);
     }
 }
 
