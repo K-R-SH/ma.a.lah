@@ -94,7 +94,7 @@ Events: `index-progress { module, done, total }` and `index-done { module, error
 
 ## What the second spike found (2026-12-22)
 
-Run before settling question 1 below. Code and numbers are in `/mnt/project-files/ma-a-lah/m2b-plan/search-spike/`.
+Run while settling the questions below. The spike program is not in the repository; the phrase queries it used are listed at the end of this section, so that task 1.9 can repeat them.
 
 **JSword's search, run on the ASV fixture** (Lucene query parser, `content` field):
 - No operator means OR: `love world` returned 12 verses, which is the 5 with `love` plus the 7 with `world`. `love AND world` and `+love +world` returned 0, because no verse has both. A lowercase `and` is an ordinary word (`love and world` returned 206); STEP's code turns it into AND before sending.
@@ -110,6 +110,8 @@ Run before settling question 1 below. Code and numbers are in `/mnt/project-file
 3. Hebrew `אלהים את` in Genesis 1:27: Tantivy finds it, JSword does not, because a paseq `׀` sits between the words. The paseq is punctuation, so the phrase should match, as it does across a comma.
 
 These go in the recorded differences list.
+
+**Phrase queries used** (ASV, Tisch, OSHB fixtures): `God so loved`, `loved the world`, `the world`, `to be`, `in the beginning`, `born of water`, `light`, `world, that`, `of God`, `Jesus said`, `and the`, `ye must be born`; `εν αρχη`, `ἐν ἀρχῇ ἦν`, `ο λογος`, `ὁ λόγος`, `και ο λογος`, `θεος`, `τον κοσμον`; `בראשית ברא` (bare and pointed), `ברא אלהים`, `את השמים`, `אלהים את`, `ויאמר אלהים`, `השמים ואת הארץ`, and four phrases taken from verses that contain a maqaf.
 
 ## Decisions
 

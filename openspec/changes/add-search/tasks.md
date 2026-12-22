@@ -14,7 +14,7 @@ Work is split into two PRs (E and F; A to D are `add-tei-parser` and `add-word-s
 - [ ] 1.6 Queries: words, phrase, Strong's; scope (whole, OT, NT, passage text) with the module's versification; paging
 - [ ] 1.7 Highlighting and cutting long verses; `Matches by Strong's number`; `count_strongs`
 - [ ] 1.8 Recorded query list: extend `tools/golden/Search.java` and the spike's 44 queries (words, accents, Hebrew points, Strong's padded and unpadded) with phrase queries in English, Greek and Hebrew, one-word phrases, a phrase across a maqaf and across a line break, and common words. Record JSword's sets for the fixture modules; list every difference with its reason in `tests/golden/CHANGES.md`
-- [ ] 1.9 Phrase check with the real `verse_text` and tokenizer: repeat the spike's 31 phrase queries (kept in `/mnt/project-files/ma-a-lah/m2b-plan/search-spike/`) against a brute-force scan before anything else is built on top; report the result
+- [ ] 1.9 Phrase check with the real `verse_text` and tokenizer: repeat the spike's 31 phrase queries (listed in `design.md`) against a brute-force scan before anything else is built on top; report the result
 - [ ] 1.10 Tests: every query of the list equals the scan, and equals JSword's or is a listed superset; a damaged index is rebuilt; a replaced module gets a new index; highlighting marks at least one token for every hit
 - [ ] 1.11 Figures on the full BSB, in release mode: build time, index size, search time of a common word; in the PR. Compare with the 10 s rebuild and 100 ms search targets
 - [ ] 1.12 `cargo deny` and the coverage floors; new dependencies noted in the PR
