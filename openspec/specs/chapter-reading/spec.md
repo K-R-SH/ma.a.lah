@@ -56,7 +56,7 @@ The app SHALL apply the reading settings to the chapter: text size, red letters,
 
 #### Scenario: Word tap before word study
 - **WHEN** the user taps a word
-- **THEN** nothing opens (word study comes in a later change)
+- **THEN** word study opens for that word if Study marks are on and the word has study data (see the `word-study` capability), and nothing else changes in the chapter
 
 ### Requirement: Previous and next chapter
 The app SHALL offer the previous and the next chapter, across book boundaries, with buttons at the top and the end of the chapter and with the keyboard.

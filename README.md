@@ -4,7 +4,7 @@
 
 A planned rewrite of [STEP](https://github.com/STEPBible/step) as a Tauri + React (shadcn/ui) desktop app, on top of a Rust port of [JSword](https://github.com/STEPBible/jsword).
 
-Status: milestone M2a. `crates/jsword-rs` reads SWORD modules, `crates/step-core` holds the module library and settings, `src-tauri` is the Tauri 2 shell and `app` is the React front end. Reading a chapter, navigation and the parallel view come next. The docs live in `docs/` (Fumadocs).
+Status: milestone M2 is built: reading, navigation, the parallel view, word study and search on desktop. `crates/jsword-rs` reads SWORD modules, `crates/step-core` holds the module library, settings, word study and search, `src-tauri` is the Tauri 2 shell and `app` is the React front end. M3 (desktop parity) comes next. The docs live in `docs/` (Fumadocs).
 
 Docs:
 
