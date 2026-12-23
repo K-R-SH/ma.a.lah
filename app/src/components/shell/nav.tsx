@@ -15,7 +15,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { id: "read", label: "Read", icon: "read", to: "/read" },
-  { id: "search", label: "Search", icon: "search", to: "/search", disabled: true },
+  { id: "search", label: "Search", icon: "search", to: "/search" },
   { id: "library", label: "Library", icon: "library", to: "/library" },
   {
     id: "notes",

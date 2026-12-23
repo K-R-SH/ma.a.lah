@@ -34,9 +34,9 @@ describe("navigation", () => {
     expect(inRail("Library")).toHaveAttribute("aria-current", "page");
   });
 
-  it("shows Search and Notes as unavailable and does not open them", async () => {
+  it("shows Notes as unavailable and does not open it", async () => {
     renderApp(createFakeApi(), "/library");
-    for (const name of ["Search", "Notes & bookmarks"]) {
+    for (const name of ["Notes & bookmarks"]) {
       const item = inRail(name);
       expect(item).toHaveAttribute("aria-disabled", "true");
       await userEvent.click(item);
@@ -48,7 +48,7 @@ describe("navigation", () => {
   it("can be used with the keyboard alone", async () => {
     const user = userEvent.setup();
     renderApp(createFakeApi(), "/read");
-    // Tab through the rail: brand, Read, Search (unavailable but focusable), Library.
+    // Tab through the rail: brand, Read, Search, Library.
     const library = inRail("Library");
     for (let i = 0; i < 6 && document.activeElement !== library; i++) await user.tab();
     expect(library).toHaveFocus();
@@ -70,7 +70,7 @@ describe("navigation", () => {
   });
 
   it("sends unknown addresses to Read", async () => {
-    renderApp(createFakeApi(), "/search");
+    renderApp(createFakeApi(), "/nowhere");
     expect(await screen.findByRole("heading", { name: "John 1" })).toBeInTheDocument();
     expect(inRail("Read")).toHaveAttribute("aria-current", "page");
   });

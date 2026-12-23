@@ -554,3 +554,63 @@ fn the_reading_state_is_kept_and_made_usable() {
     let again = invoke(&h, "get_reading_state", json!({})).unwrap();
     assert_eq!(again, saved);
 }
+
+#[test]
+fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
+    let h = harness(&["ASV"], None);
+    let (send, receive) = mpsc::channel();
+    h.app.listen_any("index-done", move |e| {
+        let _ = send.send(e.payload().to_owned());
+    });
+    follow_indexes(&h.core, h.app.handle().clone());
+
+    assert_eq!(
+        invoke(&h, "index_status", json!({"module": "ASV"})).unwrap(),
+        json!({"state": "no_index"})
+    );
+    invoke(&h, "ensure_index", json!({"module": "ASV"})).unwrap();
+    let done = receive.recv_timeout(Duration::from_secs(120)).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&done).unwrap(),
+        json!({"kind": "done", "module": "ASV"})
+    );
+
+    let query = json!({"module": "ASV", "mode": "phrase", "text": "God so loved", "scope": {"kind": "range", "text": "John"}});
+    let found = invoke(
+        &h,
+        "search",
+        json!({"query": query, "offset": 0, "limit": 10}),
+    )
+    .unwrap();
+    assert_eq!(found["state"], "ready");
+    assert_eq!(found["total"], 1);
+    assert_eq!(found["hasStrongsData"], true);
+    assert_eq!(found["hits"][0]["place"]["verse"], 16);
+    assert_eq!(
+        invoke(
+            &h,
+            "read_search_range",
+            json!({"module": "ASV", "text": "mt 5-7"})
+        )
+        .unwrap(),
+        json!("Matthew 5-7")
+    );
+    let err = invoke(
+        &h,
+        "read_search_range",
+        json!({"module": "ASV", "text": "nowhere"}),
+    )
+    .unwrap_err();
+    assert_eq!(err["code"], "invalid_scope");
+    let count = invoke(
+        &h,
+        "count_strongs",
+        json!({"module": "ASV", "number": "G25"}),
+    )
+    .unwrap();
+    assert_eq!(
+        (&count["state"], &count["scope"]),
+        (&json!("ready"), &json!("nt"))
+    );
+    assert!(count["count"].as_u64().unwrap() > 0);
+}

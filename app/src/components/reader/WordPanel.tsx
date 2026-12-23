@@ -2,12 +2,15 @@ import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
+import { Icon } from "@/components/ds/Icon";
 import { Dock } from "@/components/reader/Dock";
 import type { PickedWord } from "@/components/reader/words";
 import { shortNumber } from "@/components/reader/words";
 import { useLexiconEntry, useMorphology } from "@/hooks/queries";
+import { useCountStrongs } from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
-import type { LexiconEntry, Morphology, Piece } from "@/ipc/types";
+import type { LexiconEntry, Morphology, Piece, StrongsCount } from "@/ipc/types";
+import { searchPath } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 type Tab = "lexicon" | "morphology";
@@ -40,6 +43,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
+
+const COUNTED_IN = {
+  ot: "In the Old Testament",
+  nt: "In the New Testament",
+  both: "In this Bible",
+} as const;
 
 /** Text of an entry, with the numbers it mentions as links to their own entries. */
 function Pieces({ pieces, onOpen }: { pieces: Piece[]; onOpen: (number: string) => void }) {
@@ -98,8 +107,11 @@ function LexiconTab({
   entry,
   parsing,
   hasNumber,
+  count,
   onOpen,
 }: {
+  /** In how many verses of the Bible the number stands, once its index is built. */
+  count: StrongsCount | undefined;
   entry: ReturnType<typeof useLexiconEntry>;
   parsing: string | null;
   hasNumber: boolean;
@@ -139,6 +151,11 @@ function LexiconTab({
       {e.renderings ? <Row label="KJV renders">{e.renderings}</Row> : null}
       {e.pronunciation ? <Row label="Pronounced">{e.pronunciation}</Row> : null}
       {parsing ? <Row label="Parsing">{parsing}</Row> : null}
+      {count?.state === "ready" ? (
+        <Row label={COUNTED_IN[count.scope]}>
+          {count.count === 1 ? "1 verse" : `${count.count.toLocaleString("en")} verses`}
+        </Row>
+      ) : null}
       {hasPieces(e.see) ? (
         <Row label="See also">
           <Pieces pieces={e.see} onOpen={onOpen} />
@@ -311,6 +328,7 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
   const [viewing, setViewing] = useState<string | null>(word.strongs[0] ?? null);
   const entry = useLexiconEntry(viewing);
   const morph = useMorphology(word.morph);
+  const count = useCountStrongs(word.group, viewing);
   const e = entry.data;
   const numbers =
     viewing && !word.strongs.includes(viewing) ? [...word.strongs, viewing] : word.strongs;
@@ -385,6 +403,16 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
           )}
           {pos ? <span className="ml-chip ml-chip--muted">{pos}</span> : null}
         </div>
+        {viewing && count.data?.state === "ready" ? (
+          <Link
+            to={searchPath({ q: shortNumber(viewing), mode: "strongs", in: word.group })}
+            className="ml-btn ml-btn--primary"
+            style={{ marginTop: 10 }}
+          >
+            <Icon name="search" size={18} />
+            Search {shortNumber(viewing)}
+          </Link>
+        ) : null}
       </div>
 
       <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
@@ -426,6 +454,7 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
             <LexiconTab
               entry={entry}
               parsing={parsingLine(morph.data)}
+              count={count.data}
               hasNumber={viewing !== null}
               onOpen={setViewing}
             />

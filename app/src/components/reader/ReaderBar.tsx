@@ -5,6 +5,7 @@ import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
 import { useRail } from "@/hooks/rail";
 import type { Place } from "@/ipc/types";
+import { searchPath } from "@/lib/search";
 
 /** The bar above the text: turn the page, go to a passage, change version, Study marks, settings. */
 export function ReaderBar({
@@ -112,6 +113,14 @@ export function ReaderBar({
             onClick={() => update({ studyMarks: !settings.studyMarks })}
           />
         ) : null}
+        <Link
+          to={searchPath({ in: module })}
+          className="ml-btn ml-btn--icon"
+          aria-label="Search this Bible"
+          title="Search this Bible"
+        >
+          <Icon name="search" />
+        </Link>
         <Link
           to="/settings"
           className="ml-btn ml-btn--icon"

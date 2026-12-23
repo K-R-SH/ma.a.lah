@@ -7,8 +7,9 @@ use std::sync::Arc;
 use serde::Deserialize;
 use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Chapter, Dirs, Error, ErrorCode, ImportProgress,
-    ImportReport, InstallStatus, LexiconEntry, ModuleSummary, Morphology, ParallelChapter, Place,
-    ReadingState, Settings, StepCore,
+    ImportReport, IndexEvent, IndexStatus, InstallStatus, LexiconEntry, ModuleSummary, Morphology,
+    ParallelChapter, Place, ReadingState, SearchQuery, SearchResults, Settings, StepCore,
+    StrongsCount,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -179,6 +180,51 @@ async fn expand_morphology(
     Ok(state.core.library.expand_morphology(&codes))
 }
 
+/// One page of a search. Never waits for an index: it says `building` and how far.
+#[tauri::command]
+async fn search(
+    state: State<'_, AppState>,
+    query: SearchQuery,
+    offset: u32,
+    limit: u32,
+) -> Result<SearchResults, Error> {
+    let core = &state.core;
+    core.search.search(&core.library, &query, offset, limit)
+}
+
+/// How a typed search range reads (`mt 5-7` is `Matthew 5-7`).
+#[tauri::command]
+async fn read_search_range(
+    state: State<'_, AppState>,
+    module: String,
+    text: String,
+) -> Result<String, Error> {
+    let core = &state.core;
+    core.search.read_scope(&core.library, &module, &text)
+}
+
+#[tauri::command]
+async fn index_status(state: State<'_, AppState>, module: String) -> Result<IndexStatus, Error> {
+    state.core.search.index_status(&module)
+}
+
+/// Queue a build of a Bible's index, ahead of the others, if it has none.
+#[tauri::command]
+async fn ensure_index(state: State<'_, AppState>, module: String) -> Result<(), Error> {
+    state.core.search.ensure_index(&module, true)
+}
+
+/// In how many verses of a Bible a Strong's number stands.
+#[tauri::command]
+async fn count_strongs(
+    state: State<'_, AppState>,
+    module: String,
+    number: String,
+) -> Result<StrongsCount, Error> {
+    let core = &state.core;
+    core.search.count_strongs(&core.library, &module, &number)
+}
+
 #[tauri::command]
 async fn get_reading_state(state: State<'_, AppState>) -> Result<ReadingState, Error> {
     state.core.reading_state()
@@ -224,6 +270,18 @@ pub fn install_in_background<R: Runtime>(core: Arc<StepCore>, app: AppHandle<R>)
     });
 }
 
+/// Tell the window how the builds of the search indexes go: `index-progress` while one runs and
+/// `index-done` when it ends, with the error if it failed.
+pub fn follow_indexes<R: Runtime>(core: &StepCore, app: AppHandle<R>) {
+    core.search.on_event(move |event| {
+        let name = match event {
+            IndexEvent::Progress { .. } => "index-progress",
+            IndexEvent::Done { .. } => "index-done",
+        };
+        let _ = app.emit(name, &event);
+    });
+}
+
 /// Register the commands the UI may call.
 pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     builder.invoke_handler(tauri::generate_handler![
@@ -242,7 +300,12 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         get_lexicon_entry,
         expand_morphology,
         get_reading_state,
-        set_reading_state
+        set_reading_state,
+        search,
+        read_search_range,
+        index_status,
+        ensure_index,
+        count_strongs
     ])
 }
 
@@ -260,6 +323,7 @@ pub fn run() {
                 core: core.clone(),
                 host: Arc::new(TauriHost(app.handle().clone())),
             });
+            follow_indexes(&core, app.handle().clone());
             install_in_background(core, app.handle().clone());
             Ok(())
         })

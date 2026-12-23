@@ -34,4 +34,4 @@ Work is split into three PRs (B, C and D; the letters run through all three M2b 
 - [x] 3.6 Real-screen check on a Hebrew word (right to left headword and text), compared with the nearest board and a note on what the boards lack
 
 ## 4. After `add-search` (done in that change's PR F)
-- [ ] 4.1 "Search G509" button and the verse-count row, wired to search; hidden when the Bible has no index yet
+- [x] 4.1 "Search G509" button and the verse-count row, wired to search; hidden when the Bible has no index yet

@@ -5,6 +5,7 @@ import { useApplySettings } from "@/hooks/theme";
 import { Help } from "@/screens/Help";
 import { Library } from "@/screens/Library";
 import { Reader } from "@/screens/Reader";
+import { Search } from "@/screens/Search";
 import { Settings } from "@/screens/Settings";
 
 export function App() {
@@ -13,10 +14,11 @@ export function App() {
     <Routes>
       <Route element={<Shell />}>
         <Route path="/read/:module?/:book?/:chapter?" element={<Reader />} />
+        <Route path="/search" element={<Search />} />
         <Route path="/library" element={<Library />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/help" element={<Help />} />
-        {/* Search and Notes are not built yet; their addresses go back to Read. */}
+        {/* Notes are not built yet; their address goes back to Read. */}
         <Route path="*" element={<Navigate to="/read" replace />} />
       </Route>
     </Routes>
