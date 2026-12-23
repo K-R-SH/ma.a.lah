@@ -1,13 +1,13 @@
 ---
 title: Milestones
-description: Desktop first, then mobile, then web.
+description: Desktop first, then mobile, then the rest of STEP.
 ---
 
-**Decided:** desktop first, then mobile, then web. The milestone contents below are **Proposed**, except M0, which is done.
+**Decided:** desktop first, then mobile. The goal is close to all of STEP, working offline (owner, 2026-12-23), and web is on hold. The milestone contents below are **Proposed**, except M0, which is done.
 
 ```mermaid
 flowchart LR
-  M0["M0 Docs and design"] --> M1["M1 jsword-rs core"] --> M2a["M2a Reader"] --> M2b["M2b Study and search"] --> M3["M3 Desktop parity"] --> M4["M4 Mobile"] --> M5["M5 Web"]
+  M0["M0 Docs and design"] --> M1["M1 jsword-rs core"] --> M2a["M2a Reader"] --> M2b["M2b Study and search"] --> M3["M3 Desktop parity"] --> M4["M4 Mobile"] --> M5["M5 Rest of STEP"]
 ```
 
 ## M0: Docs and design
@@ -55,7 +55,8 @@ Colouring words by grammar, scope and sort options for search, and the Verses ta
 - Cross-references, notes, bookmarks
 - Colouring words by grammar (morphology colouring)
 - Interlinear view
-- Timelines
+- Subject search
+- Search suggestions, extra Strong's data, comparing other versions of a verse, copy with options, and a dyslexia-friendly option (all marked keep in the [inventory](/docs/inventory))
 - Browse remote repositories (such as CrossWire sources) and download modules, with progress and cancel
 - Uninstall and update modules, and remove their search indexes
 - STEP's own lexicons (TBESG and TBESH from STEPBible-Data, CC BY 4.0) as a second lexicon next to Strong's, with a lexicon picker in the word panel
@@ -67,17 +68,26 @@ Colouring words by grammar, scope and sort options for search, and the Verses ta
 - Touch-first layout, mobile storage limits, background index builds
 - The core must not assume a desktop filesystem
 
-## M5: Web
+## M5: The rest of STEP
 
-- Same core compiled for the web, or served by a thin server
-- Needs a storage interface in M1, because browsers have no local module folder
+The features that were put off at the M0 sign-off, so that the app covers close to all of STEP offline.
+
+- Timelines
+- Maps and geography
+- Genealogy and chronology
+- Vocabulary lists, translation tips, text analysis
+- Commentaries, general books and daily devotions
+
+The order inside M5 is not decided. Modules that may not be redistributed, such as the ESV, are not shipped with the app.
 
 ## After M5
 
 - Observability with SigNoz. See [Observability](/docs/observability).
 
-## Deferred
+## Web (on hold)
 
-The Genealogy app and the Chronology app are deferred past M3. See the [cut list](/docs/inventory/cut-list).
+The owner will probably not build a web version (2026-12-23): STEP's own web app is stable and maintained, so this project is for offline use. If it is taken up again, it means the same core compiled for the web, or served by a thin server. Browsers have no local module folder, which is one reason the core reaches files through a storage interface.
+
+## Not planned
 
 Copying JSword's search quirks as they are (OR as the default, the stemmed text in a hidden field, hand-made wildcard handling for Greek and Hebrew) is not planned. Users get the useful parts (operators, wildcards, stemming) in M3 in a cleaner form.
