@@ -93,7 +93,7 @@ Other options found on the web, not tried: `tantivy-analysis-contrib` offers an 
 
 **Mobile (3.3):**
 
-- **Android: builds and links.** With Android NDK r30 (a 739 MB download, 2.3 GB unpacked), the spike cross-compiles and links for `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` and `i686-linux-android` (API level 24). It also builds with Tantivy's default features, including the C-based `zstd-compression`. The arm64 result is a 7.7 MB ELF executable. It was then run on a real Android phone (Samsung SM-A047F, Android 13, arm64-v8a, a low-end model): it indexed the Greek LXX_th (24,112 verses) in 1.96 s with a 3.0 MB index, and the Hebrew OSHB (24,182 verses) in 1.48 s with a 2.6 MB index, and all 18 test queries returned exactly the same verses as the Linux build. That is about three times slower than the sandbox. The program was a command-line one run from Termux, not a Tauri app.
+- **Android: builds and links.** With Android NDK r30 (a 739 MB download, 2.3 GB unpacked), the spike cross-compiles and links for `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` and `i686-linux-android` (API level 24). It also builds with Tantivy's default features, including the C-based `zstd-compression`. The arm64 result is a 7.7 MB ELF executable. It was then run on a real Android phone (Samsung SM-A047F, Android 13, arm64-v8a, a low-end model): it indexed the Greek LXX_th (24,112 verses) in 1.96 s with a 3.0 MB index, and the Hebrew OSHB (24,182 verses) in 1.48 s with a 2.6 MB index, and all 18 test queries returned exactly the same verses as the Linux build. That is about three times slower than the sandbox. The program was a command-line one run from Termux, not a Tauri app. See also the [APK spike](#android-apk-with-the-apps-search-core-2026-12-23) below.
 - **iOS: type-check only.** `cargo check` passes for `aarch64-apple-ios` without the `zstd-compression` feature. With it on, the C code needs `xcrun`, so it needs a Mac. Nothing was linked.
 
 **Against JSword's Lucene search (task 3.2).** The same 44 queries were run through JSword's own Lucene index (built by JSword from the same modules, in 2.9 to 4.7 s per module). Result sets are compared as sets of verses:
@@ -114,6 +114,29 @@ So Tantivy gives the same results as JSword where JSword's analyzers apply, and 
 
 Verdict for ADR 0004: passes on Greek, Hebrew, Strong's, build time and size, provided the tokenizer is Unicode-aware (UAX #29) rather than Tantivy's simple one. Android builds and runs correctly on a phone; iOS is still unproven.
 
+## Android APK with the app's search core (2026-12-23)
+
+A second throw-away spike, after the search was built (M2b). It is an installable APK holding the merged `step-core` search, called from a one-screen Java activity through JNI. It does not use Tauri. It was built without Gradle for `arm64-v8a` (NDK r30, minimum API 24) and run on the same phone as above (Samsung SM-A047F, Android 13).
+
+The app copies two module zips out of the APK, imports them with `step-core`, builds the indexes and compares each result count with the count the same code gave on the Linux sandbox. The zips hold the full BSB and the small Tischendorf (Greek) and OSHB (Hebrew) test fixtures.
+
+**All checks passed on the phone:**
+
+| Bible | Search | Verses | Phone | Sandbox |
+|---|---|---|---|---|
+| BSB | words `love` | 331 | 359 ms | 63 ms |
+| BSB | phrase `born again` | 3 | 13 ms | 2 ms |
+| BSB | Strong's `G509` | 13 | 46 ms | 8 ms |
+| BSB | words `born` in John | 15 | 35 ms | 5 ms |
+| Tisch | words `λογος` | 2 | 5 ms | 0 ms |
+| Tisch | phrase `εν αρχη` | 2 | 4 ms | 0 ms |
+| OSHB | words `בראשית ברא` | 1 | 5 ms | 0 ms |
+| OSHB | Strong's `H430` | 34 | 17 ms | 1 ms |
+
+The first search of the run is slower than the later ones. The times are for every hit in one call; the app asks for 100 at a time.
+
+**Index build for the BSB: 13.3 s on the phone, 1.8 s in the sandbox** (2.5 MB index, one run each). It happens once per Bible, in the background. This is far slower than the 1.5 to 2 s per Bible of the first spike on the same phone. The two indexed different modules with different code (the app's build reads each verse as a parsed document), and where the time goes has not been measured. Look at it in the mobile milestone (M4).
+
 ## Other modules tried
 
 These were run locally as extra checks. Their figures are not in the tables above. No module file or module text is committed.
@@ -123,4 +146,4 @@ These were run locally as extra checks. Their figures are not in the tables abov
 
 ## Not done
 
-- Building for iOS (3.3): needs a Mac. A search inside a real Tauri app on Android (as opposed to a command-line program) was not tested.
+- Building for iOS (3.3): needs a Mac. A search inside a real Tauri app on Android was not tested: the app does not build for Android yet (no mobile entry point, a folder picker that only exists on desktop), and its import cannot read the addresses Android's file picker returns.
