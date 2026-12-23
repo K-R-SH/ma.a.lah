@@ -4,10 +4,10 @@ context: |
   Project: ma.a.lah, a rewrite of STEP (Bible study app) as a Tauri + React (shadcn/ui) app,
   on top of jsword-rs, a Rust port of JSword (SWORD module reader). Reference code: the
   STEPBible/step and STEPBible/jsword repositories (Java), used for behaviour only.
-  Platforms in order: desktop, then mobile, then web.
+  Platforms in order: desktop, then mobile. Web is on hold. Offline use comes first.
   Constraints that cannot be read from code:
   - Core crates (jsword-rs, step-core) must not depend on Tauri, and must reach module files
-    through a storage interface, so mobile and web stay possible.
+    through a storage interface, so mobile (and a later web build) stay possible.
   - Parity with the Java reference is proved by golden tests recorded from Java output.
   - Verse text is parsed into a typed document tree. There is no XSLT.
   - Search uses Tantivy unless the planned spike rejects it. Indexes are rebuilt locally.

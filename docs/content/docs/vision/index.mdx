@@ -5,22 +5,22 @@ description: Why this project exists, what it will and will not do.
 
 ## Vision
 
-A fast, offline-first Bible study app on Tauri and React, built on a Rust library that reads SWORD modules. It starts on desktop, then moves to mobile and later to the web.
+A fast, offline-first Bible study app on Tauri and React, built on a Rust library that reads SWORD modules. It starts on desktop, then moves to mobile. It aims to offer close to all of STEP offline. Online use stays with STEP's own web app.
 
 ## Goals
 
 1. **Desktop parity (in stages).** Offer the everyday reading and study features of STEP Desktop, in the order set by the [milestones](/docs/vision/milestones).
 2. **A reusable Rust library.** `jsword-rs` is a standalone crate with no UI knowledge, so other projects can use it.
-3. **One core for every platform.** The same Rust crates serve desktop, mobile and web.
+3. **One core for every platform.** The same Rust crates serve desktop and mobile.
 4. **A modern interface.** React and shadcn/ui, designed for touch from the start.
 5. **Provable correctness.** The Rust code is tested against the output of the Java reference code.
 
 ## Non-goals (for now)
 
 - Reproducing STEP's server, JSPs or REST layer. They are replaced by Tauri commands.
-- A hosted multi-user website. This comes last, as milestone M5.
+- A hosted website or web build. STEP already has one, so ours is on hold.
 - Byte-for-byte compatibility with JSword's Lucene indexes. Indexes are rebuilt.
-- Every feature in STEP. See the [cut list](/docs/inventory/cut-list).
+- STEP's server side, such as accounts and support forms. See the [cut list](/docs/inventory/cut-list).
 
 ## Users (Proposed, to confirm)
 

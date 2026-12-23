@@ -9,7 +9,7 @@ Readers want to keep what they find: notes, highlights and bookmarks. They also 
 - Bookmarks, highlights and notes stored on the device.
 - Cross-references for a verse, from installed data.
 
-Out of scope: syncing between devices, sharing notes, timelines and maps (deferred, see the cut list), collaborative features.
+Out of scope: syncing between devices, sharing notes, timelines and maps (M5), collaborative features.
 
 Milestone: M3.
 
