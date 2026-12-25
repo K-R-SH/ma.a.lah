@@ -50,3 +50,13 @@ test("a pane handle drags the line between two versions", async ({ page }) => {
   await page.mouse.up();
   await expect(handle).not.toHaveAttribute("aria-valuenow", "50");
 });
+
+test("a verse far down is brought into view in Parallel", async ({ page }) => {
+  await page.goto("#/read/BSB/Ps/119?with=KJV&v=100");
+  const verse = page.locator("#v100");
+  await expect(verse).toBeInViewport();
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("link", { name: "Search" }).click();
+  await main.getByRole("link", { name: "Read" }).click();
+  await expect(verse).toBeInViewport();
+});
