@@ -13,7 +13,8 @@
     "types": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "contrast": "node e2e/contrast.mjs"
+    "contrast": "node e2e/contrast.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.1",
     "@testing-library/jest-dom": "^8.0.0",

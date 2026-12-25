@@ -12,6 +12,8 @@ export default defineConfig({
   build: { target: "es2022", outDir: "dist", emptyOutDir: true },
   test: {
     environment: "jsdom",
+    // The specs in e2e/ are Playwright's.
+    include: ["src/**/*.test.{ts,tsx}"],
     globals: true,
     setupFiles: ["src/test/setup.ts"],
     css: false,
