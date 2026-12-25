@@ -162,3 +162,29 @@ describe("ChapterView", () => {
     expect(container.querySelector("#p2-v4")).not.toBeNull();
   });
 });
+
+describe("ChapterView spacing", () => {
+  const verse = (number: number): Inline => ({ type: "verse", number });
+  const note: Inline = {
+    type: "note",
+    number: 1,
+    label: "a",
+    kind: "footnote",
+    children: [text("A note.")],
+  };
+
+  it("puts a space before a verse number when the module has none", () => {
+    const { container } = view([
+      { type: "paragraph", children: [verse(1), text("I shall not want."), verse(2), text("He")] },
+    ]);
+    expect(container.textContent).toContain("want. 2He");
+  });
+
+  it("keeps closing punctuation before an opened note", () => {
+    const { container } = view([
+      { type: "paragraph", children: [verse(3), text("again"), note, text(".” Then")] },
+    ]);
+    const marker = container.querySelector("button");
+    expect(marker?.nextSibling?.textContent).toBe(".”");
+  });
+});

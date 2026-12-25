@@ -27,9 +27,13 @@ export function useRememberPlace(
     // the next time Parallel is turned on.
     const shown = also.length > 0;
     const parallel = keepParallel ? reading.parallel : shown;
+    // Alone, the versions of the last Parallel are kept and no new one joins them: reading one
+    // version after another is not a choice to compare them. One of them taking the first place
+    // swaps with the version that had it.
+    const [first, ...partners] = reading.modules;
     const others = shown
       ? also
-      : reading.modules.filter((m) => m !== module).slice(0, MAX_VERSIONS - 1);
+      : partners.map((m) => (m === module ? (first ?? m) : m)).slice(0, MAX_VERSIONS - 1);
     const modules = [module, ...others];
     if (
       reading.parallel === parallel &&

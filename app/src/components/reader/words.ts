@@ -56,7 +56,7 @@ export function readWord(el: HTMLElement): PickedWord {
     key: el.getAttribute("data-word-key") ?? "",
     group: groupName(el),
     text: (el.textContent ?? "").trim(),
-    strongs: split(el.getAttribute("data-strongs")),
+    strongs: split(el.getAttribute("data-strongs")).filter((s) => !isTenseNumber(s)),
     lemma: split(el.getAttribute("data-lemma")),
     morph: split(el.getAttribute("data-morph")),
     verse: verseOf(el),
@@ -171,6 +171,16 @@ export function useWordKeys({
     if (el && ref.current) moveStop(el, ref.current);
   }, []);
   return { ref, onClick, onKeyDown, onFocus };
+}
+
+/**
+ * Numbers above the last dictionary word (G5624, H8674) stand for tense, voice and mood. Some
+ * texts tag verbs with them beside the word's own number; no lexicon explains them.
+ */
+export function isTenseNumber(strongs: string): boolean {
+  const m = /^([GH])0*(\d+)/i.exec(strongs);
+  if (!m) return false;
+  return Number(m[2]) > (m[1]?.toUpperCase() === "G" ? 5624 : 8674);
 }
 
 /** The text a Strong's number is shown with: `H0430` as `H430`. */

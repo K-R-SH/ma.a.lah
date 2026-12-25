@@ -30,7 +30,12 @@ const KIND_LABEL: Record<ModuleKind, string> = {
 };
 
 // Browsers have no names for some codes SWORD modules use.
-const LANGUAGE_NAMES: Record<string, string> = { grc: "Greek", heb: "Hebrew", he: "Hebrew" };
+const LANGUAGE_NAMES: Record<string, string> = {
+  grc: "Greek",
+  heb: "Hebrew",
+  he: "Hebrew",
+  hbo: "Hebrew",
+};
 
 export function languageName(code: string): string {
   const known = LANGUAGE_NAMES[code.toLowerCase()];

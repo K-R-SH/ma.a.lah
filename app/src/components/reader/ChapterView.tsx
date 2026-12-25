@@ -22,6 +22,8 @@ interface Walk {
   opts: ViewOptions;
   verse: number;
   seq: number;
+  /** The run of text drawn so far ends in white space, or nothing is drawn in it yet. */
+  spaced: boolean;
 }
 
 const key = (w: Walk, kind: string) => `${kind}-${w.seq++}`;
@@ -75,7 +77,16 @@ function Marked({ on, faded, children }: { on: boolean; faded: boolean; children
 }
 
 /** The design system's boxed note marker; it opens its text right below, in the flow of the verse. */
-function Note({ label, children }: { label: string; children: ReactNode }) {
+function Note({
+  label,
+  tail,
+  children,
+}: {
+  label: string;
+  /** Punctuation right after the marker, drawn before the opened text. */
+  tail?: ReactNode;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -88,6 +99,7 @@ function Note({ label, children }: { label: string; children: ReactNode }) {
       >
         {label}
       </button>
+      {tail}
       {open ? (
         <span
           role="note"
@@ -135,20 +147,29 @@ function WordButton({
   );
 }
 
-function inlineNode(node: Inline, w: Walk): ReactNode {
+function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
   switch (node.type) {
     case "verse": {
       w.verse = node.number;
       const id = `${w.opts.idPrefix ?? "v"}${node.number}`;
+      // Some modules put no space between the end of a verse and the start of the next.
+      const gap = w.spaced ? null : " ";
+      w.spaced = true;
       // The anchor stays when the numbers are hidden, so a place can still be scrolled to.
-      return w.opts.settings.verseNumbers ? (
-        <VerseNumber key={key(w, "v")} n={node.number} id={id} />
-      ) : (
-        <span key={key(w, "v")} id={id} data-verse={node.number} />
+      return (
+        <Fragment key={key(w, "v")}>
+          {gap}
+          {w.opts.settings.verseNumbers ? (
+            <VerseNumber n={node.number} id={id} />
+          ) : (
+            <span id={id} data-verse={node.number} />
+          )}
+        </Fragment>
       );
     }
     case "text": {
       const id = key(w, "t");
+      if (node.text) w.spaced = /\s$/.test(node.text);
       return (
         <Marked key={id} on={isMarked(w)} faded={!!w.opts.faded}>
           {withMarks(node.marks, node.text, w.opts.settings.redLetters, id)}
@@ -186,8 +207,9 @@ function inlineNode(node: Inline, w: Walk): ReactNode {
     case "note": {
       // The text of a note is not marked, and does not move the verse the walk is at.
       const inner = inlineList(node.children, { ...w, opts: { ...w.opts, marked: null } });
+      w.spaced = false;
       return (
-        <Note key={key(w, "n")} label={node.label}>
+        <Note key={key(w, "n")} label={node.label} tail={tail}>
           {inner}
         </Note>
       );
@@ -201,11 +223,32 @@ function inlineNode(node: Inline, w: Walk): ReactNode {
   }
 }
 
+/** Punctuation that closes what came before a note marker, such as `.”`. */
+const CLOSING = /^[\p{Pe}\p{Pf}\p{Po}"']+/u;
+
 function inlineList(nodes: Inline[], w: Walk): ReactNode[] {
-  return nodes.map((n) => inlineNode(n, w));
+  const out: ReactNode[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i] as Inline;
+    const next = nodes[i + 1];
+    const closing = node.type === "note" && next?.type === "text" && CLOSING.exec(next.text)?.[0];
+    if (!closing || next?.type !== "text") {
+      out.push(inlineNode(node, w));
+      continue;
+    }
+    // The punctuation stays on the marker's line, so an open note does not push it below.
+    const tail = inlineNode({ ...next, text: closing }, w);
+    out.push(inlineNode(node, w, tail));
+    w.spaced = /\s$/.test(closing);
+    const rest = next.text.slice(closing.length);
+    if (rest) out.push(inlineNode({ ...next, text: rest }, w));
+    i++;
+  }
+  return out;
 }
 
 function blockNode(block: Block, w: Walk): ReactNode {
+  w.spaced = true;
   switch (block.type) {
     case "heading": {
       const Tag = (block.level ?? 1) <= 2 ? "h2" : "h3";
@@ -230,15 +273,18 @@ function blockNode(block: Block, w: Walk): ReactNode {
     case "lines":
       return (
         <div key={key(w, "l")} className="mb-3.5">
-          {block.lines.map((line) => (
-            <div
-              key={key(w, "line")}
-              // A line that wraps hangs under its start; each level indents one step further.
-              style={{ paddingInlineStart: `${(line.indent + 1) * 1.5}em`, textIndent: "-1.5em" }}
-            >
-              {inlineList(line.children, w)}
-            </div>
-          ))}
+          {block.lines.map((line) => {
+            w.spaced = true;
+            return (
+              <div
+                key={key(w, "line")}
+                // A line that wraps hangs under its start; each level indents one step further.
+                style={{ paddingInlineStart: `${(line.indent + 1) * 1.5}em`, textIndent: "-1.5em" }}
+              >
+                {inlineList(line.children, w)}
+              </div>
+            );
+          })}
         </div>
       );
   }
@@ -246,7 +292,7 @@ function blockNode(block: Block, w: Walk): ReactNode {
 
 /** Draw blocks of a chapter. Pure: the same chapter and options draw the same page. */
 export function Blocks({ blocks, opts }: { blocks: Block[]; opts: ViewOptions }) {
-  const w: Walk = { opts, verse: 0, seq: 0 };
+  const w: Walk = { opts, verse: 0, seq: 0, spaced: true };
   return <>{blocks.map((b) => blockNode(b, w))}</>;
 }
 

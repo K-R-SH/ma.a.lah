@@ -96,6 +96,16 @@ describe("Parallel: the screen", () => {
     expect(api.state.reading.modules).toEqual(["BSB", "KJV", "WEB"]);
   });
 
+  it("does not add a version read alone to the ones compared", async () => {
+    const api = createFakeApi({
+      modules: manyBibles(),
+      reading: { modules: ["BSB", "KJV"], parallel: false, place: { book: "John", chapter: 3 } },
+    });
+    renderApp(api, "/read/WEB/John/3");
+    await opened("John 3");
+    await waitFor(() => expect(api.state.reading.modules).toEqual(["WEB", "KJV"]));
+  });
+
   it("comes back as it was left", async () => {
     const api = createFakeApi({
       reading: {

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeApi, sampleModules } from "@/ipc/fake";
 import { mockColorScheme, renderApp } from "@/test/render";
+import { languageName } from "./Library";
 
 beforeEach(() => mockColorScheme(false));
 
@@ -197,5 +198,11 @@ describe("Library", () => {
     expect(
       await screen.findByText(/Adding the modules that come with the app: BSB \(1 of 3\)/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("languageName", () => {
+  it("names the Hebrew of OSHB", () => {
+    expect(languageName("hbo")).toBe("Hebrew");
   });
 });

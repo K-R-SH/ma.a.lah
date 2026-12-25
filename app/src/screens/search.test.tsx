@@ -205,3 +205,21 @@ describe("the word study and search", () => {
     expect(screen.queryByText("In the New Testament")).not.toBeInTheDocument();
   });
 });
+
+describe("Search: what is typed", () => {
+  it("takes a Strong's number typed among words as a number search", async () => {
+    const api = open("?q=G509");
+    await waitFor(() =>
+      expect(api.state.searches.at(-1)).toMatchObject({ mode: "strongs", text: "G509" }),
+    );
+  });
+
+  it("does not add a second article to a version's name", async () => {
+    const byz = { description: "The New Testament in Greek" };
+    const api = createFakeApi();
+    const modules = await api.listModules();
+    Object.assign(modules.find((m) => m.id === "BSB") ?? {}, byz);
+    renderApp({ ...api, listModules: () => Promise.resolve(modules) }, "/search?q=zzzz");
+    expect(await screen.findByText(/No verse of The New Testament in Greek/)).toBeInTheDocument();
+  });
+});

@@ -274,6 +274,22 @@ fn every_entry_put_back_together_is_the_source_text() {
             ]
             .concat();
             let whole = format!("{lead}{}{split_text}", parts.concat());
+            // The Chinese notes in some Greek pronunciations are put into English, so for those
+            // entries only the text after the pronunciation can be compared.
+            if raw.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)) {
+                assert!(
+                    !whole
+                        .chars()
+                        .any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)),
+                    "{id} {key}"
+                );
+                assert!(
+                    bare_source(&raw, true).ends_with(&bare(&split_text).replace(['{', '}'], "")),
+                    "{id} {key}"
+                );
+                checked += 1;
+                continue;
+            }
             // braces are taken out of the source text, so they are out of this side too
             assert_eq!(
                 bare(&whole).replace(['{', '}'], ""),

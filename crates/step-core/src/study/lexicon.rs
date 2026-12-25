@@ -168,7 +168,78 @@ pub(crate) fn source_from_tei(doc: &Document) -> Source {
     let mut def = None;
     go(&doc.nodes, &mut out, &mut def);
     out.body = def.unwrap_or_else(|| collapse(&osis::plain_text(&doc.nodes)));
+    tidy_alternatives(&mut out);
     out
+}
+
+/// The Chinese notes in StrongsGreek pronunciations, a longer one before any it contains.
+const CHINESE_NOTES: &[(&str, &str)] = &[
+    ("在有气号之前用", "before a rough breathing"),
+    ("在某些时态亦作", "in some tenses also"),
+    ("在母音前用", "before a vowel"),
+    ("母音前用", "before a vowel"),
+    ("用于母音前", "before a vowel"),
+    ("包括阴性的", "including the feminine"),
+    ("包括阴性", "including the feminine"),
+    ("包含阴性", "including the feminine"),
+    ("包括其比较级", "including its comparative"),
+    ("和其比较级", "and its comparative"),
+    ("和中性的", "and the neuter"),
+    ("及中性", "and the neuter"),
+    ("或是扩充型的", "or lengthened"),
+    ("或是简缩的", "or shortened"),
+    ("或缩写型", "or contracted"),
+    ("和小词", "and the diminutive"),
+    ("缩简型", "contracted"),
+    ("扩展型", "lengthened"),
+    ("中性型", "neuter"),
+    ("变化形", "variant"),
+    ("包括", "including"),
+    ("中性", "neuter"),
+    ("阴性", "feminine"),
+    ("或是", "or"),
+    ("或", "or"),
+    ("和", "and"),
+    ("，", ","),
+    ("；", ";"),
+];
+
+/// Some StrongsGreek entries give two forms, explained in Chinese in the pronunciation
+/// (`ek 或 母音前用 ex ex`), and repeat the second form at the start of the definition
+/// (`or ex ex a primary preposition`). Say the note in English and drop the repeat.
+fn tidy_alternatives(s: &mut Source) {
+    let Some(pron) = &s.pronunciation else {
+        return;
+    };
+    let is_cjk = |c: char| ('\u{3400}'..='\u{9fff}').contains(&c);
+    if !pron.contains(is_cjk) {
+        return;
+    }
+    let english = CHINESE_NOTES
+        .iter()
+        .fold(pron.clone(), |text, (chinese, english)| {
+            text.replace(chinese, &format!(" {english} "))
+        });
+    let english: String = english
+        .chars()
+        .filter(|c| !is_cjk(*c) && !matches!(c, '(' | ')'))
+        .collect();
+    let pron = collapse(&english).replace(" ,", ",").replace(" ;", ";");
+    for word in ["or ", "and "] {
+        let Some(rest) = s.body.strip_prefix(word) else {
+            continue;
+        };
+        // the longest run of leading words that the pronunciation also has
+        let words: Vec<&str> = rest.split(' ').collect();
+        let plain = pron.replace(',', "");
+        if let Some(n) = (1..words.len().min(6)).rev().find(|n| {
+            let run = words[..*n].join(" ").replace(['(', ')', ','], "");
+            format!(" {plain} ").contains(&format!(" {run} "))
+        }) {
+            s.body = words[n..].join(" ");
+        }
+    }
+    s.pronunciation = nonempty(pron);
 }
 
 /// A plain-text entry (StrongsHebrew): the first line is `776  'erets  eh'-rets`, number,
@@ -458,6 +529,13 @@ impl Library {
         } else {
             source_from_plain(&doc)
         };
+        // Numbers kept only as placeholders (tense codes such as G5707) hold `@@@@5707`.
+        if source.body.starts_with("@@@@") {
+            return Err(Error::new(
+                ErrorCode::NoSuchEntry,
+                format!("{} has no entry for {number}.", h.id()),
+            ));
+        }
         // the lexicon of each language is looked for once per entry
         let found: RefCell<HashMap<StrongsLanguage, Option<Arc<Handle>>>> =
             RefCell::new(HashMap::new());
@@ -632,6 +710,41 @@ mod tests {
         assert_eq!(s.transliteration.as_deref(), Some("zoe"));
         assert_eq!(s.pronunciation.as_deref(), Some("dzo-ay'"));
         assert_eq!(s.body, "from 2198; life (literally)");
+    }
+
+    #[test]
+    fn a_second_form_is_not_repeated_in_the_definition() {
+        let entry = |pron: &str, def: &str| {
+            let raw = format!("<orth>ἐκ</orth> <pron>{pron}</pron><def>{def}</def></entryFree>");
+            source_from_tei(&osis::parse(&raw))
+        };
+        let s = entry(
+            "{ek} 或 母音前用 ex {ex}",
+            "\n or  ex  ex\n\n a preposition",
+        );
+        assert_eq!(
+            s.pronunciation.as_deref(),
+            Some("ek or before a vowel ex ex")
+        );
+        assert_eq!(s.body, "a preposition");
+        let s = entry(
+            "{el-as'-sone} 和 elatton (el-at-tone'}",
+            "or elatton el-at-tone' comparative of 1646",
+        );
+        assert_eq!(
+            s.pronunciation.as_deref(),
+            Some("el-as'-sone and elatton el-at-tone'")
+        );
+        assert_eq!(s.body, "comparative of 1646");
+        let s = entry("{ho} 包括阴性的 he {hay}, 和中性的 to {to}", "he hay");
+        assert_eq!(
+            s.pronunciation.as_deref(),
+            Some("ho including the feminine he hay, and the neuter to to")
+        );
+        assert_eq!(s.body, "he hay");
+        // an entry without a Chinese note is left as it is
+        let s = entry("{a}", "or a thing");
+        assert_eq!(s.body, "or a thing");
     }
 
     #[test]
