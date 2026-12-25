@@ -1,17 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, memo, type ReactNode } from "react";
 import { Scripture } from "@/components/ds/Scripture";
 import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
 import type { WordStudy } from "@/components/reader/words";
 import type { Cell, ParallelPane, ParallelRow } from "@/ipc/types";
 
-/** The text of one cell, in the direction and language of its version. */
-export function CellBody({
-  cell,
-  pane,
-  settings,
-  prefix,
-  study,
-}: {
+interface CellBodyProps {
   cell: Cell | undefined;
   pane: ParallelPane;
   settings: ViewOptions["settings"];
@@ -19,7 +12,29 @@ export function CellBody({
   prefix: string;
   /** Which word of the word study is chosen, and where this cell's words belong. */
   study?: WordStudy;
-}) {
+}
+
+/** `study` is made anew on each draw, so it is compared by what it says. */
+const sameCell = (a: CellBodyProps, b: CellBodyProps) =>
+  a.cell === b.cell &&
+  a.pane === b.pane &&
+  a.settings === b.settings &&
+  a.prefix === b.prefix &&
+  a.study?.selected === b.study?.selected &&
+  a.study?.group === b.study?.group &&
+  a.study?.scope === b.study?.scope;
+
+/**
+ * The text of one cell, in the direction and language of its version. Memoised: dragging a pane
+ * handle redraws the grid many times a second, and the text of the cells does not change.
+ */
+export const CellBody = memo(function CellBody({
+  cell,
+  pane,
+  settings,
+  prefix,
+  study,
+}: CellBodyProps) {
   if (cell?.kind !== "text") return null;
   return (
     // The row has its own padding, so the last block does not add a gap of its own.
@@ -35,7 +50,7 @@ export function CellBody({
       />
     </div>
   );
-}
+}, sameCell);
 
 /** Whether the row is one of the verses being pointed at (`?v=16-18`, in the first version). */
 export function isMarked(
