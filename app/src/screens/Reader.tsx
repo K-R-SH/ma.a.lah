@@ -11,10 +11,10 @@ import { VersionDialog } from "@/components/reader/VersionDialog";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
-import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
+import { useAddressPlace, useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import type { Place } from "@/ipc/types";
-import { parseVerseParam, parseWithParam, readPath } from "@/lib/place";
+import { parseWithParam, readPath } from "@/lib/place";
 import { Parallel } from "@/screens/Parallel";
 
 /** No other versions beside the one being read. */
@@ -103,17 +103,7 @@ function ChapterScreen({
 }) {
   const navigate = useNavigate();
   const phone = useMediaQuery(PHONE);
-  const [search] = useSearchParams();
-  const verseParam = search.get("v");
-  const range = useMemo(() => parseVerseParam(verseParam), [verseParam]);
-  const place = useMemo<Place>(
-    () => ({
-      book,
-      chapter: chapterNo,
-      ...(range ? { verse: range.from, verseEnd: range.to } : {}),
-    }),
-    [book, chapterNo, range],
-  );
+  const { place, range } = useAddressPlace(book, chapterNo);
   const chapter = useChapter(module, book, chapterNo);
   const data = chapter.data;
   const books = useBooks(module);
@@ -146,7 +136,7 @@ function ChapterScreen({
     <div className="flex min-h-full">
       <div className="@container flex min-w-0 flex-1 flex-col">
         <ReaderBar
-          title={data?.title ?? `${nameOf(book)} ${chapterNo}`}
+          title={title}
           module={module}
           previous={data?.previous ?? null}
           next={data?.next ?? null}
@@ -167,7 +157,7 @@ function ChapterScreen({
             {data?.bookName ?? nameOf(book)}
           </p>
           <h1
-            aria-label={data?.title ?? `${nameOf(book)} ${chapterNo}`}
+            aria-label={title}
             style={{
               font: "600 36px/44px var(--font-display)",
               letterSpacing: "-.01em",

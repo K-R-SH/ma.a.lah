@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
@@ -12,11 +12,11 @@ import { VersionsDialog } from "@/components/reader/VersionsDialog";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { useElementWidth } from "@/hooks/media";
 import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
-import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
+import { useAddressPlace, useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { ParallelChapter, Place } from "@/ipc/types";
-import { parseVerseParam, readPath } from "@/lib/place";
+import { readPath } from "@/lib/place";
 
 /** The most versions side by side. */
 const MAX_PANES = 4;
@@ -61,17 +61,7 @@ export function Parallel({
 }) {
   const api = useApi();
   const navigate = useNavigate();
-  const [search] = useSearchParams();
-  const verseParam = search.get("v");
-  const range = useMemo(() => parseVerseParam(verseParam), [verseParam]);
-  const place = useMemo<Place>(
-    () => ({
-      book,
-      chapter: chapterNo,
-      ...(range ? { verse: range.from, verseEnd: range.to } : {}),
-    }),
-    [book, chapterNo, range],
-  );
+  const { place, range } = useAddressPlace(book, chapterNo);
   const versions = useMemo(() => [module, ...also], [module, also]);
   const box = useRef<HTMLDivElement>(null);
   const width = useElementWidth(box);

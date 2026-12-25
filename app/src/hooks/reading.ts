@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
+import { parseVerseParam, placeOf, samePlace } from "@/lib/place";
 
 const MAX_VERSIONS = 4;
 
@@ -9,6 +11,15 @@ export const MARK_MS = 2500;
 
 export const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The place in the address, and its verses as a range (`?v=16-18`). */
+export function useAddressPlace(book: string, chapter: number) {
+  const [search] = useSearchParams();
+  const verses = search.get("v");
+  const range = useMemo(() => parseVerseParam(verses), [verses]);
+  const place = useMemo(() => placeOf(book, chapter, range), [book, chapter, range]);
+  return { place, range };
+}
 
 /** Remember where the person is, once the chapter has opened. */
 export function useRememberPlace(
@@ -33,9 +44,8 @@ export function useRememberPlace(
     const modules = [module, ...others];
     if (
       reading.parallel === parallel &&
-      samePlace(reading.place, place) &&
-      reading.modules.length === modules.length &&
-      reading.modules.every((m, i) => m === modules[i])
+      reading.modules.join() === modules.join() &&
+      samePlace(reading.place, place)
     )
       return;
     remember({ modules, parallel, place });
@@ -54,11 +64,9 @@ export function useShowVerse(opened: boolean, range: { from: number; to: number 
     if (!opened) return;
     setFaded(false);
     const reduced = prefersReducedMotion();
-    const target = from ? document.getElementById(`v${from}`) : top.current;
-    target?.scrollIntoView?.({
-      block: from ? "center" : "start",
-      behavior: reduced ? "auto" : "smooth",
-    });
+    const behavior = reduced ? "auto" : "smooth";
+    if (from) document.getElementById(`v${from}`)?.scrollIntoView?.({ block: "center", behavior });
+    else top.current?.scrollIntoView?.({ block: "start", behavior });
     if (!from || reduced) return;
     const timer = setTimeout(() => setFaded(true), MARK_MS);
     return () => clearTimeout(timer);

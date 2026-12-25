@@ -7,10 +7,14 @@ import {
   useState,
 } from "react";
 import { findWord } from "@/components/reader/words";
+import { readStored, writeStored } from "@/lib/storage";
 
 const KEY = "maalah.dock-height";
 const MIN = 180;
 const STEP = 24;
+
+/** The height of the sticky bar over the text. */
+const BAR = 68;
 
 /** The most the dock may take: the rest is left for the text. */
 const most = () => Math.max(MIN, Math.round(window.innerHeight * 0.7));
@@ -19,13 +23,8 @@ const most = () => Math.max(MIN, Math.round(window.innerHeight * 0.7));
 const first = () => Math.min(330, Math.round(window.innerHeight * 0.45));
 
 function stored(): number {
-  try {
-    const n = Number(localStorage.getItem(KEY));
-    if (Number.isFinite(n) && n > 0) return n;
-  } catch {
-    // no storage: the first height is used
-  }
-  return first();
+  const n = Number(readStored(KEY));
+  return Number.isFinite(n) && n > 0 ? n : first();
 }
 
 /**
@@ -40,11 +39,7 @@ function useDockHeight() {
   /** A change is done at `at` (the height now, unless a key has just changed it). */
   const done = (at = height) => {
     setSettled((n) => n + 1);
-    try {
-      localStorage.setItem(KEY, String(at));
-    } catch {
-      // no storage: the height lasts until the window closes
-    }
+    writeStored(KEY, String(at));
   };
   return { height: Math.min(height, most()), set, done, settled, clamp };
 }
@@ -56,7 +51,7 @@ function reveal(key: string, dock: HTMLElement) {
   if (!word || !page) return;
   const rect = word.getBoundingClientRect();
   if (rect.height === 0) return; // no layout (a test)
-  const bar = page.getBoundingClientRect().top + 68; // the sticky bar
+  const bar = page.getBoundingClientRect().top + BAR;
   const edge = dock.getBoundingClientRect().top - 12;
   // Never so far that the word goes under the bar.
   if (rect.bottom > edge)

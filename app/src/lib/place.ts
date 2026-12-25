@@ -20,6 +20,23 @@ export function readPath(module: string, place: Place, also: readonly string[] =
   return query.length > 0 ? `${base}?${query.join("&")}` : base;
 }
 
+/** The place an address names: the chapter, with the verses of `?v=` when there are any. */
+export function placeOf(
+  book: string,
+  chapter: number,
+  range: { from: number; to: number } | null,
+): Place {
+  return { book, chapter, ...(range ? { verse: range.from, verseEnd: range.to } : {}) };
+}
+
+/** Verse numbers are optional in a place. */
+const agree = (a?: number, b?: number) => !a || !b || a === b;
+
+export function samePlace(a: Place | null | undefined, b: Place | null | undefined): boolean {
+  if (!a || !b || a.book !== b.book || a.chapter !== b.chapter) return false;
+  return agree(a.verse, b.verse) && agree(a.verseEnd, b.verseEnd);
+}
+
 /** The versions in `?with=`, without repeats and at most three. */
 export function parseWithParam(value: string | null, base: string): string[] {
   const out: string[] = [];

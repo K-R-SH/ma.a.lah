@@ -7,7 +7,6 @@ import type {
   AppError,
   ImportProgress,
   InstallProgress,
-  Place,
   ReadingState,
   SearchQuery,
   Settings,
@@ -214,17 +213,6 @@ export function useRememberReading() {
   });
   const { mutate } = mutation; // stable between renders, so effects that call it do not loop
   return mutate;
-}
-
-export function samePlace(a: Place | null | undefined, b: Place | null | undefined): boolean {
-  return (
-    !!a &&
-    !!b &&
-    a.book === b.book &&
-    a.chapter === b.chapter &&
-    a.verse === b.verse &&
-    a.verseEnd === b.verseEnd
-  );
 }
 
 export function useAppInfo() {
