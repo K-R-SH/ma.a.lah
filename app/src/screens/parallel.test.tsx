@@ -466,7 +466,8 @@ describe("Parallel: accessibility", () => {
     await screen.findByRole("dialog", { name: "Versions side by side" });
     expect(await violations(document.body)).toEqual([]);
     document.documentElement.removeAttribute("data-theme");
-  });
+    // Three axe passes over two panes: just over the 5 s default on a slow CI runner with coverage on.
+  }, 15_000);
 });
 
 /** The Reader's title, once its chapter has arrived. */
