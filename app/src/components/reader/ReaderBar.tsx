@@ -37,7 +37,7 @@ export function ReaderBar({
   const { update } = useUpdateSettings();
   const rail = useRail();
   return (
-    <header className="sticky top-0 z-10 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
+    <header className="sticky top-0 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
       <span className="hidden sm:contents">
         <IconButton
           icon="panel"
