@@ -119,7 +119,8 @@
 .ml-menu__sep{height:1px;margin:4px 0;background:var(--hairline)}
 
 /* Overlay, dialog and sheet */
-.ml-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.ml-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:rgba(38,35,28,.55)}
+[data-theme="dark"] .ml-overlay:not(.ml-overlay--inline){background:rgba(0,0,0,.6)}
 .ml-overlay--sheet{align-items:flex-end;padding:0}
 .ml-overlay--inline{position:static;display:block;padding:0;background:none}
 .ml-dialog,.ml-sheet{position:relative;display:flex;flex-direction:column;background:var(--surface-raised);color:var(--ink);border:1px solid var(--control-border);box-shadow:var(--shadow-2);box-sizing:border-box;font-family:var(--font-sans);outline:0}

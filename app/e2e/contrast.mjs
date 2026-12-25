@@ -63,6 +63,14 @@ const SCREENS = [
       await page.getByText("An invented").waitFor();
     },
   },
+  {
+    name: "Word study, pointer on Search",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      await openWord(page);
+      await page.getByRole("link", { name: /^Search G/ }).hover();
+    },
+  },
   // Side by side is for wide windows; on a phone the address opens the Reader (design: M4).
   { name: "Parallel", hash: "#/read/BSB/John/3?with=KJV&v=2" },
   {

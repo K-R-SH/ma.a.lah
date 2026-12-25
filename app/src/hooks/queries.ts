@@ -84,6 +84,9 @@ export function useRemoveModule() {
     mutationFn: (id: string) => api.removeModule(id),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.modules });
+      // Nothing read from the removed module, or the place that names it, may be shown again.
+      for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["books"]])
+        qc.removeQueries({ queryKey });
       qc.invalidateQueries({ queryKey: keys.study });
       qc.invalidateQueries({ queryKey: keys.found });
     },

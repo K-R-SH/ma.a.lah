@@ -105,6 +105,20 @@ describe("theme", () => {
 });
 
 describe("the sidebar", () => {
+  it("hides on the Reader only, so no screen is left without a way out", async () => {
+    localStorage.setItem("maalah.sidebar-hidden", "1");
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await screen.findByRole("button", { name: "Show sidebar" });
+    expect(document.querySelector(".ml-rail")).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Text and display settings" }));
+    await screen.findByRole("heading", { name: "Settings" });
+    expect(document.querySelector(".ml-rail")).not.toBeNull();
+    await user.click(inRail("Read"));
+    await screen.findByRole("button", { name: "Show sidebar" });
+    expect(document.querySelector(".ml-rail")).toBeNull();
+  });
+
   it("is hidden from the Reader bar for more room, comes back, and is remembered", async () => {
     const user = userEvent.setup();
     const first = renderApp(createFakeApi(), "/read/BSB/John/3");

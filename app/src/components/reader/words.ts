@@ -98,6 +98,16 @@ function moveStop(to: HTMLElement, root: HTMLElement) {
   for (const w of groupOf(root, groupName(to))) w.setAttribute("tabindex", w === to ? "0" : "-1");
 }
 
+/** A word is a span with the role of a button, so Enter and Space are handled here. */
+function openWithKey(e: KeyboardEvent, onPick: (word: PickedWord, byKeyboard: boolean) => void) {
+  if (e.key !== "Enter" && e.key !== " ") return false;
+  const word = (e.target as Element).closest<HTMLElement>(WORDS);
+  if (!word || e.altKey || e.ctrlKey || e.metaKey) return false;
+  e.preventDefault();
+  onPick(readWord(word), true);
+  return true;
+}
+
 /**
  * What a run of text with words needs: a press on a word picks it, Left and Right move between
  * the words (Right is the next word, also in a right-to-left text where it points the other way),
@@ -138,6 +148,7 @@ export function useWordKeys({
         }
         return;
       }
+      if (openWithKey(e, onPick)) return;
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+arrow turns the page
       const el = (e.target as Element).closest<HTMLElement>(WORDS);
@@ -153,7 +164,7 @@ export function useWordKeys({
       moveStop(to, root);
       to.focus();
     },
-    [selected, onClose],
+    [selected, onPick, onClose],
   );
   const onFocus = useCallback((e: FocusEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(WORDS);

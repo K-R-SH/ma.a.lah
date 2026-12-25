@@ -117,6 +117,10 @@ a.ml-tab {
 a.ml-btn:hover {
   color: var(--ink);
 }
+/* A filled button keeps its own text colour, or it vanishes into the fill. */
+a.ml-btn--primary:hover {
+  color: var(--on-brand);
+}
 .ml-rail__link[aria-disabled="true"],
 .ml-tab[aria-disabled="true"] {
   cursor: default;
