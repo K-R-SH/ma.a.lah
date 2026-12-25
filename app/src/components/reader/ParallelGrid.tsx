@@ -4,6 +4,7 @@ import { Icon } from "@/components/ds/Icon";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
 import { type PickedWord, useWordKeys } from "@/components/reader/words";
+import { useNextFrame } from "@/hooks/frame";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -102,11 +103,18 @@ export function ParallelGrid({
       return next;
     });
   const before = (i: number) => fr.slice(0, i).reduce((a, b) => a + b, 0);
+  const nextFrame = useNextFrame();
 
   const onMove = (i: number) => (e: PointerEvent) => {
     if (dragging !== i || !wrap.current) return;
     const rect = wrap.current.getBoundingClientRect();
-    resize(i, (e.clientX - rect.left) / rect.width - before(i));
+    const left = (e.clientX - rect.left) / rect.width - before(i);
+    // The pointer can report faster than the screen draws; only the last place counts.
+    nextFrame.run(() => resize(i, left));
+  };
+  const drop = () => {
+    nextFrame.flush();
+    setDragging(null);
   };
   const onKey = (i: number) => (e: KeyboardEvent) => {
     const to = keyedShare(e.key, fr[i] ?? 0);
@@ -146,8 +154,8 @@ export function ParallelGrid({
               setDragging(i);
             }}
             onPointerMove={onMove(i)}
-            onPointerUp={() => setDragging(null)}
-            onPointerCancel={() => setDragging(null)}
+            onPointerUp={drop}
+            onPointerCancel={drop}
             onKeyDown={onKey(i)}
           >
             <span className="sticky top-[45vh] self-start">
@@ -243,6 +251,8 @@ export function ParallelGrid({
                   data-span={span}
                   className={cn(
                     "border-t border-t-[var(--hairline)] py-3 transition-colors",
+                    // Rows off screen are not laid out, so a long chapter stays quick to resize.
+                    "[contain-intrinsic-block-size:auto_120px] [content-visibility:auto]",
                     p < count - 1 && "border-r border-r-[var(--hairline)]",
                     isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
                   )}

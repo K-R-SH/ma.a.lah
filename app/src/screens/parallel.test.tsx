@@ -228,8 +228,10 @@ describe("Parallel: the panes", () => {
     const wrap = handle.parentElement as HTMLElement;
     wrap.getBoundingClientRect = () => ({ left: 100, width: 1000 }) as DOMRect;
     fireEvent.pointerDown(handle, { pointerId: 1 });
+    // Two moves before the screen draws again: the last one counts.
+    fireEvent.pointerMove(handle, { clientX: 900 });
     fireEvent.pointerMove(handle, { clientX: 400 });
-    expect(handle).toHaveAttribute("aria-valuenow", "30");
+    await waitFor(() => expect(handle).toHaveAttribute("aria-valuenow", "30"));
     fireEvent.pointerUp(handle);
     fireEvent.pointerMove(handle, { clientX: 800 });
     expect(handle).toHaveAttribute("aria-valuenow", "30");
