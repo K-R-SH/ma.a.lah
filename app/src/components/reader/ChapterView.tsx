@@ -100,7 +100,11 @@ function Note({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** A word that opens the word study: a button, so the keyboard and screen readers reach it. */
+/**
+ * A word that opens the word study, so the keyboard and screen readers reach it. It is a `span`
+ * with the role of a button, not a `<button>`: a button never breaks across lines, so a tagged
+ * phrase would wrap as a block and leave its punctuation behind (useWordKeys handles Enter and Space).
+ */
 function WordButton({
   wordKey,
   selected,
@@ -113,8 +117,9 @@ function WordButton({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    // biome-ignore lint/a11y/useSemanticElements: a <button> cannot break across lines
+    <span
+      role="button"
       className="ml-sw"
       // Which word holds the tab stop is kept on the page (see useWordKeys), so this stays -1.
       tabIndex={-1}
@@ -126,7 +131,7 @@ function WordButton({
       data-morph={data.morph || undefined}
     >
       {children}
-    </button>
+    </span>
   );
 }
 
@@ -281,7 +286,7 @@ export function ChapterView({
       <Scripture
         study={opts.settings.studyMarks}
         // A mark that is not a button (a word with no data, or Study marks without a panel) does nothing.
-        className="[&_span.ml-sw]:pointer-events-none [&_span.ml-sw]:cursor-default"
+        className="[&_span.ml-sw:not([role=button])]:pointer-events-none [&_span.ml-sw:not([role=button])]:cursor-default"
         // The column is set by the screen; the design system's narrower default would leave it ragged.
         style={{
           fontSize: textSize,

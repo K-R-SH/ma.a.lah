@@ -315,6 +315,18 @@ describe("Word study: keyboard", () => {
     await waitFor(() => expect(words[1]).toHaveFocus());
   });
 
+  it("opens with Space too, and a word can wrap like text", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    const first = screen.getByRole("button", { name: "again" });
+    // A <button> never breaks across lines, which left punctuation behind.
+    expect(first.tagName).toBe("SPAN");
+    first.focus();
+    await user.keyboard(" ");
+    expect(card()).toBeInTheDocument();
+  });
+
   it("keeps the focus in the text when the word is opened with the mouse", async () => {
     renderApp(createFakeApi(study), "/read/BSB/John/3");
     await opened("John 3");

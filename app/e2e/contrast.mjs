@@ -63,6 +63,25 @@ const SCREENS = [
       await page.getByText("An invented").waitFor();
     },
   },
+  {
+    name: "Word study, pointer on Search",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      await openWord(page);
+      await page.getByRole("link", { name: /^Search G/ }).hover();
+    },
+  },
+  {
+    // A real click: a style that turns the pointer off on a word only shows in a browser.
+    name: "Parallel, word study",
+    hash: "#/read/BSB/John/3?with=KJV",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Study marks" }).click();
+      await page.locator(".ml-sw[role=button]").first().click({ timeout: 5000 });
+      await page.getByRole("region", { name: "Word study" }).waitFor();
+    },
+    wide: true,
+  },
   // Side by side is for wide windows; on a phone the address opens the Reader (design: M4).
   { name: "Parallel", hash: "#/read/BSB/John/3?with=KJV&v=2" },
   {

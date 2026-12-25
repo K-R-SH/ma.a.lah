@@ -59,6 +59,23 @@ describe("Library", () => {
     expect(bsb.getByText(/The app needs at least one Bible/)).toBeInTheDocument();
   });
 
+  it("does not show a removed Bible again from the Read tab", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/KJV/John/3");
+    await screen.findByRole("button", { name: "Version KJV. Change version" });
+    const tab = (name: string) => screen.getAllByRole("link", { name })[0] as HTMLElement;
+    await user.click(tab("Library"));
+    await screen.findByText("King James Version");
+    await user.click(
+      row("King James Version").getByRole("button", { name: "Remove King James Version" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Remove King James Version?" });
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByText("King James Version")).toBeNull());
+    await user.click(tab("Read"));
+    await screen.findByRole("button", { name: "Version BSB. Change version" });
+  });
+
   it("changes nothing when the dialog is cancelled or closed with Escape", async () => {
     const api = createFakeApi();
     renderApp(api, "/library");
