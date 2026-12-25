@@ -15,6 +15,8 @@ export function useScrollKeys(main: RefObject<HTMLElement | null>) {
       const box = main.current;
       if (!box || e.target !== document.body) return;
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      // Shift with an arrow, Home or End grows a text selection.
+      if (e.shiftKey && e.key !== " ") return;
       const page = box.clientHeight * PAGE;
       const by: Record<string, number> = {
         ArrowDown: LINE,

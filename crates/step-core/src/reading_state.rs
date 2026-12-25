@@ -26,6 +26,8 @@ const DEFAULT_BIBLE: &str = "BSB";
 pub struct ReadingState {
     /// The versions shown, in order; the first is the one the Reader shows. Empty means "pick one".
     pub modules: Vec<String>,
+    /// The versions last shown side by side. It stays while one version is read alone.
+    pub compared: Vec<String>,
     /// Show the versions side by side. Needs at least two.
     pub parallel: bool,
     /// The place, in the numbering of the first version. `None` means "the start of John".
@@ -101,12 +103,17 @@ impl Library {
             .filter(|i| kind_of(i) == ModuleKind::Bible)
             .map(|i| i.id().to_owned())
             .collect();
-        let mut modules: Vec<String> = Vec::new();
-        for m in &state.modules {
-            if bibles.contains(m) && !modules.contains(m) && modules.len() < MAX_VERSIONS {
-                modules.push(m.clone());
+        let installed = |list: &[String]| {
+            let mut kept: Vec<String> = Vec::new();
+            for m in list {
+                if bibles.contains(m) && !kept.contains(m) && kept.len() < MAX_VERSIONS {
+                    kept.push(m.clone());
+                }
             }
-        }
+            kept
+        };
+        let mut modules = installed(&state.modules);
+        let compared = installed(&state.compared);
         if modules.is_empty() {
             let default = bibles
                 .iter()
@@ -117,6 +124,7 @@ impl Library {
                 None => {
                     return Ok(ReadingState {
                         modules,
+                        compared,
                         parallel: false,
                         place: state.place,
                     })
@@ -143,6 +151,7 @@ impl Library {
         let parallel = state.parallel && modules.len() >= 2;
         Ok(ReadingState {
             modules,
+            compared,
             parallel,
             place: Some(place),
         })

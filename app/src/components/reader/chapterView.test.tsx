@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { createFakeApi } from "@/ipc/fake";
 import type { Block, Chapter, Inline } from "@/ipc/types";
 import { ChapterView, type ViewOptions } from "./ChapterView";
@@ -186,5 +186,22 @@ describe("ChapterView spacing", () => {
     ]);
     const marker = container.querySelector("button");
     expect(marker?.nextSibling?.textContent).toBe(".”");
+  });
+
+  it.each([
+    ["in the same text", [text('"Come')]],
+    [
+      "before a marked word",
+      [
+        text('"'),
+        { type: "word", strongs: ["G1"], lemma: [], morph: [], children: [text("Come")] },
+      ],
+    ],
+  ] as Array<[string, Inline[]]>)("keeps an opening quote with its sentence, %s", (_, after) => {
+    const { container } = view([
+      { type: "paragraph", children: [verse(3), text("said, "), note, ...after] },
+    ]);
+    fireEvent.click(container.querySelector("button") as HTMLElement);
+    expect(container.textContent).toMatch(/A note\..*"Come/);
   });
 });

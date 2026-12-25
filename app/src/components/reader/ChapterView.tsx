@@ -223,15 +223,27 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
   }
 }
 
-/** Punctuation that closes what came before a note marker, such as `.”`. */
-const CLOSING = /^[\p{Pe}\p{Pf}\p{Po}"']+/u;
+/**
+ * Punctuation that closes what came before a note marker, such as `.”`. A straight quote opens
+ * a sentence as well as closing one, so it does not count in front of a letter.
+ */
+const CLOSING = /^(?:(?![¿¡"'])[\p{Pe}\p{Pf}\p{Po}]|["'](?![\p{L}\p{N}]))+/u;
+
+/** The punctuation at the start of `next` that belongs with the marker before it. */
+function closingOf(next: Inline | undefined, after: Inline | undefined): string {
+  if (next?.type !== "text") return "";
+  const found = CLOSING.exec(next.text)?.[0] ?? "";
+  // A straight quote that ends its piece of text may open the word that comes after it.
+  const runsOn = after && after.type !== "verse" && after.type !== "note";
+  return runsOn && found === next.text ? found.replace(/["']+$/, "") : found;
+}
 
 function inlineList(nodes: Inline[], w: Walk): ReactNode[] {
   const out: ReactNode[] = [];
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i] as Inline;
     const next = nodes[i + 1];
-    const closing = node.type === "note" && next?.type === "text" && CLOSING.exec(next.text)?.[0];
+    const closing = node.type === "note" ? closingOf(next, nodes[i + 2]) : "";
     if (!closing || next?.type !== "text") {
       out.push(inlineNode(node, w));
       continue;

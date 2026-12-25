@@ -98,7 +98,8 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
   useEffect(() => setText(q), [q]);
   /** The address with some of it changed; every search is a step that Back undoes. */
   const go = (change: Change) => {
-    const next = { q: text.trim(), mode, in: bible.id, scope, ...change };
+    // The mode asked for, not the one a typed number stands for: the next words are words.
+    const next = { q: text.trim(), mode: asked, in: bible.id, scope, ...change };
     setParams(searchPath(next).split("?")[1] ?? "");
   };
   return { q, mode, scope, bible, text, setText, go };

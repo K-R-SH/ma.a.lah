@@ -498,6 +498,7 @@ fn the_state_survives_a_restart() {
     let saved = core1
         .set_reading_state(ReadingState {
             modules: vec!["Tisch".into(), "ASV".into()],
+            compared: vec![],
             parallel: true,
             place: Some(verse_at("John", 1, 5)),
         })
@@ -526,17 +527,20 @@ fn a_remembered_state_is_made_usable() {
                 "OSHB".into(),
                 "StrongsGreek".into(),
             ],
+            compared: vec!["Tisch".into(), "Gone".into(), "Tisch".into()],
             parallel: true,
             place: Some(place("John", 99)),
         })
         .unwrap();
     // The removed and repeated versions are dropped, and the place falls back to John 1.
     assert_eq!(s.modules, vec!["ASV", "Tisch", "OSHB"]);
+    assert_eq!(s.compared, vec!["Tisch"]);
     assert_eq!(s.place, Some(place("John", 1)));
     assert!(s.parallel);
     let one = core
         .set_reading_state(ReadingState {
             modules: vec!["Gone".into()],
+            compared: vec![],
             parallel: true,
             place: Some(verse_at("Ps", 23, 4)),
         })
@@ -554,6 +558,7 @@ fn no_more_than_four_versions_are_kept() {
             modules: ["ASV", "Tisch", "OSHB", "FxEnglish", "SynNRSV"]
                 .map(String::from)
                 .to_vec(),
+            compared: vec![],
             parallel: true,
             place: None,
         })

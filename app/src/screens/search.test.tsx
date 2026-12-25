@@ -223,3 +223,16 @@ describe("Search: what is typed", () => {
     expect(await screen.findByText(/No verse of The New Testament in Greek/)).toBeInTheDocument();
   });
 });
+
+describe("Search: after a typed Strong's number", () => {
+  it("searches the next words as words", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=light");
+    for (const text of ["G509", "love"]) {
+      await user.clear(await field());
+      await user.type(await field(), `${text}{Enter}`);
+      await waitFor(() => expect(api.state.searches.at(-1)?.text).toBe(text));
+    }
+    expect(api.state.searches.at(-1)).toMatchObject({ mode: "words", text: "love" });
+  });
+});

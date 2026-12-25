@@ -27,22 +27,24 @@ export function useRememberPlace(
     // the next time Parallel is turned on.
     const shown = also.length > 0;
     const parallel = keepParallel ? reading.parallel : shown;
-    // Alone, the versions of the last Parallel are kept and no new one joins them: reading one
-    // version after another is not a choice to compare them. One of them taking the first place
-    // swaps with the version that had it.
-    const [first, ...partners] = reading.modules;
-    const others = shown
-      ? also
-      : partners.map((m) => (m === module ? (first ?? m) : m)).slice(0, MAX_VERSIONS - 1);
-    const modules = [module, ...others];
+    // What was last side by side is kept apart from what is read: reading one version after
+    // another is not a choice to compare them. (A file from before this has it in `modules`.)
+    const kept = reading.compared.length > 1 ? reading.compared : reading.modules;
+    const compared = shown ? [module, ...also] : kept;
+    // Its partners: the others, or all but the first when the one read is not among them.
+    const partners = compared.includes(module)
+      ? compared.filter((m) => m !== module)
+      : compared.slice(1);
+    const modules = [module, ...partners.slice(0, MAX_VERSIONS - 1)];
     if (
       reading.parallel === parallel &&
       samePlace(reading.place, place) &&
       reading.modules.length === modules.length &&
-      reading.modules.every((m, i) => m === modules[i])
+      reading.modules.every((m, i) => m === modules[i]) &&
+      reading.compared.join() === compared.join()
     )
       return;
-    remember({ modules, parallel, place });
+    remember({ modules, compared, parallel, place });
   }, [opened, reading, module, place, remember, also, keepParallel]);
 }
 
