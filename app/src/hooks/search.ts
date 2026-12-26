@@ -1,31 +1,29 @@
-import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { keys } from "@/hooks/queries";
 import { useApi } from "@/ipc/context";
 import type { SearchQuery } from "@/ipc/types";
 
-export const PAGE = 100;
+export const PAGE = 25;
 /** How often to ask again while an index is being built. */
 const BUILDING_MS = 700;
 
 /**
- * A search, a page at a time. While the Bible's index is being built the first page says how far
- * it got, and it is asked again until the results are there.
+ * One page of a search. While the Bible's index is being built the answer says how far it got,
+ * and it is asked again until the results are there.
  */
-export function useSearch(query: SearchQuery | null) {
+export function useSearch(query: SearchQuery | null, page: number) {
   const api = useApi();
-  return useInfiniteQuery({
-    queryKey: keys.results(query),
-    queryFn: ({ pageParam }) => api.search(query as SearchQuery, pageParam, PAGE),
+  return useQuery({
+    queryKey: [...keys.results(query), page],
+    queryFn: () => api.search(query as SearchQuery, (page - 1) * PAGE, PAGE),
     enabled: query !== null,
-    initialPageParam: 0,
-    getNextPageParam: (_last, pages) => {
-      const shown = pages.reduce((n, p) => n + p.hits.length, 0);
-      return shown > 0 && shown < (pages[0]?.total ?? 0) ? shown : undefined;
-    },
-    // Not after a failed build: asking again would start it again, over and over.
+    // Another page of the same search: keep this one up until it is there.
+    placeholderData: (previous, last) =>
+      JSON.stringify(last?.queryKey[2]) === JSON.stringify(query) ? previous : undefined,
+    // Not after a failed build, which stays failed until the person asks to try again.
     refetchInterval: (q) =>
-      !q.state.error && q.state.data?.pages[0]?.state === "building" ? BUILDING_MS : false,
+      !q.state.error && q.state.data?.state === "building" ? BUILDING_MS : false,
     staleTime: 60_000,
     retry: false,
   });
@@ -88,6 +86,22 @@ export function useReadRange(module: string, text: string) {
     queryKey: keys.range(module, text),
     queryFn: () => api.readSearchRange(module, text),
     enabled: !!module && !!text,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/**
+ * The place that typed text names, when it reads as a reference with a number (`John 3:16`).
+ * A bare book name is left as a word to search for: "job" and "mark" are words too.
+ */
+export function useTypedReference(module: string, text: string) {
+  const api = useApi();
+  const typed = text.trim();
+  return useQuery({
+    queryKey: ["found", "reference", module, typed],
+    queryFn: () => api.resolveReference(module, typed),
+    enabled: !!module && /\p{L}\.?\s*\d/u.test(typed),
     staleTime: 60_000,
     retry: false,
   });

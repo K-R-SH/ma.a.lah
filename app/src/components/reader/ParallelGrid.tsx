@@ -1,10 +1,12 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { Button } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
+import { InfoPopover } from "@/components/ds/InfoPopover";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
 import { type PickedWord, useWordKeys } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
+import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -86,6 +88,7 @@ export function ParallelGrid({
   const panes = data.panes.slice(0, count);
   const wrap = useRef<HTMLDivElement>(null);
   const width = useElementWidth(wrap);
+  useCentredGrips(wrap);
   const [fr, setFr] = useState(() => equal(count));
   const [dragging, setDragging] = useState<number | null>(null);
   const template = fr.map((f) => `minmax(0, ${f}fr)`).join(" ");
@@ -158,7 +161,7 @@ export function ParallelGrid({
             onPointerCancel={drop}
             onKeyDown={onKey(i)}
           >
-            <span className="sticky top-[45vh] self-start">
+            <span className="ml-grip">
               <Icon name="grip" size={14} />
             </span>
           </div>
@@ -184,28 +187,24 @@ export function ParallelGrid({
               {pane.description}
             </span>
             {p === count - 1 ? (
-              <span className="ml-auto shrink-0">
+              <span className="ml-auto flex shrink-0 items-center">
                 <Button
                   size="sm"
                   variant="ghost"
                   icon="plus"
                   disabled={add.reason !== null}
-                  title={add.reason ?? undefined}
                   onClick={add.onClick}
                 >
                   Add version
                 </Button>
+                {add.reason ? (
+                  <InfoPopover label="Why no version can be added">{add.reason}</InfoPopover>
+                ) : null}
               </span>
             ) : null}
           </div>
         ))}
       </div>
-      {add.reason ? (
-        <p className="text-muted mb-2 text-right" role="status" style={{ fontSize: 13 }}>
-          {add.reason}
-        </p>
-      ) : null}
-
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the words inside are buttons; this only hears their clicks and arrow keys */}
       <div
         ref={wordKeys.ref}
