@@ -440,7 +440,9 @@ describe("Parallel: choosing the versions", () => {
     const dialog = await screen.findByRole("dialog", { name: "Choose a version" });
     await user.click(within(dialog).getByRole("button", { name: "Stop showing BSB" }));
     expect(await within(dialog).findByText("The version was not changed")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pane 1: BSB. Change version" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pane 1: BSB. Change version", hidden: true }),
+    ).toBeInTheDocument();
   });
 });
 

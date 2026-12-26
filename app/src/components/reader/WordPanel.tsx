@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useState } from "react";
+import { Tabs } from "@ark-ui/react/tabs";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
@@ -322,7 +323,6 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 function Content({ word, title, stacked }: { word: PickedWord; title: string; stacked: boolean }) {
-  const ids = useId();
   const [tab, setTab] = useState<Tab>("lexicon");
   // The entry on show: the word's own number, or one that an entry sent the person to.
   const [viewing, setViewing] = useState<string | null>(word.strongs[0] ?? null);
@@ -335,14 +335,6 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
   const pos = partOfSpeech(morph.data);
   const headword = e?.headword ?? e?.transliteration ?? word.text;
   const greek = !!e?.headword;
-  const tabKey = (event: React.KeyboardEvent, i: number) => {
-    const to = event.key === "ArrowRight" ? i + 1 : event.key === "ArrowLeft" ? i - 1 : null;
-    const next = to === null ? undefined : TABS[(to + TABS.length) % TABS.length];
-    if (!next) return;
-    event.preventDefault();
-    setTab(next.id);
-    document.getElementById(`${ids}-tab-${next.id}`)?.focus();
-  };
 
   const side = stacked ? "px-5" : "px-6";
   return (
@@ -416,53 +408,47 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
       </div>
 
       <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
-        <div className={side}>
-          <div
-            className="ml-tabs"
-            role="tablist"
-            aria-label="Word study sections"
-            style={{ width: "100%" }}
-          >
-            {TABS.map((t, i) => (
-              <button
-                key={t.id}
-                id={`${ids}-tab-${t.id}`}
-                type="button"
-                role="tab"
-                className="ml-tabs__tab"
-                aria-selected={tab === t.id}
-                aria-controls={`${ids}-panel`}
-                tabIndex={tab === t.id ? 0 : -1}
-                style={{ flex: 1, justifyContent: "center" }}
-                onClick={() => setTab(t.id)}
-                onKeyDown={(event) => tabKey(event, i)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div
-          id={`${ids}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${ids}-tab-${tab}`}
-          className={side}
-          style={{ paddingBlock: "16px 22px" }}
+        <Tabs.Root
+          value={tab}
+          onValueChange={(d) => setTab(d.value as Tab)}
+          lazyMount
+          unmountOnExit
         >
-          {tab === "lexicon" ? (
-            <LexiconTab
-              entry={entry}
-              parsing={parsingLine(morph.data)}
-              count={count.data}
-              hasNumber={viewing !== null}
-              onOpen={setViewing}
-            />
-          ) : (
-            <MorphologyTab codes={word.morph} query={morph} />
-          )}
-          <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
-        </div>
+          <div className={side}>
+            <Tabs.List
+              className="ml-tabs"
+              aria-label="Word study sections"
+              style={{ width: "100%" }}
+            >
+              {TABS.map((t) => (
+                <Tabs.Trigger
+                  key={t.id}
+                  value={t.id}
+                  className="ml-tabs__tab"
+                  style={{ flex: 1, justifyContent: "center" }}
+                >
+                  {t.label}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </div>
+
+          <div className={side} style={{ paddingBlock: "16px 22px" }}>
+            <Tabs.Content value="lexicon">
+              <LexiconTab
+                entry={entry}
+                parsing={parsingLine(morph.data)}
+                count={count.data}
+                hasNumber={viewing !== null}
+                onOpen={setViewing}
+              />
+            </Tabs.Content>
+            <Tabs.Content value="morphology">
+              <MorphologyTab codes={word.morph} query={morph} />
+            </Tabs.Content>
+            <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
+          </div>
+        </Tabs.Root>
       </div>
     </>
   );

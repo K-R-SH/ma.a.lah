@@ -60,7 +60,7 @@ const SCREENS = [
     act: async (page) => {
       await openWord(page);
       await page.getByRole("tab", { name: "Morphology" }).click();
-      await page.getByText("An invented").waitFor();
+      await page.getByText("An invented", { exact: true }).waitFor();
     },
   },
   {

@@ -17,6 +17,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@ark-ui/react": "^5.40.3",
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource-variable/source-serif-4": "^5.3.2",

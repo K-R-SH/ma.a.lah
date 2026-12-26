@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Project: ma.a.lah, a rewrite of STEP (Bible study app) as a Tauri + React (shadcn/ui) app,
+  Project: ma.a.lah, a rewrite of STEP (Bible study app) as a Tauri + React (Ark UI) app,
   on top of jsword-rs, a Rust port of JSword (SWORD module reader). Reference code: the
   STEPBible/step and STEPBible/jsword repositories (Java), used for behaviour only.
   Platforms in order: desktop, then mobile. Web is on hold. Offline use comes first.
