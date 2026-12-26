@@ -70,6 +70,8 @@ The other M3 changes (notes and cross-references, word study, view modes, search
 - `openspec/specs/chapter-reading`, `app-settings`
 - `docs/content/docs/design/screens.mdx`, `vision/milestones.mdx`, `THIRD-PARTY-NOTICES.md`
 
+The search change (`add-search-improvements`, planned at the same time) also edits `settings.rs` and the generated `Settings.ts` (it adds a stemming list), `src-tauri/src/lib.rs` and `app/src/ipc`. Whichever lands second rebases; the new settings here are independent booleans.
+
 The view modes change should reuse `ViewOptions` rather than add a second set of switches.
 
 ## Open questions
