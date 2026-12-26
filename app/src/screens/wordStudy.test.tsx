@@ -171,7 +171,7 @@ describe("Word study: opening", () => {
 });
 
 describe("Word study: several numbers and other entries", () => {
-  it("has a chip for each number and shows the one that is chosen", async () => {
+  it("has a tab for each number and shows the one that is chosen", async () => {
     const { container } = renderApp(
       createFakeApi(verse3(word("love", ["G26", "G509"]))),
       "/read/BSB/John/3",
@@ -180,14 +180,14 @@ describe("Word study: several numbers and other entries", () => {
     await userEvent.click(screen.getByRole("button", { name: "love" }));
     const panel = card();
     expect(await within(panel).findByText("ἀγάπη")).toBeInTheDocument();
-    const g26 = within(panel).getByRole("button", { name: "Strong's G26" });
-    const g509 = within(panel).getByRole("button", { name: "Strong's G509" });
-    expect(g26).toHaveClass("ml-chip--warn");
-    expect(g509).toHaveClass("ml-chip--muted");
+    const g26 = await within(panel).findByRole("tab", { name: "agapē · G26" });
+    const g509 = await within(panel).findByRole("tab", { name: "anōthen · G509" });
+    expect(g26).toHaveAttribute("aria-selected", "true");
+    expect(g509).toHaveAttribute("aria-selected", "false");
     await userEvent.click(g509);
     expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
-    expect(g509).toHaveClass("ml-chip--warn");
-    expect(g26).toHaveClass("ml-chip--muted");
+    expect(g509).toHaveAttribute("aria-selected", "true");
+    expect(g26).toHaveAttribute("aria-selected", "false");
     expect(await violations(container)).toEqual([]);
   });
 
@@ -199,10 +199,11 @@ describe("Word study: several numbers and other entries", () => {
     await within(panel).findByText("ἄνωθεν");
     await userEvent.click(within(panel).getByRole("button", { name: "Open G507" }));
     expect(await within(panel).findByText("ἄνω")).toBeInTheDocument();
-    // The word's own number stays as a chip to go back to.
-    const back = within(panel).getByRole("button", { name: "Strong's G509" });
-    expect(within(panel).getByRole("button", { name: "Strong's G507" })).toHaveClass(
-      "ml-chip--warn",
+    // The word's own number stays as a tab to go back to.
+    const back = await within(panel).findByRole("tab", { name: "anōthen · G509" });
+    expect(await within(panel).findByRole("tab", { name: "anō · G507" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
     await userEvent.click(back);
     expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
@@ -584,9 +585,20 @@ describe("Word study: which number a word opens on", () => {
     renderApp(createFakeApi(verse3(word("created", ["H853", "H1001"]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "created" }));
-    const chip = (n: string) => within(card()).getByRole("button", { name: `Strong's ${n}` });
-    expect(chip("H853")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("H1001")).toHaveAttribute("aria-pressed", "false");
+    const tab = (name: RegExp) => within(card()).getByRole("tab", { name });
+    expect(tab(/H853$/)).toHaveAttribute("aria-selected", "true");
+    expect(tab(/H1001$/)).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("keeps a verb's code off the tab of the object marker", async () => {
+    const tagged = word("created", ["H853", "H1001"], ["strongMorph:TH8804"]);
+    renderApp(createFakeApi(verse3(tagged)), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "created" }));
+    const morphology = () => within(card()).queryByRole("tab", { name: "Morphology" });
+    expect(morphology()).toBeNull();
+    await userEvent.click(within(card()).getByRole("tab", { name: /H1001$/ }));
+    expect(morphology()).toBeInTheDocument();
   });
 
   it("marks the other words with the number on show, and follows the choice", async () => {
@@ -608,10 +620,10 @@ describe("Word study: which number a word opens on", () => {
     expect(button("two")).toHaveAttribute("data-state", "related");
     expect(button("the")).not.toHaveAttribute("data-state");
     expect(button("three")).not.toHaveAttribute("data-state");
-    await userEvent.click(within(card()).getByRole("button", { name: "Strong's G3588" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: /G3588$/ }));
     expect(button("the")).toHaveAttribute("data-state", "related");
     expect(button("two")).not.toHaveAttribute("data-state");
-    await userEvent.click(within(card()).getByRole("button", { name: "Strong's G509" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: /G509$/ }));
     await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
     expect(button("two")).not.toHaveAttribute("data-state");
   });

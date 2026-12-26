@@ -118,33 +118,62 @@ function Headword({ text, hebrew }: { text: string; hebrew: boolean }) {
   );
 }
 
-/** The word's Strong's numbers; with several, they are the choice of which entry is shown. */
-function NumberChips({
+/** The word's own numbers, then the one an entry sent the person to, when it is another. */
+const shownNumbers = (word: PickedWord, viewing: string | null) =>
+  viewing && !word.strongs.includes(viewing) ? [...word.strongs, viewing] : word.strongs;
+
+/** The tab of one number: how its word sounds, when the lexicon says, and the number. */
+function NumberTab({ number, stacked }: { number: string; stacked: boolean }) {
+  const transliteration = useLexiconEntry(number).data?.transliteration;
+  return (
+    <Tabs.Trigger
+      value={number}
+      className="ml-tabs__tab"
+      style={{ flex: stacked ? "1 0 auto" : "none", justifyContent: "center" }}
+    >
+      {transliteration ? `${transliteration} · ` : null}
+      {shortNumber(number)}
+    </Tabs.Trigger>
+  );
+}
+
+/**
+ * The panel under its header. A word with several numbers has a tab for each, which chooses the
+ * entry everything below is about.
+ */
+function Numbers({
   numbers,
   viewing,
   onView,
+  stacked,
+  children,
 }: {
   numbers: string[];
   viewing: string | null;
   onView: (number: string) => void;
+  stacked: boolean;
+  children: ReactNode;
 }) {
-  return numbers.map((n) =>
-    numbers.length > 1 ? (
-      <button
-        key={n}
-        type="button"
-        className={cn("ml-chip cursor-pointer", n === viewing ? "ml-chip--warn" : "ml-chip--muted")}
-        aria-pressed={n === viewing}
-        aria-label={`Strong's ${shortNumber(n)}`}
-        onClick={() => onView(n)}
+  const body = cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex");
+  if (numbers.length < 2 || !viewing) return <div className={body}>{children}</div>;
+  return (
+    <Tabs.Root
+      value={viewing}
+      onValueChange={(d) => onView(d.value)}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <Tabs.List
+        className={cn("ml-tabs flex-none overflow-x-auto", stacked ? "px-5" : "px-6")}
+        aria-label="Strong's numbers of this word"
       >
-        {shortNumber(n)}
-      </button>
-    ) : (
-      <span key={n} className="ml-chip ml-chip--warn">
-        {shortNumber(n)}
-      </span>
-    ),
+        {numbers.map((n) => (
+          <NumberTab key={n} number={n} stacked={stacked} />
+        ))}
+      </Tabs.List>
+      <Tabs.Content value={viewing} className={body}>
+        {children}
+      </Tabs.Content>
+    </Tabs.Root>
   );
 }
 
@@ -433,7 +462,6 @@ function Head({
   headword,
   numbers,
   viewing,
-  onView,
   pos,
   searchable,
 }: {
@@ -444,7 +472,6 @@ function Head({
   headword: string;
   numbers: string[];
   viewing: string | null;
-  onView: (number: string) => void;
   pos: string | null;
   /** The number's verses have been counted, so the Search screen can list them. */
   searchable: boolean;
@@ -486,7 +513,9 @@ function Head({
             {e.transliteration}
           </span>
         ) : null}
-        <NumberChips numbers={numbers} viewing={viewing} onView={onView} />
+        {numbers.length === 1 ? (
+          <span className="ml-chip ml-chip--warn">{shortNumber(numbers[0] ?? "")}</span>
+        ) : null}
         {pos ? <span className="ml-chip ml-chip--muted">{pos}</span> : null}
       </div>
       {viewing && searchable ? (
@@ -519,14 +548,17 @@ function Content({
 }) {
   const [chosen, setTab] = useState<Tab>("lexicon");
   // A word without a morphology code has nothing for the Morphology tab, so it is not offered.
-  const tabs = word.morph.length > 0 ? TABS : TABS.slice(0, 1);
+  // The KJV's verb codes are the verb's, not those of the object marker (H853) tagged with it.
+  const codes =
+    viewing && shortNumber(viewing) === "H853"
+      ? word.morph.filter((c) => !c.startsWith("strongMorph:"))
+      : word.morph;
+  const tabs = codes.length > 0 ? TABS : TABS.slice(0, 1);
   const tab = tabs.some((t) => t.id === chosen) ? chosen : "lexicon";
   const entry = useLexiconEntry(viewing);
-  const morph = useMorphology(word.morph);
+  const morph = useMorphology(codes);
   const count = useCountStrongs(word.group, viewing);
   const e = entry.data;
-  const numbers =
-    viewing && !word.strongs.includes(viewing) ? [...word.strongs, viewing] : word.strongs;
   const headword = e?.headword ?? e?.transliteration ?? word.text;
   const greek = !!e?.headword && e.number.startsWith("G");
   const lookup = lookupWord(word, viewing, greek ? headword : null);
@@ -539,9 +571,8 @@ function Content({
         stacked={stacked}
         entry={e}
         headword={headword}
-        numbers={numbers}
+        numbers={shownNumbers(word, viewing)}
         viewing={viewing}
-        onView={onView}
         pos={partOfSpeech(morph.data)}
         searchable={count.data?.state === "ready"}
       />
@@ -586,7 +617,7 @@ function Content({
             <Tabs.Content value="morphology">
               <MorphologyTab query={morph} />
             </Tabs.Content>
-            <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
+            <Sources entry={e} morph={codes.length > 0 ? morphSource(morph.data) : null} />
           </div>
         </Tabs.Root>
       </div>
@@ -644,7 +675,12 @@ export function WordPanel({
         )}
         <IconButton icon="x" label={stacked ? "Close" : "Close panel"} onClick={onClose} />
       </div>
-      <div className={cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex")}>
+      <Numbers
+        numbers={shownNumbers(word, viewing)}
+        viewing={viewing}
+        onView={onView}
+        stacked={stacked}
+      >
         <Content
           key={word.key}
           word={word}
@@ -653,7 +689,7 @@ export function WordPanel({
           viewing={viewing}
           onView={onView}
         />
-      </div>
+      </Numbers>
     </Dock>
   );
 }
