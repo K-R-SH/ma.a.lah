@@ -61,7 +61,7 @@ The panel SHALL show the tapped word as written, every Strong's number the word 
 - **THEN** the panel shows the Hebrew or Aramaic word from the Open Scriptures Hebrew Lexicon as the headword, with the transliteration beside it, and the source line credits it
 
 ### Requirement: Same number in the text
-While the panel is open, the app SHALL mark the other words, in every pane, that carry one of the chosen word's numbers, as STEP does. A number STEP treats as too common to mark (such as `and`, `the` and the Hebrew object marker) SHALL mark only the words that begin with it, and only when the chosen word begins with it. After the user goes to a number an entry mentions, its words are marked instead.
+While the panel is open, the app SHALL mark the other words, in every pane, that carry one of the chosen word's numbers, as STEP does. The Greek article (G3588) SHALL mark nothing. Any other number STEP treats as too common to mark (such as `and` and the Hebrew object marker) SHALL mark only the words that begin with it, and only when the chosen word begins with it. After the user goes to a number an entry mentions, its words are marked instead.
 
 #### Scenario: Words with the same number
 - **WHEN** the user taps a word tagged G509 in a chapter that tags another word `G0509`

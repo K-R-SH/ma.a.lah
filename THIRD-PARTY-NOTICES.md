@@ -16,7 +16,7 @@
 
 [STEP](https://github.com/STEPBible/step) is BSD-3-Clause. What this repository copies from it:
 
-- The list of very common Strong's numbers that do not light up every place they stand (`suppressHighlight` in `step.util.js`), in `app/src/components/reader/highlight.ts`.
+- The list of very common Strong's numbers that do not light up every place they stand (`suppressHighlight` in `step.util.js`), and those that light nothing (`blacklistedStrongs` in `step.passage.js`), in `app/src/components/reader/highlight.ts`.
 - The related numbers and stop words of STEP's lexicon files, as `crates/step-core/data/related-strongs.json`. `tools/lexicon/related_words.py` keeps each number and its related numbers, without the stop words.
 
 The design tokens (colours, fonts) follow STEP's look; they are values, not copied files.

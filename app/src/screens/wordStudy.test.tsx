@@ -748,6 +748,23 @@ describe("Word study: words that light up together", () => {
     // H1001 is related to H1254 in the fake lexicon.
     await waitFor(() => expect(state("sun")).toBe("similar"));
   });
+
+  it("lights nothing for the Greek article, as STEP does", async () => {
+    renderApp(
+      createFakeApi(
+        verse3(
+          word("love", ["G3588", "G26"]),
+          word("God", ["G3588", "G2316"]),
+          word("loveth", ["G26"]),
+        ),
+      ),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    await userEvent.click(button("love"));
+    expect(state("loveth")).toBe("related");
+    expect(state("God")).toBeNull();
+  });
 });
 
 describe("Word study: See also", () => {

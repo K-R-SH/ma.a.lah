@@ -1,9 +1,10 @@
 /**
- * Which words light up with the chosen one, as STEP does it (`step.util.js`, `suppressHighlight`
- * and `highlightStrong`, BSD-3-Clause, see THIRD-PARTY-NOTICES.md): every word that carries one of
- * its numbers, except that the numbers of very common words (`and`, `the`, the object marker) do
- * not light up every place they stand. To those STEP adds nothing; here the words whose numbers its
- * lexicon gives as related are marked too, more lightly.
+ * Which words light up with the chosen one, as STEP does it (`step.passage.js`, `highlightStrong`
+ * and `blacklistedStrongs`, and `step.util.js`, `suppressHighlight`, BSD-3-Clause, see
+ * THIRD-PARTY-NOTICES.md): every word that carries one of its numbers, except that the Greek
+ * article lights nothing, and the numbers of other very common words (`and`, the object marker) do
+ * not light every place they stand. The words whose numbers STEP's lexicon gives as related are
+ * marked too, more lightly.
  */
 import { shortNumber } from "@/components/reader/words";
 
@@ -21,6 +22,9 @@ const COMMON = new Set(
     .join(" ")
     .split(" "),
 );
+
+/** STEP's `blacklistedStrongs`: the Greek article, and no number. These light nothing. */
+const NEVER = new Set(["G0", "G3588", "H0"]);
 
 /** Whether the number is of a word too common to mark wherever it stands. H9000 and up are too. */
 export const isCommon = (strongs: string) => {
@@ -40,8 +44,11 @@ export interface Highlight {
  * are not common. When the person has gone to a number that an entry mentions, that one instead.
  */
 export function litNumbers(strongs: readonly string[], viewing: string | null): string[] {
-  if (viewing && !strongs.includes(viewing)) return [base(viewing)];
-  return strongs.filter((n, i) => i === 0 || !isCommon(n)).map(base);
+  const lit =
+    viewing && !strongs.includes(viewing)
+      ? [viewing]
+      : strongs.filter((n, i) => i === 0 || !isCommon(n));
+  return lit.map(base).filter((n) => !NEVER.has(n));
 }
 
 /** How a word with `strongs` is marked. A common number counts only where it stands first. */
