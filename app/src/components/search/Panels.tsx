@@ -31,16 +31,13 @@ export function Matches({
         {matches.map((m) => (
           <li key={m.number}>
             {compact ? (
-              <Button
-                size="sm"
-                aria-label={`Search every verse with ${m.number}`}
-                onClick={() => onSearch(m.number)}
-                style={{ minHeight: 44 }}
-              >
+              <Button size="sm" onClick={() => onSearch(m.number)} style={{ minHeight: 44 }}>
                 {m.headword ? (
                   <span lang={m.number.startsWith("G") ? "grc" : "he"}>{m.headword} </span>
                 ) : null}
                 {m.number} · {m.count}
+                {/* what the button does, after its text: a label in its place would hide it */}
+                <span className="sr-only">: search every verse</span>
               </Button>
             ) : (
               <>
