@@ -433,8 +433,8 @@ describe("Parallel: choosing the versions", () => {
     await user.click(screen.getByRole("button", { name: "Pane 1: BSB. Change version" }));
     const dialog = await screen.findByRole("dialog", { name: "Choose a version" });
     await user.click(within(dialog).getByRole("button", { name: "Stop showing BSB" }));
-    await heading();
-    expect(api.state.chaptersAsked).toEqual(["KJV/John/3"]);
+    // The Reader's title shows before its chapter is asked for.
+    await waitFor(() => expect(api.state.chaptersAsked).toEqual(["KJV/John/3"]));
     expect(screen.getByRole("button", { name: "Version KJV. Change version" })).toBeInTheDocument();
   });
 
