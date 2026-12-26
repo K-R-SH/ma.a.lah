@@ -27,6 +27,28 @@ enum Kind {
     ZLd,
 }
 
+/// How a module's verse text is turned into a document tree.
+enum Markup {
+    Osis,
+    Plain,
+}
+
+impl Markup {
+    fn document(&self, raw: &str) -> crate::osis::Document {
+        match self {
+            Markup::Osis => crate::osis::parse(raw),
+            Markup::Plain => crate::osis::plain_text_document(raw),
+        }
+    }
+}
+
+/// A source type that means plain text. A module with none is plain text, as in JSword.
+fn is_plain_text(source: &str) -> bool {
+    source.is_empty()
+        || source.eq_ignore_ascii_case("Plain")
+        || source.eq_ignore_ascii_case("Plaintext")
+}
+
 /// An opened module. Cheap to keep around; it holds the storage and a one-block cache.
 pub struct Module {
     conf: Conf,
@@ -217,34 +239,36 @@ impl Module {
         self.read_ordinal(self.v11n.ordinal(osis, chapter, verse))
     }
 
-    /// The verse as a document tree. Only modules whose `SourceType` is OSIS are read here; ThML, GBF
-    /// and plain-text modules give [`Error::Unsupported`] until their own parsers exist.
+    /// The verse as a document tree. OSIS markup is parsed, and a module with no source type,
+    /// `Plain` or `Plaintext` is plain text, one text node per line with a line break between lines.
+    /// ThML and GBF modules give [`Error::Unsupported`] until their own parsers exist.
     pub fn read_verse_doc(
         &self,
         osis: &str,
         chapter: u32,
         verse: u32,
     ) -> Result<crate::osis::Document> {
-        self.check_source_type()?;
-        Ok(crate::osis::parse(&self.read_verse(osis, chapter, verse)?))
+        let markup = self.verse_markup()?;
+        Ok(markup.document(&self.read_verse(osis, chapter, verse)?))
     }
 
     /// Like [`Module::read_verse_doc`], by versification ordinal.
     pub fn read_ordinal_doc(&self, ordinal: u32) -> Result<crate::osis::Document> {
-        self.check_source_type()?;
-        Ok(crate::osis::parse(&self.read_ordinal(ordinal)?))
+        let markup = self.verse_markup()?;
+        Ok(markup.document(&self.read_ordinal(ordinal)?))
     }
 
-    fn check_source_type(&self) -> Result<()> {
-        match self.conf.get("SourceType") {
-            Some(t) if t.eq_ignore_ascii_case("OSIS") => Ok(()),
-            other => Err(Error::Unsupported {
+    fn verse_markup(&self) -> Result<Markup> {
+        let source = self.conf.get("SourceType").unwrap_or("").trim();
+        if source.eq_ignore_ascii_case("OSIS") {
+            Ok(Markup::Osis)
+        } else if is_plain_text(source) {
+            Ok(Markup::Plain)
+        } else {
+            Err(Error::Unsupported {
                 module: self.id().to_string(),
-                what: format!(
-                    "source type {}: only OSIS is parsed into a document tree",
-                    other.unwrap_or("(none)")
-                ),
-            }),
+                what: format!("source type {source}: only OSIS and plain text verses are parsed"),
+            })
         }
     }
 
@@ -601,10 +625,7 @@ impl Module {
     pub fn read_entry_doc(&self, key: &str) -> Result<crate::osis::Document> {
         let source = self.conf.get("SourceType").unwrap_or("").trim();
         let tei = source.eq_ignore_ascii_case("TEI") || source.eq_ignore_ascii_case("OSIS");
-        let plain = source.is_empty()
-            || source.eq_ignore_ascii_case("Plain")
-            || source.eq_ignore_ascii_case("Plaintext");
-        if !tei && !plain {
+        if !tei && !is_plain_text(source) {
             return Err(Error::Unsupported {
                 module: self.id().to_string(),
                 what: format!("source type {source}: only TEI and plain text entries are parsed"),

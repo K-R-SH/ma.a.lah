@@ -413,7 +413,11 @@ impl Builder {
                     match attr(&u.attrs, "type") {
                         Some("x-begin-paragraph") => self.begin_para(),
                         Some("x-end-paragraph") => self.end_para(),
-                        _ => {}
+                        // The words on either side of a line break stay apart.
+                        _ => self.leaf(Inline::Text {
+                            text: " ".to_owned(),
+                            marks: self.marks(),
+                        }),
                     }
                 } else {
                     self.children(&u.children);
@@ -649,6 +653,13 @@ mod tests {
         let b = chapter(&[(1, "In the beginning. "), (2, "And the earth.")]);
         assert_eq!(b.blocks.len(), 1);
         assert_eq!(para(&b.blocks[0]), "[1]In the beginning. [2]And the earth.");
+    }
+
+    #[test]
+    fn a_line_break_keeps_the_words_apart() {
+        let doc = jsword_rs::osis::plain_text_document("In the\nbeginning");
+        let b = build(&[(1, doc)]);
+        assert_eq!(para(&b.blocks[0]), "[1]In the beginning");
     }
 
     #[test]

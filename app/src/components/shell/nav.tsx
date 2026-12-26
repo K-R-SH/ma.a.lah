@@ -74,9 +74,7 @@ export function NavRail() {
   return (
     <nav className="ml-rail" aria-label="Main">
       <Link className="ml-rail__brand" to="/read">
-        <span className="ml-rail__mark">
-          <Icon name="steps" size={18} />
-        </span>
+        <img className="ml-rail__icon" src="/icon.svg" alt="" />
         ma.a.lah
       </Link>
       {NAV_ITEMS.map((item) => (

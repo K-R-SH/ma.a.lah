@@ -21,6 +21,7 @@ use crate::settings::SettingsStore;
 pub enum ModuleKind {
     Bible,
     Lexicon,
+    Commentary,
     Other,
 }
 
@@ -103,6 +104,14 @@ pub(crate) fn kind_of(info: &ModuleInfo) -> ModuleKind {
     match info.book_type() {
         Some(BookType::RawText | BookType::ZText | BookType::ZText4) => ModuleKind::Bible,
         Some(BookType::RawLd | BookType::RawLd4 | BookType::ZLd) => ModuleKind::Lexicon,
+        Some(
+            BookType::RawCom
+            | BookType::RawCom4
+            | BookType::ZCom
+            | BookType::ZCom4
+            | BookType::HrefCom
+            | BookType::RawFiles,
+        ) => ModuleKind::Commentary,
         _ => ModuleKind::Other,
     }
 }
