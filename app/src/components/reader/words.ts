@@ -174,13 +174,16 @@ export function useWordKeys({
 }
 
 /**
- * Numbers above the last dictionary word (G5624, H8674) stand for tense, voice and mood. Some
- * texts tag verbs with them beside the word's own number; no lexicon explains them.
+ * The numbers G5625 to G5942 and H8675 to H8853 stand for tense, voice and mood. Some texts tag
+ * verbs with them beside the word's own number, and no lexicon explains them. Higher numbers are
+ * not tense codes: some texts use them for more words, prefixes and punctuation.
  */
 export function isTenseNumber(strongs: string): boolean {
   const m = /^([GH])0*(\d+)/i.exec(strongs);
   if (!m) return false;
-  return Number(m[2]) > (m[1]?.toUpperCase() === "G" ? 5624 : 8674);
+  const [from, to] = m[1]?.toUpperCase() === "G" ? [5625, 5942] : [8675, 8853];
+  const n = Number(m[2]);
+  return n >= from && n <= to;
 }
 
 /** The text a Strong's number is shown with: `H0430` as `H430`. */
