@@ -33,7 +33,11 @@ jobs:
     steps:
       # actions/checkout cannot fetch from a SHA-256 repository, so clone with git directly.
       - name: Check out
-        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
       - name: Install Opengrep (pinned, checked against its SHA-256)
         run: |
           curl -fsSL --retry 4 -o "$RUNNER_TEMP/opengrep" \
@@ -63,7 +67,11 @@ jobs:
         language: [javascript-typescript, rust]
     steps:
       - name: Check out
-        run: git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
