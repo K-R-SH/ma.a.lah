@@ -332,11 +332,17 @@ a.ml-btn--primary:hover {
   translate: 0 -50%;
 }
 
-/* A word whose number STEP's lexicon gives as related to the chosen one: outlined, where a word
-   with the same number is filled. */
+/* As STEP does, the words with the chosen number look like the chosen one (which keeps its bar),
+   and the words whose number its lexicon gives as related take the other fill. */
+.ml-sw[data-state="related"] {
+  background-color: var(--word-focus);
+  box-shadow: 0 0 0 1px var(--word-focus);
+}
+
 .ml-sw[data-state="similar"] {
-  outline: 1px dashed var(--control-border);
-  outline-offset: 1px;
+  background-color: var(--word-related);
+  box-shadow: 0 0 0 1px var(--word-related);
+  color: var(--ink);
 }
 
 /* Dimmed but pressable: a press says why it cannot be used here. */

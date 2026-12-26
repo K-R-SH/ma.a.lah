@@ -65,18 +65,18 @@ While the panel is open, the app SHALL mark the other words, in every pane, that
 
 #### Scenario: Words with the same number
 - **WHEN** the user taps a word tagged G509 in a chapter that tags another word `G0509`
-- **THEN** the tapped word is marked as selected and the other as related, and closing the panel clears both
+- **THEN** the tapped word is marked as selected and the other is filled in the same yellow, and closing the panel clears both
 
 #### Scenario: Word with two numbers
 - **WHEN** the user taps a word tagged H853 and H1254
 - **THEN** words tagged H1254 and words that begin with H853 are marked
 
 ### Requirement: Similar words
-While the panel is open, the app SHALL mark, more lightly than the same number, the words whose number STEP's lexicon lists as related to one of the chosen word's numbers, without STEP's stop words.
+While the panel is open, the app SHALL fill in green, unlike the yellow of the same number, the words whose number STEP's lexicon lists as related to one of the chosen word's numbers, without STEP's stop words.
 
 #### Scenario: Related number
 - **WHEN** the user taps a word tagged G25 and the chapter has a word tagged G26
-- **THEN** the word tagged G26 is outlined
+- **THEN** the word tagged G26 is filled in green
 
 ### Requirement: Bible without data is explained
 Where nothing on show has word data in the chapter, the app SHALL dim Study marks and SHALL say why when they are pressed, without changing the saved setting.
