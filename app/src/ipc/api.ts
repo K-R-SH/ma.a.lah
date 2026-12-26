@@ -42,7 +42,7 @@ export interface Api {
   /** One chapter of a version, ready to draw. */
   getChapter(module: string, book: string, chapter: number): Promise<Chapter>;
   /**
-   * One chapter in one to four versions, verses level across them. The place is in the
+   * One chapter in one to six versions, verses level across them. The place is in the
    * numbering of the first version, which gives the rows.
    */
   getParallel(modules: string[], book: string, chapter: number): Promise<ParallelChapter>;

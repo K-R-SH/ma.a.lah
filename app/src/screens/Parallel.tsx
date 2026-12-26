@@ -17,9 +17,10 @@ import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { ParallelChapter, Place } from "@/ipc/types";
 import { parseVerseParam, readPath } from "@/lib/place";
+import { cn } from "@/lib/utils";
 
 /** The most versions side by side. */
-const MAX_PANES = 4;
+const MAX_PANES = 6;
 
 type Dialog = "go" | "manage" | { pane: number } | null;
 
@@ -33,7 +34,7 @@ export function paneLimits(fit: number, versions: readonly string[], installed: 
   const why =
     fit < MAX_PANES
       ? `No room for another pane: each needs ${MIN_PANE_PX} px.`
-      : "Four versions is the most.";
+      : "Six versions is the most.";
   const everyone = installed.length > 0 && installed.every((id) => versions.includes(id));
   const addReason = everyone
     ? "Every installed Bible is already shown."
@@ -143,7 +144,11 @@ export function Parallel({
         />
         <div
           ref={top}
-          className="mx-auto w-full max-w-[1680px] scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9"
+          // Five and six panes need more than the usual page; fewer keep their lines short.
+          className={cn(
+            "mx-auto w-full scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9",
+            versions.length >= 5 ? "max-w-[1920px]" : "max-w-[1680px]",
+          )}
         >
           <div ref={box}>
             <h1 className="sr-only">{title}</h1>

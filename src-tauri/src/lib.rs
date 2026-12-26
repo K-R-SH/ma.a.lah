@@ -128,7 +128,7 @@ async fn get_chapter(
     state.core.library.chapter(&module, &book, chapter)
 }
 
-/// One chapter in one to four versions, verses level across them. The place is in the numbering
+/// One chapter in one to six versions, verses level across them. The place is in the numbering
 /// of the first version.
 #[tauri::command]
 async fn get_parallel(

@@ -7,15 +7,15 @@ Compare translations by showing several Bibles side by side.
 ## Requirements
 
 ### Requirement: Side by side versions
-The app SHALL show two or more installed Bibles for the same place side by side, up to four when the window is wide enough, with verses level across them.
+The app SHALL show two or more installed Bibles for the same place side by side, up to six when the window is wide enough, with verses level across them.
 
 #### Scenario: Two versions
 - **WHEN** the user adds a second version to the view
 - **THEN** both versions show the same chapter next to each other
 
-#### Scenario: Four versions
-- **WHEN** four versions are added in a wide window
-- **THEN** all four are shown, and adding a fifth is not offered
+#### Scenario: Six versions
+- **WHEN** six versions are added in a window wide enough for them
+- **THEN** all six are shown, and adding a seventh is not offered
 
 #### Scenario: Narrow window
 - **WHEN** the window is too narrow for another pane at the minimum width of 280 px

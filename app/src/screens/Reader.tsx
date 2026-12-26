@@ -124,7 +124,7 @@ function ChapterScreen({
   const reading = useReadingState().data;
   const bibles = useModules().data?.filter((m) => m.kind === "bible") ?? [];
   // Parallel starts with the versions last shown beside this one, or else the first other Bible.
-  const partners = (reading?.modules ?? []).filter((m) => m !== module).slice(0, 3);
+  const partners = (reading?.modules ?? []).filter((m) => m !== module).slice(0, 5);
   const firstOther = bibles.find((m) => m.id !== module && !m.needsKey)?.id;
   const start = partners.length > 0 ? partners : firstOther ? [firstOther] : [];
 

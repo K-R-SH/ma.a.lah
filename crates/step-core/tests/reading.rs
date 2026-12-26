@@ -554,19 +554,26 @@ fn a_remembered_state_is_made_usable() {
 }
 
 #[test]
-fn no_more_than_four_versions_are_kept() {
-    let (_t, core, _) = core(&["ASV", "Tisch", "OSHB", "FxEnglish", "SynNRSV"]);
+fn no_more_than_six_versions_are_kept() {
+    let ids = [
+        "ASV",
+        "Tisch",
+        "OSHB",
+        "FxEnglish",
+        "SynNRSV",
+        "SynLzss",
+        "SynRaw",
+    ];
+    let (_t, core, _) = core(&ids);
     let s = core
         .set_reading_state(ReadingState {
-            modules: ["ASV", "Tisch", "OSHB", "FxEnglish", "SynNRSV"]
-                .map(String::from)
-                .to_vec(),
+            modules: ids.map(String::from).to_vec(),
             compared: vec![],
             parallel: true,
             place: None,
         })
         .unwrap();
-    assert_eq!(s.modules.len(), 4);
+    assert_eq!(s.modules.len(), 6);
 }
 
 #[test]

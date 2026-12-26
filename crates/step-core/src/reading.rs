@@ -23,7 +23,7 @@ use crate::library::{kind_of, Library, ModuleKind};
 use crate::view::{self, Block};
 
 /// The most versions shown side by side.
-pub const MAX_VERSIONS: usize = 4;
+pub const MAX_VERSIONS: usize = 6;
 
 /// A place in a Bible, in the numbering of the version it was made for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

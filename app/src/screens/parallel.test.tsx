@@ -324,7 +324,7 @@ describe("Parallel: choosing the versions", () => {
     expect(parallel).toHaveAttribute("title", "Install another Bible to compare");
   });
 
-  it("adds a version, up to four, and says why not more", async () => {
+  it("adds versions, and says when every Bible is shown", async () => {
     const user = userEvent.setup();
     const api = createFakeApi({ modules: manyBibles() });
     renderApp(api, "/read/BSB/John/3?with=KJV");
@@ -342,23 +342,30 @@ describe("Parallel: choosing the versions", () => {
       within(again).getByRole("button", { name: "Show American Standard Version beside" }),
     );
     await screen.findByRole("button", { name: "Pane 4: ASV. Change version" });
-    // All four installed Bibles are shown.
+    // Every installed Bible is shown.
     expect(screen.getByRole("button", { name: "Add version" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Every installed Bible is already shown.");
   });
 
-  it("stops at four versions even when more are installed", async () => {
+  it("stops at six versions even when more are installed", async () => {
     const user = userEvent.setup();
-    const extra = { ...manyBibles()[4], id: "NIV", description: "An extra Bible" } as ModuleSummary;
-    const api = createFakeApi({ modules: [...manyBibles(), extra] });
-    renderApp(api, "/read/BSB/John/3?with=KJV,WEB,ASV");
+    const extra = ["NIV", "NET", "YLT"].map(
+      (id) => ({ ...manyBibles()[4], id, description: `Bible ${id}` }) as ModuleSummary,
+    );
+    const api = createFakeApi({ modules: [...manyBibles(), ...extra] });
+    // A window wide enough for six panes (jsdom has no layout of its own).
+    const wide = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 1848 } as DOMRect);
+    onTestFinished(() => wide.mockRestore());
+    renderApp(api, "/read/BSB/John/3?with=KJV,WEB,ASV,NIV,NET");
     await opened("John 3");
     expect(screen.getByRole("button", { name: "Add version" })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Four versions is the most.");
-    await user.click(screen.getByRole("button", { name: "Pane 4: ASV. Change version" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Six versions is the most.");
+    await user.click(screen.getByRole("button", { name: "Pane 6: NET. Change version" }));
     const dialog = await screen.findByRole("dialog", { name: "Choose a version" });
     // A version already shown cannot be chosen again.
-    expect(within(dialog).getAllByText("Shown")).toHaveLength(3);
+    expect(within(dialog).getAllByText("Shown")).toHaveLength(5);
   });
 
   it("replaces the version of one pane and keeps the others", async () => {

@@ -3,7 +3,7 @@ import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
 
-const MAX_VERSIONS = 4;
+const MAX_VERSIONS = 6;
 
 /** How long the marked verses stay marked, unless the person prefers no motion. */
 export const MARK_MS = 2500;
