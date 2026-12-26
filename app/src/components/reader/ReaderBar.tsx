@@ -24,7 +24,8 @@ export function ReaderBar({
   next: Place | null;
   go: (to: Place) => void;
   onGoTo: () => void;
-  onVersion: () => void;
+  /** Left out beside other versions, where each pane has its own version chip. */
+  onVersion?: () => void;
   /** The Single and Parallel switch (wide windows). Left out where Parallel is not offered. */
   layout?: {
     parallel: boolean;
@@ -74,14 +75,16 @@ export function ReaderBar({
           onClick={() => next && go(next)}
         />
       </span>
-      <button
-        type="button"
-        className="ml-chip shrink-0 cursor-pointer"
-        aria-label={`Version ${module}. Change version`}
-        onClick={onVersion}
-      >
-        {module} <Icon name="down" size={14} />
-      </button>
+      {onVersion ? (
+        <button
+          type="button"
+          className="ml-chip shrink-0 cursor-pointer"
+          aria-label={`Version ${module}. Change version`}
+          onClick={onVersion}
+        >
+          {module} <Icon name="down" size={14} />
+        </button>
+      ) : null}
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-[10px]">
         {layout ? (
           <span className="hidden sm:contents">

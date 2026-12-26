@@ -15,7 +15,7 @@ The app SHALL show any chapter of an installed Bible with correct text and verse
 
 #### Scenario: Book introduction
 - **WHEN** a module has an introduction for a book and the user opens chapter 1 of that book
-- **THEN** the introduction is shown above chapter 1
+- **THEN** a closed control above chapter 1 is named for the introduction, and opening it shows the introduction, so that verse 1 is in view before then
 
 ### Requirement: Structure and formatting
 The app SHALL show headings, notes, poetry lines and indentation, paragraphs, words of Jesus and divine names as the module marks them, including paragraphs and poetry that start in one verse and end in another. The output MUST follow the rendering rules recorded from STEP's stylesheet, and the structure shown MUST be the structure the module marks. It MUST be reviewed against screenshots of STEP, run locally, for the test passages, module by module.

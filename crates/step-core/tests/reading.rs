@@ -584,3 +584,10 @@ fn marks_are_in_the_serialised_chapter() {
     let json = serde_json::to_value(Mark::Jesus).unwrap();
     assert_eq!(json, "jesus");
 }
+
+#[test]
+fn a_place_the_old_version_has_no_book_for_goes_over_as_it_is() {
+    let e = env(&["ASV", "OSHB"]);
+    let john = verse_at("John", 3, 16);
+    assert_eq!(e.lib.convert_place("OSHB", "ASV", &john).unwrap(), john);
+}

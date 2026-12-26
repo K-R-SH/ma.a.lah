@@ -2,8 +2,8 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
-import { EmptyState } from "@/components/ds/EmptyState";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
+import { NoText } from "@/components/reader/NoText";
 import { MIN_PANE_PX, ParallelGrid } from "@/components/reader/ParallelGrid";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { ReaderBar } from "@/components/reader/ReaderBar";
@@ -88,7 +88,7 @@ export function Parallel({
 
   const opened = !!data && data.panes[0]?.empty === false;
   useRememberPlace(module, place, opened, also);
-  const { top, faded } = useShowVerse(!!data, range);
+  const { top, faded } = useShowVerse(!!data, range, `${versions.join(",")}/${book}/${chapterNo}`);
   const go = useMemo(
     () => (to: Place) => {
       setDialog(null);
@@ -133,7 +133,6 @@ export function Parallel({
           next={data?.next ?? null}
           go={go}
           onGoTo={() => setDialog("go")}
-          onVersion={() => setDialog({ pane: 0 })}
           layout={{
             parallel: true,
             unavailable: null,
@@ -163,6 +162,16 @@ export function Parallel({
               ready={!!settings.data}
               label={`${nameOf(book)} ${chapterNo}`}
               onAsk={() => setDialog("go")}
+              noText={
+                <NoText
+                  module={module}
+                  title={title}
+                  book={book}
+                  books={books.data}
+                  onGo={go}
+                  onVersion={() => setDialog({ pane: 0 })}
+                />
+              }
             >
               {data && settings.data ? (
                 <ParallelGrid
@@ -261,8 +270,10 @@ function Body({
   ready,
   label,
   onAsk,
+  noText,
   children,
 }: {
+  noText: ReactNode;
   query: { isError: boolean; error: unknown };
   data: ParallelChapter | undefined;
   ready: boolean;
@@ -272,6 +283,7 @@ function Body({
 }) {
   if (query.isError) {
     const e = toIpcError(query.error);
+    if (e.code === "no_such_book") return noText;
     return (
       <Banner
         tone="danger"
@@ -292,11 +304,6 @@ function Body({
         Loading {label}…
       </p>
     );
-  if (data.panes[0]?.empty)
-    return (
-      <EmptyState icon="read" title={`${data.panes[0].module} has no text for ${data.title}`}>
-        Another chapter or another version may have it.
-      </EmptyState>
-    );
+  if (data.panes[0]?.empty) return noText;
   return children;
 }

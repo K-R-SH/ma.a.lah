@@ -4,6 +4,7 @@ import { Button } from "@/components/ds/Button";
 import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { ListRow } from "@/components/ds/ListRow";
+import { END_WIDTH } from "@/components/reader/VersionDialog";
 import { useModules } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
 
@@ -71,6 +72,7 @@ export function VersionsDialog({
                   index >= 0 ? (
                     <Button
                       size="sm"
+                      className={END_WIDTH}
                       aria-label={`Stop showing ${m.description}`}
                       onClick={() => remove(m.id)}
                     >
@@ -79,6 +81,7 @@ export function VersionsDialog({
                   ) : (
                     <Button
                       size="sm"
+                      className={END_WIDTH}
                       disabled={full || m.needsKey}
                       aria-label={`Show ${m.description} beside`}
                       onClick={() => onAdd(m.id)}

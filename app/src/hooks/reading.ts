@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
 
@@ -48,33 +49,63 @@ export function useRememberPlace(
   }, [opened, reading, module, place, remember, also, keepParallel]);
 }
 
+/** Where the page was last scrolled to, and in which chapter, for each scrolling area. */
+const scrolled = new WeakMap<Element, { at: string; top: number }>();
+
 /**
- * Bring the verse into view and mark it for a short time; a chapter opens at its top. Returns
- * whether the mark has faded (with reduced motion it never does).
+ * Whether the person is coming back to where they were (Read in the navigation, or Back), not
+ * asking for a place.
  */
-export function useShowVerse(opened: boolean, range: { from: number; to: number } | null) {
+function useComingBack() {
+  const state = useLocation().state as { resume?: boolean } | null;
+  const type = useNavigationType();
+  return state?.resume === true || type === "POP";
+}
+
+/**
+ * Bring the verse into view and mark it for a short time; a chapter opens at its top. Coming back
+ * to the chapter that was open (`at` names it) returns to where it was scrolled to instead.
+ * Returns whether the mark has faded (with reduced motion it never does).
+ */
+export function useShowVerse(
+  opened: boolean,
+  range: { from: number; to: number } | null,
+  at: string,
+) {
   const top = useRef<HTMLDivElement>(null);
+  const back = useComingBack();
   const [faded, setFaded] = useState(false);
   const from = range?.from;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!opened) return;
-    setFaded(false);
     const reduced = prefersReducedMotion();
+    const area = top.current?.closest("main") ?? null;
+    const kept = area ? scrolled.get(area) : undefined;
+    const resume = back && kept?.at === at ? kept.top : null;
+    setFaded(resume !== null && !reduced);
+    const keep = () => area && scrolled.set(area, { at, top: area.scrollTop });
     // A frame later: Parallel draws its panes again once it has measured its width, which in a
     // narrow window moves the verse after this effect has run.
     const frame = requestAnimationFrame(() => {
+      if (area && resume !== null) area.scrollTop = resume;
+      // Only now: before this the area still has the scroll of the screen before.
+      keep();
+      area?.addEventListener("scroll", keep, { passive: true });
+      if (resume !== null) return;
       const target = from ? document.getElementById(`v${from}`) : top.current;
       target?.scrollIntoView?.({
         block: from ? "center" : "start",
         behavior: reduced ? "auto" : "smooth",
       });
     });
-    const timer = from && !reduced ? setTimeout(() => setFaded(true), MARK_MS) : undefined;
+    const timer =
+      from && !reduced && resume === null ? setTimeout(() => setFaded(true), MARK_MS) : undefined;
     return () => {
+      area?.removeEventListener("scroll", keep);
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [opened, from]);
+  }, [opened, from, at, back]);
   return { top, faded };
 }
 

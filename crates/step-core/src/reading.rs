@@ -410,7 +410,8 @@ impl Library {
         if !vt.contains_book(&place.book) {
             return Err(no_such_book(&ht, &place.book));
         }
-        if vf.name == vt.name {
+        // A book the old version does not have cannot be mapped: the place goes over as it is.
+        if vf.name == vt.name || !vf.contains_book(&place.book) {
             return Ok(place.clone());
         }
         let map_one = |verse: u32| -> Result<Option<(String, u32, u32)>> {

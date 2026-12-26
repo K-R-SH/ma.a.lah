@@ -132,8 +132,13 @@ describe("Reader: the text", () => {
     expect(text).toHaveAttribute("lang", "hbo");
   });
 
-  it("shows the book introduction on chapter 1 only", async () => {
+  it("shows the book introduction on chapter 1 only, closed until asked for", async () => {
+    const user = userEvent.setup();
     const first = renderApp(createFakeApi(), "/read/BSB/John/1");
+    const open = await screen.findByRole("button", { name: "About John" });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("About John.")).toBeNull();
+    await user.click(open);
     expect(await screen.findByText("About John.")).toBeInTheDocument();
     first.unmount();
     renderApp(createFakeApi(), "/read/BSB/John/2");
@@ -148,6 +153,36 @@ describe("Reader: the text", () => {
     );
     expect(await screen.findByText("BSB has no text for John 1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next chapter" })).toBeEnabled();
+  });
+
+  it("offers the first book and another version where the book is missing", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi({ bookless: { BSB: ["John"] } }), "/read/BSB/John/1");
+    expect(await screen.findByText("BSB has no text for John 1")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Change version" }));
+    const dialog = await screen.findByRole("dialog", { name: "Choose a version" });
+    await user.click(within(dialog).getAllByRole("button", { name: "Close" })[0] as HTMLElement);
+    await user.click(screen.getByRole("button", { name: "Go to Genesis" }));
+    await heading("Genesis 1");
+  });
+
+  it("returns to where the chapter was scrolled after visiting another screen", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/BSB/John/3");
+    await heading("John 3");
+    const main = screen.getByRole("main");
+    const nav = screen.getAllByRole("navigation", { name: "Main" })[0] as HTMLElement;
+    // The listener starts a frame after the chapter is drawn.
+    await act(() => new Promise((done) => requestAnimationFrame(() => done(undefined))));
+    main.scrollTop = 420;
+    fireEvent.scroll(main);
+    await user.click(within(nav).getByRole("link", { name: "Library" }));
+    await screen.findByRole("heading", { level: 1, name: "Library" });
+    main.scrollTop = 0;
+    await user.click(within(nav).getByRole("link", { name: "Read" }));
+    await heading("John 3");
+    await waitFor(() => expect(main.scrollTop).toBe(420));
   });
 
   it("says why a chapter could not be opened", async () => {

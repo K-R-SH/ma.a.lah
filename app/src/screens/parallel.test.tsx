@@ -139,10 +139,11 @@ describe("Parallel: the screen", () => {
     expect(api.state.parallelAsked).toContain("BSB+KJV/John/4");
   });
 
-  it("opens the same way on a bad address, with the reason", async () => {
+  it("offers a way on when the first version has no such book", async () => {
     renderApp(createFakeApi({ bookless: { BSB: ["Rom"] } }), "/read/BSB/Rom/1?with=KJV");
     expect(await screen.findByText(/BSB has no text for/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go to a passage" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to Genesis" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change version" })).toBeInTheDocument();
   });
 
   it("says when the first version has no text for the chapter", async () => {
@@ -388,12 +389,11 @@ describe("Parallel: choosing the versions", () => {
     );
   });
 
-  it("opens the version dialog of the first pane from the bar", async () => {
-    const user = userEvent.setup();
+  it("has no version chip in the bar: each pane has its own", async () => {
     renderApp(createFakeApi(), "/read/BSB/John/3?with=KJV");
     await opened("John 3");
-    await user.click(screen.getByRole("button", { name: "Version BSB. Change version" }));
-    expect(await screen.findByRole("dialog", { name: "Choose a version" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Version BSB. Change version" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pane 1: BSB. Change version" })).toBeInTheDocument();
   });
 
   it("takes a version away, and with one left goes back to the Reader", async () => {
