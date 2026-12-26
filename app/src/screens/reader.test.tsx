@@ -322,6 +322,21 @@ describe("Reader: Go to passage", () => {
   };
   const pressed = (el: HTMLElement) => el.getAttribute("aria-pressed") === "true";
 
+  it("keeps a chosen chapter when the answer for the earlier text comes late", async () => {
+    const api = createFakeApi();
+    const real = api.resolveReference;
+    const held: (() => void)[] = [];
+    api.resolveReference = (module, text) =>
+      new Promise((done) => held.push(() => done(real(module, text))));
+    renderApp(api, "/read/BSB/John/3");
+    await userEvent.click(await screen.findByRole("button", { name: /Go to a passage/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Go to passage" });
+    await waitFor(() => expect(held).toHaveLength(1));
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Chapter 5" }));
+    await act(async () => held[0]?.());
+    expect(within(dialog).getByRole("button", { name: /Go to John 5/ })).toBeEnabled();
+  });
+
   it("starts in the field with the current place, selected, and opens what is typed", async () => {
     const { user, field } = await open();
     expect(field).toHaveFocus();
