@@ -20,7 +20,11 @@ number: string, headword?: string,
 /**
  * Who the headword is by, when it is not the lexicon's own.
  */
-headwordSource?: string, transliteration?: string, pronunciation?: string, 
+headwordSource?: string, 
+/**
+ * Whether the Hebrew Bible has the number as a verb: the KJV's verb codes belong to one.
+ */
+hebrewVerb?: boolean, transliteration?: string, pronunciation?: string, 
 /**
  * `from 507`, with the number as a link. Empty when the entry has no such clause.
  */

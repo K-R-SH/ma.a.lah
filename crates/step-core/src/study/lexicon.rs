@@ -13,7 +13,7 @@
 //! A number is made a link only when the lexicon of its language has that entry.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 use jsword_rs::osis::{self, Document, Node};
@@ -69,6 +69,10 @@ pub struct LexiconEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub headword_source: Option<String>,
+    /// Whether the Hebrew Bible has the number as a verb: the KJV's verb codes belong to one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub hebrew_verb: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub transliteration: Option<String>,
@@ -695,6 +699,8 @@ impl Library {
             number: number.to_string(),
             headword: source.headword.or_else(|| added.map(str::to_owned)),
             headword_source: added.map(|_| HEADWORD_SOURCE.to_owned()),
+            hebrew_verb: number.language == StrongsLanguage::Hebrew
+                && is_hebrew_verb(number.number),
             transliteration: source.transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
@@ -703,6 +709,22 @@ impl Library {
             see: split.see,
         })
     }
+}
+
+/// Whether the Hebrew Bible has the number as a verb (`data/morphology-verbs.json`).
+fn is_hebrew_verb(number: u32) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Verbs {
+        verbs: HashSet<u32>,
+    }
+    static VERBS: OnceLock<HashSet<u32>> = OnceLock::new();
+    VERBS
+        .get_or_init(|| {
+            let v: Verbs = serde_json::from_str(include_str!("../../data/morphology-verbs.json"))
+                .expect("the list is built by tools/morphology/verb_numbers.py");
+            v.verbs
+        })
+        .contains(&number)
 }
 
 #[cfg(test)]
@@ -716,6 +738,15 @@ mod tests {
 
     fn all(_: StrongsNumber) -> bool {
         true
+    }
+
+    #[test]
+    fn verbs_are_told_from_other_hebrew_numbers() {
+        // to create and to be angry; the eyes and the object marker
+        assert!(is_hebrew_verb(1254));
+        assert!(is_hebrew_verb(2734));
+        assert!(!is_hebrew_verb(5869));
+        assert!(!is_hebrew_verb(853));
     }
 
     #[test]

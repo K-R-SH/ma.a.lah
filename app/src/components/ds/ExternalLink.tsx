@@ -18,8 +18,10 @@ export function ExternalLink({ href, children }: { href: string; children: React
       rel="noreferrer"
       className="text-(--brand-strong) underline"
       onClick={open}
-      // A middle click would open the address in a window of the app.
-      onAuxClick={open}
+      // A middle click would open the address in a window of the app. A right click is left alone.
+      onAuxClick={(e) => {
+        if (e.button === 1) open(e);
+      }}
     >
       {children}
       <span aria-hidden="true"> ↗</span>

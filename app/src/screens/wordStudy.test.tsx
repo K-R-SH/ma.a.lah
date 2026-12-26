@@ -591,14 +591,38 @@ describe("Word study: which number a word opens on", () => {
   });
 
   it("keeps a verb's code off the tab of the object marker", async () => {
-    const tagged = word("created", ["H853", "H1001"], ["strongMorph:TH8804"]);
+    const tagged = word("created", ["H853", "H1254"], ["strongMorph:TH8804"]);
     renderApp(createFakeApi(verse3(tagged)), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "created" }));
     const morphology = () => within(card()).queryByRole("tab", { name: "Morphology" });
     expect(morphology()).toBeNull();
-    await userEvent.click(within(card()).getByRole("tab", { name: /H1001$/ }));
-    expect(morphology()).toBeInTheDocument();
+    await userEvent.click(within(card()).getByRole("tab", { name: /H1254$/ }));
+    await waitFor(() => expect(morphology()).toBeInTheDocument());
+  });
+
+  it("keeps a verb's code off the tab of a noun tagged with the verb", async () => {
+    const tagged = word("displease", ["H1001", "H1254"], ["strongMorph:TH8799"]);
+    renderApp(createFakeApi(verse3(tagged)), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "displease" }));
+    await within(card()).findByRole("tab", { name: /erets · H1001$/ });
+    expect(within(card()).queryByRole("tab", { name: "Morphology" })).toBeNull();
+  });
+
+  it("stays on the Morphology tab when going back to the word's own number", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await userEvent.click(await within(card()).findByRole("button", { name: "Open G507" }));
+    await within(card()).findByText("ἄνω");
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: /G509$/ }));
+    await within(card()).findByText("ADV");
+    expect(within(card()).getByRole("tab", { name: "Morphology" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("marks the other words with the number on show, and follows the choice", async () => {

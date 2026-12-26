@@ -1,5 +1,5 @@
 import { Tabs } from "@ark-ui/react/tabs";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
@@ -139,7 +139,8 @@ function NumberTab({ number, stacked }: { number: string; stacked: boolean }) {
 
 /**
  * The panel under its header. A word with several numbers has a tab for each, which chooses the
- * entry everything below is about.
+ * entry everything below is about. The body is the same element with tabs or without, so that what
+ * is open in it stays open when the tabs come and go.
  */
 function Numbers({
   numbers,
@@ -154,26 +155,38 @@ function Numbers({
   stacked: boolean;
   children: ReactNode;
 }) {
-  const body = cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex");
-  if (numbers.length < 2 || !viewing) return <div className={body}>{children}</div>;
+  const id = useId();
+  const tabId = (number: string) => `${id}-tab-${number}`;
+  const panelId = `${id}-panel`;
+  const several = numbers.length > 1 && viewing !== null;
   return (
-    <Tabs.Root
-      value={viewing}
-      onValueChange={(d) => onView(d.value)}
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <Tabs.List
-        className={cn("ml-tabs flex-none overflow-x-auto", stacked ? "px-5" : "px-6")}
-        aria-label="Strong's numbers of this word"
+    <>
+      {several ? (
+        <Tabs.Root
+          value={viewing}
+          onValueChange={(d) => onView(d.value)}
+          ids={{ trigger: tabId, content: () => panelId }}
+          className="flex-none"
+        >
+          <Tabs.List
+            className={cn("ml-tabs overflow-x-auto", stacked ? "px-5" : "px-6")}
+            aria-label="Strong's numbers of this word"
+          >
+            {numbers.map((n) => (
+              <NumberTab key={n} number={n} stacked={stacked} />
+            ))}
+          </Tabs.List>
+        </Tabs.Root>
+      ) : null}
+      <div
+        {...(several
+          ? { id: panelId, role: "tabpanel", "aria-labelledby": tabId(viewing) }
+          : undefined)}
+        className={cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex")}
       >
-        {numbers.map((n) => (
-          <NumberTab key={n} number={n} stacked={stacked} />
-        ))}
-      </Tabs.List>
-      <Tabs.Content value={viewing} className={body}>
         {children}
-      </Tabs.Content>
-    </Tabs.Root>
+      </div>
+    </>
   );
 }
 
@@ -548,14 +561,14 @@ function Content({
 }) {
   const [chosen, setTab] = useState<Tab>("lexicon");
   // A word without a morphology code has nothing for the Morphology tab, so it is not offered.
-  // The KJV's verb codes are the verb's, not those of the object marker (H853) tagged with it.
+  const entry = useLexiconEntry(viewing);
+  // The KJV's verb codes belong to the verb: with several numbers, only the verb's tab shows them.
   const codes =
-    viewing && shortNumber(viewing) === "H853"
+    word.strongs.length > 1 && !entry.data?.hebrewVerb
       ? word.morph.filter((c) => !c.startsWith("strongMorph:"))
       : word.morph;
   const tabs = codes.length > 0 ? TABS : TABS.slice(0, 1);
   const tab = tabs.some((t) => t.id === chosen) ? chosen : "lexicon";
-  const entry = useLexiconEntry(viewing);
   const morph = useMorphology(codes);
   const count = useCountStrongs(word.group, viewing);
   const e = entry.data;

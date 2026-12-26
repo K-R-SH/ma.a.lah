@@ -355,6 +355,13 @@ const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | 
     renderings: "man",
     see: [],
   },
+  H1254: {
+    transliteration: "bara'",
+    etymology: [],
+    meaning: [t("To create. An invented gloss.")],
+    see: [],
+    hebrewVerb: true,
+  },
   H1001: {
     headword: "אֶרֶץ",
     headwordSource: "Open Scriptures Hebrew Lexicon (CC BY 4.0)",

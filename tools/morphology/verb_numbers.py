@@ -8,8 +8,9 @@ CrossWire KJV module (`modules/texts/ztext/kjv`) tags an English word with the S
 Hebrew verb and with the number of its form, and the Open Scriptures Hebrew Bible
 (https://github.com/openscriptures/morphhb, CC BY 4.0) gives the stem and form of the same verb in
 the same verse. A number gets a row when at least 4 of 5 verbs tagged with it, and at least 3, agree.
-The others are left out, and the app says it does not know them. The output holds no text of
-either source: only numbers, stems and forms.
+The others are left out, and the app says it does not know them. The output also lists the
+Strong's numbers that the Hebrew Bible has as a verb, so that the app can tell which number of a
+word a verb code belongs to. It holds no text of either source: only numbers, stems and forms.
 """
 import collections
 import json
@@ -136,13 +137,15 @@ def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     module, morphhb, out = sys.argv[1:]
-    codes = rows(tally(list(kjv_verses(module)), list(hebrew_verses(morphhb))))
+    hebrew = list(hebrew_verses(morphhb))
+    codes = rows(tally(list(kjv_verses(module)), hebrew))
     doc = {
         "source": "Stems and forms from the Open Scriptures Hebrew Bible, by the Open Scriptures Hebrew Bible Project",
         "link": "https://github.com/openscriptures/morphhb",
         "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
-        "changes": "Matched by tools/morphology/verb_numbers.py to the verb numbers of the CrossWire KJV module; only the number, stem and form are kept.",
+        "changes": "Matched by tools/morphology/verb_numbers.py to the verb numbers of the CrossWire KJV module; only the number, stem and form are kept, with the Strong's numbers of verbs.",
         "codes": {k: codes[k] for k in sorted(codes, key=int)},
+        "verbs": sorted({number for verse in hebrew for number in verse}),
     }
     path = os.path.join(out, "morphology-verbs.json")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
