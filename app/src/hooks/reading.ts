@@ -66,15 +66,15 @@ function useKeptScroll() {
   const { state, key } = useLocation();
   const type = useNavigationType();
   const resume = (state as { resume?: boolean } | null)?.resume === true;
-  const back = resume || type === "POP";
   const step = useRef(key);
   step.current = key;
   return useMemo(
     () => ({
-      back,
       find(area: Element, at: string): number | null {
         const kept = scrolled.get(area);
-        const found = resume ? kept?.last : back ? kept?.steps.get(step.current) : undefined;
+        // Back goes to its own step, also when that step was first reached by resuming.
+        const found =
+          type === "POP" ? kept?.steps.get(step.current) : resume ? kept?.last : undefined;
         return found?.at === at ? found.top : null;
       },
       keep(area: Element, at: string) {
@@ -84,7 +84,7 @@ function useKeptScroll() {
         scrolled.set(area, { last, steps });
       },
     }),
-    [back, resume],
+    [resume, type],
   );
 }
 

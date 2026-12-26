@@ -27,6 +27,35 @@ test("Back returns to where the chapter was scrolled", async ({ page }) => {
   await expect.poll(() => scrollTop(page)).toBe(before);
 });
 
+/** Scroll the chapter, turn the page, go Back: the chapter is where it was left. */
+async function turnAndGoBack(page: Page, chapter: number) {
+  const name = (n: number) => page.getByRole("button", { name: `John ${n}. Go to a passage` });
+  await expect(name(chapter)).toBeVisible();
+  const before = await scrollTo(page, 150);
+  expect(before).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Next chapter" }).first().click();
+  await expect(name(chapter + 1)).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.goBack();
+  await expect(name(chapter)).toBeVisible();
+  await expect.poll(() => scrollTop(page)).toBe(before);
+}
+
+test("Back returns to a chapter opened by the app's start", async ({ page }) => {
+  await page.goto("#/read");
+  await turnAndGoBack(page, 1);
+});
+
+test("Back returns to a chapter opened with Read in the navigation", async ({ page }) => {
+  await page.goto("#/read/BSB/John/3");
+  await expect(page.getByRole("button", { name: "John 3. Go to a passage" })).toBeVisible();
+  await page.waitForTimeout(800);
+  const nav = page.getByRole("navigation", { name: "Main" }).first();
+  await nav.getByRole("link", { name: "Library" }).click();
+  await nav.getByRole("link", { name: "Read" }).click();
+  await turnAndGoBack(page, 3);
+});
+
 test("an open introduction shows the same verse on coming back", async ({ page }) => {
   await page.goto("#/read/BSB/John/1");
   await page.getByRole("button", { name: "About John" }).click();
