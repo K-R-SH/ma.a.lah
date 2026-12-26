@@ -71,6 +71,7 @@ fn plain(inl: &[Inline]) -> String {
             | Inline::Variant { children, .. }
             | Inline::Note { children, .. } => plain(children),
             Inline::Verse { .. } => String::new(),
+            Inline::Break => " ".to_owned(),
         })
         .collect()
 }

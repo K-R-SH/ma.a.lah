@@ -4,4 +4,4 @@ import type { Mark } from "./Mark";
 /**
  * One piece of a line of text.
  */
-export type Inline = { "type": "text", text: string, marks: Array<Mark>, } | { "type": "word", strongs: Array<string>, lemma: Array<string>, morph: Array<string>, children: Array<Inline>, } | { "type": "verse", number: number, } | { "type": "note", number: number, label: string, kind?: string, children: Array<Inline>, } | { "type": "reference", target?: string, children: Array<Inline>, } | { "type": "variant", kind?: string, children: Array<Inline>, };
+export type Inline = { "type": "text", text: string, marks: Array<Mark>, } | { "type": "break" } | { "type": "word", strongs: Array<string>, lemma: Array<string>, morph: Array<string>, children: Array<Inline>, } | { "type": "verse", number: number, } | { "type": "note", number: number, label: string, kind?: string, children: Array<Inline>, } | { "type": "reference", target?: string, children: Array<Inline>, } | { "type": "variant", kind?: string, children: Array<Inline>, };

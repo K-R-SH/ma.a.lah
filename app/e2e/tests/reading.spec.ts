@@ -68,3 +68,25 @@ test("an open introduction shows the same verse on coming back", async ({ page }
   await nav.getByRole("link", { name: "Read" }).click();
   await expect.poll(async () => Math.abs((await y()) - before)).toBeLessThan(2);
 });
+
+test("Back twice reaches each step's own place when two steps share a chapter", async ({
+  page,
+}) => {
+  const name = (n: number) => page.getByRole("button", { name: `John ${n}. Go to a passage` });
+  await page.goto("#/read/BSB/John/3");
+  const first = await scrollTo(page, 150);
+  // Go to the same chapter again, from the dialog.
+  await name(3).click();
+  const dialog = page.getByRole("dialog", { name: "Go to passage" });
+  await dialog.getByRole("button", { name: /Go to John 3/ }).click();
+  const second = await scrollTo(page, 60);
+  await page.getByRole("button", { name: "Next chapter" }).first().click();
+  await expect(name(4)).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.goBack();
+  await expect(name(3)).toBeVisible();
+  await expect.poll(() => scrollTop(page)).toBe(second);
+  await page.waitForTimeout(800);
+  await page.goBack();
+  await expect.poll(() => scrollTop(page)).toBe(first);
+});

@@ -16,7 +16,10 @@ export interface PickedWord {
   group: string;
   /** The word as written in the version, for the panel's first line. */
   text: string;
+  /** Each number once, however often the word is tagged with it. */
   strongs: string[];
+  /** The numbers the word is tagged with more than once, and how often. */
+  repeated?: Record<string, number>;
   lemma: string[];
   morph: string[];
   /** The verse it belongs to (0 when it stands before the first verse). */
@@ -55,11 +58,15 @@ function verseOf(el: HTMLElement): number {
 
 /** Read a word back from the button that was pressed. */
 export function readWord(el: HTMLElement): PickedWord {
+  const times = new Map<string, number>();
+  for (const s of split(el.getAttribute("data-strongs")))
+    if (!isTenseNumber(s)) times.set(s, (times.get(s) ?? 0) + 1);
   return {
     key: el.getAttribute("data-word-key") ?? "",
     group: groupName(el),
     text: (el.textContent ?? "").trim(),
-    strongs: split(el.getAttribute("data-strongs")).filter((s) => !isTenseNumber(s)),
+    strongs: [...times.keys()],
+    repeated: Object.fromEntries([...times].filter(([, n]) => n > 1)),
     lemma: split(el.getAttribute("data-lemma")),
     morph: split(el.getAttribute("data-morph")),
     verse: verseOf(el),

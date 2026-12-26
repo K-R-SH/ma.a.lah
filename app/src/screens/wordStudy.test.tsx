@@ -610,6 +610,35 @@ describe("Word study: which number a word opens on", () => {
     expect(within(card()).queryByRole("tab", { name: "Morphology" })).toBeNull();
   });
 
+  it("shows a number tagged twice once, keeps both verb codes and says why", async () => {
+    const tagged = word("stolen", ["H1589", "H1589"], ["strongMorph:TH8735", "strongMorph:TH8800"]);
+    const api = createFakeApi(verse3(tagged));
+    const expand = vi.spyOn(api, "expandMorphology");
+    renderApp(api, "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "stolen" }));
+    expect(within(card()).queryByRole("tab", { name: /H1589/ })).toBeNull();
+    expect(within(card()).getAllByText("H1589", { selector: ".ml-chip" })).toHaveLength(1);
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    expect(await within(card()).findByText("This version tags H1589 twice here")).toBeVisible();
+    expect(expand).toHaveBeenLastCalledWith(["strongMorph:TH8735", "strongMorph:TH8800"]);
+  });
+
+  it.each([
+    ["a noun", "H1001", ["strongMorph:TH8675"], false],
+    ["a verb", "H1254", ["strongMorph:TH8676", "strongMorph:TH8804"], true],
+  ])("does not call a written and read word of %s a repeated verb", async (_, n, morph, tab) => {
+    renderApp(createFakeApi(verse3(word("tagged", [n, n], morph))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "tagged" }));
+    const morphology = () => within(card()).queryByRole("tab", { name: "Morphology" });
+    if (tab) await userEvent.click(await within(card()).findByRole("tab", { name: "Morphology" }));
+    else expect(morphology()).toBeNull();
+    await within(card()).findByText(tab ? "TH8804" : n, { selector: tab ? "span" : ".ml-chip" });
+    expect(within(card()).queryByText(/Hebrew often repeats a verb/)).toBeNull();
+    expect(within(card()).queryByText("TH8676")).toBeNull();
+  });
+
   it("stays on the Morphology tab when going back to the word's own number", async () => {
     renderApp(createFakeApi(study), "/read/BSB/John/3");
     await opened("John 3");

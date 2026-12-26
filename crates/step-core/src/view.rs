@@ -49,6 +49,8 @@ pub enum Inline {
         text: String,
         marks: Vec<Mark>,
     },
+    /// A line break inside running text: `<lb/>`, or a new line in a plain-text verse.
+    Break,
     /// A word with study data. Strong's numbers are written without a prefix (`H430`); lemma and
     /// morphology tokens as the module has them.
     Word {
@@ -286,7 +288,7 @@ impl Builder {
 
     /// Add an inline piece to the open block, opening one if needed.
     fn leaf(&mut self, inline: Inline) {
-        let blank = matches!(&inline, Inline::Text { text, .. } if text.trim().is_empty());
+        let blank = is_blank(&inline);
         if self.cur.is_none() {
             if blank {
                 return;
@@ -413,11 +415,7 @@ impl Builder {
                     match attr(&u.attrs, "type") {
                         Some("x-begin-paragraph") => self.begin_para(),
                         Some("x-end-paragraph") => self.end_para(),
-                        // The words on either side of a line break stay apart.
-                        _ => self.leaf(Inline::Text {
-                            text: " ".to_owned(),
-                            marks: self.marks(),
-                        }),
+                        _ => self.leaf(line_break(&u.attrs, self.marks())),
                     }
                 } else {
                     self.children(&u.children);
@@ -465,6 +463,28 @@ fn attr<'a>(attrs: &'a [(String, String)], name: &str) -> Option<&'a str> {
         .iter()
         .find(|(k, _)| k == name)
         .map(|(_, v)| v.as_str())
+}
+
+/// An `<lb/>` as an inline piece. An optional break is only a place where a line may wrap, so it
+/// stays a space.
+fn line_break(attrs: &[(String, String)], marks: Vec<Mark>) -> Inline {
+    if attr(attrs, "type") == Some("x-optional") {
+        Inline::Text {
+            text: " ".to_owned(),
+            marks,
+        }
+    } else {
+        Inline::Break
+    }
+}
+
+/// White space or a line break: nothing that opens a block or takes a verse number.
+fn is_blank(inline: &Inline) -> bool {
+    match inline {
+        Inline::Text { text, .. } => text.trim().is_empty(),
+        Inline::Break => true,
+        _ => false,
+    }
 }
 
 /// `a` to `z`, then `aa`, `ab`, ….
@@ -578,10 +598,7 @@ fn inline(node: &Node, marks: &mut Vec<Mark>, notes: &mut u32, out: &mut Vec<Inl
         Node::Entry(p) | Node::Def(p) => with_mark(None, &p.children, marks, notes, out),
         Node::Orth(o) => with_mark(None, &o.children, marks, notes, out),
         Node::Pron(o) => with_mark(None, &o.children, marks, notes, out),
-        Node::Unknown(u) if u.tag == "lb" => out.push(Inline::Text {
-            text: " ".to_owned(),
-            marks: marks.clone(),
-        }),
+        Node::Unknown(u) if u.tag == "lb" => out.push(line_break(&u.attrs, marks.clone())),
         Node::Unknown(u) => with_mark(None, &u.children, marks, notes, out),
     }
 }
@@ -590,6 +607,18 @@ fn inline(node: &Node, marks: &mut Vec<Mark>, notes: &mut u32, out: &mut Vec<Inl
 fn tidy(inl: Vec<Inline>) -> Vec<Inline> {
     let mut out: Vec<Inline> = Vec::with_capacity(inl.len());
     for i in inl {
+        // One empty line at most.
+        if i == Inline::Break {
+            let breaks = out
+                .iter()
+                .rev()
+                .take_while(|p| is_blank(p))
+                .filter(|p| **p == Inline::Break)
+                .count();
+            if breaks >= 2 {
+                continue;
+            }
+        }
         if let (
             Some(Inline::Text {
                 text: prev,
@@ -606,13 +635,13 @@ fn tidy(inl: Vec<Inline>) -> Vec<Inline> {
         out.push(i);
     }
     // Leading space, and the space before a verse number that starts a block, is not wanted.
-    while matches!(out.first(), Some(Inline::Text { text, .. }) if text.trim().is_empty()) {
+    while out.first().is_some_and(is_blank) {
         out.remove(0);
     }
     if let Some(Inline::Text { text, .. }) = out.first_mut() {
         *text = text.trim_start().to_owned();
     }
-    while matches!(out.last(), Some(Inline::Text { text, .. }) if text.trim().is_empty()) {
+    while out.last().is_some_and(is_blank) {
         out.pop();
     }
     if let Some(Inline::Text { text, .. }) = out.last_mut() {
@@ -637,6 +666,7 @@ mod tests {
                 Inline::Text { text, .. } => text.clone(),
                 Inline::Word { children, .. } => text_of(children),
                 Inline::Verse { number } => format!("[{number}]"),
+                Inline::Break => "\n".to_owned(),
                 Inline::Note { label, .. } => format!("<{label}>"),
                 Inline::Reference { children, .. } | Inline::Variant { children, .. } => {
                     text_of(children)
@@ -653,6 +683,28 @@ mod tests {
     }
 
     #[test]
+    fn a_line_break_is_kept_and_takes_no_verse_number() {
+        let docs: Vec<(u32, Document)> = [
+            (1, "A HEADING\nIn the beginning.\n\n\n\nNEXT"),
+            (2, "\nAnd the earth.\n"),
+        ]
+        .iter()
+        .map(|(n, t)| (*n, jsword_rs::osis::plain_text_document(t)))
+        .collect();
+        let b = build(&docs);
+        assert_eq!(
+            para(&b.blocks[0]),
+            "[1]A HEADING\nIn the beginning.\n\nNEXT\n[2]And the earth."
+        );
+    }
+
+    #[test]
+    fn an_optional_line_break_is_a_space() {
+        let b = chapter(&[(1, r#"one<lb type="x-optional"/>two"#)]);
+        assert_eq!(para(&b.blocks[0]), "[1]one two");
+    }
+
+    #[test]
     fn plain_verses_make_one_paragraph_with_numbers() {
         let b = chapter(&[(1, "In the beginning. "), (2, "And the earth.")]);
         assert_eq!(b.blocks.len(), 1);
@@ -660,16 +712,16 @@ mod tests {
     }
 
     #[test]
-    fn a_line_break_keeps_the_words_apart() {
+    fn a_line_break_is_kept() {
         let doc = jsword_rs::osis::plain_text_document("In the\nbeginning");
         let b = build(&[(1, doc)]);
-        assert_eq!(para(&b.blocks[0]), "[1]In the beginning");
+        assert_eq!(para(&b.blocks[0]), "[1]In the\nbeginning");
     }
 
     #[test]
-    fn a_line_break_inside_other_markup_keeps_the_words_apart() {
+    fn a_line_break_inside_other_markup_is_kept() {
         let b = chapter(&[(1, r#"<hi type="italic">In the<lb/>beginning</hi>"#)]);
-        assert_eq!(para(&b.blocks[0]), "[1]In the beginning");
+        assert_eq!(para(&b.blocks[0]), "[1]In the\nbeginning");
     }
 
     #[test]

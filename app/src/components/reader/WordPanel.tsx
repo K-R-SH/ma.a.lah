@@ -23,6 +23,13 @@ const bareCode = (code: string) => code.replace(/^[A-Za-z]+:/, "");
 /** A Greek code can be expanded by a Robinson module; a Hebrew one cannot. */
 const isGreekCode = (code: string) => /^(robinson|sb):/i.test(code) || !code.includes(":");
 
+/** Not verb forms: they mark a word that is written one way and read another (Ketiv and Qere). */
+const WRITTEN_READ = /^strongMorph:TH867[56]$/;
+
+/** The number is tagged once for the written word and once for the read one. */
+const writtenAndRead = (word: PickedWord) =>
+  Object.keys(word.repeated ?? {}).length > 0 && word.morph.some((c) => WRITTEN_READ.test(c));
+
 const MONO = { fontFamily: "ui-monospace, Menlo, monospace" } as const;
 
 /** One line of the panel: a muted label and the value. */
@@ -411,6 +418,29 @@ function MorphologyTab({ query }: { query: ReturnType<typeof useMorphology> }) {
   );
 }
 
+/** Says why a Hebrew verb's number can stand twice on one word, as in "stolen, stolen". */
+function RepeatedVerb({
+  word,
+  viewing,
+  codes,
+}: {
+  word: PickedWord;
+  viewing: string | null;
+  codes: string[];
+}) {
+  const times = viewing ? word.repeated?.[viewing] : undefined;
+  const verb = codes.some((c) => c.startsWith("strongMorph:"));
+  if (!viewing?.startsWith("H") || !times || !verb || writtenAndRead(word)) return null;
+  return (
+    <Banner
+      title={`This version tags ${shortNumber(viewing)} ${times === 2 ? "twice" : `${times} times`} here`}
+      className="mb-3"
+    >
+      Hebrew often repeats a verb for emphasis.
+    </Banner>
+  );
+}
+
 /** The line that says where the words come from. */
 function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: string | null }) {
   const parts = [
@@ -563,10 +593,14 @@ function Content({
   // A word without a morphology code has nothing for the Morphology tab, so it is not offered.
   const entry = useLexiconEntry(viewing);
   // The KJV's verb codes belong to the verb: with several numbers, only the verb's tab shows them.
-  const codes =
-    word.strongs.length > 1 && !entry.data?.hebrewVerb
-      ? word.morph.filter((c) => !c.startsWith("strongMorph:"))
-      : word.morph;
+  const written = writtenAndRead(word);
+  const codes = [
+    ...new Set(
+      word.strongs.length > 1 && !entry.data?.hebrewVerb
+        ? word.morph.filter((c) => !c.startsWith("strongMorph:"))
+        : word.morph,
+    ),
+  ].filter((c) => !(written && WRITTEN_READ.test(c)));
   const tabs = codes.length > 0 ? TABS : TABS.slice(0, 1);
   const tab = tabs.some((t) => t.id === chosen) ? chosen : "lexicon";
   const morph = useMorphology(codes);
@@ -628,6 +662,7 @@ function Content({
               />
             </Tabs.Content>
             <Tabs.Content value="morphology">
+              <RepeatedVerb word={word} viewing={viewing} codes={codes} />
               <MorphologyTab query={morph} />
             </Tabs.Content>
             <Sources entry={e} morph={codes.length > 0 ? morphSource(morph.data) : null} />
