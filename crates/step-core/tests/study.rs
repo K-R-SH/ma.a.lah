@@ -8,6 +8,16 @@ use jsword_rs::storage::FsStorage;
 use jsword_rs::sword::Module;
 use step_core::{ErrorCode, Library, Piece, SettingsStore};
 
+/// Whether the tests read the complete modules. Their lexicons have entries the fixtures leave out,
+/// so a few numbers that stay plain text with the fixtures are links there.
+fn complete() -> bool {
+    std::env::var_os("JSWORD_RS_MODULES").is_some()
+}
+
+fn has_link(p: &[Piece]) -> bool {
+    p.iter().any(|p| matches!(p, Piece::Link { .. }))
+}
+
 struct Env {
     _tmp: tempfile::TempDir,
     lib: Library,
@@ -64,12 +74,12 @@ fn greek_entry_is_cut_into_its_parts() {
         entry.renderings.as_deref(),
         Some("(be-)love(-ed). Compare 5368.")
     );
-    // the see-lines point at entries the fixture lexicon does not have, so they stay text
+    // the see-lines point at entries the fixture lexicon does not have, so there they stay text
     assert_eq!(
         pieces_text(&entry.see),
         " see GREEK for 5689 see GREEK for 5368"
     );
-    assert!(entry.see.iter().all(|p| matches!(p, Piece::Text { .. })));
+    assert_eq!(has_link(&entry.see), complete());
 }
 
 #[test]
@@ -125,7 +135,7 @@ fn hebrew_entry_has_a_transliteration_and_no_headword() {
         .starts_with("X common, country"));
     // a Hebrew entry links to a Hebrew entry
     let t = e.lib.get_lexicon_entry("H3068").unwrap();
-    assert!(t.etymology.iter().all(|p| matches!(p, Piece::Text { .. })));
+    assert_eq!(has_link(&t.etymology), complete());
     let t = e.lib.get_lexicon_entry("H430").unwrap();
     assert!(!t.see.is_empty());
 }
@@ -136,7 +146,7 @@ fn a_greek_entry_that_comes_from_hebrew_links_to_hebrew() {
     let e = env();
     let a = e.lib.get_lexicon_entry("G2").unwrap();
     assert_eq!(pieces_text(&a.etymology), "of Hebrew origin (175)");
-    assert!(a.etymology.iter().all(|p| matches!(p, Piece::Text { .. })));
+    assert_eq!(has_link(&a.etymology), complete());
 }
 
 #[test]
