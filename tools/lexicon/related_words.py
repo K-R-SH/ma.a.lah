@@ -33,15 +33,17 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     step, out = sys.argv[1:]
-    related, stop = {}, set()
+    related, stop, seen = {}, set(), set()
     for name in ("lexicon_greek.txt", "lexicon_hebrew.txt"):
         for entry in entries(os.path.join(step, LEXICONS, name)):
             number = NUMBER.match(entry.get("@StrNo", "").strip())
             if not number:
                 continue
             own = number[1] + number[2]
-            if entry.get("@StopWord", "").strip() == "true":
+            # A number has one entry per sense; STEP reads the flag of the first one only.
+            if own not in seen and entry.get("@StopWord", "").strip() == "true":
                 stop.add(own)
+            seen.add(own)
             for letter, digits in NUMBER.findall(entry.get("@StepRelatedNos2", "")):
                 if letter + digits != own:
                     related.setdefault(own, set()).add(letter + digits)

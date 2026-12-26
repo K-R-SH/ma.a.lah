@@ -766,6 +766,13 @@ mod tests {
         assert!(related_numbers("G2532").is_empty());
     }
 
+    /// STEP flags a sense such as "wife of Peter" as a stop word, not Peter (G4074) or `father` (H1).
+    #[test]
+    fn a_flagged_sense_does_not_drop_its_number() {
+        assert!(related_numbers("G2786").contains(&"G4074".to_owned()));
+        assert!(related_numbers("H2").contains(&"H1".to_owned()));
+    }
+
     #[test]
     fn verbs_are_told_from_other_hebrew_numbers() {
         // to create and to be angry; the eyes and the object marker
