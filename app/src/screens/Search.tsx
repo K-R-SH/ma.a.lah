@@ -9,7 +9,7 @@ import { formatPlace } from "@/components/reader/NavigateDialog";
 import { QueryField, RangeField } from "@/components/search/Controls";
 import { Headword, indexNote, Matches, SearchIn } from "@/components/search/Panels";
 import { Results } from "@/components/search/Results";
-import { useBringBack, useRemember } from "@/hooks/lastSearch";
+import { useBringBack, useForget, useRemember } from "@/hooks/lastSearch";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useModules, useReadingState } from "@/hooks/queries";
 import {
@@ -178,9 +178,11 @@ function SearchScreen({
   const reference = mode !== "strongs" && address.q.trim() ? place : undefined;
   const { ready } = found;
   useRemember(!!ready);
+  const forget = useForget();
   const api = useApi();
   /** Enter. A build that failed is tried again only when the person asks. */
   const submit = () => {
+    if (!text.trim()) forget();
     go({});
     if (found.error?.code === "index_failed") void api.ensureIndex(bible.id).then(found.retry);
   };
@@ -188,7 +190,10 @@ function SearchScreen({
   const turnTo = (to: number) => {
     turn(to);
     document.getElementById("main")?.scrollTo?.({ top: 0 });
-    results.current?.querySelector("ul")?.focus({ preventScroll: true });
+    // By name: the Strong's matches above the results are a list too.
+    results.current
+      ?.querySelector<HTMLElement>('ul[aria-label="Results"]')
+      ?.focus({ preventScroll: true });
   };
   const matches =
     ready && ready.strongsMatches.length > 0 ? (
@@ -210,6 +215,7 @@ function SearchScreen({
         onSubmit={submit}
         onClear={() => {
           setText("");
+          forget();
           go({ q: "" });
         }}
       />

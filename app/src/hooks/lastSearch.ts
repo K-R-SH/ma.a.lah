@@ -14,6 +14,12 @@ const kept = new WeakMap<QueryClient, Last>();
 
 const box = () => document.getElementById("main");
 
+/** For Clear, the one thing that forgets the last search. */
+export function useForget(): () => void {
+  const client = useQueryClient();
+  return () => kept.delete(client);
+}
+
 /**
  * Coming back to Search without words shows the last search again. True while that is being done,
  * so that the empty screen does not flash first.
@@ -52,10 +58,8 @@ export function useRemember(ready: boolean) {
   // Where to scroll to, read before this visit writes over it.
   const wanted = useRef(kept.get(client));
   useEffect(() => {
-    if (!search) {
-      kept.delete(client);
-      return;
-    }
+    // An address without words is not a cleared search: choosing Search while on it gives one.
+    if (!search) return;
     const before = kept.get(client);
     kept.set(client, { search, top: before?.search === search ? before.top : 0 });
     const main = box();

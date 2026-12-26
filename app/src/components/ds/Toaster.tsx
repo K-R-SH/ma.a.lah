@@ -6,7 +6,7 @@ export const toaster = createToaster({ placement: "bottom", duration: 6000, gap:
 
 export function Toaster() {
   return (
-    <ArkToaster toaster={toaster}>
+    <ArkToaster toaster={toaster} className="ml-toaster">
       {(toast) => (
         <Toast.Root className="ml-toast ml-toast--live">
           <Toast.Title>{toast.title}</Toast.Title>

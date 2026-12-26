@@ -42,3 +42,26 @@ test("the grip of a pane handle is in the middle of what is seen of its line", a
   await page.locator("#main").evaluate((e) => e.scrollTo({ top: 300 }));
   await expect.poll(off).toBeLessThan(2);
 });
+
+test("turning a page moves to the results, under the Strong's matches too", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 780 });
+  await page.goto("#/search?q=light");
+  await expect(page.getByRole("region", { name: "Matches by Strong's number" })).toBeVisible();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByRole("list", { name: "Results" })).toBeFocused();
+});
+
+test("the toast leaves the phone's tab bar free", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("#/library");
+  await page.getByRole("button", { name: "Choose zip file…" }).click();
+  const toast = page.locator(".ml-toast");
+  const bar = page.locator(".ml-tabbar");
+  await expect(toast).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [above, below] = [await toast.boundingBox(), await bar.boundingBox()];
+      return above && below ? below.y - (above.y + above.height) : -1;
+    })
+    .toBeGreaterThan(0);
+});

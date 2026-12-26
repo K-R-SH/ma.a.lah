@@ -296,3 +296,17 @@ describe("Search: after a typed Strong's number", () => {
     expect(api.state.searches.at(-1)).toMatchObject({ mode: "words", text: "love" });
   });
 });
+
+describe("Search: choosing Search while on it", () => {
+  it("does not forget the last search, which only Clear does", async () => {
+    const user = userEvent.setup();
+    open("?q=born");
+    await results();
+    const nav = (name: string) => screen.getAllByRole("link", { name })[0] as HTMLElement;
+    await user.click(nav("Search"));
+    await user.click(nav("Library"));
+    await screen.findByRole("heading", { name: "Library" });
+    await user.click(nav("Search"));
+    expect(await references()).not.toHaveLength(0);
+  });
+});
