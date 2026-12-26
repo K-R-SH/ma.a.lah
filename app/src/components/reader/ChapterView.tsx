@@ -1,6 +1,11 @@
 import { Fragment, type ReactNode, useState } from "react";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
-import { type PickedWord, useWordKeys, type WordStudy } from "@/components/reader/words";
+import {
+  type PickedWord,
+  shortNumber,
+  useWordKeys,
+  type WordStudy,
+} from "@/components/reader/words";
 import type { Block, Chapter, Inline, Mark, Settings } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 
@@ -120,11 +125,14 @@ function Note({
 function WordButton({
   wordKey,
   selected,
+  related,
   data,
   children,
 }: {
   wordKey: string;
   selected: boolean;
+  /** Carries the same number as the word on show. */
+  related: boolean;
   data: { strongs: string; lemma: string; morph: string };
   children: ReactNode;
 }) {
@@ -136,7 +144,7 @@ function WordButton({
       // Which word holds the tab stop is kept on the page (see useWordKeys), so this stays -1.
       tabIndex={-1}
       aria-pressed={selected || undefined}
-      data-state={selected ? "selected" : undefined}
+      data-state={selected ? "selected" : related ? "related" : undefined}
       data-word-key={wordKey}
       data-strongs={data.strongs || undefined}
       data-lemma={data.lemma || undefined}
@@ -193,7 +201,13 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
       if (study && (data.strongs || data.morph)) {
         const wordKey = `${study.scope}/${id}`;
         return (
-          <WordButton key={id} wordKey={wordKey} selected={study.selected === wordKey} data={data}>
+          <WordButton
+            key={id}
+            wordKey={wordKey}
+            selected={study.selected === wordKey}
+            related={!!study.related && node.strongs.some((n) => shortNumber(n) === study.related)}
+            data={data}
+          >
             {inner}
           </WordButton>
         );

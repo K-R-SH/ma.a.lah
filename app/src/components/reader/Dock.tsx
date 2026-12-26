@@ -2,11 +2,14 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { findWord } from "@/components/reader/words";
+import { DockSlot } from "@/hooks/dockSlot";
 
 const KEY = "maalah.dock-height";
 const MIN = 180;
@@ -52,7 +55,7 @@ function useDockHeight() {
 /** Moves the text so that the word is not under the dock, when it would be. */
 function reveal(key: string, dock: HTMLElement) {
   const word = findWord(document, key);
-  const page = dock.closest("main");
+  const page = document.querySelector("main");
   if (!word || !page) return;
   const rect = word.getBoundingClientRect();
   if (rect.height === 0) return; // no layout (a test)
@@ -125,12 +128,13 @@ export function Dock({
     done(clamp(to));
   };
 
-  return (
+  const slot = useContext(DockSlot);
+  const section = (
     <section
       ref={el}
       aria-label={label}
       tabIndex={-1}
-      className="@container sticky bottom-0 z-10 mt-auto flex flex-none flex-col outline-none"
+      className="@container relative z-10 flex flex-none flex-col outline-none"
       style={{
         height,
         background: "var(--surface-raised)",
@@ -169,4 +173,5 @@ export function Dock({
       {children}
     </section>
   );
+  return slot ? createPortal(section, slot) : section;
 }

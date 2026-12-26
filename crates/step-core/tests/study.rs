@@ -119,11 +119,16 @@ fn every_form_of_a_number_reads_the_same_entry() {
 }
 
 #[test]
-fn hebrew_entry_has_a_transliteration_and_no_headword() {
+fn hebrew_entry_gets_its_headword_from_open_scriptures() {
     let e = env();
     let h = e.lib.get_lexicon_entry("H776").unwrap();
     assert_eq!(h.module, "StrongsHebrew");
-    assert_eq!(h.headword, None);
+    assert_eq!(h.headword.as_deref(), Some("אֶרֶץ"));
+    assert!(h
+        .headword_source
+        .as_deref()
+        .unwrap()
+        .starts_with("Open Scriptures"));
     assert_eq!(h.transliteration.as_deref(), Some("'erets"));
     assert_eq!(h.pronunciation.as_deref(), Some("eh'-rets"));
     assert!(h.etymology.is_empty(), "the first clause names no number");
@@ -173,6 +178,18 @@ fn errors_say_what_is_missing() {
         lib.get_lexicon_entry("G25").unwrap_err().code,
         ErrorCode::NoLexicon
     );
+}
+
+/// A lexicon that is read first and lacks a number leaves it to Strong's.
+#[test]
+fn a_number_the_first_lexicon_lacks_is_read_from_strongs() {
+    let (tmp, lib) = env_with(&["StrongsGreek", "SynDict"]);
+    let conf = tmp.path().join("data/modules/mods.d/syndict.conf");
+    let mut text = std::fs::read_to_string(&conf).unwrap();
+    text.push_str("\nFeature=GreekDef\n");
+    std::fs::write(&conf, text).unwrap();
+    let entry = lib.get_lexicon_entry("G25").unwrap();
+    assert_eq!(entry.module, "StrongsGreek");
 }
 
 #[test]
@@ -265,7 +282,12 @@ fn every_entry_put_back_together_is_the_source_text() {
                 String::new()
             };
             let parts = [
-                entry.headword.clone().unwrap_or_default(),
+                // a headword from elsewhere is not part of the lexicon's text
+                entry
+                    .headword
+                    .clone()
+                    .filter(|_| entry.headword_source.is_none())
+                    .unwrap_or_default(),
                 entry.transliteration.clone().unwrap_or_default(),
                 entry.pronunciation.clone().unwrap_or_default(),
             ];
@@ -428,6 +450,20 @@ fn codes_that_cannot_be_expanded_come_back_as_they_are() {
         assert!(!reason.is_empty());
     }
     assert!(e.lib.expand_morphology(&[]).is_empty());
+}
+
+#[test]
+fn a_verb_number_of_the_kjv_is_put_in_words() {
+    let e = env();
+    let out = e
+        .lib
+        .expand_morphology(&codes(&["strongMorph:TH8804", "strongMorph:TH1"]));
+    let step_core::Morphology::Expanded { source, parts, .. } = &out[0] else {
+        panic!("{out:?}")
+    };
+    assert_eq!(source, "openscriptures");
+    assert_eq!(parts[0].summary.as_deref(), Some("Verb Qal Perfect"));
+    assert!(matches!(out[1], step_core::Morphology::Unknown { .. }));
 }
 
 /// The codes that STEP's table does not list are read from an installed Robinson module if there

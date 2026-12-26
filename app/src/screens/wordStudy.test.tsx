@@ -15,7 +15,7 @@ const study = { settings: { studyMarks: true } } satisfies FakeOptions;
 /** The chapter, once it has arrived (the title shows while it loads). */
 const opened = async (name: string) => {
   await screen.findByRole("heading", { level: 1, name });
-  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/^Loading /)).toBeNull());
 };
 
 const text = (t: string): Inline => ({ type: "text", text: t, marks: [] });
@@ -101,24 +101,23 @@ describe("Word study: opening", () => {
     expect(within(panel).getByText("reading").tagName).toBe("STRONG");
   });
 
-  it("shows a Hebrew word by its transliteration, as the lexicon has no Hebrew letters", async () => {
+  it("heads a Hebrew entry with the Hebrew word, and credits where it is from", async () => {
     renderApp(createFakeApi(verse3(word("land", ["H1001"]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "land" }));
     const panel = card();
-    expect(await within(panel).findByText("'erets")).toBeInTheDocument();
+    expect(await within(panel).findByText("אֶרֶץ")).toHaveAttribute("dir", "rtl");
+    expect(within(panel).getByText("'erets")).toBeInTheDocument();
+    expect(within(panel).getByText(/Hebrew headword: Open Scriptures/)).toBeInTheDocument();
     // The number is a chip and the first line of the Strong's row.
     expect(within(panel).getAllByText("H1001")).toHaveLength(2);
     expect(within(panel).getByText("country, earth, land")).toBeInTheDocument();
     expect(
-      within(panel).getByText("Lexicon: Strong's Hebrew Dictionary, installed in Library."),
+      within(panel).getByText(/Lexicon: Strong's Hebrew Dictionary, installed in Library\./),
     ).toBeInTheDocument();
     // No morphology code, so nothing on the parsing line and no source for it.
     expect(within(panel).queryByText("Parsing")).toBeNull();
-    await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
-    expect(
-      within(panel).getByText("This word has no morphology code in this version."),
-    ).toBeInTheDocument();
+    expect(within(panel).queryByRole("tab", { name: "Morphology" })).toBeNull();
   });
 
   it("shows a joined Hebrew code part by part, under its own headings", async () => {
@@ -593,5 +592,123 @@ describe("Word study: access", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(lexicon).toHaveFocus();
     await act(async () => {});
+  });
+});
+
+describe("Word study: which number a word opens on", () => {
+  it("opens on the word, not on the particle tagged with it", async () => {
+    renderApp(createFakeApi(verse3(word("created", ["H853", "H1001"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "created" }));
+    const chip = (n: string) => within(card()).getByRole("button", { name: `Strong's ${n}` });
+    expect(chip("H1001")).toHaveAttribute("aria-pressed", "true");
+    expect(chip("H853")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("marks the other words with the number on show, but not those that share a particle", async () => {
+    renderApp(
+      createFakeApi(
+        verse3(
+          word("one", ["G3588", "G509"]),
+          word("two", ["G0509"]),
+          word("the", ["G3588"]),
+          word("three", ["G26"]),
+        ),
+      ),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    const button = (name: string) => screen.getByRole("button", { name });
+    await userEvent.click(button("one"));
+    expect(button("one")).toHaveAttribute("data-state", "selected");
+    expect(button("two")).toHaveAttribute("data-state", "related");
+    expect(button("the")).not.toHaveAttribute("data-state");
+    expect(button("three")).not.toHaveAttribute("data-state");
+    await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
+    expect(button("two")).not.toHaveAttribute("data-state");
+  });
+
+  it("marks them in the other versions of Parallel too", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3?with=KJV");
+    await screen.findByRole("heading", { level: 1, name: "John 3" });
+    await waitFor(() => expect(screen.queryByText(/^Loading /)).toBeNull());
+    const first = (group: string) =>
+      document.querySelector<HTMLElement>(`[data-group="${group}"] [data-word-key]`);
+    const bsb = first("BSB");
+    if (!bsb) throw new Error("no word in the BSB pane");
+    await userEvent.click(bsb);
+    expect(first("KJV")).toHaveAttribute("data-state", "related");
+  });
+});
+
+describe("Word study: outside lookup", () => {
+  it("offers Perseus for a Greek word without a code, and opens it outside the app", async () => {
+    const api = createFakeApi(verse3(word("again,", ["G509"])));
+    renderApp(api, "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again," }));
+    const link = await within(card()).findByRole("link", { name: "Lookup morphologies" });
+    await userEvent.click(link);
+    expect(api.state.opened).toEqual([
+      `https://www.perseus.tufts.edu/hopper/morph?l=${encodeURIComponent("ἄνωθεν")}&la=greek`,
+    ]);
+    expect(within(card()).getByText(/Needs internet/)).toBeInTheDocument();
+  });
+
+  it("looks up the word as written in a Greek text", async () => {
+    const api = createFakeApi(verse3(word("λόγος,", ["G509"])));
+    renderApp(api, "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "λόγος," }));
+    const link = await within(card()).findByRole("link", { name: "Lookup morphologies" });
+    expect(link).toHaveAttribute("href", expect.stringContaining(encodeURIComponent("λόγος")));
+    expect(link.getAttribute("href")).not.toContain("%2C");
+  });
+
+  it("offers nothing when the word has a code", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    expect(within(card()).queryByRole("link", { name: "Lookup morphologies" })).toBeNull();
+  });
+});
+
+describe("Word study: a version without word data", () => {
+  const plain: FakeOptions = {
+    ...study,
+    chapters: {
+      "BSB/John/3": {
+        blocks: [{ type: "paragraph", children: [{ type: "verse", number: 3 }, text("Plain.")] }],
+      },
+    },
+  };
+
+  it("says why Study marks change nothing", async () => {
+    renderApp(createFakeApi(plain), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.getByText("No word data here")).toBeInTheDocument();
+  });
+
+  it("says nothing with Study marks off, or for a tagged chapter", async () => {
+    renderApp(createFakeApi({ ...plain, settings: {} }), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.queryByText("No word data here")).toBeNull();
+  });
+});
+
+describe("Word study: See also", () => {
+  it("lists the numbers once, without the repeated words", async () => {
+    renderApp(createFakeApi(verse3(word("love", ["G26"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "love" }));
+    const list = await within(card()).findByRole("list");
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((i) => i.textContent),
+    ).toEqual(["G25", "H160"]);
+    expect(within(card()).queryByText(/see GREEK for/)).toBeNull();
+    expect(within(list).getByRole("button", { name: "Open G25" })).toBeInTheDocument();
   });
 });

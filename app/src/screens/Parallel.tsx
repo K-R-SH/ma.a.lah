@@ -9,6 +9,7 @@ import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
 import { VersionsDialog } from "@/components/reader/VersionsDialog";
+import { hasWordData, NoWordData } from "@/components/reader/wordData";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { useElementWidth } from "@/hooks/media";
 import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
@@ -26,6 +27,17 @@ type Dialog = "go" | "manage" | { pane: number } | null;
 /** Where the versions go: the first one is in the path and the others after it. */
 const pathOf = (versions: readonly string[], place: Place) =>
   readPath(versions[0] ?? "", place, versions.slice(1));
+
+/** The versions on show that have text here and no word data in it. */
+function untagged(data: ParallelChapter, count: number): string[] {
+  return data.panes.slice(0, count).flatMap((pane, p) => {
+    const blocks = data.rows.flatMap((r) => {
+      const cell = r.cells[p];
+      return cell?.kind === "text" ? cell.blocks : [];
+    });
+    return blocks.length > 0 && !hasWordData(blocks) ? [pane.module] : [];
+  });
+}
 
 /** How many panes fit, and what stops another from being added (`null` when nothing does). */
 export function paneLimits(fit: number, versions: readonly string[], installed: readonly string[]) {
@@ -156,6 +168,9 @@ export function Parallel({
               >
                 Widen the window to see the rest, or take a version away.
               </Banner>
+            ) : null}
+            {study.marks && data ? (
+              <NoWordData versions={untagged(data, count)} title={title} />
             ) : null}
             <Body
               query={query}

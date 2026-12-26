@@ -1,7 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the main window may do: call the app's own commands and listen to its events.",
+  "description": "What the main window may do: call the app's own commands, listen to its events, and open the listed outside addresses in the browser.",
   "windows": ["main"],
-  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://www.perseus.tufts.edu/*" }]
+    }
+  ]
 }
