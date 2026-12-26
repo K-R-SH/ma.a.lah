@@ -146,15 +146,22 @@ function NavigateForm({
   useEffect(() => {
     if (skip.current === text) return;
     if (!text.trim()) return;
+    // An answer that comes after the text has changed must not undo what was chosen since.
+    let stale = false;
     const timer = setTimeout(async () => {
       try {
-        setReading({ kind: "place", place: await api.resolveReference(module, text), text });
+        const place = await api.resolveReference(module, text);
+        if (stale) return;
+        setReading({ kind: "place", place, text });
         setView(null);
       } catch (e) {
-        setReading({ kind: "error", message: toIpcError(e).message });
+        if (!stale) setReading({ kind: "error", message: toIpcError(e).message });
       }
     }, TYPING_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
   }, [text, api, module]);
 
   // The cursor starts in the field, with what is there selected so typing replaces it.

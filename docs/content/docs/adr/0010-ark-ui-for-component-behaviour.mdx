@@ -1,0 +1,28 @@
+---
+title: "0010: Ark UI for component behaviour"
+description: Ark UI gives the behaviour of the harder controls; the look stays ours.
+---
+
+**Status:** Accepted (owner decision, 2026-12-24). Amends [ADR 0008](/docs/adr/0008-rewrite-the-front-end).
+
+## Context
+
+Some controls need behaviour that is long to write well: a modal dialog, tabs, a styled select, a popover, a tooltip, pagination and a splitter. ADR 0008 named shadcn/ui, but the app never took a component from it. It has its own `ml-*` classes and tokens from the [design system](/docs/design/design-system).
+
+## Options
+
+1. shadcn/ui. Each component brings its own look (32px controls, rounder corners, no ledge or saffron edge), which would have to be restyled part by part.
+2. [Ark UI](https://ark-ui.com/). Behaviour without a look, so the existing classes and tokens stay.
+3. Keep writing the behaviour ourselves.
+
+## Decision
+
+Option 2. `@ark-ui/react` supplies the behaviour of a control when that control is needed. Plain elements stay plain: a button is a `button`, and a key cap is a `kbd` (Ark UI has no Kbd).
+
+This replaces "shadcn" in ADR 0008. The rest of that decision, a front end rewritten in React, stands.
+
+## Consequences
+
+- The look is defined in one place, `app/src/styles`, and restyling a library is not part of adding a control.
+- `app/components.json`, the shadcn configuration, is gone.
+- Some of Ark UI's behaviour waits for an animation frame and needs layout, so it is tested in a real browser (`app/e2e/tests`), not only in jsdom.

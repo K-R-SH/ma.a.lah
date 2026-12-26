@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useState } from "react";
+import { Tabs } from "@ark-ui/react/tabs";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
@@ -423,53 +424,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "morphology", label: "Morphology" },
 ];
 
-function TabList({
-  ids,
-  tabs,
-  tab,
-  onTab,
-}: {
-  ids: string;
-  tabs: typeof TABS;
-  tab: Tab;
-  onTab: (tab: Tab) => void;
-}) {
-  const tabKey = (event: React.KeyboardEvent, i: number) => {
-    const to = event.key === "ArrowRight" ? i + 1 : event.key === "ArrowLeft" ? i - 1 : null;
-    const next = to === null ? undefined : tabs[(to + tabs.length) % tabs.length];
-    if (!next) return;
-    event.preventDefault();
-    onTab(next.id);
-    document.getElementById(`${ids}-tab-${next.id}`)?.focus();
-  };
-  return (
-    <div
-      className="ml-tabs"
-      role="tablist"
-      aria-label="Word study sections"
-      style={{ width: "100%" }}
-    >
-      {tabs.map((t, i) => (
-        <button
-          key={t.id}
-          id={`${ids}-tab-${t.id}`}
-          type="button"
-          role="tab"
-          className="ml-tabs__tab"
-          aria-selected={tab === t.id}
-          aria-controls={`${ids}-panel`}
-          tabIndex={tab === t.id ? 0 : -1}
-          style={{ flex: 1, justifyContent: "center" }}
-          onClick={() => onTab(t.id)}
-          onKeyDown={(event) => tabKey(event, i)}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** The word itself: its headword, its numbers and the search for the number on show. */
 function Head({
   word,
@@ -563,7 +517,6 @@ function Content({
   viewing: string | null;
   onView: (number: string) => void;
 }) {
-  const ids = useId();
   const [chosen, setTab] = useState<Tab>("lexicon");
   // A word without a morphology code has nothing for the Morphology tab, so it is not offered.
   const tabs = word.morph.length > 0 ? TABS : TABS.slice(0, 1);
@@ -594,31 +547,48 @@ function Content({
       />
 
       <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
-        <div className={side}>
-          <TabList ids={ids} tabs={tabs} tab={tab} onTab={setTab} />
-        </div>
-
-        <div
-          id={`${ids}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${ids}-tab-${tab}`}
-          className={side}
-          style={{ paddingBlock: "16px 22px" }}
+        <Tabs.Root
+          value={tab}
+          onValueChange={(d) => setTab(d.value as Tab)}
+          lazyMount
+          unmountOnExit
         >
-          {tab === "lexicon" ? (
-            <LexiconTab
-              entry={entry}
-              parsing={parsingLine(morph.data)}
-              count={count.data}
-              hasNumber={viewing !== null}
-              lookup={lookup}
-              onOpen={onView}
-            />
-          ) : (
-            <MorphologyTab query={morph} />
-          )}
-          <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
-        </div>
+          <div className={side}>
+            <Tabs.List
+              className="ml-tabs"
+              aria-label="Word study sections"
+              style={{ width: "100%" }}
+            >
+              {tabs.map((t) => (
+                <Tabs.Trigger
+                  key={t.id}
+                  value={t.id}
+                  className="ml-tabs__tab"
+                  style={{ flex: 1, justifyContent: "center" }}
+                >
+                  {t.label}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </div>
+
+          <div className={side} style={{ paddingBlock: "16px 22px" }}>
+            <Tabs.Content value="lexicon">
+              <LexiconTab
+                entry={entry}
+                parsing={parsingLine(morph.data)}
+                count={count.data}
+                hasNumber={viewing !== null}
+                lookup={lookup}
+                onOpen={onView}
+              />
+            </Tabs.Content>
+            <Tabs.Content value="morphology">
+              <MorphologyTab query={morph} />
+            </Tabs.Content>
+            <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
+          </div>
+        </Tabs.Root>
       </div>
     </>
   );
