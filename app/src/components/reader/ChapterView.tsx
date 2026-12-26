@@ -211,6 +211,9 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
         </Fragment>
       );
     }
+    case "break":
+      w.spaced = true;
+      return <br key={key(w, "b")} />;
     case "text": {
       const id = key(w, "t");
       if (node.text) w.spaced = /\s$/.test(node.text);

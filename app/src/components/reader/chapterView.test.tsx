@@ -99,6 +99,13 @@ describe("ChapterView", () => {
     });
   });
 
+  it("shows a line break inside a verse as a break", () => {
+    const { container } = view([
+      { type: "paragraph", children: [text("A HEADING"), { type: "break" }, text("The text.")] },
+    ]);
+    expect(container.querySelector("p br")).not.toBeNull();
+  });
+
   it("applies every mark", () => {
     const marks = [
       "italic",
