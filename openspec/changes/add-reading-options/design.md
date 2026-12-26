@@ -9,7 +9,7 @@ Behaviour was read from STEPBible/step: `LookupOption.java`, `default.xsl`, `col
 | `headings` | Headings | on |
 | `verseLines` | Verses on separate lines | off |
 | `versionReference` | Version reference | off |
-| `grammarColours` | Grammar colours | off |
+| `grammarMarks` | Grammar | off |
 | `dyslexiaFont` | Dyslexia-friendly font | off |
 
 All are booleans and follow the existing rule: a missing or wrong value gets the default. The file version stays 1.
@@ -23,32 +23,63 @@ They are drawing rules in `ChapterView`, so `step-core` returns the same chapter
 - **Version reference** draws `John 3:16 KJV` where the verse number is, whether verse numbers are on or off. STEP offers this for views with several versions; here it also works with one, which makes a screenshot or a selection say where it came from.
 - Parallel's heading rows: a row that holds only hidden headings is not drawn.
 
-## Grammar colouring
+## Grammar
 
-### What the colours mean
+### One line, not two marks
 
-The design system and the grammar boards give five categories. STEP instead underlines Greek verbs by mood and tense, Hebrew verbs by stem and form, and colours nouns by gender and number, with an editor for all of it. This change follows the design: it is readable at a glance, needs no editor and works for both languages. STEP's scheme can be added later as another mode, since the codes stay in the view tree.
+The Strong's line below a word already says "this word has data". With Grammar on, the same line also carries the verb grammar, so a word never has two marks. The owner chose this over the coloured first letter on 2026-12-26. It also avoids a fault of the first letter: the KJV tags whole phrases, so "and teach" would have coloured the "a" of "and".
 
-### Where the category comes from
+A tagged word that is not a verb, or whose code the app does not know, keeps a thin quiet line while Grammar is on, so verbs stand out. With Grammar off the line is as today.
 
-`view.rs` adds `grammar: Option<GrammarKind>` to `Inline::Word`, set by a pure function over the word's `morph` codes, so Reader and Parallel get it and it is tested in Rust.
+### What the line says
 
-| Codes | Verb | Participle | Noun | Adjective | Pronoun |
-| --- | --- | --- | --- | --- | --- |
-| Greek (`robinson:`, `sb:`, bare) | `V-` | `V-` with mood `P` | `N-` | `A-`, `NUI` | `P- R- C- D- K- I- X- Q- F- S-` |
-| Hebrew (`oshm:`) | `V` | `V` with form `r` or `s` | `N` | `A` | `P` |
-| KJV verb numbers (`strongMorph:`) | any other form | form is a participle | | | |
+These are STEP's defaults (`cf.createC4` in `color_code_grammar.js`). The shapes are STEP's; the colours are the same hues, adjusted to our surfaces.
 
-- A joined Hebrew code uses the word part, found by the same rule as `hebrew_parts`; a suffix pronoun does not count. The coloured letter is still the first letter of the written word, which may be a prefix.
-- A word with several codes takes the first that exists in this order: verb, participle, noun, adjective, pronoun.
-- Other codes (article, particle, conjunction, preposition, adverb, unknown schemes such as `packard:` or `TOS:`) give no colour. Nothing is guessed from a Strong's number.
+| Greek tense | Shape | | Greek mood | Colour |
+| --- | --- | --- | --- | --- |
+| Present | dashes | | Indicative | ink |
+| Imperfect | arrows | | Imperative | red |
+| Aorist | solid | | Subjunctive, optative | orange |
+| Perfect, pluperfect | double | | Infinitive | blue |
+| Future | dots | | Participle | magenta |
+
+| Hebrew and Aramaic form | Shape | | Stem | Colour |
+| --- | --- | --- | --- | --- |
+| Perfect, sequential imperfect | short arrows pointing back | | Simple (Qal, Niphal, Hithpael) | ink |
+| Imperfect, sequential perfect | arrows | | Intensive (Piel, Pual) | red |
+| Jussive, cohortative | dash dot dot | | Causative (Hiphil, Hophal) | blue |
+| Imperative | dash dot | | | |
+| Infinitive | solid | | | |
+| Participle | dashes | | | |
+
+The same shape means different things in Greek and Hebrew, as in STEP, so the key follows the language on show. In Parallel with both languages it shows both.
+
+| Colour | Light | Dark |
+| --- | --- | --- |
+| red | `#b81414` | `#d63a35` |
+| orange | `#b87a00` | `#c29000` |
+| blue | `#1548c8` | `#2f74ee` |
+| magenta | `#d04fc3` | `#d96fd0` |
+
+They were checked against both surfaces: at least 3:1 contrast, and told apart in simulated colour blindness. They become new tokens. The old `grammar-*` tokens for parts of speech and their CSS are removed.
+
+### Where the grammar comes from
+
+`view.rs` adds optional `grammar` to `Inline::Word`, with the language, the shape group and the colour group, set by a pure function over the word's `morph` codes. Reader and Parallel both get it, and it is tested in Rust.
+
+- Greek (`robinson:`, `sb:`, bare): the second part of a `V-` code, without its leading digit: tense, voice, mood.
+- Hebrew (`oshm:`): stem and form of a `V` code. A joined code uses the word part, by the rule of `hebrew_parts`.
+- KJV Old Testament (`strongMorph:`): stem and form from `morphology-verbs.json`.
+- A word with several codes takes the first verb code.
+- Other schemes (`packard:`, `TOS:`) and stems outside STEP's groups give nothing. Nothing is guessed from a Strong's number.
 
 ### Drawing
 
-- The first grapheme (`Intl.Segmenter`, so a Hebrew letter keeps its points) after any leading punctuation goes in `span.ml-sw__l`; the word gets `data-grammar`. The CSS is already in `design-system.css`.
-- Words are only wrapped for colour when grammar colours are on. With Study marks off they are not buttons, as now.
-- A key under the top bar names the five colours, so colour is not the only explanation. In the text, colour is the only cue; the word panel's Morphology tab states the part of speech in words.
-- When nothing on show has a category, the Grammar button is dimmed and pressing it says so, the same way Study marks do ("BSB has no grammar data here"). The saved setting does not change.
+- Each shape is a small repeating SVG background, tinted from the tokens, because CSS underlines have no arrows. It follows a phrase over a line break (`box-decoration-break: clone`).
+- The chosen word keeps the saffron ledge, and related words keep their fill, over the grammar line.
+- The lines show while Study marks are on. Pressing Grammar with Study marks off turns both on. Turning Study marks off hides both and keeps the Grammar setting.
+- The key under the top bar shows every shape and colour with its name in plain words. Shape carries tense without colour; mood is told by colour alone in the text, and the word panel's Morphology tab says both in words.
+- When no verb on show has a known code, the Grammar button is dimmed and pressing it says so, as Study marks do ("BSB has no grammar data here"). The saved setting does not change.
 
 ## Dyslexia-friendly font
 
@@ -56,7 +87,7 @@ Setting it marks the document root, and CSS puts OpenDyslexic first in the readi
 
 ## Where the screens differ from the design
 
-The boards have a Grammar button, the key, and a Grammar colours row in Settings. They have **no board** for the Headings, Verses on separate lines, Version reference or Dyslexia-friendly font rows, for any of those in the text, for the dimmed Grammar button or for Grammar in Parallel. The new rows follow the existing Settings rows. The phone board puts Grammar where Search is in the top bar; the bottom tab bar already has Search, so this follows the board.
+The grammar boards show coloured first letters and a key for parts of speech; they are replaced by the mockup of the line (KJV, Matthew 28, light and dark, phone size). There is **no board** for the desktop width, Hebrew, Parallel or the dimmed Grammar button, nor for the Headings, Verses on separate lines, Version reference or Dyslexia-friendly font rows and their effect in the text. The new rows follow the existing Settings rows. The phone board puts Grammar where Search is in the top bar; the bottom tab bar already has Search, so this follows the board.
 
 ## Shared files
 
@@ -78,7 +109,7 @@ The view modes change should reuse `ViewOptions` rather than add a second set of
 
 The plan assumes the answer in bold.
 
-1. Colour by **the design's five parts of speech**, or STEP's mood, tense and stem scheme?
-2. Should this change also colour untagged Bibles such as the BSB by matching Strong's numbers (issue #116)? **No, #116 stays its own change**, and colouring will pick it up.
+1. Answered (owner, 2026-12-26): reuse the Strong's line and change its shape and colour as STEP does. Leave out STEP's background tints for passive and middle verbs and its noun gender and number colours (**yes, leave out**)?
+2. Should this change also show grammar in untagged Bibles such as the BSB by matching Strong's numbers (issue #116)? **No, #116 stays its own change**, and Grammar will pick it up.
 3. Version reference in the single-version Reader too (**yes**), or only beside other versions?
 4. Copy with options **as its own later change**, after cross-references?
