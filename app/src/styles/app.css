@@ -331,3 +331,15 @@ a.ml-btn--primary:hover {
   top: var(--grip, 50%);
   translate: 0 -50%;
 }
+
+/* A word whose number STEP's lexicon gives as related to the chosen one: outlined, where a word
+   with the same number is filled. */
+.ml-sw[data-state="similar"] {
+  outline: 1px dashed var(--control-border);
+  outline-offset: 1px;
+}
+
+/* Dimmed but pressable: a press says why it cannot be used here. */
+.ml-btn[aria-disabled="true"] {
+  opacity: 0.45;
+}

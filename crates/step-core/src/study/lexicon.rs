@@ -73,6 +73,10 @@ pub struct LexiconEntry {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub hebrew_verb: bool,
+    /// The numbers STEP's lexicon gives as related words (`G26`), without its stop words.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub related: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub transliteration: Option<String>,
@@ -701,6 +705,7 @@ impl Library {
             headword_source: added.map(|_| HEADWORD_SOURCE.to_owned()),
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
+            related: related_numbers(&number.to_string()),
             transliteration: source.transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
@@ -727,6 +732,21 @@ fn is_hebrew_verb(number: u32) -> bool {
         .contains(&number)
 }
 
+/// The related numbers of `G25` (`data/related-strongs.json`).
+fn related_numbers(number: &str) -> Vec<String> {
+    #[derive(serde::Deserialize)]
+    struct Related {
+        numbers: HashMap<String, Vec<String>>,
+    }
+    static RELATED: OnceLock<HashMap<String, Vec<String>>> = OnceLock::new();
+    let table = RELATED.get_or_init(|| {
+        let r: Related = serde_json::from_str(include_str!("../../data/related-strongs.json"))
+            .expect("the table is built by tools/lexicon/related_words.py");
+        r.numbers
+    });
+    table.get(number).cloned().unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -738,6 +758,12 @@ mod tests {
 
     fn all(_: StrongsNumber) -> bool {
         true
+    }
+
+    #[test]
+    fn related_numbers_are_those_step_lists() {
+        assert_eq!(related_numbers("G25"), ["G26", "G27"]);
+        assert!(related_numbers("G2532").is_empty());
     }
 
     #[test]

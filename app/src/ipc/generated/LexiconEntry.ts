@@ -24,7 +24,11 @@ headwordSource?: string,
 /**
  * Whether the Hebrew Bible has the number as a verb: the KJV's verb codes belong to one.
  */
-hebrewVerb?: boolean, transliteration?: string, pronunciation?: string, 
+hebrewVerb?: boolean, 
+/**
+ * The numbers STEP's lexicon gives as related words (`G26`), without its stop words.
+ */
+related?: Array<string>, transliteration?: string, pronunciation?: string, 
 /**
  * `from 507`, with the number as a link. Empty when the entry has no such clause.
  */

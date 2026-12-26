@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button, IconButton } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
+import { toaster } from "@/components/ds/Toaster";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
 import { useRail } from "@/hooks/rail";
 import type { Place } from "@/ipc/types";
@@ -17,6 +18,7 @@ export function ReaderBar({
   onGoTo,
   onVersion,
   layout,
+  noWordData,
 }: {
   title: string;
   module: string;
@@ -26,6 +28,11 @@ export function ReaderBar({
   onGoTo: () => void;
   /** Left out beside other versions, where each pane has its own version chip. */
   onVersion?: () => void;
+  /**
+   * Set when nothing on show has word data: Study marks are dimmed, and say this when pressed.
+   * The person's setting stays as it is.
+   */
+  noWordData?: string | undefined;
   /** The Single and Parallel switch (wide windows). Left out where Parallel is not offered. */
   layout?: {
     parallel: boolean;
@@ -111,9 +118,16 @@ export function ReaderBar({
           <IconButton
             icon="mark"
             label="Study marks"
-            title="Study marks"
-            aria-pressed={settings.studyMarks}
-            onClick={() => update({ studyMarks: !settings.studyMarks })}
+            title={noWordData ?? "Study marks"}
+            {...(noWordData
+              ? // Not `disabled`: a press has to reach it, to be told why.
+                { "aria-disabled": true }
+              : { "aria-pressed": settings.studyMarks })}
+            onClick={() =>
+              noWordData
+                ? toaster.create({ id: "no-word-data", type: "info", title: noWordData })
+                : update({ studyMarks: !settings.studyMarks })
+            }
           />
         ) : null}
         <Link

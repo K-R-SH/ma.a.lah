@@ -625,29 +625,30 @@ describe("Word study: which number a word opens on", () => {
     );
   });
 
-  it("marks the other words with the number on show, and follows the choice", async () => {
+  it("marks the words of both numbers, whichever tab is open", async () => {
     renderApp(
       createFakeApi(
         verse3(
-          word("one", ["G509", "G3588"]),
+          word("one", ["G509", "G26"]),
           word("two", ["G0509"]),
-          word("the", ["G3588"]),
-          word("three", ["G26"]),
+          word("love", ["G26"]),
+          word("four", ["G444"]),
         ),
       ),
       "/read/BSB/John/3",
     );
     await opened("John 3");
     const button = (name: string) => screen.getByRole("button", { name });
+    const marked = () => {
+      expect(button("one")).toHaveAttribute("data-state", "selected");
+      expect(button("two")).toHaveAttribute("data-state", "related");
+      expect(button("love")).toHaveAttribute("data-state", "related");
+      expect(button("four")).not.toHaveAttribute("data-state");
+    };
     await userEvent.click(button("one"));
-    expect(button("one")).toHaveAttribute("data-state", "selected");
-    expect(button("two")).toHaveAttribute("data-state", "related");
-    expect(button("the")).not.toHaveAttribute("data-state");
-    expect(button("three")).not.toHaveAttribute("data-state");
-    await userEvent.click(within(card()).getByRole("tab", { name: /G3588$/ }));
-    expect(button("the")).toHaveAttribute("data-state", "related");
-    expect(button("two")).not.toHaveAttribute("data-state");
-    await userEvent.click(within(card()).getByRole("tab", { name: /G509$/ }));
+    marked();
+    await userEvent.click(within(card()).getByRole("tab", { name: /G26$/ }));
+    marked();
     await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
     expect(button("two")).not.toHaveAttribute("data-state");
   });
@@ -699,25 +700,53 @@ describe("Word study: outside lookup", () => {
 });
 
 describe("Word study: a version without word data", () => {
-  const plain: FakeOptions = {
-    ...study,
-    chapters: {
-      "BSB/John/3": {
-        blocks: [{ type: "paragraph", children: [{ type: "verse", number: 3 }, text("Plain.")] }],
-      },
-    },
-  };
+  const plain = verse3({ type: "text", text: "No tags here.", marks: [] });
+  const marks = () => screen.getByRole("button", { name: "Study marks" });
 
-  it("says why Study marks change nothing", async () => {
-    renderApp(createFakeApi(plain), "/read/BSB/John/3");
+  it("dims Study marks, says why when pressed, and keeps the setting", async () => {
+    const api = createFakeApi(plain);
+    renderApp(api, "/read/BSB/John/3");
     await opened("John 3");
-    expect(screen.getByText("No word data here")).toBeInTheDocument();
+    await waitFor(() => expect(marks()).toHaveAttribute("aria-disabled", "true"));
+    expect(marks()).not.toHaveAttribute("aria-pressed");
+    await userEvent.click(marks());
+    expect(await screen.findByText("BSB has no word data here")).toBeInTheDocument();
+    expect(api.state.settings.studyMarks).toBe(true);
   });
 
-  it("says nothing with Study marks off, or for a tagged chapter", async () => {
-    renderApp(createFakeApi({ ...plain, settings: {} }), "/read/BSB/John/3");
+  it("leaves Study marks as they are where there is data", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
     await opened("John 3");
-    expect(screen.queryByText("No word data here")).toBeNull();
+    expect(marks()).toHaveAttribute("aria-pressed", "true");
+    expect(marks()).not.toHaveAttribute("aria-disabled");
+  });
+});
+
+describe("Word study: words that light up together", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  const state = (name: string) => button(name).getAttribute("data-state");
+
+  it("marks every word with one of the numbers, and related words more lightly", async () => {
+    renderApp(
+      createFakeApi(
+        verse3(
+          word("created", ["H853", "H1254"]),
+          word("make", ["H1254"]),
+          word("and", ["H853"]),
+          word("him", ["H776", "H853"]),
+          word("sun", ["H1001"]),
+        ),
+      ),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    await userEvent.click(button("created"));
+    expect(state("make")).toBe("related");
+    // A common number marks only the words that begin with it.
+    expect(state("and")).toBe("related");
+    expect(state("him")).toBeNull();
+    // H1001 is related to H1254 in the fake lexicon.
+    await waitFor(() => expect(state("sun")).toBe("similar"));
   });
 });
 

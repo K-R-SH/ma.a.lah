@@ -2,12 +2,8 @@ import { Collapsible } from "@ark-ui/react/collapsible";
 import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
-import {
-  type PickedWord,
-  shortNumber,
-  useWordKeys,
-  type WordStudy,
-} from "@/components/reader/words";
+import { markOf } from "@/components/reader/highlight";
+import { type PickedWord, useWordKeys, type WordStudy } from "@/components/reader/words";
 import { useApi } from "@/ipc/context";
 import type { Block, Chapter, Direction, Inline, Mark, Settings } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -165,14 +161,14 @@ function Note({
 function WordButton({
   wordKey,
   selected,
-  related,
+  mark,
   data,
   children,
 }: {
   wordKey: string;
   selected: boolean;
-  /** Carries the same number as the word on show. */
-  related: boolean;
+  /** How it is marked beside the chosen word: the same number, or a related one. */
+  mark: "related" | "similar" | undefined;
   data: { strongs: string; lemma: string; morph: string };
   children: ReactNode;
 }) {
@@ -184,7 +180,7 @@ function WordButton({
       // Which word holds the tab stop is kept on the page (see useWordKeys), so this stays -1.
       tabIndex={-1}
       aria-pressed={selected || undefined}
-      data-state={selected ? "selected" : related ? "related" : undefined}
+      data-state={selected ? "selected" : mark}
       data-word-key={wordKey}
       data-strongs={data.strongs || undefined}
       data-lemma={data.lemma || undefined}
@@ -246,7 +242,7 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
             key={id}
             wordKey={wordKey}
             selected={study.selected === wordKey}
-            related={!!study.related && node.strongs.some((n) => shortNumber(n) === study.related)}
+            mark={study.highlight ? markOf(node.strongs, study.highlight) : undefined}
             data={data}
           >
             {inner}

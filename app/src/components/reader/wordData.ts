@@ -1,4 +1,3 @@
-import { Banner } from "@/components/ds/Banner";
 import type { Block, Inline } from "@/ipc/types";
 
 const inlineHasData = (node: Inline): boolean =>
@@ -15,13 +14,9 @@ export function hasWordData(blocks: Block[]): boolean {
   );
 }
 
-/** Says why Study marks change nothing in the versions that carry no word data. */
-export function NoWordData({ versions, title }: { versions: string[]; title: string }) {
-  if (versions.length === 0) return null;
+/** What to say when Study marks are asked for where these versions have no word data. */
+export function noWordDataMessage(versions: readonly string[]): string | undefined {
+  if (versions.length === 0) return undefined;
   const names = new Intl.ListFormat("en").format(versions);
-  return (
-    <Banner tone="info" title="No word data here" className="mb-3">
-      {`${names} ${versions.length > 1 ? "have" : "has"} no Strong's numbers or grammar codes in ${title}, so Study marks have nothing to show there.`}
-    </Banner>
-  );
+  return `${names} ${versions.length > 1 ? "have" : "has"} no word data here`;
 }

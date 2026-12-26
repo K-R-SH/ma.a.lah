@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import type { Highlight } from "@/components/reader/highlight";
 
 /** The word the person chose in the text: what the word study needs, read back from the page. */
 export interface PickedWord {
@@ -26,8 +27,8 @@ export interface PickedWord {
 export interface WordStudy {
   /** `PickedWord.key` of the chosen word. */
   selected: string | null;
-  /** The number on show in the word study (`H430`): the other words that carry it are marked. */
-  related?: string | undefined;
+  /** The numbers that light up with the chosen word, and those related to them. */
+  highlight?: Highlight | undefined;
   /** The version the words of this run of text belong to. */
   group: string;
   /** Keeps the keys of words apart from those of other runs of text on one page. */
