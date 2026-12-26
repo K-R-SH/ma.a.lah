@@ -60,3 +60,15 @@ test("a verse far down is brought into view in Parallel", async ({ page }) => {
   await main.getByRole("link", { name: "Read" }).click();
   await expect(verse).toBeInViewport();
 });
+
+// So narrow that only one of the two versions fits: the panes are drawn again after measuring.
+test("coming back to Parallel in a narrow window shows the verse", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.goto("#/read/BSB/Ps/119?with=KJV&v=100");
+  const verse = page.locator("#v100");
+  await expect(verse).toBeInViewport();
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("link", { name: "Search" }).click();
+  await main.getByRole("link", { name: "Read" }).click();
+  await expect(verse).toBeInViewport();
+});
