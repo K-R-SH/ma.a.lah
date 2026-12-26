@@ -172,74 +172,160 @@ pub(crate) fn source_from_tei(doc: &Document) -> Source {
     out
 }
 
-/// The Chinese notes in StrongsGreek pronunciations, a longer one before any it contains.
+/// The Chinese notes in StrongsGreek pronunciations, in the words Strong's dictionary uses, a
+/// longer note before any it contains. A note that begins with a comma is set off by one.
 const CHINESE_NOTES: &[(&str, &str)] = &[
-    ("在有气号之前用", "before a rough breathing"),
-    ("在某些时态亦作", "in some tenses also"),
-    ("在母音前用", "before a vowel"),
-    ("母音前用", "before a vowel"),
-    ("用于母音前", "before a vowel"),
-    ("包括阴性的", "including the feminine"),
-    ("包括阴性", "including the feminine"),
-    ("包含阴性", "including the feminine"),
-    ("包括其比较级", "including its comparative"),
-    ("和其比较级", "and its comparative"),
-    ("和中性的", "and the neuter"),
-    ("及中性", "and the neuter"),
-    ("或是扩充型的", "or lengthened"),
-    ("或是简缩的", "or shortened"),
-    ("或缩写型", "or contracted"),
-    ("和小词", "and the diminutive"),
-    ("缩简型", "contracted"),
-    ("扩展型", "lengthened"),
-    ("中性型", "neuter"),
-    ("变化形", "variant"),
-    ("包括", "including"),
-    ("中性", "neuter"),
-    ("阴性", "feminine"),
+    ("在有气号之前用", ", and (before an aspirate)"),
+    ("在某些时态亦作", "also (in certain tenses) prolonged"),
+    ("在母音前用", ", also (before a vowel)"),
+    ("或 母音前用", ", or (before a vowel)"),
+    ("或 用于母音前 vowel", ", or (before a vowel)"),
+    ("包括阴性的", ", including the feminine"),
+    ("包括阴性", ", including the feminine"),
+    ("包含阴性", ", including the feminine"),
+    ("包括其比较级", ", including the comparative"),
+    ("和其比较级", ", including the comparative"),
+    ("和中性的", ", and the neuter"),
+    ("及中性", ", and the neuter"),
+    ("或是扩充型的", ", or prolonged"),
+    ("或是简缩的", ", or simpler"),
+    ("或缩写型", ", or contracted"),
+    ("或 缩简型", ", or (shorter)"),
+    ("或 变化形", ", or (by variation)"),
+    ("or 扩展型", ", or prolongation"),
+    ("和小词", ", and the diminutive"),
+    ("和 elatton", "or"),
+    ("和 pentho", ", and"),
+    ("包括", ", including the forms"),
+    ("中性型", ", or neuter"),
+    ("中性", ", or neuter"),
+    ("阴性", ", or feminine"),
     ("或是", "or"),
     ("或", "or"),
     ("和", "and"),
-    ("，", ","),
-    ("；", ";"),
 ];
 
-/// Some StrongsGreek entries give two forms, explained in Chinese in the pronunciation
-/// (`ek 或 母音前用 ex ex`), and repeat the second form at the start of the definition
+/// Words that bring in one more form the pronunciation does not have yet.
+const MORE_FORMS: &[&str] = &["and the neuter", "and neuter", "or contracted"];
+
+/// Words that may stand between two forms the pronunciation already has.
+const BETWEEN_FORMS: &[&str] = &[
+    "",
+    "or",
+    "and",
+    "and the neuter",
+    "and neuter",
+    "and (before an aspirate)",
+    "including the comparative",
+];
+
+fn is_cjk(c: char) -> bool {
+    ('\u{3400}'..='\u{9fff}').contains(&c)
+}
+
+/// Some StrongsGreek entries give several forms, explained in Chinese in the pronunciation
+/// (`ek 或 母音前用 ex ex`), and repeat the further forms at the start of the definition
 /// (`or ex ex a primary preposition`). Say the note in English and drop the repeat.
 fn tidy_alternatives(s: &mut Source) {
-    let Some(pron) = &s.pronunciation else {
+    split_pronunciation(s);
+    let Some(raw) = s.pronunciation.as_ref().filter(|p| p.contains(is_cjk)) else {
         return;
     };
-    let is_cjk = |c: char| ('\u{3400}'..='\u{9fff}').contains(&c);
-    if !pron.contains(is_cjk) {
+    // without the module's own brackets, so that only those of the English notes remain
+    let raw = collapse(&raw.replace(['(', ')', '{', '}', '，', ';'], " "));
+    // mark where each note stands: the words after a mark are a further form
+    let marked = CHINESE_NOTES
+        .iter()
+        .enumerate()
+        .fold(raw, |text, (i, (chinese, _))| {
+            // the word after "和" in a longer key only picks the English: it stays a form
+            let kept = chinese.strip_prefix("和 ").unwrap_or_default();
+            text.replace(chinese, &format!("\u{1}{i}\u{1} {kept}"))
+        });
+    let mut pron = String::new();
+    let mut forms: Vec<Vec<String>> = Vec::new();
+    for (i, part) in marked.split('\u{1}').enumerate() {
+        if i % 2 == 1 {
+            let note = part.parse().ok().and_then(|n: usize| CHINESE_NOTES.get(n));
+            let english = note.map_or("", |(_, english)| english);
+            if !english.starts_with(',') {
+                pron.push(' ');
+            }
+            pron.push_str(english);
+            continue;
+        }
+        let words = collapse(&part.replace(is_cjk, " "));
+        if i > 0 && !words.is_empty() {
+            forms.push(words.split(' ').map(str::to_owned).collect());
+        }
+        pron.push(' ');
+        pron.push_str(&words);
+    }
+    let mut pron = collapse(&pron).replace(" ,", ",").replace(",,", ",");
+    drop_repeated_forms(&mut s.body, &mut pron, &forms);
+    s.pronunciation = nonempty(pron);
+}
+
+/// One entry (G3958) has its pronunciation, note and all, in the place of the transliteration:
+/// `"3958 pascho {pas'-kho} 包括 (…)`.
+fn split_pronunciation(s: &mut Source) {
+    if s.pronunciation.is_some() {
         return;
     }
-    let english = CHINESE_NOTES
-        .iter()
-        .fold(pron.clone(), |text, (chinese, english)| {
-            text.replace(chinese, &format!(" {english} "))
-        });
-    let english: String = english
-        .chars()
-        .filter(|c| !is_cjk(*c) && !matches!(c, '(' | ')'))
-        .collect();
-    let pron = collapse(&english).replace(" ,", ",").replace(" ;", ";");
-    for word in ["or ", "and "] {
-        let Some(rest) = s.body.strip_prefix(word) else {
-            continue;
-        };
-        // the longest run of leading words that the pronunciation also has
-        let words: Vec<&str> = rest.split(' ').collect();
-        let plain = pron.replace(',', "");
-        if let Some(n) = (1..words.len().min(6)).rev().find(|n| {
-            let run = words[..*n].join(" ").replace(['(', ')', ','], "");
-            format!(" {plain} ").contains(&format!(" {run} "))
-        }) {
-            s.body = words[n..].join(" ");
-        }
+    let Some(line) = s.transliteration.as_ref().filter(|t| t.contains(is_cjk)) else {
+        return;
+    };
+    let line = line.trim_start_matches(|c: char| c == '"' || c.is_ascii_digit() || c == ' ');
+    if let Some((word, rest)) = line.split_once(' ') {
+        let (word, rest) = (word.to_owned(), rest.to_owned());
+        s.transliteration = Some(word);
+        s.pronunciation = Some(rest);
     }
-    s.pronunciation = nonempty(pron);
+}
+
+/// Take from the start of the definition the forms that the pronunciation gives. A further form
+/// that only the definition has (`and the neuter tode tod'-e`) moves to the pronunciation.
+fn drop_repeated_forms(body: &mut String, pron: &mut String, forms: &[Vec<String>]) {
+    let bare = |w: &str| w.trim_matches([',', ';', '(', ')']).to_owned();
+    let words: Vec<String> = body.split_whitespace().map(str::to_owned).collect();
+    let starts = |at: usize, phrase: &str| {
+        let n = phrase.split_whitespace().count();
+        let found = words.get(at..at + n).is_some_and(|w| {
+            w.iter()
+                .map(|w| bare(w))
+                .eq(phrase.split_whitespace().map(bare))
+        });
+        found.then_some(at + n)
+    };
+    let mut at = 0;
+    loop {
+        let known = BETWEEN_FORMS.iter().find_map(|between| {
+            let after = starts(at, between)?;
+            forms.iter().find_map(|f| starts(after, &f.join(" ")))
+        });
+        if let Some(next) = known {
+            at = next;
+            continue;
+        }
+        // one more form and how to say it: two words after the words that bring it in
+        let more = MORE_FORMS.iter().filter(|_| at > 0).find_map(|between| {
+            let after = starts(at, between)?;
+            let form = words.get(after..after + 2)?.join(" ");
+            Some((after + 2, format!(", {between} {}", bare_end(&form))))
+        });
+        let Some((next, said)) = more else {
+            break;
+        };
+        pron.push_str(&said);
+        at = next;
+    }
+    if at > 0 {
+        *body = words[at..].join(" ");
+    }
+}
+
+fn bare_end(s: &str) -> &str {
+    s.trim_end_matches([',', ';'])
 }
 
 /// A plain-text entry (StrongsHebrew): the first line is `776  'erets  eh'-rets`, number,
@@ -718,33 +804,84 @@ mod tests {
             let raw = format!("<orth>ἐκ</orth> <pron>{pron}</pron><def>{def}</def></entryFree>");
             source_from_tei(&osis::parse(&raw))
         };
-        let s = entry(
-            "{ek} 或 母音前用 ex {ex}",
-            "\n or  ex  ex\n\n a preposition",
-        );
-        assert_eq!(
-            s.pronunciation.as_deref(),
-            Some("ek or before a vowel ex ex")
-        );
-        assert_eq!(s.body, "a preposition");
+        // (the entry of the module, the pronunciation shown, the definition shown)
+        let cases = [
+            (
+                "{ek} 或 母音前用 ex {ex}",
+                "\n or  ex  ex\n\n a preposition",
+                "ek, or (before a vowel) ex ex",
+                "a preposition",
+            ),
+            (
+                "{akh'-ree} 或 achris {akh'-rece}",
+                "or achris akh'-rece; akin to 206",
+                "akh'-ree or achris akh'-rece",
+                "akin to 206",
+            ),
+            (
+                "{tes'-sar-es} 中性型 tessara {tes'-sar-ah}",
+                "tessara tes'-sar-ah a plural number",
+                "tes'-sar-es, or neuter tessara tes'-sar-ah",
+                "a plural number",
+            ),
+            (
+                "{hoo'-to} 或 (用于母音前 vowel} houtos {hoo'-toce}",
+                "houtos hoo'-toce adverb",
+                "hoo'-to, or (before a vowel) houtos hoo'-toce",
+                "adverb",
+            ),
+            (
+                "{oo} ， 在母音前用 ouk {ook} ; 在有气号之前用ouch {ookh}",
+                "ouk ook, and (before an aspirate) ouch ookh a primary word",
+                "oo, also (before a vowel) ouk ook, and (before an aspirate) ouch ookh",
+                "a primary word",
+            ),
+            (
+                "{hod'-eh} 包括阴性 hede {hay'-deh}",
+                "hede hay'-deh, and the neuter tode tod'-e from 3588",
+                "hod'-eh, including the feminine hede hay'-deh, and the neuter tode tod'-e",
+                "from 3588",
+            ),
+        ];
+        for (pron, def, shown, body) in cases {
+            let s = entry(pron, def);
+            assert_eq!(s.pronunciation.as_deref(), Some(shown));
+            assert_eq!(s.body, body);
+        }
         let s = entry(
             "{el-as'-sone} 和 elatton (el-at-tone'}",
-            "or elatton el-at-tone' comparative of 1646",
+            "or elatton el-at-tone' comparative",
         );
         assert_eq!(
             s.pronunciation.as_deref(),
-            Some("el-as'-sone and elatton el-at-tone'")
+            Some("el-as'-sone or elatton el-at-tone'")
         );
-        assert_eq!(s.body, "comparative of 1646");
-        let s = entry("{ho} 包括阴性的 he {hay}, 和中性的 to {to}", "he hay");
+        assert_eq!(s.body, "comparative");
+        let s = entry(
+            "{hos} 包括阴性的 he {hay}, 和中性的 ho {ho}",
+            "he hay, and neuter ho ho probably",
+        );
         assert_eq!(
             s.pronunciation.as_deref(),
-            Some("ho including the feminine he hay, and the neuter to to")
+            Some("hos, including the feminine he hay, and the neuter ho ho")
         );
-        assert_eq!(s.body, "he hay");
+        assert_eq!(s.body, "probably");
         // an entry without a Chinese note is left as it is
         let s = entry("{a}", "or a thing");
         assert_eq!(s.body, "or a thing");
+    }
+
+    #[test]
+    fn a_pronunciation_in_the_place_of_the_transliteration_is_moved() {
+        let raw = "<orth>πάσχω</orth> <orth type=\"trans\">\"3958 pascho {pas'-kho} 包括 (patho {path'-o} \
+                   和 pentho {pen'-tho})</orth><def>patho path'-o, and pentho pen'-tho, used</def></entryFree>";
+        let s = source_from_tei(&osis::parse(raw));
+        assert_eq!(s.transliteration.as_deref(), Some("pascho"));
+        assert_eq!(
+            s.pronunciation.as_deref(),
+            Some("pas'-kho, including the forms patho path'-o, and pentho pen'-tho")
+        );
+        assert_eq!(s.body, "used");
     }
 
     #[test]

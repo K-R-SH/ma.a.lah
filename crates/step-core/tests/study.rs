@@ -237,11 +237,13 @@ fn every_entry_put_back_together_is_the_source_text() {
             if n == 0 {
                 continue;
             }
-            let entry = e
-                .lib
-                .get_lexicon_entry(&format!("{letter}{n}"))
-                .unwrap_or_else(|err| panic!("{id} {key}: {err}"));
             let raw = module.read_entry(&key).unwrap();
+            let entry = match e.lib.get_lexicon_entry(&format!("{letter}{n}")) {
+                Ok(entry) => entry,
+                // tense numbers hold only a placeholder, and are reported as having no entry
+                Err(err) if err.code == ErrorCode::NoSuchEntry && raw.contains("@@@@") => continue,
+                Err(err) => panic!("{id} {key}: {err}"),
+            };
             // the Hebrew header repeats the number in front of the transliteration
             // (as the source writes it: entry 8483 begins "8383" in the complete module)
             let lead: String = if letter == 'H' {
