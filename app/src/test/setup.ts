@@ -21,6 +21,11 @@ class Unwatched {
 globalThis.ResizeObserver ??= Unwatched as unknown as typeof ResizeObserver;
 globalThis.IntersectionObserver ??= Unwatched as unknown as typeof IntersectionObserver;
 
+// jsdom counts a frame's time from when its window opened, and performance.now() from when the
+// worker started. Timers that compare the two, as a toast's do, would run late by that gap.
+const frame = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = (callback) => frame(() => callback(performance.now()));
+
 // jsdom scrolls nothing, and an open menu scrolls to its choice.
 Element.prototype.scrollTo ??= () => {};
 
