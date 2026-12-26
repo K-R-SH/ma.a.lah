@@ -9,6 +9,9 @@ import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { Place } from "@/ipc/types";
 
+/** What ends each row has one width, wide enough for "Needs a key", so the column lines up. */
+export const END_WIDTH = "w-28";
+
 /**
  * Choose another version. The place goes with it through the verse mapping; when the new version
  * has no such book it stays as it was and says why. Beside other versions (`taken`), a version
@@ -80,12 +83,15 @@ export function VersionDialog({
               meta={m.id}
               trailing={
                 m.id === module ? (
-                  <span className="inline-flex items-center gap-1 text-brand">
+                  <span
+                    className={`inline-flex items-center justify-center gap-1 text-brand ${END_WIDTH}`}
+                  >
                     <Icon name="check" size={18} /> Open now
                   </span>
                 ) : (
                   <Button
                     size="sm"
+                    className={END_WIDTH}
                     disabled={busy !== null || m.needsKey || taken.includes(m.id)}
                     aria-label={
                       m.needsKey

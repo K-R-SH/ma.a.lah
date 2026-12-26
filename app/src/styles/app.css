@@ -4,6 +4,8 @@
 @import "@fontsource-variable/figtree";
 @import "@fontsource/gentium-plus/400.css";
 @import "@fontsource/gentium-plus/700.css";
+@import "@fontsource/noto-serif-hebrew/hebrew-400.css";
+@import "@fontsource/noto-serif-hebrew/hebrew-700.css";
 @import "./tokens.css";
 @import "./design-system.css";
 
@@ -274,6 +276,14 @@ a.ml-btn--primary:hover {
     flex-basis: 100%;
     position: static;
   }
+}
+
+/* Hebrew is small and cramped at the size that suits Latin letters, mostly for its points and
+   accents, so it is set in its own face, larger and with more room between the lines. */
+.ml-scripture :is([lang="hbo"], [lang="he"]) {
+  font-family: var(--font-original);
+  font-size: 1.25em;
+  line-height: 1.8;
 }
 
 /* Library */

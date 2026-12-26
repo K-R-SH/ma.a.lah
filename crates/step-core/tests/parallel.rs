@@ -242,8 +242,17 @@ fn a_version_with_no_text_for_the_chapter_is_marked_empty() {
 }
 
 #[test]
-fn the_first_version_must_have_the_place_and_the_count_must_be_one_to_four() {
-    let e = env(&["ASV", "OSHB", "FxEnglish", "Tisch", "SynNRSV"]);
+fn the_first_version_must_have_the_place_and_the_count_must_be_one_to_six() {
+    let all = [
+        "ASV",
+        "OSHB",
+        "FxEnglish",
+        "Tisch",
+        "SynNRSV",
+        "SynLzss",
+        "SynRaw",
+    ];
+    let e = env(&all);
     let err = e
         .lib
         .parallel(&ids(&["OSHB", "ASV"]), "John", 3)
@@ -253,9 +262,9 @@ fn the_first_version_must_have_the_place_and_the_count_must_be_one_to_four() {
     assert_eq!(err.code, ErrorCode::InvalidReference);
     let err = e.lib.parallel(&[], "John", 3).unwrap_err();
     assert_eq!(err.code, ErrorCode::Module);
-    let five = ids(&["ASV", "OSHB", "FxEnglish", "Tisch", "SynNRSV"]);
+    let seven = ids(&all);
     assert_eq!(
-        e.lib.parallel(&five, "John", 3).unwrap_err().code,
+        e.lib.parallel(&seven, "John", 3).unwrap_err().code,
         ErrorCode::Module
     );
     assert_eq!(

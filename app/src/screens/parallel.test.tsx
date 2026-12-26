@@ -139,10 +139,11 @@ describe("Parallel: the screen", () => {
     expect(api.state.parallelAsked).toContain("BSB+KJV/John/4");
   });
 
-  it("opens the same way on a bad address, with the reason", async () => {
+  it("offers a way on when the first version has no such book", async () => {
     renderApp(createFakeApi({ bookless: { BSB: ["Rom"] } }), "/read/BSB/Rom/1?with=KJV");
     expect(await screen.findByText(/BSB has no text for/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go to a passage" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to Genesis" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change version" })).toBeInTheDocument();
   });
 
   it("says when the first version has no text for the chapter", async () => {
@@ -326,7 +327,7 @@ describe("Parallel: choosing the versions", () => {
     expect(parallel).toHaveAttribute("title", "Install another Bible to compare");
   });
 
-  it("adds a version, up to four, and says why not more", async () => {
+  it("adds versions, and says when every Bible is shown", async () => {
     const user = userEvent.setup();
     const api = createFakeApi({ modules: manyBibles() });
     renderApp(api, "/read/BSB/John/3?with=KJV");
@@ -344,27 +345,34 @@ describe("Parallel: choosing the versions", () => {
       within(again).getByRole("button", { name: "Show American Standard Version beside" }),
     );
     await screen.findByRole("button", { name: "Pane 4: ASV. Change version" });
-    // All four installed Bibles are shown.
+    // Every installed Bible is shown.
     expect(screen.getByRole("button", { name: "Add version" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Why no version can be added" }));
     expect(await screen.findByText("Every installed Bible is already shown.")).toBeInTheDocument();
     await user.keyboard("{Escape}");
   });
 
-  it("stops at four versions even when more are installed", async () => {
+  it("stops at six versions even when more are installed", async () => {
     const user = userEvent.setup();
-    const extra = { ...manyBibles()[4], id: "NIV", description: "An extra Bible" } as ModuleSummary;
-    const api = createFakeApi({ modules: [...manyBibles(), extra] });
-    renderApp(api, "/read/BSB/John/3?with=KJV,WEB,ASV");
+    const extra = ["NIV", "NET", "YLT"].map(
+      (id) => ({ ...manyBibles()[4], id, description: `Bible ${id}` }) as ModuleSummary,
+    );
+    const api = createFakeApi({ modules: [...manyBibles(), ...extra] });
+    // A window wide enough for six panes (jsdom has no layout of its own).
+    const wide = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 1848 } as DOMRect);
+    onTestFinished(() => wide.mockRestore());
+    renderApp(api, "/read/BSB/John/3?with=KJV,WEB,ASV,NIV,NET");
     await opened("John 3");
     expect(screen.getByRole("button", { name: "Add version" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Why no version can be added" }));
-    expect(await screen.findByText("Four versions is the most.")).toBeInTheDocument();
+    expect(await screen.findByText("Six versions is the most.")).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Pane 4: ASV. Change version" }));
+    await user.click(screen.getByRole("button", { name: "Pane 6: NET. Change version" }));
     const dialog = await screen.findByRole("dialog", { name: "Choose a version" });
     // A version already shown cannot be chosen again.
-    expect(within(dialog).getAllByText("Shown")).toHaveLength(3);
+    expect(within(dialog).getAllByText("Shown")).toHaveLength(5);
   });
 
   it("replaces the version of one pane and keeps the others", async () => {
@@ -395,12 +403,11 @@ describe("Parallel: choosing the versions", () => {
     );
   });
 
-  it("opens the version dialog of the first pane from the bar", async () => {
-    const user = userEvent.setup();
+  it("has no version chip in the bar: each pane has its own", async () => {
     renderApp(createFakeApi(), "/read/BSB/John/3?with=KJV");
     await opened("John 3");
-    await user.click(screen.getByRole("button", { name: "Version BSB. Change version" }));
-    expect(await screen.findByRole("dialog", { name: "Choose a version" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Version BSB. Change version" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pane 1: BSB. Change version" })).toBeInTheDocument();
   });
 
   it("takes a version away, and with one left goes back to the Reader", async () => {

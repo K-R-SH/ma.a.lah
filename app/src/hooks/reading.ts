@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
 
-const MAX_VERSIONS = 4;
+const MAX_VERSIONS = 6;
 
 /** How long the marked verses stay marked, unless the person prefers no motion. */
 export const MARK_MS = 2500;
@@ -48,33 +49,88 @@ export function useRememberPlace(
   }, [opened, reading, module, place, remember, also, keepParallel]);
 }
 
+/** A place the page was scrolled to, and the chapter it belongs to. */
+interface Kept {
+  at: string;
+  top: number;
+}
+
+/** For each scrolling area: the last such place, and one for each step of the history. */
+const scrolled = new WeakMap<Element, { last: Kept; steps: Map<string, Kept> }>();
+
 /**
- * Bring the verse into view and mark it for a short time; a chapter opens at its top. Returns
- * whether the mark has faded (with reduced motion it never does).
+ * Where to scroll to when the person is coming back, not asking for a place: Read in the
+ * navigation returns to where they last were, and Back to where that step was left.
  */
-export function useShowVerse(opened: boolean, range: { from: number; to: number } | null) {
+function useKeptScroll() {
+  const { state, key } = useLocation();
+  const type = useNavigationType();
+  const resume = (state as { resume?: boolean } | null)?.resume === true;
+  const step = useRef(key);
+  step.current = key;
+  return useMemo(
+    () => ({
+      find(area: Element, at: string): number | null {
+        const kept = scrolled.get(area);
+        // Back goes to its own step, also when that step was first reached by resuming.
+        const found =
+          type === "POP" ? kept?.steps.get(step.current) : resume ? kept?.last : undefined;
+        return found?.at === at ? found.top : null;
+      },
+      keep(area: Element, at: string) {
+        const last = { at, top: area.scrollTop };
+        const steps = scrolled.get(area)?.steps ?? new Map<string, Kept>();
+        steps.set(step.current, last);
+        scrolled.set(area, { last, steps });
+      },
+    }),
+    [resume, type],
+  );
+}
+
+/**
+ * Bring the verse into view and mark it for a short time; a chapter opens at its top. Coming back
+ * to the chapter that was open (`at` names it) returns to where it was scrolled to instead.
+ * Returns whether the mark has faded (with reduced motion it never does).
+ */
+export function useShowVerse(
+  opened: boolean,
+  range: { from: number; to: number } | null,
+  at: string,
+) {
   const top = useRef<HTMLDivElement>(null);
+  const kept = useKeptScroll();
   const [faded, setFaded] = useState(false);
   const from = range?.from;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!opened) return;
-    setFaded(false);
     const reduced = prefersReducedMotion();
+    const area = top.current?.closest("main") ?? null;
+    const resume = area ? kept.find(area, at) : null;
+    setFaded(resume !== null && !reduced);
+    const keep = () => area && kept.keep(area, at);
     // A frame later: Parallel draws its panes again once it has measured its width, which in a
     // narrow window moves the verse after this effect has run.
     const frame = requestAnimationFrame(() => {
+      if (area && resume !== null) area.scrollTop = resume;
+      // Only now: before this the area still has the scroll of the screen before.
+      keep();
+      area?.addEventListener("scroll", keep, { passive: true });
+      if (resume !== null) return;
       const target = from ? document.getElementById(`v${from}`) : top.current;
       target?.scrollIntoView?.({
         block: from ? "center" : "start",
         behavior: reduced ? "auto" : "smooth",
       });
     });
-    const timer = from && !reduced ? setTimeout(() => setFaded(true), MARK_MS) : undefined;
+    const timer =
+      from && !reduced && resume === null ? setTimeout(() => setFaded(true), MARK_MS) : undefined;
     return () => {
+      area?.removeEventListener("scroll", keep);
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [opened, from]);
+  }, [opened, from, at, kept]);
   return { top, faded };
 }
 

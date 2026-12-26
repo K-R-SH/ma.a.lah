@@ -1,4 +1,6 @@
+import { Collapsible } from "@ark-ui/react/collapsible";
 import { Fragment, type ReactNode, useState } from "react";
+import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
 import {
   type PickedWord,
@@ -6,7 +8,8 @@ import {
   useWordKeys,
   type WordStudy,
 } from "@/components/reader/words";
-import type { Block, Chapter, Inline, Mark, Settings } from "@/ipc/types";
+import { useApi } from "@/ipc/context";
+import type { Block, Chapter, Direction, Inline, Mark, Settings } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 
 /** What the page looks like: the settings that matter to the text, and which verses are marked. */
@@ -16,6 +19,8 @@ export interface ViewOptions {
   marked?: { from: number; to: number } | null;
   /** The mark has faded (it is shown for a short time unless the person prefers no motion). */
   faded?: boolean;
+  /** The way the version reads; `ltr` when not given. */
+  direction?: Direction;
   /** Prefix of the element ids of the verses, so two panes of one page do not clash. */
   idPrefix?: string;
   /** With Study marks on, words that have data open the word study; this says which is chosen. */
@@ -81,12 +86,46 @@ function Marked({ on, faded, children }: { on: boolean; faded: boolean; children
   );
 }
 
+/** The words of a run of text, without its markup. */
+function plainText(nodes: Inline[]): string {
+  return nodes
+    .map((n) => (n.type === "text" ? n.text : "children" in n ? plainText(n.children) : " "))
+    .join("");
+}
+
+/** Letters of the Hebrew, Syriac, Arabic and other right-to-left blocks. */
+const RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+
+/** Two lower-case Latin letters in a row: a word of a language written left to right. */
+const LATIN_WORD = /(?:(?=\p{Ll})\p{Script=Latin}){2}/u;
+
+/**
+ * A note reads the way its own words do, not the way the Bible does: an English note in a Hebrew
+ * Bible reads left to right. A note with lower-case Latin words is such a note, however much
+ * Hebrew it quotes (`For Ketiv … Qere= …`). Otherwise, as with capital sigla such as `BHS`, most
+ * of its letters decide. Nothing is set when it reads the way the text around it does.
+ */
+export function noteDirection(text: string, around: Direction): { dir?: Direction; lang?: string } {
+  const letters = text.match(/\p{L}/gu) ?? [];
+  if (letters.length === 0) return {};
+  const rtl = letters.filter((l) => RTL_LETTER.test(l)).length;
+  const own: Direction = !LATIN_WORD.test(text) && rtl * 2 > letters.length ? "rtl" : "ltr";
+  // The language of such a note is not known, only that it is not the Bible's.
+  return own === around ? {} : { dir: own, lang: "" };
+}
+
 /** The design system's boxed note marker; it opens its text right below, in the flow of the verse. */
 function Note({
   label,
   tail,
+  noteText,
+  textDirection,
   children,
 }: {
+  /** The words of the note, which say which way it reads. */
+  noteText: string;
+  /** The way the Bible around it reads. */
+  textDirection: Direction;
   label: string;
   /** Punctuation right after the marker, drawn before the opened text. */
   tail?: ReactNode;
@@ -108,6 +147,7 @@ function Note({
       {open ? (
         <span
           role="note"
+          {...noteDirection(noteText, textDirection)}
           className="my-2 block border-t border-t-[var(--hairline)] pt-2 font-(family-name:--font-sans) text-[14px] leading-[1.6] text-muted"
         >
           <span className="ml-fn align-baseline text-[12px]">{label}</span> {children}
@@ -224,7 +264,13 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
       const inner = inlineList(node.children, { ...w, opts: { ...w.opts, marked: null } });
       w.spaced = false;
       return (
-        <Note key={key(w, "n")} label={node.label} tail={tail}>
+        <Note
+          key={key(w, "n")}
+          label={node.label}
+          tail={tail}
+          noteText={plainText(node.children)}
+          textDirection={w.opts.direction ?? "ltr"}
+        >
           {inner}
         </Note>
       );
@@ -331,6 +377,54 @@ export interface WordActions {
 
 const NO_WORDS: WordActions = { onPick: () => {}, onClose: () => {} };
 
+/** The introductions the person has opened, for as long as the app runs. */
+const openIntros = new WeakMap<object, Set<string>>();
+
+/**
+ * A book's introduction can run to several screens, so it starts closed and verse 1 is in view.
+ * It is drawn only once opened, and stays as it was left: coming back to a place further down
+ * would otherwise find the page shorter and show other text.
+ */
+function Intro({
+  bookName,
+  blocks,
+  opts,
+}: {
+  bookName: string;
+  blocks: Block[];
+  opts: ViewOptions;
+}) {
+  const api = useApi();
+  const opened = openIntros.get(api) ?? new Set<string>();
+  openIntros.set(api, opened);
+  const id = `${opts.study?.group ?? ""}/${bookName}`;
+  return (
+    <section aria-label={`About ${bookName}`} className="mb-6">
+      <Collapsible.Root
+        lazyMount
+        unmountOnExit
+        defaultOpen={opened.has(id)}
+        onOpenChange={({ open }) => (open ? opened.add(id) : opened.delete(id))}
+      >
+        <Collapsible.Trigger
+          className="ml-btn ml-btn--sm ml-btn--ghost -ml-3"
+          // The bar and the page are left to right; so is this control in a Hebrew Bible.
+          dir="ltr"
+          lang="en"
+        >
+          <Collapsible.Indicator className="inline-flex data-[state=open]:rotate-90">
+            <Icon name="right" size={16} />
+          </Collapsible.Indicator>
+          About {bookName}
+        </Collapsible.Trigger>
+        <Collapsible.Content className="mt-2 text-muted">
+          <Blocks blocks={blocks} opts={opts} />
+        </Collapsible.Content>
+      </Collapsible.Root>
+    </section>
+  );
+}
+
 /** The text of one chapter, in the settings the person chose. */
 export function ChapterView({
   chapter,
@@ -369,20 +463,20 @@ export function ChapterView({
       >
         <div dir={chapter.direction} lang={chapter.language}>
           {chapter.intro.length > 0 ? (
-            <section aria-label={`About ${chapter.bookName}`} className="mb-6 text-muted">
-              <Blocks
-                blocks={chapter.intro}
-                opts={{
-                  ...opts,
-                  marked: null,
-                  ...(opts.study
-                    ? { study: { ...opts.study, scope: `${opts.study.scope}/intro` } }
-                    : {}),
-                }}
-              />
-            </section>
+            <Intro
+              bookName={chapter.bookName}
+              blocks={chapter.intro}
+              opts={{
+                ...opts,
+                direction: chapter.direction,
+                marked: null,
+                ...(opts.study
+                  ? { study: { ...opts.study, scope: `${opts.study.scope}/intro` } }
+                  : {}),
+              }}
+            />
           ) : null}
-          <Blocks blocks={chapter.blocks} opts={opts} />
+          <Blocks blocks={chapter.blocks} opts={{ ...opts, direction: chapter.direction }} />
         </div>
       </Scripture>
     </div>

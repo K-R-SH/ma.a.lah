@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { createFakeApi } from "@/ipc/fake";
 import type { Block, Chapter, Inline } from "@/ipc/types";
-import { ChapterView, type ViewOptions } from "./ChapterView";
+import { ChapterView, noteDirection, type ViewOptions } from "./ChapterView";
 
 const settings = { redLetters: true, verseNumbers: true, studyMarks: true, textSize: 19 };
 const text = (t: string, marks: Array<"jesus"> = []): Inline => ({
@@ -203,5 +203,19 @@ describe("ChapterView spacing", () => {
     ]);
     fireEvent.click(container.querySelector("button") as HTMLElement);
     expect(container.textContent).toMatch(/A note\..*"Come/);
+  });
+});
+
+describe("the direction of a note", () => {
+  it("follows the words of the note, not the Bible", () => {
+    expect(noteDirection("Or a firmament.", "rtl")).toEqual({ dir: "ltr", lang: "" });
+    expect(noteDirection("רקיע means an expanse here.", "rtl")).toEqual({ dir: "ltr", lang: "" });
+    expect(noteDirection("ראה בראשית א", "rtl")).toEqual({});
+    expect(noteDirection("Or a firmament.", "ltr")).toEqual({});
+    expect(noteDirection("1:2", "rtl")).toEqual({});
+    // Mostly Hebrew by letters, and still an English note (THOT's Ketiv and Qere).
+    expect(noteDirection("For Ketiv אבגדהוזח Qere= אבגדהוזח", "rtl").dir).toBe("ltr");
+    // Capital sigla alone do not make a Hebrew note English.
+    expect(noteDirection("BHS ראה בראשית א", "rtl")).toEqual({});
   });
 });

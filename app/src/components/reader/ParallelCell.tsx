@@ -47,7 +47,13 @@ export const CellBody = memo(function CellBody({
     >
       <Blocks
         blocks={cell.blocks}
-        opts={{ settings, marked: null, idPrefix: prefix, ...(study ? { study } : {}) }}
+        opts={{
+          settings,
+          marked: null,
+          direction: pane.direction,
+          idPrefix: prefix,
+          ...(study ? { study } : {}),
+        }}
       />
     </div>
   );

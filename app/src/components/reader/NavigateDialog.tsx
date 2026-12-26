@@ -232,9 +232,9 @@ function NavigateForm({
               setText(e.target.value);
             }}
           />
-          <span className="ml-chip ml-chip--muted" aria-hidden="true">
+          <kbd className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--control-border)] border-b-2 bg-[var(--surface-raised)] px-1.5 font-(family-name:--font-sans) text-[12px] leading-[18px] font-semibold text-muted">
             Enter
-          </span>
+          </kbd>
         </div>
         <p
           id={noteId}

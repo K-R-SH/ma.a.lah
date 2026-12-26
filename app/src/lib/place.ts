@@ -20,11 +20,11 @@ export function readPath(module: string, place: Place, also: readonly string[] =
   return query.length > 0 ? `${base}?${query.join("&")}` : base;
 }
 
-/** The versions in `?with=`, without repeats and at most three. */
+/** The versions in `?with=`, without repeats and at most five. */
 export function parseWithParam(value: string | null, base: string): string[] {
   const out: string[] = [];
   for (const id of (value ?? "").split(",")) {
-    if (id && id !== base && !out.includes(id) && out.length < 3) out.push(id);
+    if (id && id !== base && !out.includes(id) && out.length < 5) out.push(id);
   }
   return out;
 }

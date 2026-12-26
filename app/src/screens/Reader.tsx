@@ -5,6 +5,7 @@ import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { ChapterView } from "@/components/reader/ChapterView";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
+import { NoText } from "@/components/reader/NoText";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { EndPager, ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
@@ -14,6 +15,7 @@ import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
+import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { Place } from "@/ipc/types";
 import { parseVerseParam, parseWithParam, readPath } from "@/lib/place";
 import { Parallel } from "@/screens/Parallel";
@@ -58,7 +60,9 @@ function RestorePlace() {
     );
   // Parallel comes back as it was left, when there are still two versions to show.
   const also = state.data.parallel && !phone ? others : [];
-  return <Navigate replace to={readPath(module, state.data.place, also)} />;
+  return (
+    <Navigate replace state={{ resume: true }} to={readPath(module, state.data.place, also)} />
+  );
 }
 
 export function Reader() {
@@ -122,7 +126,7 @@ function ChapterScreen({
   const reading = useReadingState().data;
   const bibles = useModules().data?.filter((m) => m.kind === "bible") ?? [];
   // Parallel starts with the versions last shown beside this one, or else the first other Bible.
-  const partners = (reading?.modules ?? []).filter((m) => m !== module).slice(0, 3);
+  const partners = (reading?.modules ?? []).filter((m) => m !== module).slice(0, 5);
   const firstOther = bibles.find((m) => m.id !== module && !m.needsKey)?.id;
   const start = partners.length > 0 ? partners : firstOther ? [firstOther] : [];
 
@@ -136,9 +140,10 @@ function ChapterScreen({
   );
   const opened = !!data && !data.empty;
   useRememberPlace(module, place, opened, NO_ALSO, phone);
-  const { top, faded } = useShowVerse(!!data, range);
+  const { top, faded } = useShowVerse(!!data, range, `${module}/${book}/${chapterNo}`);
   useTurnPages(data, dialog === null, go);
-  const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
+  const nameOf = (osis: string) =>
+    books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
   const settings = useSettings();
   const study = useWordStudy(settings.data?.studyMarks ?? false);
   const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
@@ -188,6 +193,16 @@ function ChapterScreen({
             faded={faded}
             study={study}
             onAsk={() => setDialog("go")}
+            noText={
+              <NoText
+                module={module}
+                title={title}
+                book={book}
+                books={books.data}
+                onGo={go}
+                onVersion={() => setDialog("version")}
+              />
+            }
           />
           {opened ? (
             <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
@@ -224,7 +239,9 @@ function ChapterBody({
   faded,
   study,
   onAsk,
+  noText,
 }: {
+  noText: ReactNode;
   module: string;
   label: string;
   query: ReturnType<typeof useChapter>;
@@ -236,6 +253,8 @@ function ChapterBody({
   const settings = useSettings();
   if (query.isError) {
     const e = toIpcError(query.error);
+    // A version without this book is not a fault: it gets the same page as a missing chapter.
+    if (e.code === "no_such_book") return noText;
     return (
       <Banner
         tone="danger"
@@ -262,12 +281,7 @@ function ChapterBody({
         Loading {label}…
       </p>
     );
-  if (query.data.empty)
-    return (
-      <EmptyState icon="read" title={`${module} has no text for ${query.data.title}`}>
-        Another chapter or another version may have it.
-      </EmptyState>
-    );
+  if (query.data.empty) return noText;
   return (
     <ChapterView
       chapter={query.data}
