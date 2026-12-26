@@ -578,6 +578,10 @@ fn inline(node: &Node, marks: &mut Vec<Mark>, notes: &mut u32, out: &mut Vec<Inl
         Node::Entry(p) | Node::Def(p) => with_mark(None, &p.children, marks, notes, out),
         Node::Orth(o) => with_mark(None, &o.children, marks, notes, out),
         Node::Pron(o) => with_mark(None, &o.children, marks, notes, out),
+        Node::Unknown(u) if u.tag == "lb" => out.push(Inline::Text {
+            text: " ".to_owned(),
+            marks: marks.clone(),
+        }),
         Node::Unknown(u) => with_mark(None, &u.children, marks, notes, out),
     }
 }
@@ -659,6 +663,12 @@ mod tests {
     fn a_line_break_keeps_the_words_apart() {
         let doc = jsword_rs::osis::plain_text_document("In the\nbeginning");
         let b = build(&[(1, doc)]);
+        assert_eq!(para(&b.blocks[0]), "[1]In the beginning");
+    }
+
+    #[test]
+    fn a_line_break_inside_other_markup_keeps_the_words_apart() {
+        let b = chapter(&[(1, r#"<hi type="italic">In the<lb/>beginning</hi>"#)]);
         assert_eq!(para(&b.blocks[0]), "[1]In the beginning");
     }
 
