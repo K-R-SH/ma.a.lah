@@ -32,6 +32,18 @@ For the Hebrew and Aramaic codes that STEP Bible's table lacks, the word panel u
 
 **Changes.** `tools/morphology/build.py` splits each entry into one description for each part of its code, leaves out the language name and collapses white space. The result is `crates/step-core/data/morphology-oshm.json`.
 
+## Open Scriptures Hebrew Lexicon
+
+The Hebrew and Aramaic words that head a Hebrew entry in the word panel are from `HebrewStrong.xml` of the [Open Scriptures Hebrew Lexicon](https://github.com/openscriptures/HebrewLexicon), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Changes.** `tools/morphology/build.py` keeps only each Strong's number and its headword. The result is `crates/step-core/data/headwords-hebrew.json`.
+
+## Verb form numbers
+
+The stems and forms behind the KJV's verb numbers (`TH8804`) are from the [Open Scriptures Hebrew Bible](https://github.com/openscriptures/morphhb), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Changes.** `tools/morphology/verb_numbers.py` matches the numbers tagged in CrossWire's `KJV` module to the verbs of the Hebrew text, and keeps only each number with its stem and form (`crates/step-core/data/morphology-verbs.json`). No text of either source is in the result.
+
 ## SWORD modules
 
 Three complete modules come with the app ([ADR 0009](docs/content/docs/adr/0009-ship-bsb-and-strongs-lexicons.mdx)). Their files are not in this repository: a script builds the installer's resource folder from copies kept outside it (`src-tauri/bundled/README.md`). Each module's About and copyright text was read on 2026-12-20, not only its `DistributionLicense` line, and both agree. The app installs them unchanged and shows each licence line in the Library.

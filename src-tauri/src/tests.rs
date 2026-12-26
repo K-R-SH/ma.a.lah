@@ -495,9 +495,11 @@ fn a_lexicon_entry_crosses_the_boundary_in_camel_case() {
     assert_eq!(entry["etymology"][1]["kind"], "link");
     assert_eq!(entry["etymology"][1]["number"], "G25");
     assert!(entry["renderings"].is_string());
-    // Hebrew has no headword: the key is left out
+    // a headword from elsewhere is credited; the key is left out when there is none
+    assert!(entry.get("headwordSource").is_none());
     let h776 = invoke(&h, "get_lexicon_entry", json!({"strongs": "H776"})).unwrap();
-    assert!(h776.get("headword").is_none());
+    assert_eq!(h776["headword"], "אֶרֶץ");
+    assert!(h776["headwordSource"].is_string());
     assert_eq!(h776["transliteration"], "'erets");
     // errors keep their codes
     let missing = invoke(&h, "get_lexicon_entry", json!({"strongs": "G9999"})).unwrap_err();

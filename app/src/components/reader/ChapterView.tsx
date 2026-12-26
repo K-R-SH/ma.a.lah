@@ -187,8 +187,9 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
     case "word": {
       const id = key(w, "w");
       const inner = inlineList(node.children, w);
-      if (!w.opts.settings.studyMarks) {
-        // Without Study marks a word is just its text: fewer elements in a long chapter.
+      // Without Study marks, or with nothing to study, a word is just its text: a mark would
+      // promise what a tap cannot give, and a long chapter has fewer elements.
+      if (!w.opts.settings.studyMarks || (!node.strongs.length && !node.morph.length)) {
         return <Fragment key={id}>{inner}</Fragment>;
       }
       const data = {
