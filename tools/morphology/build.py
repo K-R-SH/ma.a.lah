@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the morphology tables the app ships, from checkouts of STEPBible-Data and morphhb.
 
-    python3 tools/morphology/build.py <STEPBible-Data checkout> <morphhb checkout> crates/step-core/data
+    python3 tools/morphology/build.py <STEPBible-Data checkout> <morphhb checkout> \
+        <HebrewLexicon checkout> crates/step-core/data
 
 Reads the "Full morphology codes" part of TEGMC (Greek) and of TEHMC (Hebrew and Aramaic). The data is by STEP Bible
 (www.STEPBible.org), based on work at Tyndale House Cambridge, licensed CC BY 4.0, from
@@ -28,12 +29,16 @@ Hebrew Bible project (https://github.com/openscriptures/morphhb, CC BY 4.0), the
 CrossWire's OSHM module. An entry there describes a whole code (`HC/Td/Ncmpa`), its parts separated
 by `;`. The output holds one description for each part, with its language letter.
 
+The Hebrew headwords of Strong's numbers are made from `HebrewStrong.xml` of the Open Scriptures
+Hebrew Lexicon (https://github.com/openscriptures/HebrewLexicon, CC BY 4.0).
+
 The output is deterministic: the same checkouts give the same bytes.
 """
 import json
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 GREEK = "TEGMC - Translators Expansion of Greek Morphhology Codes - STEPBible.org CC BY.txt"
 HEBREW = "TEHMC - Translators Expansion of Hebrew Morphology Codes - STEPBible.org CC BY.txt"
@@ -119,6 +124,27 @@ def read_oshm(path):
     return codes
 
 
+HEADWORD_HEADER = {
+    "source": "Open Scriptures Hebrew Lexicon (HebrewStrong.xml), by the Open Scriptures Hebrew Bible Project",
+    "link": "https://github.com/openscriptures/HebrewLexicon",
+    "licence": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Reformatted as JSON by tools/morphology/build.py: kept only each Strong's number and its Hebrew or Aramaic headword.",
+}
+
+
+def read_headwords(path):
+    ns = "{http://openscriptures.github.com/morphhb/namespace}"
+    words = {}
+    for entry in ET.parse(path).iter(ns + "entry"):
+        word = entry.find(ns + "w")
+        text = " ".join("".join(word.itertext()).split()) if word is not None else ""
+        if text:
+            words[entry.get("id")[1:]] = text
+    if not words:
+        raise ValueError("no entries in " + path)
+    return words
+
+
 def write(path, head, codes):
     doc = dict(head)
     doc["codes"] = {k: codes[k] for k in sorted(codes)}
@@ -129,9 +155,9 @@ def write(path, head, codes):
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         sys.exit(__doc__)
-    src, morphhb, out = sys.argv[1:]
+    src, morphhb, lexicon, out = sys.argv[1:]
     os.makedirs(out, exist_ok=True)
     tables = [
         ("greek", GREEK, header("TEGMC, Translators Expansion of Greek Morphology Codes")),
@@ -152,6 +178,9 @@ def main():
     codes = read_oshm(os.path.join(morphhb, "parsing", "Oshm.xml"))
     size = write(os.path.join(out, "morphology-oshm.json"), OSHM_HEADER, codes)
     print("morphology-oshm.json: %d codes, %d bytes" % (len(codes), size))
+    words = read_headwords(os.path.join(lexicon, "HebrewStrong.xml"))
+    size = write(os.path.join(out, "headwords-hebrew.json"), HEADWORD_HEADER, words)
+    print("headwords-hebrew.json: %d words, %d bytes" % (len(words), size))
 
 
 if __name__ == "__main__":

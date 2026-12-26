@@ -312,6 +312,13 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
 pub fn run() {
     register(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
+        // The window opens outside links itself (see ExternalLink), so the plugin's own click
+        // handler is left out.
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .setup(|app| {
             let dirs = Dirs {
                 data: app.path().app_data_dir()?,

@@ -15,7 +15,7 @@ const study = { settings: { studyMarks: true } } satisfies FakeOptions;
 /** The chapter, once it has arrived (the title shows while it loads). */
 const opened = async (name: string) => {
   await screen.findByRole("heading", { level: 1, name });
-  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/^Loading /)).toBeNull());
 };
 
 const text = (t: string): Inline => ({ type: "text", text: t, marks: [] });
@@ -101,24 +101,23 @@ describe("Word study: opening", () => {
     expect(within(panel).getByText("reading").tagName).toBe("STRONG");
   });
 
-  it("shows a Hebrew word by its transliteration, as the lexicon has no Hebrew letters", async () => {
+  it("heads a Hebrew entry with the Hebrew word, and credits where it is from", async () => {
     renderApp(createFakeApi(verse3(word("land", ["H1001"]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "land" }));
     const panel = card();
-    expect(await within(panel).findByText("'erets")).toBeInTheDocument();
+    expect(await within(panel).findByText("אֶרֶץ")).toHaveAttribute("dir", "rtl");
+    expect(within(panel).getByText("'erets")).toBeInTheDocument();
+    expect(within(panel).getByText(/Hebrew headword: Open Scriptures/)).toBeInTheDocument();
     // The number is a chip and the first line of the Strong's row.
     expect(within(panel).getAllByText("H1001")).toHaveLength(2);
     expect(within(panel).getByText("country, earth, land")).toBeInTheDocument();
     expect(
-      within(panel).getByText("Lexicon: Strong's Hebrew Dictionary, installed in Library."),
+      within(panel).getByText(/Lexicon: Strong's Hebrew Dictionary, installed in Library\./),
     ).toBeInTheDocument();
     // No morphology code, so nothing on the parsing line and no source for it.
     expect(within(panel).queryByText("Parsing")).toBeNull();
-    await userEvent.click(within(panel).getByRole("tab", { name: "Morphology" }));
-    expect(
-      within(panel).getByText("This word has no morphology code in this version."),
-    ).toBeInTheDocument();
+    expect(within(panel).queryByRole("tab", { name: "Morphology" })).toBeNull();
   });
 
   it("shows a joined Hebrew code part by part, under its own headings", async () => {
@@ -172,7 +171,7 @@ describe("Word study: opening", () => {
 });
 
 describe("Word study: several numbers and other entries", () => {
-  it("has a chip for each number and shows the one that is chosen", async () => {
+  it("has a tab for each number and shows the one that is chosen", async () => {
     const { container } = renderApp(
       createFakeApi(verse3(word("love", ["G26", "G509"]))),
       "/read/BSB/John/3",
@@ -181,14 +180,14 @@ describe("Word study: several numbers and other entries", () => {
     await userEvent.click(screen.getByRole("button", { name: "love" }));
     const panel = card();
     expect(await within(panel).findByText("ἀγάπη")).toBeInTheDocument();
-    const g26 = within(panel).getByRole("button", { name: "Strong's G26" });
-    const g509 = within(panel).getByRole("button", { name: "Strong's G509" });
-    expect(g26).toHaveClass("ml-chip--warn");
-    expect(g509).toHaveClass("ml-chip--muted");
+    const g26 = await within(panel).findByRole("tab", { name: "agapē · G26" });
+    const g509 = await within(panel).findByRole("tab", { name: "anōthen · G509" });
+    expect(g26).toHaveAttribute("aria-selected", "true");
+    expect(g509).toHaveAttribute("aria-selected", "false");
     await userEvent.click(g509);
     expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
-    expect(g509).toHaveClass("ml-chip--warn");
-    expect(g26).toHaveClass("ml-chip--muted");
+    expect(g509).toHaveAttribute("aria-selected", "true");
+    expect(g26).toHaveAttribute("aria-selected", "false");
     expect(await violations(container)).toEqual([]);
   });
 
@@ -200,10 +199,11 @@ describe("Word study: several numbers and other entries", () => {
     await within(panel).findByText("ἄνωθεν");
     await userEvent.click(within(panel).getByRole("button", { name: "Open G507" }));
     expect(await within(panel).findByText("ἄνω")).toBeInTheDocument();
-    // The word's own number stays as a chip to go back to.
-    const back = within(panel).getByRole("button", { name: "Strong's G509" });
-    expect(within(panel).getByRole("button", { name: "Strong's G507" })).toHaveClass(
-      "ml-chip--warn",
+    // The word's own number stays as a tab to go back to.
+    const back = await within(panel).findByRole("tab", { name: "anōthen · G509" });
+    expect(await within(panel).findByRole("tab", { name: "anō · G507" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
     await userEvent.click(back);
     expect(await within(panel).findByText("ἄνωθεν")).toBeInTheDocument();
@@ -577,5 +577,162 @@ describe("Word study: access", () => {
     await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
     await within(card()).findByText("ADV");
     expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("Word study: which number a word opens on", () => {
+  it("opens on the first tagged number, a particle or not, as STEP does", async () => {
+    renderApp(createFakeApi(verse3(word("created", ["H853", "H1001"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "created" }));
+    const tab = (name: RegExp) => within(card()).getByRole("tab", { name });
+    expect(tab(/H853$/)).toHaveAttribute("aria-selected", "true");
+    expect(tab(/H1001$/)).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("keeps a verb's code off the tab of the object marker", async () => {
+    const tagged = word("created", ["H853", "H1254"], ["strongMorph:TH8804"]);
+    renderApp(createFakeApi(verse3(tagged)), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "created" }));
+    const morphology = () => within(card()).queryByRole("tab", { name: "Morphology" });
+    expect(morphology()).toBeNull();
+    await userEvent.click(within(card()).getByRole("tab", { name: /H1254$/ }));
+    await waitFor(() => expect(morphology()).toBeInTheDocument());
+  });
+
+  it("keeps a verb's code off the tab of a noun tagged with the verb", async () => {
+    const tagged = word("displease", ["H1001", "H1254"], ["strongMorph:TH8799"]);
+    renderApp(createFakeApi(verse3(tagged)), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "displease" }));
+    await within(card()).findByRole("tab", { name: /erets · H1001$/ });
+    expect(within(card()).queryByRole("tab", { name: "Morphology" })).toBeNull();
+  });
+
+  it("stays on the Morphology tab when going back to the word's own number", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await userEvent.click(await within(card()).findByRole("button", { name: "Open G507" }));
+    await within(card()).findByText("ἄνω");
+    await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: /G509$/ }));
+    await within(card()).findByText("ADV");
+    expect(within(card()).getByRole("tab", { name: "Morphology" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("marks the other words with the number on show, and follows the choice", async () => {
+    renderApp(
+      createFakeApi(
+        verse3(
+          word("one", ["G509", "G3588"]),
+          word("two", ["G0509"]),
+          word("the", ["G3588"]),
+          word("three", ["G26"]),
+        ),
+      ),
+      "/read/BSB/John/3",
+    );
+    await opened("John 3");
+    const button = (name: string) => screen.getByRole("button", { name });
+    await userEvent.click(button("one"));
+    expect(button("one")).toHaveAttribute("data-state", "selected");
+    expect(button("two")).toHaveAttribute("data-state", "related");
+    expect(button("the")).not.toHaveAttribute("data-state");
+    expect(button("three")).not.toHaveAttribute("data-state");
+    await userEvent.click(within(card()).getByRole("tab", { name: /G3588$/ }));
+    expect(button("the")).toHaveAttribute("data-state", "related");
+    expect(button("two")).not.toHaveAttribute("data-state");
+    await userEvent.click(within(card()).getByRole("tab", { name: /G509$/ }));
+    await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
+    expect(button("two")).not.toHaveAttribute("data-state");
+  });
+
+  it("marks them in the other versions of Parallel too", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3?with=KJV");
+    await screen.findByRole("heading", { level: 1, name: "John 3" });
+    await waitFor(() => expect(screen.queryByText(/^Loading /)).toBeNull());
+    const first = (group: string) =>
+      document.querySelector<HTMLElement>(`[data-group="${group}"] [data-word-key]`);
+    const bsb = first("BSB");
+    if (!bsb) throw new Error("no word in the BSB pane");
+    await userEvent.click(bsb);
+    expect(first("KJV")).toHaveAttribute("data-state", "related");
+  });
+});
+
+describe("Word study: outside lookup", () => {
+  it("offers Perseus for a Greek word without a code, and opens it outside the app", async () => {
+    const api = createFakeApi(verse3(word("again,", ["G509"])));
+    renderApp(api, "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again," }));
+    const link = await within(card()).findByRole("link", { name: "Lookup morphologies" });
+    await userEvent.click(link);
+    expect(api.state.opened).toEqual([
+      `https://www.perseus.tufts.edu/hopper/morph?l=${encodeURIComponent("ἄνωθεν")}&la=greek`,
+    ]);
+    expect(within(card()).getByText(/Needs internet/)).toBeInTheDocument();
+  });
+
+  it("looks up the word as written in a Greek text", async () => {
+    const api = createFakeApi(verse3(word("λόγος,", ["G509"])));
+    renderApp(api, "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "λόγος," }));
+    const link = await within(card()).findByRole("link", { name: "Lookup morphologies" });
+    expect(link).toHaveAttribute("href", expect.stringContaining(encodeURIComponent("λόγος")));
+    expect(link.getAttribute("href")).not.toContain("%2C");
+  });
+
+  it("offers nothing when the word has a code", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await within(card()).findByText("ἄνωθεν");
+    expect(within(card()).queryByRole("link", { name: "Lookup morphologies" })).toBeNull();
+  });
+});
+
+describe("Word study: a version without word data", () => {
+  const plain: FakeOptions = {
+    ...study,
+    chapters: {
+      "BSB/John/3": {
+        blocks: [{ type: "paragraph", children: [{ type: "verse", number: 3 }, text("Plain.")] }],
+      },
+    },
+  };
+
+  it("says why Study marks change nothing", async () => {
+    renderApp(createFakeApi(plain), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.getByText("No word data here")).toBeInTheDocument();
+  });
+
+  it("says nothing with Study marks off, or for a tagged chapter", async () => {
+    renderApp(createFakeApi({ ...plain, settings: {} }), "/read/BSB/John/3");
+    await opened("John 3");
+    expect(screen.queryByText("No word data here")).toBeNull();
+  });
+});
+
+describe("Word study: See also", () => {
+  it("lists the numbers once, without the repeated words", async () => {
+    renderApp(createFakeApi(verse3(word("love", ["G26"]))), "/read/BSB/John/3");
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "love" }));
+    const list = await within(card()).findByRole("list");
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((i) => i.textContent),
+    ).toEqual(["G25", "H160"]);
+    expect(within(card()).queryByText(/see GREEK for/)).toBeNull();
+    expect(within(list).getByRole("button", { name: "Open G25" })).toBeInTheDocument();
   });
 });

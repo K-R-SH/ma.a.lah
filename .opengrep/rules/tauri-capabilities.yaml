@@ -8,4 +8,4 @@ rules:
       This permission is not on the reviewed list. Add it to the list in
       .opengrep/rules/tauri-capabilities.yaml in the same pull request, and say in the pull
       request why the window needs it.
-    pattern-regex: '"(?!core:event:allow-listen"|core:event:allow-unlisten")[a-z][a-z0-9-]*:[a-z0-9:-]+"'
+    pattern-regex: '"(?!core:event:allow-listen"|core:event:allow-unlisten"|opener:allow-open-url")[a-z][a-z0-9-]*:[a-z0-9:-]+"'

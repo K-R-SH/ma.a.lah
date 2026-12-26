@@ -5,9 +5,13 @@
     # ok: maalah-tauri-permission-not-reviewed
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    # ok: maalah-tauri-permission-not-reviewed
+    "opener:allow-open-url",
     # ruleid: maalah-tauri-permission-not-reviewed
     "shell:allow-execute",
     # ruleid: maalah-tauri-permission-not-reviewed
-    "fs:default"
+    "fs:default",
+    # ruleid: maalah-tauri-permission-not-reviewed
+    "opener:default"
   ]
 }

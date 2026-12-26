@@ -67,6 +67,8 @@ export interface Api {
   getReadingState(): Promise<ReadingState>;
   setReadingState(reading: ReadingState): Promise<ReadingState>;
   appInfo(): Promise<AppInfo>;
+  /** Open a web address in the system's browser. Needs internet. */
+  openExternal(url: string): Promise<void>;
   /** Where the first-start installation stands, for a window that opens after it began. */
   installStatus(): Promise<InstallStatus>;
   /** Progress of the first-start installation. Returns a function that stops listening. */

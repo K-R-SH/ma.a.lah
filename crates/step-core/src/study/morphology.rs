@@ -7,7 +7,9 @@
 //! table lacks is looked up in an installed CrossWire Robinson module (`Feature = GreekParse`) if
 //! there is one. A Hebrew code is split at `/` into the words that are written together, and a part
 //! the table lacks keeps its raw code. Where the OSHB module and STEP write one thing in two ways,
-//! the rule is listed at `hebrew_code`. Nothing is guessed.
+//! the rule is listed at `hebrew_code`. The KJV tags an Old Testament verb with a number for its form
+//! (`strongMorph:TH8804`); `data/morphology-verbs.json`, made by `tools/morphology/verb_numbers.py`,
+//! gives the stem and form. Nothing is guessed.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -22,6 +24,8 @@ use crate::library::{kind_of, Library, ModuleKind};
 pub const TABLE_SOURCE: &str = "table";
 /// STEP's tables, with Open Scriptures for a part they lack.
 const OSHM_SOURCE: &str = "table+oshm";
+/// The verb numbers, matched against the Open Scriptures Hebrew Bible.
+const VERB_SOURCE: &str = "openscriptures";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct MorphRow {
@@ -138,6 +142,8 @@ pub(crate) fn sentence_runs(sentence: &str) -> Vec<MorphRun> {
 /// Where a code comes from, by its prefix.
 enum Scheme<'a> {
     Greek(&'a str),
+    /// A number for the form of a Hebrew or Aramaic verb (`TH8804`).
+    VerbNumber(&'a str),
     Hebrew(&'a str),
     Unknown(String),
 }
@@ -150,6 +156,7 @@ fn scheme_of(code: &str) -> Scheme<'_> {
                 "strongsmorph" => Scheme::Unknown(
                     "This is a Strong's number for a verb form, not a parsing code.".to_owned(),
                 ),
+                "strongmorph" => Scheme::VerbNumber(rest),
                 "oshm" => Scheme::Hebrew(rest),
                 _ => Scheme::Unknown(format!(
                     "The code scheme {prefix:?} is not one the app knows."
@@ -195,6 +202,45 @@ fn part_of(c: &TableCode) -> MorphPart {
         sentence: sentence_runs(&c.sentence),
         unknown: None,
     }
+}
+
+#[derive(Deserialize)]
+struct VerbForm {
+    stem: String,
+    form: String,
+    language: Option<String>,
+}
+
+/// `TH8804` as a part: a verb, its stem and its form. `None` for a number the table lacks.
+fn verb_number_part(code: &str) -> Option<MorphPart> {
+    #[derive(Deserialize)]
+    struct Forms {
+        codes: HashMap<String, VerbForm>,
+    }
+    static TABLE: OnceLock<HashMap<String, VerbForm>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| {
+        let t: Forms = serde_json::from_str(include_str!("../../data/morphology-verbs.json"))
+            .expect("the table is built by tools/morphology/verb_numbers.py");
+        t.codes
+    });
+    let verb = table.get(code.strip_prefix("TH")?)?;
+    let row = |label: &str, value: &str| MorphRow {
+        label: label.to_owned(),
+        value: value.to_owned(),
+    };
+    let mut rows = vec![row("Function", "Verb")];
+    if let Some(language) = &verb.language {
+        rows.push(row("Language", language));
+    }
+    rows.push(row("Stem", &verb.stem));
+    rows.push(row("Form", &verb.form));
+    Some(MorphPart {
+        label: None,
+        summary: Some(format!("Verb {} {}", verb.stem, verb.form)),
+        rows,
+        sentence: Vec::new(),
+        unknown: None,
+    })
 }
 
 /// The Open Scriptures descriptions, `HPdxms` to "Pronoun demonstrative masculine singular".
@@ -438,6 +484,17 @@ impl Library {
                     }
                 };
             }
+            Scheme::VerbNumber(bare) => {
+                return match verb_number_part(bare) {
+                    Some(part) => Morphology::Expanded {
+                        code: code.to_owned(),
+                        scheme: "strongMorph".to_owned(),
+                        source: VERB_SOURCE.to_owned(),
+                        parts: vec![part],
+                    },
+                    None => unknown("The app does not know this verb form number.".to_owned()),
+                };
+            }
             Scheme::Unknown(reason) => return unknown(reason),
         };
         if let Some(part) = greek_from_table(bare) {
@@ -509,6 +566,21 @@ mod tests {
         assert_eq!(r.iter().filter(|x| x.strong).count(), 1);
         assert_eq!(r[r.len() - 1].text, ": I");
         assert!(sentence_runs("").is_empty());
+    }
+
+    #[test]
+    fn verb_numbers_give_stem_and_form() {
+        let summary = |c: &str| verb_number_part(c).and_then(|p| p.summary);
+        assert_eq!(summary("TH8804").as_deref(), Some("Verb Qal Perfect"));
+        assert_eq!(summary("TH8799").as_deref(), Some("Verb Qal Imperfect"));
+        assert_eq!(
+            summary("TH8803").as_deref(),
+            Some("Verb Qal Participle passive")
+        );
+        assert_eq!(summary("TH8686").as_deref(), Some("Verb Hiphil Imperfect"));
+        assert_eq!(verb_number_part("TH8754").unwrap().rows[1].value, "Aramaic");
+        assert!(verb_number_part("TH9999").is_none());
+        assert!(verb_number_part("8804").is_none());
     }
 
     #[test]

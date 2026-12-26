@@ -13,8 +13,8 @@
 //! A number is made a link only when the lexicon of its language has that entry.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, OnceLock};
 
 use jsword_rs::osis::{self, Document, Node};
 use serde::{Deserialize, Serialize};
@@ -65,6 +65,14 @@ pub struct LexiconEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub headword: Option<String>,
+    /// Who the headword is by, when it is not the lexicon's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub headword_source: Option<String>,
+    /// Whether the Hebrew Bible has the number as a verb: the KJV's verb codes belong to one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub hebrew_verb: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub transliteration: Option<String>,
@@ -539,6 +547,29 @@ fn link_numbers(
 }
 
 // ---------------------------------------------------------------------------------------------
+// Hebrew headwords
+
+/// StrongsHebrew has no headword in Hebrew letters; these are the Open Scriptures Hebrew Lexicon's.
+fn hebrew_headword(number: u32) -> Option<&'static str> {
+    #[derive(Deserialize)]
+    struct Headwords {
+        codes: HashMap<String, String>,
+    }
+    static TABLE: OnceLock<HashMap<String, String>> = OnceLock::new();
+    TABLE
+        .get_or_init(|| {
+            let t: Headwords =
+                serde_json::from_str(include_str!("../../data/headwords-hebrew.json"))
+                    .expect("the table is built by tools/morphology/build.py");
+            t.codes
+        })
+        .get(&number.to_string())
+        .map(String::as_str)
+}
+
+const HEADWORD_SOURCE: &str = "Open Scriptures Hebrew Lexicon (CC BY 4.0)";
+
+// ---------------------------------------------------------------------------------------------
 // The library
 
 fn feature_of(language: StrongsLanguage) -> &'static str {
@@ -548,10 +579,40 @@ fn feature_of(language: StrongsLanguage) -> &'static str {
     }
 }
 
+fn strongs_id(language: StrongsLanguage) -> &'static str {
+    match language {
+        StrongsLanguage::Greek => "StrongsGreek",
+        StrongsLanguage::Hebrew => "StrongsHebrew",
+    }
+}
+
+/// The entry of a number in one lexicon, `None` when it has none. A placeholder (tense codes such
+/// as G5707 hold `@@@@5707`) and a bare link to another key are no entry either.
+fn source_in(h: &Handle, number: StrongsNumber) -> Result<Option<Source>> {
+    let doc = match h.module.read_entry_doc(&number.lexicon_key()) {
+        Ok(doc) => doc,
+        Err(jsword_rs::error::Error::KeyNotFound { .. }) => return Ok(None),
+        Err(e) => return Err(read_err(h.id(), e)),
+    };
+    let tei = h
+        .module
+        .conf()
+        .get("SourceType")
+        .is_some_and(|s| s.eq_ignore_ascii_case("TEI") || s.eq_ignore_ascii_case("OSIS"));
+    let source = if tei {
+        source_from_tei(&doc)
+    } else {
+        source_from_plain(&doc)
+    };
+    let empty = source.body.starts_with("@@@@") || source.body.starts_with("@LINK");
+    Ok((!empty).then_some(source))
+}
+
 impl Library {
-    /// The lexicon that serves a language: an installed lexicon module that declares `GreekDef` or
-    /// `HebrewDef`, the one that comes with the app first, then the first by module id.
-    pub(crate) fn lexicon_for(&self, language: StrongsLanguage) -> Result<Option<Arc<Handle>>> {
+    /// The lexicons that serve a language: the installed lexicon modules that declare `GreekDef` or
+    /// `HebrewDef`. The one that is read comes first (the one that comes with the app, then the
+    /// first by module id), then Strong's own, which is asked for what the first one lacks.
+    fn lexicons_for(&self, language: StrongsLanguage) -> Result<Vec<String>> {
         let manifest = self.bundled_manifest();
         let mut ids: Vec<(bool, String)> = self
             .discover()?
@@ -570,14 +631,32 @@ impl Library {
             })
             .collect();
         ids.sort();
-        match ids.first() {
-            Some((_, id)) => self.opened_module(id).map(Some),
-            None => Ok(None),
+        let mut ids: Vec<String> = ids.into_iter().map(|(_, id)| id).collect();
+        if ids.len() > 1 {
+            ids[1..].sort_by_key(|id| id != strongs_id(language));
         }
+        Ok(ids)
+    }
+
+    /// The first lexicon of the number's language that has an entry for it. One that cannot be
+    /// read is passed over; its error is returned only when no other has the entry.
+    fn entry_of(&self, number: StrongsNumber) -> Result<Option<(Arc<Handle>, Source)>> {
+        let mut failed = None;
+        for id in self.lexicons_for(number.language)? {
+            let read = self
+                .opened_module(&id)
+                .and_then(|h| Ok(source_in(&h, number)?.map(|source| (h, source))));
+            match read {
+                Ok(Some(found)) => return Ok(Some(found)),
+                Ok(None) => {}
+                Err(e) => failed = failed.or(Some(e)),
+            }
+        }
+        failed.map_or(Ok(None), Err)
     }
 
     /// The lexicon entry of a Strong's number (`G509`, `H07225`), from the installed lexicon of its
-    /// language.
+    /// language, or from another that has it.
     pub fn get_lexicon_entry(&self, strongs: &str) -> Result<LexiconEntry> {
         let Some(number) = StrongsNumber::parse(strongs) else {
             return Err(Error::new(
@@ -586,7 +665,7 @@ impl Library {
             ));
         };
         let number = number.entry();
-        let Some(h) = self.lexicon_for(number.language)? else {
+        let Some(first) = self.lexicons_for(number.language)?.into_iter().next() else {
             return Err(Error::new(
                 ErrorCode::NoLexicon,
                 format!(
@@ -595,52 +674,33 @@ impl Library {
                 ),
             ));
         };
-        let doc = h
-            .module
-            .read_entry_doc(&number.lexicon_key())
-            .map_err(|e| match e {
-                jsword_rs::error::Error::KeyNotFound { .. } => Error::new(
-                    ErrorCode::NoSuchEntry,
-                    format!("{} has no entry for {number}.", h.id()),
-                ),
-                other => read_err(h.id(), other),
-            })?;
-        let tei = h
-            .module
-            .conf()
-            .get("SourceType")
-            .is_some_and(|s| s.eq_ignore_ascii_case("TEI") || s.eq_ignore_ascii_case("OSIS"));
-        let source = if tei {
-            source_from_tei(&doc)
-        } else {
-            source_from_plain(&doc)
-        };
-        // Numbers kept only as placeholders (tense codes such as G5707) hold `@@@@5707`.
-        if source.body.starts_with("@@@@") {
+        let Some((h, source)) = self.entry_of(number)? else {
             return Err(Error::new(
                 ErrorCode::NoSuchEntry,
-                format!("{} has no entry for {number}.", h.id()),
+                format!("{first} has no entry for {number}."),
             ));
-        }
-        // the lexicon of each language is looked for once per entry
-        let found: RefCell<HashMap<StrongsLanguage, Option<Arc<Handle>>>> =
-            RefCell::new(HashMap::new());
-        found.borrow_mut().insert(number.language, Some(h.clone()));
+        };
+        // each number an entry mentions is looked for once
+        let found: RefCell<HashMap<(StrongsLanguage, u32), bool>> = RefCell::new(HashMap::new());
         let has = |n: StrongsNumber| {
-            let mut found = found.borrow_mut();
-            let lexicon = found
-                .entry(n.language)
-                .or_insert_with(|| self.lexicon_for(n.language).ok().flatten());
-            lexicon
-                .as_ref()
-                .is_some_and(|l| l.module.read_entry(&n.lexicon_key()).is_ok())
+            *found
+                .borrow_mut()
+                .entry((n.language, n.number))
+                .or_insert_with(|| self.entry_of(n).ok().flatten().is_some())
         };
         let split = split_body(&source.body, number.language, &has);
+        let added = match number.language {
+            StrongsLanguage::Hebrew if source.headword.is_none() => hebrew_headword(number.number),
+            _ => None,
+        };
         Ok(LexiconEntry {
             module: h.id().to_owned(),
             module_name: h.description.clone(),
             number: number.to_string(),
-            headword: source.headword,
+            headword: source.headword.or_else(|| added.map(str::to_owned)),
+            headword_source: added.map(|_| HEADWORD_SOURCE.to_owned()),
+            hebrew_verb: number.language == StrongsLanguage::Hebrew
+                && is_hebrew_verb(number.number),
             transliteration: source.transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
@@ -649,6 +709,22 @@ impl Library {
             see: split.see,
         })
     }
+}
+
+/// Whether the Hebrew Bible has the number as a verb (`data/morphology-verbs.json`).
+fn is_hebrew_verb(number: u32) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Verbs {
+        verbs: HashSet<u32>,
+    }
+    static VERBS: OnceLock<HashSet<u32>> = OnceLock::new();
+    VERBS
+        .get_or_init(|| {
+            let v: Verbs = serde_json::from_str(include_str!("../../data/morphology-verbs.json"))
+                .expect("the list is built by tools/morphology/verb_numbers.py");
+            v.verbs
+        })
+        .contains(&number)
 }
 
 #[cfg(test)]
@@ -662,6 +738,15 @@ mod tests {
 
     fn all(_: StrongsNumber) -> bool {
         true
+    }
+
+    #[test]
+    fn verbs_are_told_from_other_hebrew_numbers() {
+        // to create and to be angry; the eyes and the object marker
+        assert!(is_hebrew_verb(1254));
+        assert!(is_hebrew_verb(2734));
+        assert!(!is_hebrew_verb(5869));
+        assert!(!is_hebrew_verb(853));
     }
 
     #[test]

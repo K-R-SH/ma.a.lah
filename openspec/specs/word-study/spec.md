@@ -38,7 +38,7 @@ The app SHALL open word study when Study marks are on and the user taps a word t
 - **THEN** the word is no longer marked and the text is where it was
 
 ### Requirement: Strong's number and headword
-The panel SHALL show the tapped word as written, every Strong's number the word carries (as `G509` or `H430`, without leading zeros whichever form the module uses), and the headword and transliteration of the chosen number, and MUST show the lexicon entry of the first number at once. When a word carries several numbers, the user MUST be able to choose between them.
+The panel SHALL show the tapped word as written, every Strong's number the word carries (as `G509` or `H430`, without leading zeros whichever form the module uses), and the headword and transliteration of the chosen number, and MUST show the lexicon entry of the first number at once, as STEP does. When a word carries several numbers, the user MUST be able to choose between them, on a tab for each that shows its transliteration and number. When a word carries several numbers, a KJV verb code (`strongMorph:`) MUST be shown only with a number that the Hebrew Bible has as a verb.
 
 #### Scenario: Word with data
 - **WHEN** the user taps a Greek word tagged G509
@@ -48,16 +48,41 @@ The panel SHALL show the tapped word as written, every Strong's number the word 
 - **WHEN** the tapped word carries two Strong's numbers
 - **THEN** both are shown as choices, the first is chosen, and choosing the second shows its entry
 
+#### Scenario: Verb tagged with the object marker
+- **WHEN** the tapped word carries H853, H1254 and the code `strongMorph:TH8804`
+- **THEN** the tab for H853 shows no morphology, and the tab for H1254 does
+
 #### Scenario: Padded numbers
 - **WHEN** a module tags a word `H07225` and another tags it `H7225`
 - **THEN** both show "H7225" and the same entry
 
 #### Scenario: Hebrew headword
 - **WHEN** the entry has no headword in Hebrew letters (StrongsHebrew has only a transliteration)
-- **THEN** the panel shows the transliteration as the headword, and the tapped word as written in the text
+- **THEN** the panel shows the Hebrew or Aramaic word from the Open Scriptures Hebrew Lexicon as the headword, with the transliteration beside it, and the source line credits it
+
+### Requirement: Same number in the text
+While the panel is open the app SHALL mark every other word that carries the number on show, in the chapter and in every pane of Parallel.
+
+#### Scenario: Words with the same number
+- **WHEN** the user taps a word tagged G509 in a chapter with another such word
+- **THEN** the tapped word is marked as selected and the other as related, and closing the panel clears both
+
+### Requirement: Bible without data is explained
+With Study marks on, the app SHALL say when a version on show has no word data in the chapter.
+
+#### Scenario: Untagged version
+- **WHEN** Study marks are on and the chapter has no Strong's numbers or morphology codes
+- **THEN** a notice names the version and says Study marks have nothing to show
+
+### Requirement: Outside morphology lookup
+For a Greek word without a morphology code the Lexicon tab SHALL offer "Lookup morphologies", which opens Perseus in the system's browser and says that it needs internet. The app MUST NOT load it in its own window.
+
+#### Scenario: Greek word without a code
+- **WHEN** the tapped word has a Greek number and no code
+- **THEN** the link is offered, for the word as written in a Greek text and otherwise for the entry's headword
 
 ### Requirement: Lexicon entry
-The app SHALL show the lexicon entry for the chosen Strong's number from the installed lexicon of that language, as meaning, the part of the definition after `:--` as the renderings the source lists, and the etymology clause as "from G507" with a link. The parts MUST together contain all the text of the source entry and nothing else, so that nothing is dropped, added or reworded.
+The app SHALL show the lexicon entry for the chosen Strong's number from the installed lexicon of that language (or, when that one lacks the number, from another that has it, Strong's first), as meaning, the part of the definition after `:--` as the renderings the source lists, and the etymology clause as "from G507" with a link. The parts MUST together contain all the text of the source entry and nothing else, so that nothing is dropped, added or reworded.
 
 #### Scenario: Open an entry
 - **WHEN** the user opens the entry for a Strong's number
@@ -69,7 +94,7 @@ The app SHALL show the lexicon entry for the chosen Strong's number from the ins
 
 #### Scenario: Linked numbers
 - **WHEN** the entry's etymology clause or a "see GREEK for 25" line names a Strong's number
-- **THEN** the number is a link that shows that entry in the same panel, and a number the lexicon has no entry for is shown as plain text
+- **THEN** the number is a link that shows that entry in the same panel, and a number the lexicon has no entry for is shown as plain text. The "see" lines are shown as one list of numbers, without the repeated words
 
 #### Scenario: No lexicon for the language
 - **WHEN** no installed lexicon covers the number's language (the user removed it from disk by hand, or the file cannot be read)
@@ -104,7 +129,11 @@ The app SHALL expand each morphology code of the word into labelled rows (part o
 
 #### Scenario: Word with a number but no code
 - **WHEN** the word has a Strong's number and no morphology code
-- **THEN** the Morphology tab says the Bible has no morphology for this word
+- **THEN** there is no Morphology tab
+
+#### Scenario: KJV verb number
+- **WHEN** the word's code is `strongMorph:TH8804`
+- **THEN** the rows say Verb, Qal, Perfect, and the source line names Open Scriptures
 
 #### Scenario: Source named
 - **WHEN** morphology is shown

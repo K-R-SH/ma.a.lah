@@ -9,6 +9,7 @@ import { NoText } from "@/components/reader/NoText";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { EndPager, ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
+import { hasWordData, NoWordData } from "@/components/reader/wordData";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
@@ -181,6 +182,9 @@ function ChapterScreen({
           >
             Chapter {chapterNo}
           </h1>
+          {study.marks && data && !data.empty && !hasWordData(data.blocks) ? (
+            <NoWordData versions={[module]} title={title} />
+          ) : null}
           <ChapterBody
             module={module}
             label={`${nameOf(book)} ${chapterNo}`}
@@ -285,7 +289,12 @@ function ChapterBody({
         settings: settings.data,
         marked: range,
         faded,
-        study: { selected: study.words.selected, group: module, scope: module },
+        study: {
+          selected: study.words.selected,
+          related: study.words.related,
+          group: module,
+          scope: module,
+        },
       }}
       words={study.words}
     />

@@ -2,7 +2,12 @@ import { Collapsible } from "@ark-ui/react/collapsible";
 import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
-import { type PickedWord, useWordKeys, type WordStudy } from "@/components/reader/words";
+import {
+  type PickedWord,
+  shortNumber,
+  useWordKeys,
+  type WordStudy,
+} from "@/components/reader/words";
 import { useApi } from "@/ipc/context";
 import type { Block, Chapter, Direction, Inline, Mark, Settings } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -160,11 +165,14 @@ function Note({
 function WordButton({
   wordKey,
   selected,
+  related,
   data,
   children,
 }: {
   wordKey: string;
   selected: boolean;
+  /** Carries the same number as the word on show. */
+  related: boolean;
   data: { strongs: string; lemma: string; morph: string };
   children: ReactNode;
 }) {
@@ -176,7 +184,7 @@ function WordButton({
       // Which word holds the tab stop is kept on the page (see useWordKeys), so this stays -1.
       tabIndex={-1}
       aria-pressed={selected || undefined}
-      data-state={selected ? "selected" : undefined}
+      data-state={selected ? "selected" : related ? "related" : undefined}
       data-word-key={wordKey}
       data-strongs={data.strongs || undefined}
       data-lemma={data.lemma || undefined}
@@ -219,8 +227,9 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
     case "word": {
       const id = key(w, "w");
       const inner = inlineList(node.children, w);
-      if (!w.opts.settings.studyMarks) {
-        // Without Study marks a word is just its text: fewer elements in a long chapter.
+      // Without Study marks, or with nothing to study, a word is just its text: a mark would
+      // promise what a tap cannot give, and a long chapter has fewer elements.
+      if (!w.opts.settings.studyMarks || (!node.strongs.length && !node.morph.length)) {
         return <Fragment key={id}>{inner}</Fragment>;
       }
       const data = {
@@ -233,7 +242,13 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
       if (study && (data.strongs || data.morph)) {
         const wordKey = `${study.scope}/${id}`;
         return (
-          <WordButton key={id} wordKey={wordKey} selected={study.selected === wordKey} data={data}>
+          <WordButton
+            key={id}
+            wordKey={wordKey}
+            selected={study.selected === wordKey}
+            related={!!study.related && node.strongs.some((n) => shortNumber(n) === study.related)}
+            data={data}
+          >
             {inner}
           </WordButton>
         );

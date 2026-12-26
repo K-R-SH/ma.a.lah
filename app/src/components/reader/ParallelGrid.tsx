@@ -81,6 +81,7 @@ export function ParallelGrid({
   /** The word study: the chosen word, and what to do when one is picked or the panel is closed. */
   words: {
     selected: string | null;
+    related?: string | undefined;
     onPick: (word: PickedWord, byKeyboard: boolean) => void;
     onClose: () => void;
   };
@@ -266,6 +267,7 @@ export function ParallelGrid({
                     prefix={`p${p}v`}
                     study={{
                       selected: words.selected,
+                      related: words.related,
                       group: pane.module,
                       scope: `${pane.module}/${keys[i]}`,
                     }}

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Api, toIpcError } from "./api";
 import type {
   AppError,
@@ -65,6 +66,7 @@ export const tauriApi: Api = {
   },
   getReadingState: () => call<ReadingState>("get_reading_state"),
   setReadingState: (reading) => call<ReadingState>("set_reading_state", { reading }),
+  openExternal: (url) => openUrl(url),
   appInfo: () => call<AppInfo>("app_info"),
   installStatus: () => call<InstallStatus>("install_status"),
   onInstallProgress: (listener) =>

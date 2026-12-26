@@ -1,8 +1,9 @@
 import { Tabs } from "@ark-ui/react/tabs";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
+import { ExternalLink } from "@/components/ds/ExternalLink";
 import { Icon } from "@/components/ds/Icon";
 import { Dock } from "@/components/reader/Dock";
 import type { PickedWord } from "@/components/reader/words";
@@ -50,6 +51,144 @@ const COUNTED_IN = {
   nt: "In the New Testament",
   both: "In this Bible",
 } as const;
+
+/** The numbers of the `see GREEK for 25` lines, without the repeated words. */
+function seeNumbers(pieces: Piece[]) {
+  let letter = "";
+  return pieces.flatMap((p): { number: string; link: boolean }[] => {
+    if (p.kind === "link") return [{ number: p.number, link: true }];
+    const language = /see (GREEK|HEBREW) for/.exec(p.text)?.[1];
+    if (language) letter = language.charAt(0);
+    return (p.text.match(/\d+/g) ?? []).map((n) => ({
+      number: `${letter}${Number(n)}`,
+      link: false,
+    }));
+  });
+}
+
+function SeeAlso({ pieces, onOpen }: { pieces: Piece[]; onOpen: (number: string) => void }) {
+  return (
+    <ul className="flex list-none flex-wrap gap-x-3 gap-y-1 p-0">
+      {seeNumbers(pieces).map(({ number, link }, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the numbers never change order
+        <li key={i}>
+          {link ? (
+            <button
+              type="button"
+              className="cursor-pointer bg-transparent p-0 text-(--brand-strong) underline [font:inherit]"
+              aria-label={`Open ${shortNumber(number)}`}
+              onClick={() => onOpen(number)}
+            >
+              {shortNumber(number)}
+            </button>
+          ) : (
+            shortNumber(number)
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const GREEK_LETTERS = /\p{Script=Greek}+/u;
+
+/** STEP's "Lookup morphologies": Perseus parses the word, for a text that gives no code for it. */
+function lookupUrl(word: string): string {
+  return `https://www.perseus.tufts.edu/hopper/morph?l=${encodeURIComponent(word)}&la=greek`;
+}
+
+/**
+ * The Greek word Perseus is asked about, when the text gives no code for it: the word as it
+ * stands in a Greek text, or else the entry's own form. Only for the word's own numbers.
+ */
+function lookupWord(word: PickedWord, viewing: string | null, headword: string | null) {
+  if (word.morph.length > 0 || !viewing?.startsWith("G") || !word.strongs.includes(viewing))
+    return null;
+  return GREEK_LETTERS.exec(word.text)?.[0] ?? headword;
+}
+
+/** A Hebrew headword runs from right to left in a panel that does not. */
+function Headword({ text, hebrew }: { text: string; hebrew: boolean }) {
+  return hebrew ? (
+    <span lang="he" dir="rtl">
+      {text}
+    </span>
+  ) : (
+    text
+  );
+}
+
+/** The word's own numbers, then the one an entry sent the person to, when it is another. */
+const shownNumbers = (word: PickedWord, viewing: string | null) =>
+  viewing && !word.strongs.includes(viewing) ? [...word.strongs, viewing] : word.strongs;
+
+/** The tab of one number: how its word sounds, when the lexicon says, and the number. */
+function NumberTab({ number, stacked }: { number: string; stacked: boolean }) {
+  const transliteration = useLexiconEntry(number).data?.transliteration;
+  return (
+    <Tabs.Trigger
+      value={number}
+      className="ml-tabs__tab"
+      style={{ flex: stacked ? "1 0 auto" : "none", justifyContent: "center" }}
+    >
+      {transliteration ? `${transliteration} · ` : null}
+      {shortNumber(number)}
+    </Tabs.Trigger>
+  );
+}
+
+/**
+ * The panel under its header. A word with several numbers has a tab for each, which chooses the
+ * entry everything below is about. The body is the same element with tabs or without, so that what
+ * is open in it stays open when the tabs come and go.
+ */
+function Numbers({
+  numbers,
+  viewing,
+  onView,
+  stacked,
+  children,
+}: {
+  numbers: string[];
+  viewing: string | null;
+  onView: (number: string) => void;
+  stacked: boolean;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const tabId = (number: string) => `${id}-tab-${number}`;
+  const panelId = `${id}-panel`;
+  const several = numbers.length > 1 && viewing !== null;
+  return (
+    <>
+      {several ? (
+        <Tabs.Root
+          value={viewing}
+          onValueChange={(d) => onView(d.value)}
+          ids={{ trigger: tabId, content: () => panelId }}
+          className="flex-none"
+        >
+          <Tabs.List
+            className={cn("ml-tabs overflow-x-auto", stacked ? "px-5" : "px-6")}
+            aria-label="Strong's numbers of this word"
+          >
+            {numbers.map((n) => (
+              <NumberTab key={n} number={n} stacked={stacked} />
+            ))}
+          </Tabs.List>
+        </Tabs.Root>
+      ) : null}
+      <div
+        {...(several
+          ? { id: panelId, role: "tabpanel", "aria-labelledby": tabId(viewing) }
+          : undefined)}
+        className={cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex")}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
 
 /** Text of an entry, with the numbers it mentions as links to their own entries. */
 function Pieces({ pieces, onOpen }: { pieces: Piece[]; onOpen: (number: string) => void }) {
@@ -108,9 +247,12 @@ function LexiconTab({
   entry,
   parsing,
   hasNumber,
+  lookup,
   count,
   onOpen,
 }: {
+  /** The Greek word to look up outside the app, when the text has no code for it. */
+  lookup: string | null;
   /** In how many verses of the Bible the number stands, once its index is built. */
   count: StrongsCount | undefined;
   entry: ReturnType<typeof useLexiconEntry>;
@@ -159,7 +301,13 @@ function LexiconTab({
       ) : null}
       {hasPieces(e.see) ? (
         <Row label="See also">
-          <Pieces pieces={e.see} onOpen={onOpen} />
+          <SeeAlso pieces={e.see} onOpen={onOpen} />
+        </Row>
+      ) : null}
+      {lookup ? (
+        <Row label="Morphology">
+          <ExternalLink href={lookupUrl(lookup)}>Lookup morphologies</ExternalLink>
+          <span className="muted"> Opens Perseus in your browser. Needs internet.</span>
         </Row>
       ) : null}
     </>
@@ -239,15 +387,7 @@ function Expanded({ m }: { m: Extract<Morphology, { kind: "expanded" }> }) {
   );
 }
 
-function MorphologyTab({
-  codes,
-  query,
-}: {
-  codes: string[];
-  query: ReturnType<typeof useMorphology>;
-}) {
-  if (codes.length === 0)
-    return <p className="muted">This word has no morphology code in this version.</p>;
+function MorphologyTab({ query }: { query: ReturnType<typeof useMorphology> }) {
   if (query.isError)
     return (
       <Banner tone="danger" title="Could not read the morphology tables">
@@ -275,6 +415,7 @@ function MorphologyTab({
 function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: string | null }) {
   const parts = [
     entry ? `Lexicon: ${entry.moduleName}, installed in Library.` : null,
+    entry?.headwordSource ? `Hebrew headword: ${entry.headwordSource}.` : null,
     morph ? `Morphology: ${morph}.` : null,
   ].filter(Boolean);
   if (parts.length === 0) return null;
@@ -312,9 +453,12 @@ function parsingLine(data: Morphology[] | undefined): string | null {
 function morphSource(data: Morphology[] | undefined): string | null {
   const sources = (data ?? []).flatMap((m) => (m.kind === "expanded" ? [m.source] : []));
   if (sources.length === 0) return null;
-  if (sources.includes("table+oshm")) return "STEP Bible and Open Scriptures (CC BY 4.0)";
-  const module = sources.find((s) => s !== "table");
-  return module ? `the ${module} module` : "STEP Bible (CC BY 4.0)";
+  const module = sources.find((s) => !["table", "table+oshm", "openscriptures"].includes(s));
+  if (module) return `the ${module} module`;
+  const scriptures = sources.includes("openscriptures");
+  if (sources.includes("table+oshm") || (scriptures && sources.includes("table")))
+    return "STEP Bible and Open Scriptures (CC BY 4.0)";
+  return scriptures ? "Open Scriptures (CC BY 4.0)" : "STEP Bible (CC BY 4.0)";
 }
 
 const TABS: { id: Tab; label: string }[] = [
@@ -322,90 +466,129 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "morphology", label: "Morphology" },
 ];
 
-function Content({ word, title, stacked }: { word: PickedWord; title: string; stacked: boolean }) {
-  const [tab, setTab] = useState<Tab>("lexicon");
-  // The entry on show: the word's own number, or one that an entry sent the person to.
-  const [viewing, setViewing] = useState<string | null>(word.strongs[0] ?? null);
+/** The word itself: its headword, its numbers and the search for the number on show. */
+function Head({
+  word,
+  title,
+  stacked,
+  entry: e,
+  headword,
+  numbers,
+  viewing,
+  pos,
+  searchable,
+}: {
+  word: PickedWord;
+  title: string;
+  stacked: boolean;
+  entry: LexiconEntry | undefined;
+  headword: string;
+  numbers: string[];
+  viewing: string | null;
+  pos: string | null;
+  /** The number's verses have been counted, so the Search screen can list them. */
+  searchable: boolean;
+}) {
+  const greek = !!e?.headword && e.number.startsWith("G");
+  const hebrew = !!e?.headword && e.number.startsWith("H");
+  const side = stacked ? "px-5" : "px-6";
+  return (
+    <div
+      className={cn("pb-3", side, !stacked && "w-[400px] flex-none overflow-y-auto border-r")}
+      style={stacked ? undefined : { borderColor: "var(--hairline)" }}
+    >
+      {stacked ? null : (
+        <p className="muted" style={{ fontSize: 13.5, marginBottom: 2 }}>
+          {tapped(word, title)}
+        </p>
+      )}
+      <p
+        lang={greek ? "grc" : undefined}
+        style={{
+          font: `400 ${stacked ? 36 : 40}px/${stacked ? 48 : 52}px var(--font-original)`,
+          color: "var(--ink)",
+          overflowWrap: "anywhere",
+        }}
+      >
+        <Headword text={headword} hebrew={hebrew} />
+      </p>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 8,
+          marginTop: 6,
+        }}
+      >
+        {e?.headword && e.transliteration ? (
+          <span className="muted" style={{ fontSize: 15 }}>
+            {e.transliteration}
+          </span>
+        ) : null}
+        {numbers.length === 1 ? (
+          <span className="ml-chip ml-chip--warn">{shortNumber(numbers[0] ?? "")}</span>
+        ) : null}
+        {pos ? <span className="ml-chip ml-chip--muted">{pos}</span> : null}
+      </div>
+      {viewing && searchable ? (
+        <Link
+          to={searchPath({ q: shortNumber(viewing), mode: "strongs", in: word.group })}
+          className="ml-btn ml-btn--primary"
+          style={{ marginTop: 10 }}
+        >
+          <Icon name="search" size={18} />
+          Search {shortNumber(viewing)}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function Content({
+  word,
+  title,
+  stacked,
+  viewing,
+  onView,
+}: {
+  word: PickedWord;
+  title: string;
+  stacked: boolean;
+  /** The entry on show: the word's own number, or one that an entry sent the person to. */
+  viewing: string | null;
+  onView: (number: string) => void;
+}) {
+  const [chosen, setTab] = useState<Tab>("lexicon");
+  // A word without a morphology code has nothing for the Morphology tab, so it is not offered.
   const entry = useLexiconEntry(viewing);
-  const morph = useMorphology(word.morph);
+  // The KJV's verb codes belong to the verb: with several numbers, only the verb's tab shows them.
+  const codes =
+    word.strongs.length > 1 && !entry.data?.hebrewVerb
+      ? word.morph.filter((c) => !c.startsWith("strongMorph:"))
+      : word.morph;
+  const tabs = codes.length > 0 ? TABS : TABS.slice(0, 1);
+  const tab = tabs.some((t) => t.id === chosen) ? chosen : "lexicon";
+  const morph = useMorphology(codes);
   const count = useCountStrongs(word.group, viewing);
   const e = entry.data;
-  const numbers =
-    viewing && !word.strongs.includes(viewing) ? [...word.strongs, viewing] : word.strongs;
-  const pos = partOfSpeech(morph.data);
   const headword = e?.headword ?? e?.transliteration ?? word.text;
-  const greek = !!e?.headword;
-
+  const greek = !!e?.headword && e.number.startsWith("G");
+  const lookup = lookupWord(word, viewing, greek ? headword : null);
   const side = stacked ? "px-5" : "px-6";
   return (
     <>
-      <div
-        className={cn("pb-3", side, !stacked && "w-[400px] flex-none overflow-y-auto border-r")}
-        style={stacked ? undefined : { borderColor: "var(--hairline)" }}
-      >
-        {stacked ? null : (
-          <p className="muted" style={{ fontSize: 13.5, marginBottom: 2 }}>
-            {tapped(word, title)}
-          </p>
-        )}
-        <p
-          lang={greek ? "grc" : undefined}
-          style={{
-            font: `400 ${stacked ? 36 : 40}px/${stacked ? 48 : 52}px var(--font-original)`,
-            color: "var(--ink)",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {headword}
-        </p>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 8,
-            marginTop: 6,
-          }}
-        >
-          {e?.headword && e.transliteration ? (
-            <span className="muted" style={{ fontSize: 15 }}>
-              {e.transliteration}
-            </span>
-          ) : null}
-          {numbers.map((n) =>
-            numbers.length > 1 ? (
-              <button
-                key={n}
-                type="button"
-                className={cn(
-                  "ml-chip cursor-pointer",
-                  n === viewing ? "ml-chip--warn" : "ml-chip--muted",
-                )}
-                aria-pressed={n === viewing}
-                aria-label={`Strong's ${shortNumber(n)}`}
-                onClick={() => setViewing(n)}
-              >
-                {shortNumber(n)}
-              </button>
-            ) : (
-              <span key={n} className="ml-chip ml-chip--warn">
-                {shortNumber(n)}
-              </span>
-            ),
-          )}
-          {pos ? <span className="ml-chip ml-chip--muted">{pos}</span> : null}
-        </div>
-        {viewing && count.data?.state === "ready" ? (
-          <Link
-            to={searchPath({ q: shortNumber(viewing), mode: "strongs", in: word.group })}
-            className="ml-btn ml-btn--primary"
-            style={{ marginTop: 10 }}
-          >
-            <Icon name="search" size={18} />
-            Search {shortNumber(viewing)}
-          </Link>
-        ) : null}
-      </div>
+      <Head
+        word={word}
+        title={title}
+        stacked={stacked}
+        entry={e}
+        headword={headword}
+        numbers={shownNumbers(word, viewing)}
+        viewing={viewing}
+        pos={partOfSpeech(morph.data)}
+        searchable={count.data?.state === "ready"}
+      />
 
       <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
         <Tabs.Root
@@ -420,7 +603,7 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
               aria-label="Word study sections"
               style={{ width: "100%" }}
             >
-              {TABS.map((t) => (
+              {tabs.map((t) => (
                 <Tabs.Trigger
                   key={t.id}
                   value={t.id}
@@ -440,13 +623,14 @@ function Content({ word, title, stacked }: { word: PickedWord; title: string; st
                 parsing={parsingLine(morph.data)}
                 count={count.data}
                 hasNumber={viewing !== null}
-                onOpen={setViewing}
+                lookup={lookup}
+                onOpen={onView}
               />
             </Tabs.Content>
             <Tabs.Content value="morphology">
-              <MorphologyTab codes={word.morph} query={morph} />
+              <MorphologyTab query={morph} />
             </Tabs.Content>
-            <Sources entry={e} morph={word.morph.length > 0 ? morphSource(morph.data) : null} />
+            <Sources entry={e} morph={codes.length > 0 ? morphSource(morph.data) : null} />
           </div>
         </Tabs.Root>
       </div>
@@ -472,9 +656,13 @@ export function WordPanel({
   title,
   stacked,
   byKeyboard,
+  viewing,
+  onView,
   onClose,
 }: {
   word: PickedWord;
+  viewing: string | null;
+  onView: (number: string) => void;
   /** The passage the text is from, as it is named in the bar (`John 3`). */
   title: string;
   /** One column: the name of the word and its sections follow each other. */
@@ -500,9 +688,21 @@ export function WordPanel({
         )}
         <IconButton icon="x" label={stacked ? "Close" : "Close panel"} onClick={onClose} />
       </div>
-      <div className={cn("min-h-0 flex-1", stacked ? "overflow-y-auto" : "flex")}>
-        <Content key={word.key} word={word} title={title} stacked={stacked} />
-      </div>
+      <Numbers
+        numbers={shownNumbers(word, viewing)}
+        viewing={viewing}
+        onView={onView}
+        stacked={stacked}
+      >
+        <Content
+          key={word.key}
+          word={word}
+          title={title}
+          stacked={stacked}
+          viewing={viewing}
+          onView={onView}
+        />
+      </Numbers>
     </Dock>
   );
 }

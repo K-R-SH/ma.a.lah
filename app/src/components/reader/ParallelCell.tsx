@@ -21,6 +21,7 @@ const sameCell = (a: CellBodyProps, b: CellBodyProps) =>
   a.settings === b.settings &&
   a.prefix === b.prefix &&
   a.study?.selected === b.study?.selected &&
+  a.study?.related === b.study?.related &&
   a.study?.group === b.study?.group &&
   a.study?.scope === b.study?.scope;
 

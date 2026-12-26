@@ -134,8 +134,13 @@ const SCREENS = [
 ];
 
 /** Wait until nothing is animating, so that a fading dialog is not measured half transparent. */
+// A finished transition stays listed on a row that is off screen (`content-visibility`).
 const still = (page) =>
-  page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 10000 });
+  page.waitForFunction(
+    () => document.getAnimations().every((a) => a.playState === "finished"),
+    undefined,
+    { timeout: 10000 },
+  );
 
 async function check(browser, url, size, theme, screen) {
   const context = await browser.newContext({

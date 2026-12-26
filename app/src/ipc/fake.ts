@@ -345,7 +345,7 @@ const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | 
     etymology: [t("from "), link("G25")],
     meaning: [t("Love, goodwill. An invented gloss.")],
     renderings: "love, charity",
-    see: [],
+    see: [t(" see GREEK for "), link("G25"), t(" see HEBREW for "), t("0160")],
   },
   G444: {
     headword: "ἄνθρωπος",
@@ -355,7 +355,16 @@ const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | 
     renderings: "man",
     see: [],
   },
+  H1254: {
+    transliteration: "bara'",
+    etymology: [],
+    meaning: [t("To create. An invented gloss.")],
+    see: [],
+    hebrewVerb: true,
+  },
   H1001: {
+    headword: "אֶרֶץ",
+    headwordSource: "Open Scriptures Hebrew Lexicon (CC BY 4.0)",
     transliteration: "'erets",
     pronunciation: "eh'-rets",
     etymology: [],
@@ -436,6 +445,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     chaptersAsked: string[];
     parallelAsked: string[];
     entriesAsked: string[];
+    /** The outside addresses opened. */
+    opened: string[];
     searches: SearchQuery[];
   };
 } {
@@ -454,6 +465,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     chaptersAsked: [] as string[],
     parallelAsked: [] as string[],
     entriesAsked: [] as string[],
+    opened: [] as string[],
     searches: [] as SearchQuery[],
   };
   const search = createFakeSearch(options, (id) =>
@@ -690,6 +702,9 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         number: strongs.toUpperCase(),
         ...entry,
       };
+    },
+    async openExternal(url) {
+      state.opened.push(url);
     },
     async expandMorphology(codes) {
       await wait();

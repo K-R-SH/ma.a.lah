@@ -73,9 +73,16 @@ p {
   flex: 0 0 var(--size-rail);
   overflow-y: auto;
 }
-.shell__main {
+.shell__column {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shell__main {
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
 }
 .shell > .ml-tabbar {
@@ -93,7 +100,7 @@ p {
     flex: none;
     order: 2;
   }
-  .shell__main {
+  .shell__column {
     order: 1;
   }
   /* Toasts stand above the tab bar. Ark sets `bottom` on the element itself. */
