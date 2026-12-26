@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils";
 
 const HEADWORD = { font: "400 28px/38px var(--font-original)", overflowWrap: "anywhere" } as const;
 
+/** What a compact button is called: what it shows, then what it does. */
+const buttonName = (m: StrongsMatch) =>
+  `${[m.headword, m.number].filter(Boolean).join(" ")} · ${m.count}: search every verse`;
+
 /** The numbers the matched words carry, each with a search of its own. */
 export function Matches({
   matches,
@@ -31,13 +35,17 @@ export function Matches({
         {matches.map((m) => (
           <li key={m.number}>
             {compact ? (
-              <Button size="sm" onClick={() => onSearch(m.number)} style={{ minHeight: 44 }}>
+              <Button
+                size="sm"
+                // The visible words come first, so that asking for them by voice finds the button.
+                aria-label={buttonName(m)}
+                onClick={() => onSearch(m.number)}
+                style={{ minHeight: 44 }}
+              >
                 {m.headword ? (
                   <span lang={m.number.startsWith("G") ? "grc" : "he"}>{m.headword} </span>
                 ) : null}
                 {m.number} · {m.count}
-                {/* what the button does, after its text: a label in its place would hide it */}
-                <span className="sr-only">: search every verse</span>
               </Button>
             ) : (
               <>
@@ -61,7 +69,7 @@ export function Matches({
       </ul>
       {basis ? (
         <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-          Counted in the first {basis} verses listed.
+          Counted in the first {basis} verses found.
         </p>
       ) : null}
     </Card>

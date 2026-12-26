@@ -1,6 +1,5 @@
-import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useId } from "react";
+import { type InputHTMLAttributes, type ReactNode, useId } from "react";
 import { cn } from "@/lib/utils";
-import { Icon } from "./Icon";
 
 /** A text field with its label above and a message below (an error replaces the hint). */
 export function TextField({
@@ -42,29 +41,6 @@ export function TextField({
           {note}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-/** A native select in the design system's frame. */
-export function SelectField({
-  label,
-  className,
-  children,
-  ...rest
-}: { label: string } & SelectHTMLAttributes<HTMLSelectElement>) {
-  const id = useId();
-  return (
-    <div className={cn("ml-field-wrap", className)}>
-      <label className="ml-field-label" htmlFor={id}>
-        {label}
-      </label>
-      <div className="ml-select">
-        <select id={id} {...rest}>
-          {children}
-        </select>
-        <Icon name="down" size={18} />
-      </div>
     </div>
   );
 }

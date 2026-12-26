@@ -27,6 +27,8 @@ use crate::study::StrongsNumber;
 const LONGEST: usize = 240;
 /// How much text before the first match a cut verse keeps.
 const LEAD: usize = 80;
+/// How many of the first verses found the matches by Strong's number are counted in.
+const MATCH_BASIS: usize = 100;
 
 /// What is looked for, read from the query's text.
 enum Sought {
@@ -366,9 +368,9 @@ impl Search {
         let sought = Sought::read(query.mode, &query.text)?;
         let allowed = allowed(&h, &query.scope)?;
         let Some((dir, meta)) = self.finished(&query.module)? else {
+            // Not queued again: the end of that build would ask again, and so on without end.
+            // `ensure_index` tries again when the person asks for it.
             if let Some(e) = self.failure(&query.module) {
-                // report it once; the next search tries again
-                self.ensure_index(&query.module, true)?;
                 return Err(e);
             }
             self.ensure_index(&query.module, true)?;
@@ -397,21 +399,29 @@ impl Search {
         };
         let found: Vec<u32> = found.into_iter().filter(|&o| allowed.holds(o)).collect();
         results.total = u32::try_from(found.len()).unwrap_or(u32::MAX);
-        let mut carried: HashMap<StrongsNumber, u32> = HashMap::new();
-        for &ordinal in found.iter().skip(offset as usize).take(limit as usize) {
+        let read = |ordinal: u32| -> Result<_> {
             let doc = h
                 .module
                 .read_ordinal_doc(ordinal)
                 .map_err(|e| read_err(h.id(), e))?;
             let verse = verse_text(&doc);
             let marks = sought.marks(&verse);
-            count_carried(&verse, &marks, &mut carried);
+            Ok((verse, marks))
+        };
+        for &ordinal in found.iter().skip(offset as usize).take(limit as usize) {
+            let (verse, marks) = read(ordinal)?;
             results.hits.push(Hit {
                 place: place(h.v11n(), ordinal),
                 text: pieces(&verse, &marks),
             });
         }
-        if offset == 0 && !matches!(sought, Sought::Strongs(_)) {
+        // Counted over the same first verses on every page, so the matches do not change with it.
+        if !matches!(sought, Sought::Strongs(_)) {
+            let mut carried: HashMap<StrongsNumber, u32> = HashMap::new();
+            for &ordinal in found.iter().take(MATCH_BASIS) {
+                let (verse, marks) = read(ordinal)?;
+                count_carried(&verse, &marks, &mut carried);
+            }
             results.strongs_matches = top_matches(library, carried);
         }
         Ok(results)
@@ -433,6 +443,9 @@ impl Search {
             )
         })?;
         let Some((dir, _)) = self.finished(module)? else {
+            if let Some(e) = self.failure(module) {
+                return Err(e);
+            }
             self.ensure_index(module, true)?;
             return Ok(StrongsCount {
                 state: SearchState::Building,

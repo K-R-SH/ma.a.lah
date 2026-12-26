@@ -176,7 +176,6 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       };
       const failure = failed.get(query.module);
       if (failure) {
-        failed.delete(query.module);
         throw new IpcError("index_failed", failure);
       }
       if (unindexed.has(query.module))
@@ -194,7 +193,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       });
       const page = found.slice(offset, offset + limit);
       const strongsMatches =
-        offset === 0 && query.mode !== "strongs" && hasStrongs(query.module) ? matched(page) : [];
+        query.mode !== "strongs" && hasStrongs(query.module) ? matched(found.slice(0, 100)) : [];
       return {
         ...empty,
         state: "ready",
@@ -217,6 +216,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     },
     async ensureIndex(module: string) {
       known(module);
+      failed.delete(module);
     },
     async countStrongs(module: string, text: string) {
       known(module);

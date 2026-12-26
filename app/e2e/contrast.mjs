@@ -100,6 +100,14 @@ const SCREENS = [
   { name: "Search, results", hash: "#/search?q=born+again&mode=phrase" },
   { name: "Search, a number", hash: "#/search?q=G509&mode=strongs" },
   { name: "Search, nothing found", hash: "#/search?q=zebra" },
+  { name: "Search, pages", hash: "#/search?q=light&page=3", wait: ".ml-pages" },
+  { name: "Search, a reference", hash: "#/search?q=John+3%3A3", wait: "text=Go to John 3:3" },
+  {
+    name: "Search, a menu open",
+    hash: "#/search?q=born",
+    act: (page) => page.getByRole("combobox", { name: "Part of the Bible" }).click(),
+    wait: "[role=listbox]",
+  },
   {
     name: "Search, range not understood",
     hash: "#/search?q=born&scope=nowhere",
@@ -107,6 +115,20 @@ const SCREENS = [
   },
   { name: "Search, not a number", hash: "#/search?q=509&mode=strongs", wait: ".ml-banner" },
   { name: "Library", hash: "#/library" },
+  {
+    name: "Library, toast",
+    hash: "#/library",
+    act: (page) => page.getByRole("button", { name: "Choose zip file…" }).click(),
+    wait: ".ml-toast",
+  },
+  {
+    // Side by side is for wide windows.
+    name: "Parallel, why no more versions",
+    hash: "#/read/BSB/John/3?with=KJV,WEB,ASV",
+    act: (page) => page.getByRole("button", { name: "Why no version can be added" }).click(),
+    wait: ".ml-popover",
+    wide: true,
+  },
   { name: "Settings", hash: "#/settings" },
   { name: "Help", hash: "#/help" },
 ];
