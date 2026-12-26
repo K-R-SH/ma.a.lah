@@ -245,7 +245,7 @@ impl Library {
     fn open_handle(&self, info: &ModuleInfo) -> Result<Handle> {
         let id = info.id();
         let kind = kind_of(info);
-        if kind == ModuleKind::Other {
+        if !matches!(kind, ModuleKind::Bible | ModuleKind::Lexicon) {
             return Err(Error::new(
                 ErrorCode::Module,
                 format!("{id} is neither a Bible nor a lexicon, so it cannot be read here."),

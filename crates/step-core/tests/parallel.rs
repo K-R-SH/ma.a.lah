@@ -220,6 +220,10 @@ fn a_version_without_the_book_says_so_and_the_others_still_show() {
 #[test]
 fn a_version_that_cannot_be_read_gets_a_pane_that_says_why() {
     let e = env(&["ASV", "SynLzss"]);
+    // GBF has no parser yet, so a module that declares it cannot be read.
+    let conf = e._tmp.path().join("data/modules/mods.d/synlzss.conf");
+    let text = std::fs::read_to_string(&conf).unwrap();
+    std::fs::write(&conf, format!("{text}\nSourceType=GBF\n")).unwrap();
     let p = e.lib.parallel(&ids(&["ASV", "SynLzss"]), "Gen", 1).unwrap();
     assert!(p.panes[1].problem.as_deref().unwrap().contains("SynLzss"));
     assert!(shown(&p, 0).contains(&1));

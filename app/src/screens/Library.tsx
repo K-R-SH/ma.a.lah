@@ -27,8 +27,17 @@ import type {
 const KIND_LABEL: Record<ModuleKind, string> = {
   bible: "Bible",
   lexicon: "Lexicon",
+  commentary: "Commentary",
   other: "Other",
 };
+
+// The order of the groups in the Installed list.
+const KIND_GROUPS: [ModuleKind, string][] = [
+  ["bible", "Bibles"],
+  ["commentary", "Commentaries"],
+  ["lexicon", "Lexicons"],
+  ["other", "Other"],
+];
 
 // Browsers have no names for some codes SWORD modules use.
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -53,6 +62,27 @@ function describe(m: ModuleSummary): string {
   if (m.needsKey) parts.push("Needs a key to be read");
   if (m.removeBlock) parts.push(m.removeBlock.message);
   return parts.join(" · ");
+}
+
+function ModuleGroups({
+  modules,
+  onRemove,
+}: {
+  modules: ModuleSummary[];
+  onRemove: (m: ModuleSummary) => void;
+}) {
+  return KIND_GROUPS.map(([kind, title]) => {
+    const group = modules.filter((m) => m.kind === kind);
+    if (group.length === 0) return null;
+    return (
+      <section key={kind} aria-label={title}>
+        <h3 className="module-group">{title}</h3>
+        {group.map((m) => (
+          <ModuleRow key={m.id} m={m} onRemove={onRemove} />
+        ))}
+      </section>
+    );
+  });
 }
 
 function ModuleRow({ m, onRemove }: { m: ModuleSummary; onRemove: (m: ModuleSummary) => void }) {
@@ -208,7 +238,7 @@ export function Library() {
             ) : modules.data.length === 0 ? (
               <p className="module-note">No modules are installed.</p>
             ) : (
-              modules.data.map((m) => <ModuleRow key={m.id} m={m} onRemove={setAsking} />)
+              <ModuleGroups modules={modules.data} onRemove={setAsking} />
             )}
             <p className="module-note">
               Included modules come with the app. The lexicons are required. A Bible can be removed

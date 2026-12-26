@@ -76,3 +76,12 @@ The library SHALL read an entry of a lexicon whose source type is plain text as 
 #### Scenario: Angle bracket in plain text
 - **WHEN** a plain-text entry contains `<` in its text
 - **THEN** it appears in the tree as text
+
+### Requirement: Plain-text verses
+
+The library SHALL read a verse of a module whose source type is plain text, or that names none, as a document of text with line breaks between lines, and MUST NOT read `<` or `&` in it as markup. ThML and GBF verses MUST be refused until they have parsers.
+
+#### Scenario: Plain-text Bible
+
+- **WHEN** a chapter is opened in a Bible whose source type is `Plaintext`
+- **THEN** its verses are shown as text

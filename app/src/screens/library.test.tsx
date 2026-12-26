@@ -25,6 +25,20 @@ describe("Library", () => {
     expect(screen.getByText(/^Lexicon · Hebrew · Public Domain/)).toBeInTheDocument();
   });
 
+  it("groups the modules by kind, leaving out empty groups", async () => {
+    const [bsb] = sampleModules();
+    if (!bsb) throw new Error("no sample module");
+    const tsk = { ...bsb, id: "TSK", description: "Treasury", kind: "commentary" as const };
+    renderApp(createFakeApi({ modules: [...sampleModules(), tsk] }), "/library");
+    await screen.findByText("Berean Standard Bible");
+    const groups = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(groups).toEqual(["Bibles", "Commentaries", "Lexicons"]);
+    expect(screen.queryByRole("region", { name: "Other" })).toBeNull();
+    const lexicons = within(screen.getByRole("region", { name: "Lexicons" }));
+    expect(lexicons.getByText("Strong's Greek Dictionary")).toBeInTheDocument();
+    expect(lexicons.queryByText("King James Version")).toBeNull();
+  });
+
   it("marks included and required modules", async () => {
     renderApp(createFakeApi(), "/library");
     await screen.findByText("Berean Standard Bible");

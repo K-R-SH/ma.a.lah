@@ -298,7 +298,10 @@ fn chapters_that_cannot_be_shown_say_why() {
         e.lib.chapter("Nope", "John", 1).unwrap_err().code,
         ErrorCode::ModuleNotFound
     );
-    // Not OSIS: the module is listed but cannot be parsed yet.
+    // GBF has no parser yet: the module is listed but cannot be read.
+    let conf = e.root.join("mods.d/synlzss.conf");
+    let text = std::fs::read_to_string(&conf).unwrap();
+    std::fs::write(&conf, format!("{text}\nSourceType=GBF\n")).unwrap();
     let err = e.lib.chapter("SynLzss", "Gen", 1).unwrap_err();
     assert_eq!(err.code, ErrorCode::UnreadableModule);
     assert!(err.message.contains("SynLzss"), "{}", err.message);

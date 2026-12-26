@@ -214,3 +214,21 @@ fn bad_reference_is_an_error_not_a_panic() {
         Err(Error::NoSuchKey(_))
     ));
 }
+
+#[test]
+fn plain_text_verses_are_read_as_text_and_markup_is_left_alone() {
+    for conf in ["", "SourceType=Plaintext\n", "SourceType=Plain\n"] {
+        let m = open(ztext(conf, 'b', &[(ord("Gen", 1, 1), b"a < b\nc")])).unwrap();
+        let doc = m.read_verse_doc("Gen", 1, 1).unwrap();
+        assert_eq!(
+            doc,
+            jsword_rs::osis::plain_text_document("a < b\nc"),
+            "{conf:?}"
+        );
+    }
+    let m = open(ztext("SourceType=GBF\n", 'b', &[(ord("Gen", 1, 1), b"x")])).unwrap();
+    assert!(matches!(
+        m.read_verse_doc("Gen", 1, 1),
+        Err(Error::Unsupported { .. })
+    ));
+}
