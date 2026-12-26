@@ -109,8 +109,8 @@ Other M3 plans run at the same time (display switches with grammar colouring, an
 - **A hostile or broken repository** can offer a damaged or huge file. Limits, the mismatch rule and the existing safe extraction cover this; a changed text with a valid shape cannot be detected.
 - **A user-added repository** is trusted as far as its modules. The form says so.
 
-## Open questions
+## Decided by the owner (2026-12-26)
 
-1. Are CrossWire and eBible.org on by default, with CrossWire Beta off? (Proposed: yes.)
-2. List only Bibles and lexicons? (Proposed: yes.)
-3. Show the first-use notice? (Proposed: yes, once.)
+1. CrossWire and eBible.org are on by default; CrossWire Beta is off.
+2. Only Bibles and lexicons are listed. Commentaries stay hidden until the app can open them.
+3. The notice before the first network request is shown, once.
