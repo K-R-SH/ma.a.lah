@@ -36,7 +36,7 @@ describe("ParallelGrid", () => {
           marked={null}
           faded={false}
           onPane={() => {}}
-          add={{ reason: "Four versions is the most.", onClick: () => {} }}
+          add={{ reason: "Six versions is the most.", onClick: () => {} }}
           words={{ selected: null, onPick: () => {}, onClose: () => {} }}
         />,
       );

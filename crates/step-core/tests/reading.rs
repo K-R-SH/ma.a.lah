@@ -554,19 +554,26 @@ fn a_remembered_state_is_made_usable() {
 }
 
 #[test]
-fn no_more_than_four_versions_are_kept() {
-    let (_t, core, _) = core(&["ASV", "Tisch", "OSHB", "FxEnglish", "SynNRSV"]);
+fn no_more_than_six_versions_are_kept() {
+    let ids = [
+        "ASV",
+        "Tisch",
+        "OSHB",
+        "FxEnglish",
+        "SynNRSV",
+        "SynLzss",
+        "SynRaw",
+    ];
+    let (_t, core, _) = core(&ids);
     let s = core
         .set_reading_state(ReadingState {
-            modules: ["ASV", "Tisch", "OSHB", "FxEnglish", "SynNRSV"]
-                .map(String::from)
-                .to_vec(),
+            modules: ids.map(String::from).to_vec(),
             compared: vec![],
             parallel: true,
             place: None,
         })
         .unwrap();
-    assert_eq!(s.modules.len(), 4);
+    assert_eq!(s.modules.len(), 6);
 }
 
 #[test]
@@ -586,4 +593,11 @@ fn marks_are_in_the_serialised_chapter() {
     // because the fixtures do not mark them).
     let json = serde_json::to_value(Mark::Jesus).unwrap();
     assert_eq!(json, "jesus");
+}
+
+#[test]
+fn a_place_the_old_version_has_no_book_for_goes_over_as_it_is() {
+    let e = env(&["ASV", "OSHB"]);
+    let john = verse_at("John", 3, 16);
+    assert_eq!(e.lib.convert_place("OSHB", "ASV", &john).unwrap(), john);
 }

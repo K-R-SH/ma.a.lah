@@ -587,8 +587,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       await wait();
       state.parallelAsked.push(`${modules.join("+")}/${book}/${chapter}`);
       const first = modules[0];
-      if (first === undefined || modules.length > 4)
-        throw new IpcError("module", "Choose from one to 4 versions.");
+      if (first === undefined || modules.length > 6)
+        throw new IpcError("module", "Choose from one to 6 versions.");
       const given = options.parallel?.(modules, book, chapter);
       if (given) return given;
       const b = bookIn(first, book);

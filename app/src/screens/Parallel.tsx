@@ -2,8 +2,8 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
-import { EmptyState } from "@/components/ds/EmptyState";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
+import { NoText } from "@/components/reader/NoText";
 import { MIN_PANE_PX, ParallelGrid } from "@/components/reader/ParallelGrid";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { ReaderBar } from "@/components/reader/ReaderBar";
@@ -15,11 +15,13 @@ import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries"
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
+import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { ParallelChapter, Place } from "@/ipc/types";
 import { parseVerseParam, readPath } from "@/lib/place";
+import { cn } from "@/lib/utils";
 
 /** The most versions side by side. */
-const MAX_PANES = 4;
+const MAX_PANES = 6;
 
 type Dialog = "go" | "manage" | { pane: number } | null;
 
@@ -33,7 +35,7 @@ export function paneLimits(fit: number, versions: readonly string[], installed: 
   const why =
     fit < MAX_PANES
       ? `No room for another pane: each needs ${MIN_PANE_PX} px.`
-      : "Four versions is the most.";
+      : "Six versions is the most.";
   const everyone = installed.length > 0 && installed.every((id) => versions.includes(id));
   const addReason = everyone
     ? "Every installed Bible is already shown."
@@ -88,7 +90,7 @@ export function Parallel({
 
   const opened = !!data && data.panes[0]?.empty === false;
   useRememberPlace(module, place, opened, also);
-  const { top, faded } = useShowVerse(!!data, range);
+  const { top, faded } = useShowVerse(!!data, range, `${versions.join(",")}/${book}/${chapterNo}`);
   const go = useMemo(
     () => (to: Place) => {
       setDialog(null);
@@ -97,7 +99,8 @@ export function Parallel({
     [navigate, versions],
   );
   useTurnPages(data, dialog === null, go);
-  const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
+  const nameOf = (osis: string) =>
+    books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
   const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
 
   const show = (next: readonly string[], to: Place = place) => {
@@ -133,7 +136,6 @@ export function Parallel({
           next={data?.next ?? null}
           go={go}
           onGoTo={() => setDialog("go")}
-          onVersion={() => setDialog({ pane: 0 })}
           layout={{
             parallel: true,
             unavailable: null,
@@ -144,7 +146,11 @@ export function Parallel({
         />
         <div
           ref={top}
-          className="mx-auto w-full max-w-[1680px] scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9"
+          // Five and six panes need more than the usual page; fewer keep their lines short.
+          className={cn(
+            "mx-auto w-full scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9",
+            versions.length >= 5 ? "max-w-[1920px]" : "max-w-[1680px]",
+          )}
         >
           <div ref={box}>
             <h1 className="sr-only">{title}</h1>
@@ -163,6 +169,16 @@ export function Parallel({
               ready={!!settings.data}
               label={`${nameOf(book)} ${chapterNo}`}
               onAsk={() => setDialog("go")}
+              noText={
+                <NoText
+                  module={module}
+                  title={title}
+                  book={book}
+                  books={books.data}
+                  onGo={go}
+                  onVersion={() => setDialog({ pane: 0 })}
+                />
+              }
             >
               {data && settings.data ? (
                 <ParallelGrid
@@ -261,8 +277,10 @@ function Body({
   ready,
   label,
   onAsk,
+  noText,
   children,
 }: {
+  noText: ReactNode;
   query: { isError: boolean; error: unknown };
   data: ParallelChapter | undefined;
   ready: boolean;
@@ -272,6 +290,7 @@ function Body({
 }) {
   if (query.isError) {
     const e = toIpcError(query.error);
+    if (e.code === "no_such_book") return noText;
     return (
       <Banner
         tone="danger"
@@ -292,11 +311,6 @@ function Body({
         Loading {label}…
       </p>
     );
-  if (data.panes[0]?.empty)
-    return (
-      <EmptyState icon="read" title={`${data.panes[0].module} has no text for ${data.title}`}>
-        Another chapter or another version may have it.
-      </EmptyState>
-    );
+  if (data.panes[0]?.empty) return noText;
   return children;
 }

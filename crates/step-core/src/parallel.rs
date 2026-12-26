@@ -273,7 +273,7 @@ fn failed(h: Option<&Handle>, module: &str, problem: String) -> ParallelPane {
 }
 
 impl Library {
-    /// One chapter in one to four versions. `place` is in the numbering of the first version,
+    /// One chapter in one to [`MAX_VERSIONS`] versions. `place` is in the numbering of the first version,
     /// which gives the rows (see the module's description). A version other than the first that
     /// has no such book, or cannot be read, still gets a pane that says so; the rest show.
     pub fn parallel(

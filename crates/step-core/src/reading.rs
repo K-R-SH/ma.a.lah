@@ -23,7 +23,7 @@ use crate::library::{kind_of, Library, ModuleKind};
 use crate::view::{self, Block};
 
 /// The most versions shown side by side.
-pub const MAX_VERSIONS: usize = 4;
+pub const MAX_VERSIONS: usize = 6;
 
 /// A place in a Bible, in the numbering of the version it was made for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -410,7 +410,8 @@ impl Library {
         if !vt.contains_book(&place.book) {
             return Err(no_such_book(&ht, &place.book));
         }
-        if vf.name == vt.name {
+        // A book the old version does not have cannot be mapped: the place goes over as it is.
+        if vf.name == vt.name || !vf.contains_book(&place.book) {
             return Ok(place.clone());
         }
         let map_one = |verse: u32| -> Result<Option<(String, u32, u32)>> {
