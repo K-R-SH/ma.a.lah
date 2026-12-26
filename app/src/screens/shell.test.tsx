@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import { createFakeApi } from "@/ipc/fake";
 import { mockColorScheme, renderApp } from "@/test/render";
 
@@ -139,5 +140,28 @@ describe("the sidebar", () => {
       "aria-expanded",
       "true",
     );
+  });
+});
+
+describe("scroll keys", () => {
+  it("scrolls the screen while nothing has the keyboard, and leaves Tab alone", async () => {
+    renderApp(createFakeApi(), "/library");
+    await screen.findByRole("heading", { name: "Library" });
+    const main = screen.getByRole("main");
+    const scrollBy = vi.fn();
+    main.scrollBy = scrollBy;
+    Object.defineProperty(main, "clientHeight", { value: 500 });
+    const user = userEvent.setup();
+    await user.keyboard("{PageDown}{ArrowUp}");
+    expect(scrollBy.mock.calls).toEqual([[{ top: 450 }], [{ top: -40 }]]);
+    // Shift with an arrow grows a text selection; Shift with Space goes back a page.
+    await user.keyboard("{Shift>}{ArrowDown}{End}{/Shift}");
+    expect(scrollBy).toHaveBeenCalledTimes(2);
+    await user.keyboard("{Shift>} {/Shift}");
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: -450 });
+    scrollBy.mockClear();
+    inRail("Library").focus();
+    await user.keyboard("{PageDown}");
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });

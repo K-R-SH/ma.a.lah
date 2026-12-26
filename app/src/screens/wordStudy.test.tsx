@@ -230,13 +230,13 @@ describe("Word study: what is missing", () => {
   });
 
   it("says so when the lexicon has no entry for the number", async () => {
-    renderApp(createFakeApi(verse3(word("odd", ["G9999"]))), "/read/BSB/John/3");
+    renderApp(createFakeApi(verse3(word("odd", ["G5000"]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "odd" }));
     expect(
       await within(card()).findByText("The lexicon has no entry for this number"),
     ).toBeInTheDocument();
-    expect(within(card()).getByText("The lexicon has no entry for G9999.")).toBeInTheDocument();
+    expect(within(card()).getByText("The lexicon has no entry for G5000.")).toBeInTheDocument();
   });
 
   it("says so when a word has a code but no number", async () => {

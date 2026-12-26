@@ -444,7 +444,13 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     modules: withRules(options.modules ?? sampleModules()),
     importNext: {} as FakeImport,
     asked: [] as string[],
-    reading: { modules: [], parallel: false, place: null, ...options.reading } as ReadingState,
+    reading: {
+      modules: [],
+      compared: [],
+      parallel: false,
+      place: null,
+      ...options.reading,
+    } as ReadingState,
     chaptersAsked: [] as string[],
     parallelAsked: [] as string[],
     entriesAsked: [] as string[],
@@ -475,6 +481,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     const modules = kept.length > 0 ? kept.slice(0, 4) : first ? [first] : [];
     return {
       modules,
+      compared: r.compared.filter((m, i) => bibles.includes(m) && r.compared.indexOf(m) === i),
       parallel: r.parallel && modules.length > 1,
       place: r.place ?? { book: "John", chapter: 1 },
     };

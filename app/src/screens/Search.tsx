@@ -83,7 +83,11 @@ type Change = { q?: string; mode?: SearchMode; in?: string; scope?: string };
 function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
-  const mode = parseMode(params.get("mode"));
+  const asked = parseMode(params.get("mode"));
+  // Words that are all Strong's numbers are meant as numbers: no verse holds "G509" as a word.
+  const numbers = q.trim().split(/\s+/).length;
+  const mode =
+    asked === "words" && q.trim() && typedNumbers(q).length === numbers ? "strongs" : asked;
   const scope = params.get("scope") ?? "";
   const wanted = params.get("in");
   const bible =
@@ -94,7 +98,8 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
   useEffect(() => setText(q), [q]);
   /** The address with some of it changed; every search is a step that Back undoes. */
   const go = (change: Change) => {
-    const next = { q: text.trim(), mode, in: bible.id, scope, ...change };
+    // The mode asked for, not the one a typed number stands for: the next words are words.
+    const next = { q: text.trim(), mode: asked, in: bible.id, scope, ...change };
     setParams(searchPath(next).split("?")[1] ?? "");
   };
   return { q, mode, scope, bible, text, setText, go };
@@ -333,10 +338,15 @@ function Notice({
   if (ready.total > 0) return null;
   return (
     <EmptyState icon="search" title="Nothing found">
-      No verse of the {bible.description}
+      No verse of {theName(bible.description)}
       {where(scope)} {sought(query, false)}.
     </EmptyState>
   );
+}
+
+/** A version's name with its article: not every name brings its own. */
+function theName(description: string): string {
+  return /^the /i.test(description) ? description : `the ${description}`;
 }
 
 /** ` in the Old Testament`, ` in Mt 5-7`, or nothing for the whole Bible. */
@@ -369,7 +379,7 @@ function countLine(
   const count = `${results.total.toLocaleString("en")} ${many ? "verses" : "verse"}`;
   const rest = phone
     ? `${many ? "contain" : "contains"} “${query.text.trim()}”`
-    : `${sought(query, many)}${where(scope)} in the ${bible.description}`;
+    : `${sought(query, many)}${where(scope)} in ${theName(bible.description)}`;
   return `${count}|${rest}`;
 }
 

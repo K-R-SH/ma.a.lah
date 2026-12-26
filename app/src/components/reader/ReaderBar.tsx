@@ -37,7 +37,7 @@ export function ReaderBar({
   const { update } = useUpdateSettings();
   const rail = useRail();
   return (
-    <header className="sticky top-0 z-10 flex min-h-[68px] flex-wrap items-center gap-[10px] border-b border-b-[var(--hairline)] bg-surface px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-10 flex min-h-[68px] items-center gap-1.5 border-b border-b-[var(--hairline)] bg-surface px-3 py-3 sm:flex-wrap sm:gap-[10px] sm:px-6">
       <span className="hidden sm:contents">
         <IconButton
           icon="panel"
@@ -59,10 +59,10 @@ export function ReaderBar({
         type="button"
         aria-label={`${title}. Go to a passage`}
         onClick={onGoTo}
-        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--control-border)] bg-[var(--surface-raised)] px-3.5 text-[17px] leading-6 font-semibold text-ink shadow-[var(--shadow-1)]"
+        className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--control-border)] bg-[var(--surface-raised)] px-3.5 text-[17px] leading-6 font-semibold text-ink shadow-[var(--shadow-1)]"
         style={{ fontFamily: "var(--font-display)" }}
       >
-        {title}
+        <span className="truncate">{title}</span>
         <Icon name="down" size={16} />
       </button>
       <span className="hidden sm:contents">
@@ -76,13 +76,13 @@ export function ReaderBar({
       </span>
       <button
         type="button"
-        className="ml-chip cursor-pointer"
+        className="ml-chip shrink-0 cursor-pointer"
         aria-label={`Version ${module}. Change version`}
         onClick={onVersion}
       >
         {module} <Icon name="down" size={14} />
       </button>
-      <div className="ml-auto flex items-center gap-[10px]">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-[10px]">
         {layout ? (
           <span className="hidden sm:contents">
             <SegmentedControl

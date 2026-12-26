@@ -96,6 +96,25 @@ describe("Parallel: the screen", () => {
     expect(api.state.reading.modules).toEqual(["BSB", "KJV", "WEB"]);
   });
 
+  it("does not add versions read alone to the ones compared", async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi({ modules: manyBibles() });
+    renderApp(api, "/read/BSB/John/3?with=KJV");
+    await opened("John 3");
+    await waitFor(() => expect(api.state.reading.parallel).toBe(true));
+    await user.click(screen.getByRole("button", { name: "Single" }));
+    // Read WEB alone, then KJV alone.
+    for (const id of ["WEB", "KJV"]) {
+      await user.click(await screen.findByRole("button", { name: /Change version/ }));
+      const row = within(await screen.findByRole("dialog"));
+      const { description } = (await api.listModules()).find((m) => m.id === id) ?? {};
+      await user.click(row.getByRole("button", { name: `Read in ${description}` }));
+      await waitFor(() => expect(api.state.reading.modules[0]).toBe(id));
+    }
+    await user.click(screen.getByRole("button", { name: "Parallel" }));
+    await waitFor(() => expect(api.state.parallelAsked.at(-1)).toBe("KJV+BSB/John/3"));
+  });
+
   it("comes back as it was left", async () => {
     const api = createFakeApi({
       reading: {

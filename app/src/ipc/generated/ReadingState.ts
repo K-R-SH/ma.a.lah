@@ -10,6 +10,10 @@ export type ReadingState = {
  */
 modules: Array<string>, 
 /**
+ * The versions last shown side by side. It stays while one version is read alone.
+ */
+compared: Array<string>, 
+/**
  * Show the versions side by side. Needs at least two.
  */
 parallel: boolean, 

@@ -205,3 +205,34 @@ describe("the word study and search", () => {
     expect(screen.queryByText("In the New Testament")).not.toBeInTheDocument();
   });
 });
+
+describe("Search: what is typed", () => {
+  it("takes a Strong's number typed among words as a number search", async () => {
+    const api = open("?q=G509");
+    await waitFor(() =>
+      expect(api.state.searches.at(-1)).toMatchObject({ mode: "strongs", text: "G509" }),
+    );
+  });
+
+  it("does not add a second article to a version's name", async () => {
+    const byz = { description: "The New Testament in Greek" };
+    const api = createFakeApi();
+    const modules = await api.listModules();
+    Object.assign(modules.find((m) => m.id === "BSB") ?? {}, byz);
+    renderApp({ ...api, listModules: () => Promise.resolve(modules) }, "/search?q=zzzz");
+    expect(await screen.findByText(/No verse of The New Testament in Greek/)).toBeInTheDocument();
+  });
+});
+
+describe("Search: after a typed Strong's number", () => {
+  it("searches the next words as words", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=light");
+    for (const text of ["G509", "love"]) {
+      await user.clear(await field());
+      await user.type(await field(), `${text}{Enter}`);
+      await waitFor(() => expect(api.state.searches.at(-1)?.text).toBe(text));
+    }
+    expect(api.state.searches.at(-1)).toMatchObject({ mode: "words", text: "love" });
+  });
+});

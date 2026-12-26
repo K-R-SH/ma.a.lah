@@ -56,7 +56,7 @@ export function readWord(el: HTMLElement): PickedWord {
     key: el.getAttribute("data-word-key") ?? "",
     group: groupName(el),
     text: (el.textContent ?? "").trim(),
-    strongs: split(el.getAttribute("data-strongs")),
+    strongs: split(el.getAttribute("data-strongs")).filter((s) => !isTenseNumber(s)),
     lemma: split(el.getAttribute("data-lemma")),
     morph: split(el.getAttribute("data-morph")),
     verse: verseOf(el),
@@ -171,6 +171,19 @@ export function useWordKeys({
     if (el && ref.current) moveStop(el, ref.current);
   }, []);
   return { ref, onClick, onKeyDown, onFocus };
+}
+
+/**
+ * The numbers G5625 to G5942 and H8675 to H8853 stand for tense, voice and mood. Some texts tag
+ * verbs with them beside the word's own number, and no lexicon explains them. Higher numbers are
+ * not tense codes: some texts use them for more words, prefixes and punctuation.
+ */
+export function isTenseNumber(strongs: string): boolean {
+  const m = /^([GH])0*(\d+)/i.exec(strongs);
+  if (!m) return false;
+  const [from, to] = m[1]?.toUpperCase() === "G" ? [5625, 5942] : [8675, 8853];
+  const n = Number(m[2]);
+  return n >= from && n <= to;
 }
 
 /** The text a Strong's number is shown with: `H0430` as `H430`. */

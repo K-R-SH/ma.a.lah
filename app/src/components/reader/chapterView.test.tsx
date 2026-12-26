@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { createFakeApi } from "@/ipc/fake";
 import type { Block, Chapter, Inline } from "@/ipc/types";
 import { ChapterView, type ViewOptions } from "./ChapterView";
@@ -160,5 +160,48 @@ describe("ChapterView", () => {
       { idPrefix: "p2-v" },
     );
     expect(container.querySelector("#p2-v4")).not.toBeNull();
+  });
+});
+
+describe("ChapterView spacing", () => {
+  const verse = (number: number): Inline => ({ type: "verse", number });
+  const note: Inline = {
+    type: "note",
+    number: 1,
+    label: "a",
+    kind: "footnote",
+    children: [text("A note.")],
+  };
+
+  it("puts a space before a verse number when the module has none", () => {
+    const { container } = view([
+      { type: "paragraph", children: [verse(1), text("I shall not want."), verse(2), text("He")] },
+    ]);
+    expect(container.textContent).toContain("want. 2He");
+  });
+
+  it("keeps closing punctuation before an opened note", () => {
+    const { container } = view([
+      { type: "paragraph", children: [verse(3), text("again"), note, text(".” Then")] },
+    ]);
+    const marker = container.querySelector("button");
+    expect(marker?.nextSibling?.textContent).toBe(".”");
+  });
+
+  it.each([
+    ["in the same text", [text('"Come')]],
+    [
+      "before a marked word",
+      [
+        text('"'),
+        { type: "word", strongs: ["G1"], lemma: [], morph: [], children: [text("Come")] },
+      ],
+    ],
+  ] as Array<[string, Inline[]]>)("keeps an opening quote with its sentence, %s", (_, after) => {
+    const { container } = view([
+      { type: "paragraph", children: [verse(3), text("said, "), note, ...after] },
+    ]);
+    fireEvent.click(container.querySelector("button") as HTMLElement);
+    expect(container.textContent).toMatch(/A note\..*"Come/);
   });
 });
