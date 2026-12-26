@@ -68,13 +68,14 @@ function useKeptScroll() {
   const resume = (state as { resume?: boolean } | null)?.resume === true;
   const step = useRef(key);
   step.current = key;
+  // Back from one step to another of the same chapter changes nothing else, so it is named here.
+  const back = type === "POP" ? key : null;
   return useMemo(
     () => ({
       find(area: Element, at: string): number | null {
         const kept = scrolled.get(area);
         // Back goes to its own step, also when that step was first reached by resuming.
-        const found =
-          type === "POP" ? kept?.steps.get(step.current) : resume ? kept?.last : undefined;
+        const found = back ? kept?.steps.get(back) : resume ? kept?.last : undefined;
         return found?.at === at ? found.top : null;
       },
       keep(area: Element, at: string) {
@@ -84,7 +85,7 @@ function useKeptScroll() {
         scrolled.set(area, { last, steps });
       },
     }),
-    [resume, type],
+    [resume, back],
   );
 }
 
@@ -109,6 +110,7 @@ export function useShowVerse(
     const resume = area ? kept.find(area, at) : null;
     setFaded(resume !== null && !reduced);
     const keep = () => area && kept.keep(area, at);
+    let left = false;
     // A frame later: Parallel draws its panes again once it has measured its width, which in a
     // narrow window moves the verse after this effect has run.
     const frame = requestAnimationFrame(() => {
@@ -117,15 +119,26 @@ export function useShowVerse(
       keep();
       area?.addEventListener("scroll", keep, { passive: true });
       if (resume !== null) return;
-      const target = from ? document.getElementById(`v${from}`) : top.current;
-      target?.scrollIntoView?.({
-        block: from ? "center" : "start",
-        behavior: reduced ? "auto" : "smooth",
-      });
+      const show = () => {
+        const target = from ? document.getElementById(`v${from}`) : top.current;
+        target?.scrollIntoView?.({
+          block: from ? "center" : "start",
+          behavior: reduced ? "auto" : "smooth",
+        });
+      };
+      // While the text font is still loading, rows wrap differently and a verse would move away
+      // after the scroll. Reading the scroll position above laid the page out, so the fonts the
+      // chapter needs have been asked for.
+      if (from && document.fonts?.status === "loading") {
+        document.fonts.ready.then(() => {
+          if (!left) show();
+        });
+      } else show();
     });
     const timer =
       from && !reduced && resume === null ? setTimeout(() => setFaded(true), MARK_MS) : undefined;
     return () => {
+      left = true;
       area?.removeEventListener("scroll", keep);
       cancelAnimationFrame(frame);
       clearTimeout(timer);
