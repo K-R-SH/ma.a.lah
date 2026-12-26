@@ -32,3 +32,27 @@ jobs:
         run: cargo test -p step-core --locked
       - name: Clippy (warnings fail the build)
         run: cargo clippy -p step-core --all-targets --locked -- -D warnings
+
+  # The word study tests again, over every entry of the two complete Strong's dictionaries. The small
+  # fixture copies leave out entries, such as the ones with unusual pronunciation notes.
+  complete-lexicons:
+    runs-on: ubuntu-latest
+    env:
+      # To use newer module files, put the new commit of the modules repository here.
+      MODULES_COMMIT: 80df8fa31223bf451144ea235aa9741ab884cf6d
+    steps:
+      - name: Check out
+        run: |
+          git clone --depth 1 --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+      - name: Get the complete dictionaries
+        run: |
+          git init -q "$RUNNER_TEMP/modules"
+          cd "$RUNNER_TEMP/modules"
+          git fetch -q --depth 1 https://github.com/K-R-SH/ma.a.lah-test-modules.git "$MODULES_COMMIT"
+          git checkout -q FETCH_HEAD
+          sha256sum -c SHA256SUMS
+      # The two skipped tests read tagged Greek Bibles, which that repository does not hold.
+      - name: Word study tests over every entry
+        run: |
+          JSWORD_RS_MODULES="$RUNNER_TEMP/modules" cargo test -p step-core --test study --locked -- \
+            --skip codes_missing_from_the_table --skip the_table_explains
