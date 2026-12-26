@@ -252,8 +252,6 @@ export function ParallelGrid({
                   data-span={span}
                   className={cn(
                     "border-t border-t-[var(--hairline)] py-3 transition-colors",
-                    // Rows off screen are not laid out, so a long chapter stays quick to resize.
-                    "[contain-intrinsic-block-size:auto_120px] [content-visibility:auto]",
                     p < count - 1 && "border-r border-r-[var(--hairline)]",
                     isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
                   )}

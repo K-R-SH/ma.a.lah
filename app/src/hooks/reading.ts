@@ -60,14 +60,20 @@ export function useShowVerse(opened: boolean, range: { from: number; to: number 
     if (!opened) return;
     setFaded(false);
     const reduced = prefersReducedMotion();
-    const target = from ? document.getElementById(`v${from}`) : top.current;
-    target?.scrollIntoView?.({
-      block: from ? "center" : "start",
-      behavior: reduced ? "auto" : "smooth",
+    // A frame later: Parallel draws its panes again once it has measured its width, which in a
+    // narrow window moves the verse after this effect has run.
+    const frame = requestAnimationFrame(() => {
+      const target = from ? document.getElementById(`v${from}`) : top.current;
+      target?.scrollIntoView?.({
+        block: from ? "center" : "start",
+        behavior: reduced ? "auto" : "smooth",
+      });
     });
-    if (!from || reduced) return;
-    const timer = setTimeout(() => setFaded(true), MARK_MS);
-    return () => clearTimeout(timer);
+    const timer = from && !reduced ? setTimeout(() => setFaded(true), MARK_MS) : undefined;
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [opened, from]);
   return { top, faded };
 }
