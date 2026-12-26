@@ -7,7 +7,7 @@ Say where modules are kept, list them, include the first ones with the app, and 
 ## Requirements
 
 ### Requirement: Library location and listing
-The app SHALL keep modules in a `modules` folder inside its own data folder, and the library MUST list every module found there with its name, kind (Bible, lexicon, other), language and licence line.
+The app SHALL keep modules in a `modules` folder inside its own data folder, and the library MUST list every module found there with its name, kind (Bible, commentary, lexicon, other), language and licence line. The list MUST be grouped by kind, and a kind with no modules MUST NOT show a group.
 
 #### Scenario: List the library
 - **WHEN** the Library screen opens
