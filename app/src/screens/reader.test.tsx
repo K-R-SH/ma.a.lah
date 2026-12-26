@@ -209,7 +209,9 @@ describe("Reader: turning pages", () => {
     expect(screen.getByRole("heading", { level: 1, name: "John 3" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "John 3. Go to a passage" }));
     fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
-    expect(screen.getByRole("heading", { level: 1, name: "John 3" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "John 3", hidden: true }),
+    ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
     expect(await heading("John 2")).toBeInTheDocument();
@@ -362,7 +364,9 @@ describe("Reader: Go to passage", () => {
     expect(within(dialog).getByRole("button", { name: /^Go to/ })).toBeDisabled();
     await user.keyboard("{Enter}");
     expect(await within(dialog).findByText(/John has 21 chapters/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "John 1" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "John 1", hidden: true }),
+    ).toBeInTheDocument();
     await user.clear(field);
     expect(
       within(dialog).getByText("Type a reference, or choose from the lists."),
@@ -438,7 +442,9 @@ describe("Reader: changing the version", () => {
     await user.click(within(dialog).getByRole("button", { name: "Read in King James Version" }));
     expect(await within(dialog).findByText("The version was not changed")).toBeInTheDocument();
     expect(within(dialog).getByText(/KJV has no text for Rom/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Version BSB. Change version" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Version BSB. Change version", hidden: true }),
+    ).toBeInTheDocument();
   });
 
   it("lists only Bibles", async () => {

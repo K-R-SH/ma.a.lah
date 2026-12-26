@@ -24,7 +24,7 @@ Both were read as references. Nothing was copied from STEP. The `jsword-rs` crat
 
 ```mermaid
 flowchart TD
-  UI["React + shadcn UI (webview)"] -->|Tauri IPC commands| TAURI["src-tauri: thin layer, no logic"]
+  UI["React + Ark UI (webview)"] -->|Tauri IPC commands| TAURI["src-tauri: thin layer, no logic"]
   TAURI --> CORE["step-core crate: passages, lexicons, search, notes"]
   CORE --> JS["jsword-rs crate: SWORD modules, versification, keys, markup parsing"]
   JS --> DISK[("SWORD modules on disk")]

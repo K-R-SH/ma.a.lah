@@ -20,7 +20,7 @@ An original look, not a copy of STEP's. It is called **tread**, a step you stand
 
 ## Constraints from the other docs
 
-- React and shadcn/ui, with Tailwind. The design system maps each component to a shadcn/ui primitive where one exists, and the theme is set through the same CSS variables.
+- React and Ark UI, with Tailwind. The design system maps each component to an Ark UI part where one exists, and Ark UI brings no look of its own, so the theme is the design system's CSS variables.
 - Desktop first, but touch-friendly and responsive from the start ([ADR 0002](/docs/adr/0002-desktop-first-milestones)).
 - The reader renders a [document tree](/docs/domain/document-model), so every node type has a visual treatment: verse number, note marker, heading, red letter and Strong's word.
 - Parallel view with aligned verses, and a word tap that opens a lexicon panel.
@@ -46,4 +46,4 @@ An original look, not a copy of STEP's. It is called **tread**, a step you stand
 - What a plain tap on the phone chapter circle should do (for example, jump to the next chapter), and whether the labels stay tappable as the alternative to the drag gesture.
 - Whether to offer a filter that shows one grammar category at a time, since colour is the only cue.
 - Where the morphology code tables come from in the app (STEP's own table is the current plan, see the word study change).
-- Whether to turn the design system's markdown (a guideline and a props table per component) into reference pages next to each live component. The cost is that the props describe the design system's own bundle, so they drift once the real shadcn components exist.
+- Whether to turn the design system's markdown (a guideline and a props table per component) into reference pages next to each live component. The cost is that the props describe the design system's own bundle, so they drift once the real components exist.

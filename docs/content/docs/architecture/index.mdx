@@ -7,7 +7,7 @@ description: Crates, layers and how the app is split.
 
 ```mermaid
 flowchart TD
-  L4["L4 React UI<br/>screens, shadcn, TanStack Query"] --> L3["L3 src-tauri<br/>IPC commands, window"]
+  L4["L4 React UI<br/>screens, Ark UI, TanStack Query"] --> L3["L3 src-tauri<br/>IPC commands, window"]
   L3 --> L2["L2 step-core<br/>passages, lexicons, search, notes"]
   L2 --> L1["L1 jsword-rs<br/>modules, versification, keys, markup"]
   L1 --> L0["L0 storage interface<br/>reads module files"]
@@ -23,7 +23,7 @@ ma.a.lah/
     jsword-rs/        SWORD modules, versification, keys, OSIS and friends
     step-core/        the app's core: module library and settings (study features follow)
   src-tauri/          thin Tauri app
-  app/                React + shadcn front end
+  app/                React + Ark UI front end
   docs/               this site (Fumadocs)
   tests/golden/       recorded Java output used by parity tests
 ```

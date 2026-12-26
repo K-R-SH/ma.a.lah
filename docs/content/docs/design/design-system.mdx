@@ -5,7 +5,7 @@ description: Colour, type, shape, motion and thirty-seven live components, drawn
 
 The look of ma.a.lah is its own. It is called **tread**: a step you stand on, which echoes the Hebrew *ma'alah*, "a step". Surfaces are vellum in the light theme and lamplight in the dark theme. Olive carries the interface, a saffron ledge marks what is selected, and cinnabar is kept for the words of Christ. Controls rest on a hard ledge instead of a blurred shadow, and corners are small and square.
 
-Nothing here is copied from STEP's stylesheets or logo. What is kept from STEP is behaviour, not appearance: tap a word for its entry, related words light up, and Strong's data sits one tap away. The tokens below are the source for the React and shadcn/ui theme.
+Nothing here is copied from STEP's stylesheets or logo. What is kept from STEP is behaviour, not appearance: tap a word for its entry, related words light up, and Strong's data sits one tap away. The tokens below are the source for the theme of the React app.
 
 ![The ma.a.lah app icon: a first-century synagogue facade with a lit door and three steps](/design/icon/icon-192.png)
 
@@ -20,7 +20,7 @@ The app icon is a first-century Galilean synagogue facade: a gable with a shell 
 
 ## Colour
 
-Each token has a light value (Vellum) and a dark value (Lamplight) and compiles to a CSS custom property (`--brand`, `--surface`, and so on) that the shadcn/ui theme maps onto. Dark is warm, not blue, so do not invert by hand.
+Each token has a light value (Vellum) and a dark value (Lamplight) and compiles to a CSS custom property (`--brand`, `--surface`, and so on) that the components' styles and Tailwind read. Dark is warm, not blue, so do not invert by hand.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -219,29 +219,25 @@ Icons are drawn on a 24px grid with a 1.7px stroke, square caps and mitered corn
 
 ## Components
 
-Thirty components, one behaviour card for word marking and six motion cards. Each runs live below in the light theme and then the dark theme. They are plain React that use the tokens, so they follow both themes, and each maps to a shadcn/ui primitive where one exists. The behaviour comes from shadcn and the look from here.
+Thirty components, one behaviour card for word marking and six motion cards. Each runs live below in the light theme and then the dark theme. They are plain React that use the tokens, so they follow both themes, and each maps to an Ark UI component where one exists. The behaviour comes from [Ark UI](https://ark-ui.com/) and the look from here.
 
-| Component | shadcn/ui |
+| Component | Ark UI |
 | --- | --- |
-| Button | Button |
-| Field, ReferenceField | Input with Label, and Command inside a Popover |
+| Field, ReferenceField | Field, and Combobox for the suggestions |
 | Select | Select |
-| SegmentedControl | ToggleGroup |
+| SegmentedControl | Toggle Group |
 | Slider | Slider |
 | Switch | Switch |
-| NavRail | Sidebar |
 | Tabs | Tabs |
-| Menu | DropdownMenu |
-| Card | Card |
-| SplitPane | Resizable |
-| Banner | Alert |
-| EmptyState | Empty |
+| Menu | Menu |
+| SplitPane | Splitter |
 | Progress | Progress |
-| Dialog | Dialog |
-| Sheet | Drawer |
-| Toast | Sonner |
+| Dialog, Sheet | Dialog |
+| Toast | Toast |
 | Tooltip | Tooltip |
-| IconButton, Chip, ListRow, TabBar, ChapterCircle and the Scripture components | none, ma.a.lah's own |
+| Button, IconButton, Chip, Card, ListRow, Banner, EmptyState, NavRail, TabBar, ChapterCircle and the Scripture components | none, ma.a.lah's own |
+
+A popover and pagination have no card here yet; they take Ark UI's Popover and Pagination.
 
 The Scripture components are rendered from the [document tree](/docs/domain/document-model), one component per node type.
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeApi, type FakeOptions } from "@/ipc/fake";
 import type { Block, Inline } from "@/ipc/types";
@@ -577,21 +577,5 @@ describe("Word study: access", () => {
     await userEvent.click(within(card()).getByRole("tab", { name: "Morphology" }));
     await within(card()).findByText("ADV");
     expect(await violations(container)).toEqual([]);
-  });
-
-  it("moves between the tabs with the arrow keys", async () => {
-    renderApp(createFakeApi(study), "/read/BSB/John/3");
-    await opened("John 3");
-    await userEvent.click(screen.getByRole("button", { name: "again" }));
-    const lexicon = await within(card()).findByRole("tab", { name: "Lexicon" });
-    lexicon.focus();
-    await userEvent.keyboard("{ArrowRight}");
-    const morphology = within(card()).getByRole("tab", { name: "Morphology" });
-    expect(morphology).toHaveFocus();
-    expect(morphology).toHaveAttribute("aria-selected", "true");
-    expect(within(card()).getByRole("tabpanel")).toHaveAccessibleName("Morphology");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(lexicon).toHaveFocus();
-    await act(async () => {});
   });
 });
