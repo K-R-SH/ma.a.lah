@@ -19,7 +19,7 @@ The app SHALL show two or more installed Bibles for the same place side by side,
 
 #### Scenario: Narrow window
 - **WHEN** the window is too narrow for another pane at the minimum width of 280 px
-- **THEN** adding a version is disabled and says why
+- **THEN** adding a version is disabled, and an info button beside it says why
 
 ### Requirement: Resizable panes
 The app SHALL let the user change the width of the panes by dragging or with the keyboard, and each pane MUST keep a minimum width.

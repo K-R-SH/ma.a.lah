@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { IconButton } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { useReadRange } from "@/hooks/search";
@@ -50,35 +50,6 @@ export function QueryField({
         {value ? <IconButton icon="x" label="Clear" size="sm" onClick={onClear} /> : null}
       </div>
     </form>
-  );
-}
-
-/** A menu that says its choice: a field on a wide window, a chip on a phone. */
-export function Menu({
-  label,
-  value,
-  onChange,
-  chip,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  chip: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn("ml-select", chip ? "min-w-0 max-w-full" : "min-w-[170px]")}>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        style={chip ? { minHeight: 44, font: "600 13px/18px var(--font-sans)" } : undefined}
-      >
-        {children}
-      </select>
-      <Icon name="down" size={18} />
-    </div>
   );
 }
 

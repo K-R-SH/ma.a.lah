@@ -60,4 +60,4 @@ After a words or phrase search in a Bible that has Strong's data, the app SHALL 
 
 #### Scenario: Large result sets
 - **WHEN** a search has more than 100 hits
-- **THEN** the panel is based on the first 100 listed verses and says so
+- **THEN** the panel is based on the first 100 verses found, whichever page is shown, and says so

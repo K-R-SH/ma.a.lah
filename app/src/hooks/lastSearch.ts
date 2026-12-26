@@ -1,0 +1,78 @@
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+
+interface Last {
+  /** The address's query, without `?`. */
+  search: string;
+  /** How far the results were scrolled. */
+  top: number;
+}
+
+/** Kept with the app's query cache: it lasts as long as the window does. */
+const kept = new WeakMap<QueryClient, Last>();
+
+const box = () => document.getElementById("main");
+
+/** For Clear, the one thing that forgets the last search. */
+export function useForget(): () => void {
+  const client = useQueryClient();
+  return () => kept.delete(client);
+}
+
+/**
+ * Coming back to Search without words shows the last search again. True while that is being done,
+ * so that the empty screen does not flash first.
+ */
+export function useBringBack(): boolean {
+  const client = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const [back, setBack] = useState(() => {
+    const last = kept.get(client);
+    if (params.get("q") || !last) return null;
+    // A Bible named by the address wins over the one searched last.
+    const next = new URLSearchParams(last.search);
+    const bible = params.get("in");
+    if (bible && bible !== next.get("in")) {
+      next.set("in", bible);
+      next.delete("page");
+    }
+    return next.toString();
+  });
+  useEffect(() => {
+    if (back === null) return;
+    setParams(back, { replace: true });
+    setBack(null);
+  }, [back, setParams]);
+  return back !== null;
+}
+
+/**
+ * Remember the search on the screen and how far it is scrolled, and scroll there again once its
+ * results (`ready`) are back.
+ */
+export function useRemember(ready: boolean) {
+  const client = useQueryClient();
+  const [params] = useSearchParams();
+  const search = params.get("q") ? params.toString() : "";
+  // Where to scroll to, read before this visit writes over it.
+  const wanted = useRef(kept.get(client));
+  useEffect(() => {
+    // An address without words is not a cleared search: choosing Search while on it gives one.
+    if (!search) return;
+    const before = kept.get(client);
+    kept.set(client, { search, top: before?.search === search ? before.top : 0 });
+    const main = box();
+    if (!main) return;
+    const onScroll = () => kept.set(client, { search, top: main.scrollTop });
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
+  }, [client, search]);
+  useEffect(() => {
+    const last = wanted.current;
+    if (!ready || !last) return;
+    wanted.current = undefined;
+    const main = box();
+    if (main && last.search === search) main.scrollTop = last.top;
+  }, [ready, search]);
+}
