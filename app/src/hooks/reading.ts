@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
@@ -49,17 +49,43 @@ export function useRememberPlace(
   }, [opened, reading, module, place, remember, also, keepParallel]);
 }
 
-/** Where the page was last scrolled to, and in which chapter, for each scrolling area. */
-const scrolled = new WeakMap<Element, { at: string; top: number }>();
+/** A place the page was scrolled to, and the chapter it belongs to. */
+interface Kept {
+  at: string;
+  top: number;
+}
+
+/** For each scrolling area: the last such place, and one for each step of the history. */
+const scrolled = new WeakMap<Element, { last: Kept; steps: Map<string, Kept> }>();
 
 /**
- * Whether the person is coming back to where they were (Read in the navigation, or Back), not
- * asking for a place.
+ * Where to scroll to when the person is coming back, not asking for a place: Read in the
+ * navigation returns to where they last were, and Back to where that step was left.
  */
-function useComingBack() {
-  const state = useLocation().state as { resume?: boolean } | null;
+function useKeptScroll() {
+  const { state, key } = useLocation();
   const type = useNavigationType();
-  return state?.resume === true || type === "POP";
+  const resume = (state as { resume?: boolean } | null)?.resume === true;
+  const back = resume || type === "POP";
+  const step = useRef(key);
+  step.current = key;
+  return useMemo(
+    () => ({
+      back,
+      find(area: Element, at: string): number | null {
+        const kept = scrolled.get(area);
+        const found = resume ? kept?.last : back ? kept?.steps.get(step.current) : undefined;
+        return found?.at === at ? found.top : null;
+      },
+      keep(area: Element, at: string) {
+        const last = { at, top: area.scrollTop };
+        const steps = scrolled.get(area)?.steps ?? new Map<string, Kept>();
+        steps.set(step.current, last);
+        scrolled.set(area, { last, steps });
+      },
+    }),
+    [back, resume],
+  );
 }
 
 /**
@@ -73,17 +99,16 @@ export function useShowVerse(
   at: string,
 ) {
   const top = useRef<HTMLDivElement>(null);
-  const back = useComingBack();
+  const kept = useKeptScroll();
   const [faded, setFaded] = useState(false);
   const from = range?.from;
   useLayoutEffect(() => {
     if (!opened) return;
     const reduced = prefersReducedMotion();
     const area = top.current?.closest("main") ?? null;
-    const kept = area ? scrolled.get(area) : undefined;
-    const resume = back && kept?.at === at ? kept.top : null;
+    const resume = area ? kept.find(area, at) : null;
     setFaded(resume !== null && !reduced);
-    const keep = () => area && scrolled.set(area, { at, top: area.scrollTop });
+    const keep = () => area && kept.keep(area, at);
     // A frame later: Parallel draws its panes again once it has measured its width, which in a
     // narrow window moves the verse after this effect has run.
     const frame = requestAnimationFrame(() => {
@@ -105,7 +130,7 @@ export function useShowVerse(
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [opened, from, at, back]);
+  }, [opened, from, at, kept]);
   return { top, faded };
 }
 

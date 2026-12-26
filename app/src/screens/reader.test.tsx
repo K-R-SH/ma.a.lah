@@ -185,6 +185,28 @@ describe("Reader: the text", () => {
     await waitFor(() => expect(main.scrollTop).toBe(420));
   });
 
+  it("names a missing book that the version does not list", async () => {
+    const api = createFakeApi({ bookless: { BSB: ["Rom"] } });
+    const listBooks = api.listBooks.bind(api);
+    api.listBooks = async (m) => (await listBooks(m)).filter((b) => b.osis !== "Rom");
+    renderApp(api, "/read/BSB/Rom/1");
+    expect(await screen.findByText("BSB has no text for Romans 1")).toBeInTheDocument();
+  });
+
+  it("keeps an opened introduction open on coming back", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/read/BSB/John/1");
+    await user.click(await screen.findByRole("button", { name: "About John" }));
+    const nav = screen.getAllByRole("navigation", { name: "Main" })[0] as HTMLElement;
+    await user.click(within(nav).getByRole("link", { name: "Library" }));
+    await screen.findByRole("heading", { level: 1, name: "Library" });
+    await user.click(within(nav).getByRole("link", { name: "Read" }));
+    expect(await screen.findByRole("button", { name: "About John" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
   it("says why a chapter could not be opened", async () => {
     renderApp(
       createFakeApi({

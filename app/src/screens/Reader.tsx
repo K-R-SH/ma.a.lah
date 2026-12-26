@@ -14,6 +14,7 @@ import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
+import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { Place } from "@/ipc/types";
 import { parseVerseParam, parseWithParam, readPath } from "@/lib/place";
 import { Parallel } from "@/screens/Parallel";
@@ -140,7 +141,8 @@ function ChapterScreen({
   useRememberPlace(module, place, opened, NO_ALSO, phone);
   const { top, faded } = useShowVerse(!!data, range, `${module}/${book}/${chapterNo}`);
   useTurnPages(data, dialog === null, go);
-  const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
+  const nameOf = (osis: string) =>
+    books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
   const settings = useSettings();
   const study = useWordStudy(settings.data?.studyMarks ?? false);
   const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;

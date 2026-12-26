@@ -1,0 +1,41 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// A short window, so that a short chapter of the fake can be scrolled.
+test.use({ viewport: { width: 1000, height: 320 } });
+
+const scrollTop = (page: Page) => page.locator("main").evaluate((m) => m.scrollTop);
+
+/** Scroll, once the chapter has settled, and say where the page ended up. */
+async function scrollTo(page: Page, top: number) {
+  await page.waitForTimeout(800);
+  await page.locator("main").evaluate((m, t) => {
+    m.scrollTop = t;
+  }, top);
+  await page.waitForTimeout(300);
+  return scrollTop(page);
+}
+
+test("Back returns to where the chapter was scrolled", async ({ page }) => {
+  await page.goto("#/read/BSB/John/3");
+  const before = await scrollTo(page, 150);
+  expect(before).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Next chapter" }).first().click();
+  await expect(page.getByRole("button", { name: "John 4. Go to a passage" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "John 3. Go to a passage" })).toBeVisible();
+  await expect.poll(() => scrollTop(page)).toBe(before);
+});
+
+test("an open introduction shows the same verse on coming back", async ({ page }) => {
+  await page.goto("#/read/BSB/John/1");
+  await page.getByRole("button", { name: "About John" }).click();
+  await scrollTo(page, 180);
+  const y = async () => (await page.locator("#v5").boundingBox())?.y ?? Number.NaN;
+  const before = await y();
+  const nav = page.getByRole("navigation", { name: "Main" }).first();
+  await nav.getByRole("link", { name: "Library" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+  await nav.getByRole("link", { name: "Read" }).click();
+  await expect.poll(async () => Math.abs((await y()) - before)).toBeLessThan(2);
+});

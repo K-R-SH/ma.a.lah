@@ -15,6 +15,7 @@ import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries"
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
+import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { ParallelChapter, Place } from "@/ipc/types";
 import { parseVerseParam, readPath } from "@/lib/place";
 import { cn } from "@/lib/utils";
@@ -98,7 +99,8 @@ export function Parallel({
     [navigate, versions],
   );
   useTurnPages(data, dialog === null, go);
-  const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
+  const nameOf = (osis: string) =>
+    books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
   const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
 
   const show = (next: readonly string[], to: Place = place) => {

@@ -213,5 +213,9 @@ describe("the direction of a note", () => {
     expect(noteDirection("ראה בראשית א", "rtl")).toEqual({});
     expect(noteDirection("Or a firmament.", "ltr")).toEqual({});
     expect(noteDirection("1:2", "rtl")).toEqual({});
+    // Mostly Hebrew by letters, and still an English note (THOT's Ketiv and Qere).
+    expect(noteDirection("For Ketiv אבגדהוזח Qere= אבגדהוזח", "rtl").dir).toBe("ltr");
+    // Capital sigla alone do not make a Hebrew note English.
+    expect(noteDirection("BHS ראה בראשית א", "rtl")).toEqual({});
   });
 });

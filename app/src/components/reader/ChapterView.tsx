@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
 import { type PickedWord, useWordKeys, type WordStudy } from "@/components/reader/words";
+import { useApi } from "@/ipc/context";
 import type { Block, Chapter, Direction, Inline, Mark, Settings } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 
@@ -90,16 +91,20 @@ function plainText(nodes: Inline[]): string {
 /** Letters of the Hebrew, Syriac, Arabic and other right-to-left blocks. */
 const RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
 
+/** Two lower-case Latin letters in a row: a word of a language written left to right. */
+const LATIN_WORD = /(?:(?=\p{Ll})\p{Script=Latin}){2}/u;
+
 /**
  * A note reads the way its own words do, not the way the Bible does: an English note in a Hebrew
- * Bible reads left to right. Most of its letters decide, so a note that only starts with a Hebrew
- * word stays English. Nothing is set when it reads the way the text around it does.
+ * Bible reads left to right. A note with lower-case Latin words is such a note, however much
+ * Hebrew it quotes (`For Ketiv … Qere= …`). Otherwise, as with capital sigla such as `BHS`, most
+ * of its letters decide. Nothing is set when it reads the way the text around it does.
  */
 export function noteDirection(text: string, around: Direction): { dir?: Direction; lang?: string } {
   const letters = text.match(/\p{L}/gu) ?? [];
   if (letters.length === 0) return {};
   const rtl = letters.filter((l) => RTL_LETTER.test(l)).length;
-  const own: Direction = rtl * 2 > letters.length ? "rtl" : "ltr";
+  const own: Direction = !LATIN_WORD.test(text) && rtl * 2 > letters.length ? "rtl" : "ltr";
   // The language of such a note is not known, only that it is not the Bible's.
   return own === around ? {} : { dir: own, lang: "" };
 }
@@ -357,9 +362,13 @@ export interface WordActions {
 
 const NO_WORDS: WordActions = { onPick: () => {}, onClose: () => {} };
 
+/** The introductions the person has opened, for as long as the app runs. */
+const openIntros = new WeakMap<object, Set<string>>();
+
 /**
  * A book's introduction can run to several screens, so it starts closed and verse 1 is in view.
- * It is drawn only once opened.
+ * It is drawn only once opened, and stays as it was left: coming back to a place further down
+ * would otherwise find the page shorter and show other text.
  */
 function Intro({
   bookName,
@@ -370,9 +379,18 @@ function Intro({
   blocks: Block[];
   opts: ViewOptions;
 }) {
+  const api = useApi();
+  const opened = openIntros.get(api) ?? new Set<string>();
+  openIntros.set(api, opened);
+  const id = `${opts.study?.group ?? ""}/${bookName}`;
   return (
     <section aria-label={`About ${bookName}`} className="mb-6">
-      <Collapsible.Root lazyMount unmountOnExit>
+      <Collapsible.Root
+        lazyMount
+        unmountOnExit
+        defaultOpen={opened.has(id)}
+        onOpenChange={({ open }) => (open ? opened.add(id) : opened.delete(id))}
+      >
         <Collapsible.Trigger
           className="ml-btn ml-btn--sm ml-btn--ghost -ml-3"
           // The bar and the page are left to right; so is this control in a Hebrew Bible.
