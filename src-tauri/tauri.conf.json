@@ -36,7 +36,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "bundled/": "bundled/"
+      "bundled/": "bundled/",
+      "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
     }
   }
 }

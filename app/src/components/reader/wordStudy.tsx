@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { type Highlight, isCommon, litNumbers } from "@/components/reader/highlight";
 import { WordPanel } from "@/components/reader/WordPanel";
-import { findWord, type PickedWord, shortNumber } from "@/components/reader/words";
+import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
+import { useRelatedNumbers } from "@/hooks/queries";
 
 /** Under this width the word study is one column, as on a phone; from it, two. */
 export const STACKED = "(max-width: 959.98px)";
@@ -25,6 +27,7 @@ export function useWordStudy(studyMarks: boolean) {
   const onView = useCallback((viewing: string) => {
     setPicked((p) => p && { ...p, viewing });
   }, []);
+  const highlight = useHighlight(current?.word.strongs, current?.viewing ?? null);
   const key = current?.word.key;
   const onClose = useCallback(() => {
     setPicked(null);
@@ -41,11 +44,26 @@ export function useWordStudy(studyMarks: boolean) {
     /** What the text needs to draw the chosen word and to hear the person. */
     words: {
       selected: key ?? null,
-      related: current?.viewing ? shortNumber(current.viewing) : undefined,
+      highlight,
       onPick,
       onClose,
     },
   };
+}
+
+/** Which words light up with the chosen one. It changes only when they do. */
+function useHighlight(strongs: readonly string[] | undefined, viewing: string | null) {
+  // Joined, so that what follows is made again only when the numbers themselves change.
+  const lit = strongs ? litNumbers(strongs, viewing).join(" ") : "";
+  const numbers = useMemo(() => (lit ? lit.split(" ") : []), [lit]);
+  const related = useRelatedNumbers(numbers.filter((n) => !isCommon(n))).join(" ");
+  return useMemo<Highlight | undefined>(
+    () =>
+      numbers.length > 0
+        ? { numbers, similar: new Set(related ? related.split(" ") : []) }
+        : undefined,
+    [numbers, related],
+  );
 }
 
 /**

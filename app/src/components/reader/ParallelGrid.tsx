@@ -3,6 +3,7 @@ import { Button } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { InfoPopover } from "@/components/ds/InfoPopover";
 import type { ViewOptions } from "@/components/reader/ChapterView";
+import type { Highlight } from "@/components/reader/highlight";
 import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
 import { type PickedWord, useWordKeys } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
@@ -81,7 +82,7 @@ export function ParallelGrid({
   /** The word study: the chosen word, and what to do when one is picked or the panel is closed. */
   words: {
     selected: string | null;
-    related?: string | undefined;
+    highlight?: Highlight | undefined;
     onPick: (word: PickedWord, byKeyboard: boolean) => void;
     onClose: () => void;
   };
@@ -267,7 +268,7 @@ export function ParallelGrid({
                     prefix={`p${p}v`}
                     study={{
                       selected: words.selected,
-                      related: words.related,
+                      highlight: words.highlight,
                       group: pane.module,
                       scope: `${pane.module}/${keys[i]}`,
                     }}

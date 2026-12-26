@@ -1,7 +1,10 @@
 import { Toaster as ArkToaster, createToaster, Toast } from "@ark-ui/react/toast";
 import { Button } from "./Button";
 
-/** Says that something worked. Errors and warnings are banners, which stay until read. */
+/**
+ * Says that something worked, or why a press did nothing. Errors and warnings are banners, which
+ * stay until read.
+ */
 export const toaster = createToaster({ placement: "bottom", duration: 6000, gap: 8 });
 
 export function Toaster() {

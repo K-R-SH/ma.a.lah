@@ -361,6 +361,7 @@ const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | 
     meaning: [t("To create. An invented gloss.")],
     see: [],
     hebrewVerb: true,
+    related: ["H1001"],
   },
   H1001: {
     headword: "אֶרֶץ",

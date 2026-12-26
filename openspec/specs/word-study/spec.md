@@ -61,18 +61,29 @@ The panel SHALL show the tapped word as written, every Strong's number the word 
 - **THEN** the panel shows the Hebrew or Aramaic word from the Open Scriptures Hebrew Lexicon as the headword, with the transliteration beside it, and the source line credits it
 
 ### Requirement: Same number in the text
-While the panel is open the app SHALL mark every other word that carries the number on show, in the chapter and in every pane of Parallel.
+While the panel is open, the app SHALL mark the other words, in every pane, that carry one of the chosen word's numbers, as STEP does. The Greek article (G3588) SHALL mark nothing. Any other number STEP treats as too common to mark (such as `and` and the Hebrew object marker) SHALL mark only the words that begin with it, and only when the chosen word begins with it. After the user goes to a number an entry mentions, its words are marked instead.
 
 #### Scenario: Words with the same number
-- **WHEN** the user taps a word tagged G509 in a chapter with another such word
-- **THEN** the tapped word is marked as selected and the other as related, and closing the panel clears both
+- **WHEN** the user taps a word tagged G509 in a chapter that tags another word `G0509`
+- **THEN** the tapped word is marked as selected and the other is filled in the same yellow, and closing the panel clears both
+
+#### Scenario: Word with two numbers
+- **WHEN** the user taps a word tagged H853 and H1254
+- **THEN** words tagged H1254 and words that begin with H853 are marked
+
+### Requirement: Similar words
+While the panel is open, the app SHALL fill in green, unlike the yellow of the same number, the words whose number STEP's lexicon lists as related to one of the chosen word's numbers, without STEP's stop words.
+
+#### Scenario: Related number
+- **WHEN** the user taps a word tagged G25 and the chapter has a word tagged G26
+- **THEN** the word tagged G26 is filled in green
 
 ### Requirement: Bible without data is explained
-With Study marks on, the app SHALL say when a version on show has no word data in the chapter.
+Where nothing on show has word data in the chapter, the app SHALL dim Study marks and SHALL say why when they are pressed, without changing the saved setting.
 
-#### Scenario: Untagged version
-- **WHEN** Study marks are on and the chapter has no Strong's numbers or morphology codes
-- **THEN** a notice names the version and says Study marks have nothing to show
+#### Scenario: No data
+- **WHEN** no version on show has a Strong's number or a morphology code in the chapter, and the user presses Study marks
+- **THEN** a message names the versions and says they have no word data here
 
 ### Requirement: Outside morphology lookup
 For a Greek word without a morphology code the Lexicon tab SHALL offer "Lookup morphologies", which opens Perseus in the system's browser and says that it needs internet. The app MUST NOT load it in its own window.

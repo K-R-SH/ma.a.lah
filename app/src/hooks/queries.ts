@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { ImportSource } from "@/ipc/api";
+import type { Api, ImportSource } from "@/ipc/api";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type {
@@ -159,15 +159,25 @@ export function useChapter(module: string | undefined, book: string, chapter: nu
   });
 }
 
+const lexiconQuery = (api: Api, strongs: string) => ({
+  queryKey: keys.lexicon(strongs),
+  queryFn: () => api.getLexiconEntry(strongs),
+  staleTime: 60_000,
+  retry: false,
+});
+
 /** What the lexicon says of a Strong's number. A missing lexicon or entry is an error to show, not to retry. */
 export function useLexiconEntry(strongs: string | null) {
   const api = useApi();
-  return useQuery({
-    queryKey: keys.lexicon(strongs ?? ""),
-    queryFn: () => api.getLexiconEntry(strongs ?? ""),
-    enabled: !!strongs,
-    staleTime: 60_000,
-    retry: false,
+  return useQuery({ ...lexiconQuery(api, strongs ?? ""), enabled: !!strongs });
+}
+
+/** The related numbers of each of `numbers`, as far as their entries have been read. */
+export function useRelatedNumbers(numbers: readonly string[]): string[] {
+  const api = useApi();
+  return useQueries({
+    queries: numbers.map((n) => lexiconQuery(api, n)),
+    combine: (entries) => entries.flatMap((e) => e.data?.related ?? []),
   });
 }
 
