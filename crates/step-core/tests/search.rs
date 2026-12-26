@@ -378,7 +378,8 @@ fn scopes_pages_and_messages() {
     let page = run("ASV", words, "God", Scope::All, 5, 5).unwrap();
     assert_eq!(page.total, all.total);
     assert_eq!(places(&page), places(&all)[5..10]);
-    assert!(page.strongs_matches.is_empty());
+    // The matches are counted over the same first verses whatever page is shown.
+    assert_eq!(page.strongs_matches, all.strongs_matches);
 
     let note = run("Tisch", words, "θεος", Scope::OldTestament, 0, 10).unwrap();
     assert_eq!(note.total, 0);
@@ -552,7 +553,7 @@ fn every_recorded_jsword_query_gives_its_verses_or_a_listed_superset() {
 }
 
 #[test]
-fn a_build_that_fails_is_reported_and_tried_again() {
+fn a_build_that_fails_is_reported_until_asked_to_try_again() {
     let dir = tempfile::tempdir().unwrap();
     let core = open(dir.path(), &["ASV"]);
     // a file where the indexes' folder belongs
@@ -571,6 +572,11 @@ fn a_build_that_fails_is_reported_and_tried_again() {
     let q = query("ASV", SearchMode::Words, "light", Scope::All);
     let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
     assert_eq!(e.code, ErrorCode::IndexFailed);
+    // Asking again neither builds again nor says anything else.
+    let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
+    assert_eq!(e.code, ErrorCode::IndexFailed);
+    assert!(receive.recv_timeout(Duration::from_millis(500)).is_err());
     fs::remove_file(blocker).unwrap();
+    core.search.ensure_index("ASV", true).unwrap();
     ready(&core, "ASV");
 }

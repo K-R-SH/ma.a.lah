@@ -20,6 +20,11 @@ const count = (text: RegExp) =>
   waitFor(() =>
     expect(screen.getAllByRole("status").some((s) => text.test(s.textContent ?? ""))).toBe(true),
   );
+const menu = (name: string) => screen.getByRole("combobox", { name });
+async function pick(user: ReturnType<typeof userEvent.setup>, name: string, option: string) {
+  await user.click(menu(name));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
 const open = (query: string, options: Parameters<typeof createFakeApi>[0] = {}) => {
   const api = createFakeApi(options);
   renderApp(api, `/search${query}`);
@@ -55,9 +60,9 @@ describe("Search", () => {
     const api = open("?q=born+again&mode=phrase&in=KJV&scope=nt");
     await count(/contain the phrase “born again” in the New Testament in the King James/);
     expect(screen.getByRole("button", { name: "Phrase" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("combobox", { name: "Bible to search" })).toHaveValue("KJV");
-    expect(screen.getByRole("combobox", { name: "Part of the Bible" })).toHaveValue("nt");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Part of the Bible" }), "ot");
+    expect(menu("Bible to search")).toHaveTextContent("In: KJV");
+    expect(menu("Part of the Bible")).toHaveTextContent("New Testament");
+    await pick(user, "Part of the Bible", "Old Testament");
     expect(await screen.findByText("Nothing found")).toBeInTheDocument();
     expect(screen.getByText(/No verse of the King James Version in the Old/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Berean Standard Bible/ }));
@@ -68,7 +73,7 @@ describe("Search", () => {
     const user = userEvent.setup();
     open("?q=born");
     await count(/3 verses/);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Part of the Bible" }), "range");
+    await pick(user, "Part of the Bible", "Book or range…");
     const range = screen.getByRole("textbox", { name: "Book or range" });
     await user.type(range, "john 3");
     expect(await screen.findByText("John 3")).toBeInTheDocument();
@@ -108,7 +113,7 @@ describe("Search", () => {
     open("?q=G509&mode=strongs&in=KJV", { noStrongs: ["KJV"] });
     expect(await screen.findByText("KJV has no Strong's data")).toBeInTheDocument();
     expect(await screen.findByText(/such as BSB/)).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "In: KJV · no strong's data" })).toBeInTheDocument();
+    expect(menu("Bible to search")).toHaveTextContent("In: KJV · no strong's data");
   });
 
   it("shows a build with its progress and runs the search when it is done", async () => {
@@ -117,26 +122,81 @@ describe("Search", () => {
       name: "Building the search index for the BSB…",
     });
     expect(bar).toHaveAttribute("aria-valuenow", "25");
-    expect(screen.getByRole("option", { name: "In: BSB · building index" })).toBeInTheDocument();
+    expect(menu("Bible to search")).toHaveTextContent("In: BSB · building index");
     act(() => api.finishIndex("BSB"));
     await count(/3 verses/);
   });
 
-  it("says why a build failed", async () => {
+  it("says why a build failed, and tries again only when asked to", async () => {
+    const user = userEvent.setup();
     const api = open("?q=born", { unindexed: ["BSB"] });
     await screen.findByRole("progressbar");
     act(() => api.finishIndex("BSB", "The search index failed: the disk is full."));
     expect(await screen.findByText(/the disk is full/)).toBeInTheDocument();
+    const asked = api.state.searches.length;
+    await new Promise((done) => setTimeout(done, 800));
+    expect(api.state.searches).toHaveLength(asked);
+    await user.type(await field(), "{Enter}");
+    await count(/3 verses/);
   });
 
-  it("shows 100 verses and 100 more on request", async () => {
+  it("shows 25 verses a page, with the pages to choose from", async () => {
     const user = userEvent.setup();
     open("?q=light");
     await count(/150 verses/);
-    expect(await references()).toHaveLength(100);
-    await user.click(screen.getByRole("button", { name: "Show 50 more" }));
-    await waitFor(async () => expect(await references()).toHaveLength(150));
-    expect(screen.queryByRole("button", { name: /more$/ })).not.toBeInTheDocument();
+    expect(await references()).toHaveLength(25);
+    const first = (await references())[0];
+    const pages = screen.getByRole("navigation", { name: "Pages of results" });
+    expect(screen.getByText("Page 1 of 6")).toBeInTheDocument();
+    await user.click(within(pages).getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Page 2 of 6")).toBeInTheDocument();
+    await waitFor(async () => expect((await references())[0]).not.toBe(first));
+    await user.click(within(pages).getByRole("button", { name: /(^| )6$/ }));
+    expect(await screen.findByText("Page 6 of 6")).toBeInTheDocument();
+    await waitFor(async () => expect(await references()).toHaveLength(25));
+    // A new search starts at its first page.
+    await user.clear(await field());
+    await user.type(await field(), "born{Enter}");
+    await count(/3 verses/);
+    expect(screen.queryByRole("navigation", { name: "Pages of results" })).toBeNull();
+  });
+
+  it("shows the last search again on coming back", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=light&page=3&in=KJV");
+    await count(/150 verses/);
+    await user.click(screen.getAllByRole("link", { name: "Library" })[0] as HTMLElement);
+    await user.click(screen.getAllByRole("link", { name: "Search" })[0] as HTMLElement);
+    await count(/150 verses/);
+    expect(await field()).toHaveValue("light");
+    expect(screen.getByText("Page 3 of 6")).toBeInTheDocument();
+    expect(api.state.searches.at(-1)?.module).toBe("KJV");
+  });
+
+  it("forgets a search that was cleared", async () => {
+    const user = userEvent.setup();
+    open("?q=born");
+    await results();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(screen.getAllByRole("link", { name: "Library" })[0] as HTMLElement);
+    await user.click(screen.getAllByRole("link", { name: "Search" })[0] as HTMLElement);
+    expect(await screen.findByText("Search Berean Standard Bible")).toBeInTheDocument();
+  });
+
+  it("offers to go to a typed reference", async () => {
+    const user = userEvent.setup();
+    open("?q=John+3:3");
+    expect(await screen.findByText("John 3:3 is a verse reference")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing found")).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Go to John 3:3" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "John 3" })).toBeInTheDocument();
+  });
+
+  it("does not offer to go to a word that is also a book", async () => {
+    open("?q=john");
+    await screen.findByText("Nothing found");
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByRole("link", { name: /^Go to/ })).toBeNull();
   });
 
   it("opens a result in the Reader, in the Bible that was searched", async () => {

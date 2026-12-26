@@ -97,7 +97,7 @@ The app SHALL search the text of the verse as read: its words and the headings t
 - **THEN** verse 1 is returned
 
 ### Requirement: Results
-The app SHALL show the number of matching verses, and the verses in Bible order with their reference, the Bible's name and the verse text with the matched words marked, and MUST show the first 100 and offer the next 100 on request, so that a very common word does not build a list of thousands. Choosing a result MUST open the Reader at that verse in that Bible. The count MUST be announced to assistive technology when it changes.
+The app SHALL show the number of matching verses, and the verses in Bible order with their reference, the Bible's name and the verse text with the matched words marked, and MUST show 25 verses a page, with Previous, Next, the page numbers and which page of how many is shown, so that a very common word does not build a list of thousands. A changed search MUST start at its first page. Coming back to Search MUST show the last search, its page and its scroll position again, unless it was cleared. When the typed text reads as a reference with a number, the app MUST offer to go there. Choosing a result MUST open the Reader at that verse in that Bible. The count MUST be announced to assistive technology when it changes.
 
 #### Scenario: Marked words
 - **WHEN** results are shown for `born again` in Phrase mode
@@ -105,7 +105,15 @@ The app SHALL show the number of matching verses, and the verses in Bible order 
 
 #### Scenario: Many results
 - **WHEN** a search matches 3,000 verses
-- **THEN** the count says 3,000, 100 verses are listed, and a button shows 100 more
+- **THEN** the count says 3,000, 25 verses are listed, and the page controls show page 1 of 120
+
+#### Scenario: Coming back
+- **WHEN** the user opens a result and then chooses Search again
+- **THEN** the same words, options, page and scroll position are shown
+
+#### Scenario: A reference typed as words
+- **WHEN** the user searches `John 3:16`
+- **THEN** a banner offers "Go to John 3:16", and "Nothing found" is not shown when no verse holds those words
 
 #### Scenario: Open a result
 - **WHEN** the user chooses John 3:3 in the list
@@ -133,6 +141,10 @@ The app SHALL keep one search index per Bible in the app's data folder, build it
 #### Scenario: Quit while building
 - **WHEN** the app is closed while an index is being built
 - **THEN** no half-built index is used at the next start, and it is built again
+
+#### Scenario: Build fails
+- **WHEN** an index cannot be built
+- **THEN** one message says why and stays, and the build is tried again when the user presses Enter
 
 #### Scenario: Damaged index
 - **WHEN** the index files are unreadable

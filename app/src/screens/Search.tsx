@@ -4,21 +4,37 @@ import { Banner } from "@/components/ds/Banner";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Progress } from "@/components/ds/Progress";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
-import { Menu, QueryField, RangeField } from "@/components/search/Controls";
+import { Select } from "@/components/ds/Select";
+import { formatPlace } from "@/components/reader/NavigateDialog";
+import { QueryField, RangeField } from "@/components/search/Controls";
 import { Headword, indexNote, Matches, SearchIn } from "@/components/search/Panels";
 import { Results } from "@/components/search/Results";
+import { useBringBack, useRemember } from "@/hooks/lastSearch";
 import { PHONE, useMediaQuery } from "@/hooks/media";
-import { useModules, useReadingState } from "@/hooks/queries";
-import { PAGE, useFollowIndexes, useIndexStatuses, useSearch } from "@/hooks/search";
+import { useBooks, useModules, useReadingState } from "@/hooks/queries";
+import {
+  PAGE,
+  useFollowIndexes,
+  useIndexStatuses,
+  useSearch,
+  useTypedReference,
+} from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
+import { useApi } from "@/ipc/context";
 import type {
   IndexStatus,
   ModuleSummary,
+  Place,
   SearchMode,
   SearchQuery,
   SearchResults,
 } from "@/ipc/types";
+import { readPath } from "@/lib/place";
 import { parseMode, parseScope, searchPath, typedNumbers } from "@/lib/search";
+import { cn } from "@/lib/utils";
+
+/** How many of the first verses the matches by Strong's number are counted in. */
+const MATCH_BASIS = 100;
 
 /** Under this width the side column goes above the results. */
 const NARROW = "(max-width: 991.98px)";
@@ -36,7 +52,8 @@ type Statuses = Map<string, IndexStatus | undefined>;
 export function Search() {
   const modules = useModules();
   const reading = useReadingState();
-  if (modules.isPending || reading.isPending)
+  const returning = useBringBack();
+  if (returning || modules.isPending || reading.isPending)
     return (
       <Frame>
         <p className="text-muted" role="status">
@@ -94,47 +111,52 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
     bibles.find((b) => b.id === wanted) ??
     bibles.find((b) => b.id === reading) ??
     (bibles[0] as ModuleSummary);
+  const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
   /** The address with some of it changed; every search is a step that Back undoes. */
   const go = (change: Change) => {
     // The mode asked for, not the one a typed number stands for: the next words are words.
     const next = { q: text.trim(), mode: asked, in: bible.id, scope, ...change };
+    // Without a page: a changed search starts at its first one.
     setParams(searchPath(next).split("?")[1] ?? "");
   };
-  return { q, mode, scope, bible, text, setText, go };
+  const turn = (to: number) =>
+    setParams((now) => {
+      const next = new URLSearchParams(now);
+      next.set("page", String(to));
+      return next;
+    });
+  return { q, mode, scope, bible, page, text, setText, go, turn };
 }
 
 type Address = ReturnType<typeof useAddress>;
 
 /** The results of what the address says, with what to keep on the screen while it is refused. */
-function useFound({ q, mode, scope, bible }: Address, phone: boolean) {
+function useFound({ q, mode, scope, bible, page }: Address, phone: boolean) {
   const query: SearchQuery | null = q.trim()
     ? { module: bible.id, mode, text: q, scope: parseScope(scope) }
     : null;
-  const search = useSearch(query);
-  const first = search.data?.pages[0];
-  const hits = search.data?.pages.flatMap((p) => p.hits) ?? [];
+  const search = useSearch(query, page);
+  const first = search.data;
   const error = search.isError ? toIpcError(search.error) : null;
   const ready = !error && first?.state === "ready" ? first : null;
   const now =
     ready && query
-      ? { bible, first: ready, hits, line: countLine(ready, query, bible, scope, phone) }
+      ? {
+          bible,
+          first: ready,
+          hits: ready.hits,
+          line: countLine(ready, query, bible, scope, phone),
+        }
       : null;
   // What was found last stays on the screen when the next text cannot be searched.
   const last = useRef<NonNullable<typeof now> | null>(null);
   if (now) last.current = now;
   if (!query) last.current = null;
   const refused = error?.code === "invalid_scope" || error?.code === "bad_strongs_number";
-  const more =
-    ready && search.hasNextPage
-      ? {
-          load: () => void search.fetchNextPage(),
-          loading: search.isFetchingNextPage,
-          count: Math.min(PAGE, ready.total - hits.length),
-        }
-      : null;
-  return { query, first, error, ready, more, shown: now ?? (refused ? last.current : null) };
+  const retry = () => void search.refetch();
+  return { query, first, error, ready, retry, shown: now ?? (refused ? last.current : null) };
 }
 
 function SearchScreen({
@@ -148,16 +170,31 @@ function SearchScreen({
   const phone = useMediaQuery(PHONE);
   const narrow = useMediaQuery(NARROW);
   const address = useAddress(bibles, reading);
-  const { mode, bible, text, setText, go } = address;
+  const { mode, bible, page, text, setText, go, turn } = address;
   useFollowIndexes();
   const statuses = useIndexStatuses(bibles.map((b) => b.id));
   const found = useFound(address, phone);
+  const place = useTypedReference(bible.id, mode === "strongs" ? "" : address.q).data;
+  const reference = mode !== "strongs" && address.q.trim() ? place : undefined;
   const { ready } = found;
+  useRemember(!!ready);
+  const api = useApi();
+  /** Enter. A build that failed is tried again only when the person asks. */
+  const submit = () => {
+    go({});
+    if (found.error?.code === "index_failed") void api.ensureIndex(bible.id).then(found.retry);
+  };
+  const results = useRef<HTMLDivElement>(null);
+  const turnTo = (to: number) => {
+    turn(to);
+    document.getElementById("main")?.scrollTo?.({ top: 0 });
+    results.current?.querySelector("ul")?.focus({ preventScroll: true });
+  };
   const matches =
     ready && ready.strongsMatches.length > 0 ? (
       <Matches
         matches={ready.strongsMatches}
-        basis={ready.total > PAGE ? PAGE : null}
+        basis={ready.total > MATCH_BASIS ? MATCH_BASIS : null}
         compact={narrow}
         onSearch={(number) => go({ q: number, mode: "strongs" })}
       />
@@ -170,7 +207,7 @@ function SearchScreen({
         value={text}
         placeholder={PLACEHOLDER[mode]}
         onChange={setText}
-        onSubmit={() => go({})}
+        onSubmit={submit}
         onClear={() => {
           setText("");
           go({ q: "" });
@@ -178,7 +215,7 @@ function SearchScreen({
       />
       <Toolbar address={address} bibles={bibles} statuses={statuses} phone={phone} />
       <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0">
+        <div className="min-w-0" ref={results}>
           {/* Always on the page, so that a new count is read out. */}
           <div role="status" className={found.shown?.line ? "muted mb-3 text-[14px]" : "sr-only"}>
             {found.shown ? <CountLine line={found.shown.line} /> : null}
@@ -188,14 +225,25 @@ function SearchScreen({
               <Headword number={n} />
             </div>
           ))}
+          {reference ? <GoTo bible={bible} place={reference} phone={phone} /> : null}
           {narrow && matches ? <div className="mb-4">{matches}</div> : null}
-          <Notice address={address} found={found} statuses={statuses} bibles={bibles} />
+          <Notice
+            address={address}
+            found={found}
+            statuses={statuses}
+            bibles={bibles}
+            offered={!!reference}
+          />
           {found.shown && found.shown.hits.length > 0 ? (
             <Results
               hits={found.shown.hits}
               bible={found.shown.bible}
               rtl={RIGHT_TO_LEFT.includes(found.shown.bible.language)}
-              more={found.more}
+              pages={
+                found.shown.first.total > PAGE
+                  ? { total: found.shown.first.total, page, onChange: turnTo, compact: phone }
+                  : null
+              }
             />
           ) : null}
         </div>
@@ -249,23 +297,17 @@ function Toolbar({
             { value: "strongs", label: phone ? "Strong's" : "Strong's number" },
           ]}
         />
-        <Menu
+        <Select
           label="Bible to search"
           chip={phone}
           value={bible.id}
           onChange={(id) => go({ in: id })}
-        >
-          {bibles.map((b) => {
+          options={bibles.map((b) => {
             const note = indexNote(statuses.get(b.id));
-            return (
-              <option key={b.id} value={b.id}>
-                In: {b.id}
-                {note ? ` · ${note.toLowerCase()}` : ""}
-              </option>
-            );
+            return { value: b.id, label: `In: ${b.id}${note ? ` · ${note.toLowerCase()}` : ""}` };
           })}
-        </Menu>
-        <Menu
+        />
+        <Select
           label="Part of the Bible"
           chip={phone}
           value={choice}
@@ -273,12 +315,13 @@ function Toolbar({
             setRangeOpen(value === "range");
             if (value !== "range") go({ scope: value === "all" ? "" : value });
           }}
-        >
-          <option value="all">Whole Bible</option>
-          <option value="ot">Old Testament</option>
-          <option value="nt">New Testament</option>
-          <option value="range">Book or range…</option>
-        </Menu>
+          options={[
+            { value: "all", label: "Whole Bible" },
+            { value: "ot", label: "Old Testament" },
+            { value: "nt", label: "New Testament" },
+            { value: "range", label: "Book or range…" },
+          ]}
+        />
       </div>
       {choice === "range" ? (
         <div className="mt-3">
@@ -293,17 +336,41 @@ function Toolbar({
   );
 }
 
+/** The way straight to the verse, when what was typed reads as a reference. */
+function GoTo({ bible, place, phone }: { bible: ModuleSummary; place: Place; phone: boolean }) {
+  const books = useBooks(bible.id);
+  const name = books.data?.find((b) => b.osis === place.book)?.name ?? place.book;
+  const text = formatPlace(name, place);
+  return (
+    <Banner
+      title={`${text} is a verse reference`}
+      className="mb-3"
+      aside={
+        <Link
+          to={readPath(bible.id, place)}
+          className={cn("ml-btn ml-btn--secondary", !phone && "ml-btn--sm")}
+        >
+          Go to {text}
+        </Link>
+      }
+    />
+  );
+}
+
 /** What is said in place of results, or above them. */
 function Notice({
   address: { scope, bible },
   found: { query, first, error, ready },
   statuses,
   bibles,
+  offered,
 }: {
   address: Address;
   found: ReturnType<typeof useFound>;
   statuses: Statuses;
   bibles: ModuleSummary[];
+  /** A reference is offered above, which is answer enough when no verse holds the words. */
+  offered: boolean;
 }) {
   // A range that cannot be searched is explained under its field.
   if (error) return error.code === "invalid_scope" ? null : <Problem error={error} />;
@@ -335,7 +402,7 @@ function Notice({
         Choose another part of the Bible, or another Bible.
       </EmptyState>
     );
-  if (ready.total > 0) return null;
+  if (ready.total > 0 || offered) return null;
   return (
     <EmptyState icon="search" title="Nothing found">
       No verse of {theName(bible.description)}
@@ -413,6 +480,7 @@ function Problem({ error }: { error: { code: string; message: string } }) {
   return (
     <Banner tone="danger" title="Could not search" className="mb-3">
       {error.message}
+      {error.code === "index_failed" ? " Press Enter to try again." : null}
     </Banner>
   );
 }

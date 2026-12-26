@@ -12,6 +12,10 @@ const row = (title: string) => {
   return within(el as HTMLElement);
 };
 
+// jsdom has no layout. A toast that hears a click asks what is under the pointer. Only here: with
+// an answer to that, axe judges an open dialog as if it could see it.
+document.elementFromPoint = () => null;
+
 describe("Library", () => {
   it("lists every module with kind, language and licence", async () => {
     renderApp(createFakeApi(), "/library");
@@ -99,8 +103,8 @@ describe("Library", () => {
       expect(await screen.findByText("Added ASV")).toBeInTheDocument();
       expect(await screen.findByText("American Standard Version")).toBeInTheDocument();
       expect(api.state.asked).toEqual(["zip"]);
-      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-      expect(screen.queryByText("Added ASV")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: /^Dismiss/ }));
+      await waitFor(() => expect(screen.queryByText("Added ASV")).toBeNull());
     });
 
     it("asks for a folder with the second button", async () => {

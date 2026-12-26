@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
 import { Card, CardHead } from "@/components/ds/Card";
@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { ListRow } from "@/components/ds/ListRow";
 import { Progress } from "@/components/ds/Progress";
+import { toaster } from "@/components/ds/Toaster";
 import {
   useAppInfo,
   useImportModules,
@@ -123,6 +124,15 @@ export function Library() {
   const importer = useImportModules();
   const [asking, setAsking] = useState<ModuleSummary | null>(null);
 
+  // All went in: a toast says so, and the list shows the rest. Anything skipped stays on a banner.
+  const { report, dismiss } = importer;
+  const allAdded = !!report && report.imported.length > 0 && report.skipped.length === 0;
+  useEffect(() => {
+    if (!report || !allAdded) return;
+    toaster.create({ id: "import", type: "success", title: `Added ${report.imported.join(", ")}` });
+    dismiss();
+  }, [report, allAdded, dismiss]);
+
   const confirm = () => {
     if (!asking) return;
     remove.mutate(asking.id);
@@ -165,9 +175,7 @@ export function Library() {
           {importer.error.message}
         </Banner>
       ) : null}
-      {importer.report ? (
-        <ImportResult report={importer.report} onDismiss={importer.dismiss} />
-      ) : null}
+      {report && !allAdded ? <ImportResult report={report} onDismiss={dismiss} /> : null}
       {remove.isError ? (
         <Banner
           tone="danger"

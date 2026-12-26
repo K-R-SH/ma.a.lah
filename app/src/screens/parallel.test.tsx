@@ -268,7 +268,10 @@ describe("Parallel: the panes", () => {
       expect(screen.queryByRole("button", { name: "Pane 3: WEB. Change version" })).toBeNull();
       const add = screen.getByRole("button", { name: "Add version" });
       expect(add).toBeDisabled();
-      expect(screen.getByText("No room for another pane: each needs 280 px.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Why no version can be added" }));
+      expect(
+        await screen.findByText("No room for another pane: each needs 280 px."),
+      ).toBeInTheDocument();
     } finally {
       spy.mockRestore();
     }
@@ -343,7 +346,9 @@ describe("Parallel: choosing the versions", () => {
     await screen.findByRole("button", { name: "Pane 4: ASV. Change version" });
     // All four installed Bibles are shown.
     expect(screen.getByRole("button", { name: "Add version" })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Every installed Bible is already shown.");
+    await user.click(screen.getByRole("button", { name: "Why no version can be added" }));
+    expect(await screen.findByText("Every installed Bible is already shown.")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
   });
 
   it("stops at four versions even when more are installed", async () => {
@@ -353,7 +358,9 @@ describe("Parallel: choosing the versions", () => {
     renderApp(api, "/read/BSB/John/3?with=KJV,WEB,ASV");
     await opened("John 3");
     expect(screen.getByRole("button", { name: "Add version" })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Four versions is the most.");
+    await user.click(screen.getByRole("button", { name: "Why no version can be added" }));
+    expect(await screen.findByText("Four versions is the most.")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Pane 4: ASV. Change version" }));
     const dialog = await screen.findByRole("dialog", { name: "Choose a version" });
     // A version already shown cannot be chosen again.

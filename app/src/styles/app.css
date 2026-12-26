@@ -288,3 +288,10 @@ a.ml-btn--primary:hover {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
+/* The grip of a pane handle, in the middle of what is seen of its line (hooks/grip.ts). */
+.ml-grip {
+  position: absolute;
+  top: var(--grip, 50%);
+  translate: 0 -50%;
+}

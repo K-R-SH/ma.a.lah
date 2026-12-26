@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
+import { Pagination } from "@/components/ds/Pagination";
 import { useBooks } from "@/hooks/queries";
+import { PAGE } from "@/hooks/search";
 import type { Hit, ModuleSummary } from "@/ipc/types";
 import { readPath } from "@/lib/place";
 
@@ -10,19 +11,19 @@ export function Results({
   hits,
   bible,
   rtl,
-  more,
+  pages,
 }: {
   hits: Hit[];
   bible: ModuleSummary;
   rtl: boolean;
-  /** Set while there are more than are shown. */
-  more: { load: () => void; loading: boolean; count: number } | null;
+  /** Set when there is more than one page. */
+  pages: { total: number; page: number; onChange: (page: number) => void; compact: boolean } | null;
 }) {
   const books = useBooks(bible.id);
   const nameOf = (osis: string) => books.data?.find((b) => b.osis === osis)?.name ?? osis;
   return (
     <>
-      <ul className="flex list-none flex-col gap-3 p-0" aria-label="Results">
+      <ul className="flex list-none flex-col gap-3 p-0" aria-label="Results" tabIndex={-1}>
         {hits.map((hit) => {
           const { book, chapter, verse } = hit.place;
           return (
@@ -64,12 +65,15 @@ export function Results({
           );
         })}
       </ul>
-      {more ? (
-        <div className="mt-4 flex justify-center">
-          <Button onClick={more.load} disabled={more.loading}>
-            Show {more.count} more
-          </Button>
-        </div>
+      {pages ? (
+        <Pagination
+          label="Pages of results"
+          count={pages.total}
+          pageSize={PAGE}
+          page={pages.page}
+          onChange={pages.onChange}
+          compact={pages.compact}
+        />
       ) : null}
     </>
   );
