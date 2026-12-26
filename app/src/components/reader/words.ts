@@ -193,14 +193,3 @@ export function shortNumber(strongs: string): string {
   const m = /^([GHgh])0*(\d+)(.*)$/.exec(strongs);
   return m ? `${(m[1] ?? "").toUpperCase()}${m[2] ?? ""}${m[3] ?? ""}` : strongs;
 }
-
-/**
- * Numbers of the grammatical particles that stand in front of another word and are often tagged
- * with it: the Hebrew object marker and the Greek article.
- */
-const PARTICLES: readonly string[] = ["H853", "G3588"];
-
-/** The number a word opens on: its first one that is not a particle, or else its first. */
-export function contentNumber(strongs: readonly string[]): string | null {
-  return strongs.find((s) => !PARTICLES.includes(shortNumber(s))) ?? strongs[0] ?? null;
-}

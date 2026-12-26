@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { WordPanel } from "@/components/reader/WordPanel";
-import { contentNumber, findWord, type PickedWord, shortNumber } from "@/components/reader/words";
+import { findWord, type PickedWord, shortNumber } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
 
 /** Under this width the word study is one column, as on a phone; from it, two. */
@@ -20,7 +20,7 @@ export function useWordStudy(studyMarks: boolean) {
     if (!studyMarks) setPicked(null);
   }, [studyMarks]);
   const onPick = useCallback((word: PickedWord, byKeyboard: boolean) => {
-    setPicked({ word, byKeyboard, viewing: contentNumber(word.strongs) });
+    setPicked({ word, byKeyboard, viewing: word.strongs[0] ?? null });
   }, []);
   const onView = useCallback((viewing: string) => {
     setPicked((p) => p && { ...p, viewing });

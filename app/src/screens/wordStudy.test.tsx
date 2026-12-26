@@ -580,20 +580,20 @@ describe("Word study: access", () => {
 });
 
 describe("Word study: which number a word opens on", () => {
-  it("opens on the word, not on the particle tagged with it", async () => {
+  it("opens on the first tagged number, a particle or not, as STEP does", async () => {
     renderApp(createFakeApi(verse3(word("created", ["H853", "H1001"]))), "/read/BSB/John/3");
     await opened("John 3");
     await userEvent.click(screen.getByRole("button", { name: "created" }));
     const chip = (n: string) => within(card()).getByRole("button", { name: `Strong's ${n}` });
-    expect(chip("H1001")).toHaveAttribute("aria-pressed", "true");
-    expect(chip("H853")).toHaveAttribute("aria-pressed", "false");
+    expect(chip("H853")).toHaveAttribute("aria-pressed", "true");
+    expect(chip("H1001")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("marks the other words with the number on show, but not those that share a particle", async () => {
+  it("marks the other words with the number on show, and follows the choice", async () => {
     renderApp(
       createFakeApi(
         verse3(
-          word("one", ["G3588", "G509"]),
+          word("one", ["G509", "G3588"]),
           word("two", ["G0509"]),
           word("the", ["G3588"]),
           word("three", ["G26"]),
@@ -608,6 +608,10 @@ describe("Word study: which number a word opens on", () => {
     expect(button("two")).toHaveAttribute("data-state", "related");
     expect(button("the")).not.toHaveAttribute("data-state");
     expect(button("three")).not.toHaveAttribute("data-state");
+    await userEvent.click(within(card()).getByRole("button", { name: "Strong's G3588" }));
+    expect(button("the")).toHaveAttribute("data-state", "related");
+    expect(button("two")).not.toHaveAttribute("data-state");
+    await userEvent.click(within(card()).getByRole("button", { name: "Strong's G509" }));
     await userEvent.click(within(card()).getByRole("button", { name: "Close panel" }));
     expect(button("two")).not.toHaveAttribute("data-state");
   });

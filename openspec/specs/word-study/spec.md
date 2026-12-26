@@ -38,7 +38,7 @@ The app SHALL open word study when Study marks are on and the user taps a word t
 - **THEN** the word is no longer marked and the text is where it was
 
 ### Requirement: Strong's number and headword
-The panel SHALL show the tapped word as written, every Strong's number the word carries (as `G509` or `H430`, without leading zeros whichever form the module uses), and the headword and transliteration of the chosen number, and MUST show at once the lexicon entry of the first number that is not a grammatical particle (the Hebrew object marker H853, the Greek article G3588), or of the first number when all are. When a word carries several numbers, the user MUST be able to choose between them.
+The panel SHALL show the tapped word as written, every Strong's number the word carries (as `G509` or `H430`, without leading zeros whichever form the module uses), and the headword and transliteration of the chosen number, and MUST show the lexicon entry of the first number at once, as STEP does. When a word carries several numbers, the user MUST be able to choose between them.
 
 #### Scenario: Word with data
 - **WHEN** the user taps a Greek word tagged G509
@@ -47,10 +47,6 @@ The panel SHALL show the tapped word as written, every Strong's number the word 
 #### Scenario: Several numbers
 - **WHEN** the tapped word carries two Strong's numbers
 - **THEN** both are shown as choices, the first is chosen, and choosing the second shows its entry
-
-#### Scenario: Particle first
-- **WHEN** the tapped word carries H853 and H1254
-- **THEN** both are shown as choices in that order, and H1254 is chosen
 
 #### Scenario: Padded numbers
 - **WHEN** a module tags a word `H07225` and another tags it `H7225`
