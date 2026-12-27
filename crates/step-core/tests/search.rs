@@ -485,7 +485,25 @@ fn words_mode_syntax_equals_a_scan() {
     let next = |w: &[String], a: &str, b: &str| w.windows(2).any(|p| p[0] == a && p[1] == b);
     let starts = |w: &[String], s: &str| w.iter().any(|w| w.starts_with(s));
     type Rule<'a> = Box<dyn Fn(&[String]) -> bool + 'a>;
-    let cases: [(&str, Rule<'_>); 9] = [
+    let cases: [(&str, Rule<'_>); 12] = [
+        (
+            "God -of-Go*",
+            Box::new(|w| {
+                has(w, "god") && !w.windows(2).any(|p| p[0] == "of" && p[1].starts_with("go"))
+            }),
+        ),
+        (
+            "loved OR of-God world",
+            Box::new(|w| (has(w, "loved") || next(w, "of", "god")) && has(w, "world")),
+        ),
+        (
+            "the-wor*d OR loved",
+            Box::new(|w| {
+                has(w, "loved")
+                    || w.windows(2)
+                        .any(|p| p[0] == "the" && p[1].starts_with("wor") && p[1].ends_with('d'))
+            }),
+        ),
         (
             "\"the world\" OR \"of God\" loved",
             Box::new(|w| (next(w, "the", "world") || next(w, "of", "god")) && has(w, "loved")),

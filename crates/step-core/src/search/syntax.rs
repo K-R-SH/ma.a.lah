@@ -18,6 +18,9 @@ use crate::error::{Error, ErrorCode, Result};
 const QUOTES: [char; 3] = ['"', '“', '”'];
 /// How many letters an item with a `*` needs, so that it does not match nearly every word.
 const LETTERS: usize = 2;
+/// How long a `*` word may be: far longer than any word, far shorter than a pattern that does not
+/// compile.
+const LONGEST_STARRED: usize = 100;
 
 /// One thing to find in a verse. The words in it are folded.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,8 +28,8 @@ pub(crate) enum Item {
     Word(String),
     /// A word with a `*`, as the parts around each `*`.
     Wild(Vec<String>),
-    /// Two or more words, next to each other.
-    Phrase(Vec<String>),
+    /// Two or more words or `*` words, next to each other.
+    Phrase(Vec<Item>),
 }
 
 /// Items of which a verse needs one, or, when `excluded`, must have none.
@@ -129,6 +132,9 @@ fn items(typed: &Typed) -> Result<Vec<Item>> {
             if !word.contains('*') {
                 return Ok(Item::Word(word));
             }
+            if word.chars().count() > LONGEST_STARRED {
+                return Err(bad("That * word is too long. Write a shorter part of it."));
+            }
             if word.chars().filter(|c| c.is_alphanumeric()).count() < LETTERS {
                 return Err(bad(
                     "* needs two letters beside it. It also does not work inside quotes.",
@@ -139,19 +145,40 @@ fn items(typed: &Typed) -> Result<Vec<Item>> {
         .collect()
 }
 
-/// Words that have to stand together, as one item.
-fn together(mut items: Vec<Item>) -> Vec<Item> {
-    let words: Vec<String> = items
-        .iter()
-        .filter_map(|i| match i {
-            Item::Word(w) => Some(w.clone()),
-            _ => None,
-        })
-        .collect();
-    if words.len() > 1 && words.len() == items.len() {
-        items = vec![Item::Phrase(words)];
+/// What was typed, read as far as can be without its neighbours.
+enum Token {
+    Or,
+    Run {
+        excluded: bool,
+        quoted: bool,
+        text: String,
+        items: Vec<Item>,
+    },
+}
+
+/// The operators and the runs that hold something to find.
+fn read(query: &str) -> Result<Vec<Token>> {
+    let mut out = Vec::new();
+    for typed in split(query) {
+        let operator = !typed.quoted && !typed.excluded;
+        if operator && typed.text == "AND" {
+            continue;
+        }
+        if operator && typed.text == "OR" {
+            out.push(Token::Or);
+            continue;
+        }
+        let items = items(&typed)?;
+        if !items.is_empty() {
+            out.push(Token::Run {
+                excluded: typed.excluded,
+                quoted: typed.quoted,
+                text: typed.text,
+                items,
+            });
+        }
     }
-    items
+    Ok(out)
 }
 
 /// The clauses of a Words mode query; none when there is nothing to look for.
@@ -162,49 +189,47 @@ pub(crate) fn parse(query: &str) -> Result<Vec<Clause>> {
     let mut left_out = None;
     // An `OR` waiting for the word on its right.
     let mut either = false;
-    // Whether the item before can stand on the left of an `OR`.
+    // Whether the token before can stand on the left of an `OR`.
     let mut joinable = false;
-    for typed in split(query) {
-        let operator = !typed.quoted && !typed.excluded;
-        if operator && typed.text == "AND" {
-            continue;
-        }
-        if operator && typed.text == "OR" {
+    let mut tokens = read(query)?.into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        let Token::Run {
+            excluded,
+            quoted,
+            text,
+            mut items,
+        } = token
+        else {
             if !joinable {
                 return Err(lonely());
             }
             either = true;
             joinable = false;
             continue;
+        };
+        if either && excluded {
+            return Err(bad(
+                "OR cannot join a word that is left out. Give each its own -, without OR.",
+            ));
         }
-        let mut found = items(&typed)?;
-        if found.is_empty() {
-            continue;
+        if excluded && left_out.is_none() {
+            left_out = Some(text);
         }
-        if typed.excluded && left_out.is_none() {
-            left_out = Some(typed.text.clone());
-        }
-        if typed.quoted || typed.excluded || either {
-            found = together(found);
+        // Words held together by punctuation stay together wherever one of them alone would
+        // change what is asked. Plain required ones are each required, as without the syntax.
+        let joined = matches!(tokens.peek(), Some(Token::Or));
+        if items.len() > 1 && (quoted || excluded || either || joined) {
+            items = vec![Item::Phrase(items)];
         }
         joinable = true;
-        if either {
-            if typed.excluded {
-                return Err(lonely());
-            }
-            if let Some(clause) = clauses.last_mut() {
-                clause.any.append(&mut found);
-            }
-            either = false;
-        } else {
-            // Plain words held together by punctuation are each required, as without the syntax.
-            for item in found {
-                clauses.push(Clause {
-                    excluded: typed.excluded,
-                    any: vec![item],
-                });
-            }
+        match clauses.last_mut() {
+            Some(clause) if either => clause.any.append(&mut items),
+            _ => clauses.extend(items.into_iter().map(|item| Clause {
+                excluded,
+                any: vec![item],
+            })),
         }
+        either = false;
     }
     if either {
         return Err(lonely());
@@ -227,7 +252,7 @@ mod tests {
         Item::Word(w.to_owned())
     }
     fn phrase(w: &[&str]) -> Item {
-        Item::Phrase(w.iter().map(|w| (*w).to_owned()).collect())
+        Item::Phrase(w.iter().map(|w| word(w)).collect())
     }
     fn wild(w: &[&str]) -> Item {
         Item::Wild(w.iter().map(|w| (*w).to_owned()).collect())
@@ -334,14 +359,32 @@ mod tests {
     }
 
     #[test]
+    fn punctuation_holds_words_together_beside_or_and_with_a_star() {
+        let well = phrase(&["well", "being"]);
+        assert_eq!(
+            read("love OR well-being"),
+            [need(&[word("love"), well.clone()])]
+        );
+        assert_eq!(read("well-being OR love"), [need(&[well, word("love")])]);
+        let starred = Item::Phrase(vec![word("well"), wild(&["bein", ""])]);
+        assert_eq!(
+            read("love -well-bein*")[1],
+            not(std::slice::from_ref(&starred))
+        );
+        assert_eq!(read("love OR well-bein*"), [need(&[word("love"), starred])]);
+    }
+
+    #[test]
     fn what_cannot_be_read_says_why() {
         assert!(refusal("-world").starts_with("Add a word to look for. -world "));
-        for q in ["OR hope", "faith OR", "faith OR OR hope", "faith OR -hope"] {
+        for q in ["OR hope", "faith OR", "faith OR OR hope"] {
             assert!(
                 refusal(q).starts_with("OR needs a word on each side"),
                 "{q}"
             );
         }
+        assert!(refusal("earth -light OR -darkness").starts_with("OR cannot join"));
+        assert!(refusal(&format!("{}*", "a".repeat(1000))).starts_with("That * word is too long"));
         for q in ["a*", "*", "love s*"] {
             assert!(refusal(q).starts_with("* needs two letters"), "{q}");
         }

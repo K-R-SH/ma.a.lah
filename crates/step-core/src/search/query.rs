@@ -7,7 +7,9 @@ use std::ops::Range;
 use jsword_rs::passage::Passage;
 use jsword_rs::versification::{Testament, Versification};
 use tantivy::collector::{DocSetCollector, TopDocs};
-use tantivy::query::{BooleanQuery, Occur, PhraseQuery, Query, RegexQuery, TermQuery};
+use tantivy::query::{
+    BooleanQuery, Occur, PhraseQuery, Query, RegexPhraseQuery, RegexQuery, TermQuery,
+};
 use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::{DocAddress, Index, Searcher, Term};
 
@@ -109,10 +111,34 @@ impl Sought {
         let item = |item: &Item| -> Result<Box<dyn Query>> {
             Ok(match item {
                 Item::Word(w) => term(f.text, w),
-                Item::Phrase(w) => phrase(w),
-                // The parts hold letters, marks and apostrophes, which mean only themselves.
                 Item::Wild(parts) => {
-                    Box::new(RegexQuery::from_pattern(&parts.join(".*"), f.text).map_err(failed)?)
+                    Box::new(RegexQuery::from_pattern(&pattern(parts), f.text).map_err(failed)?)
+                }
+                Item::Phrase(held) => {
+                    let words: Vec<String> = held
+                        .iter()
+                        .filter_map(|i| match i {
+                            Item::Word(w) => Some(w.clone()),
+                            _ => None,
+                        })
+                        .collect();
+                    if words.len() == held.len() {
+                        phrase(&words)
+                    } else {
+                        let patterns = held
+                            .iter()
+                            .map(|i| match i {
+                                Item::Wild(parts) => pattern(parts),
+                                Item::Word(w) => literal(w),
+                                // A run of words is never held inside another.
+                                Item::Phrase(_) => String::new(),
+                            })
+                            .collect();
+                        let mut query = RegexPhraseQuery::new(f.text, patterns);
+                        // However many words fit: running over would read as a damaged index.
+                        query.set_max_expansions(u32::MAX);
+                        Box::new(query)
+                    }
                 }
             })
         };
@@ -149,8 +175,12 @@ impl Sought {
                 .map(|run| run[0].start..run[run.len() - 1].end)
                 .collect()
         };
-        let single = |fit: &dyn Fn(&str) -> bool| -> Vec<Range<usize>> {
-            words.iter().filter(|w| fit(&w.folded)).map(range).collect()
+        let held = |sought: &[Item]| -> Vec<Range<usize>> {
+            words
+                .windows(sought.len())
+                .filter(|run| run.iter().zip(sought).all(|(w, item)| is(item, &w.folded)))
+                .map(|run| run[0].start..run[run.len() - 1].end)
+                .collect()
         };
         match self {
             Sought::Words(clauses) => {
@@ -159,9 +189,12 @@ impl Sought {
                     .filter(|c| !c.excluded)
                     .flat_map(|c| &c.any)
                     .flat_map(|item| match item {
-                        Item::Word(sought) => single(&|w| w == sought),
-                        Item::Wild(parts) => single(&|w| syntax::fits(parts, w)),
-                        Item::Phrase(sought) => runs(sought),
+                        Item::Phrase(sought) => held(sought),
+                        one => words
+                            .iter()
+                            .filter(|w| is(one, &w.folded))
+                            .map(range)
+                            .collect(),
                     })
                     .collect();
                 found.sort_by_key(|r| r.start);
@@ -180,6 +213,36 @@ impl Sought {
                 .collect(),
         }
     }
+}
+
+/// Whether a folded word is the one an item of one word asks for.
+fn is(item: &Item, word: &str) -> bool {
+    match item {
+        Item::Word(sought) => sought == word,
+        Item::Wild(parts) => syntax::fits(parts, word),
+        Item::Phrase(_) => false,
+    }
+}
+
+/// A word as a pattern that matches only itself.
+fn literal(word: &str) -> String {
+    let mut out = String::new();
+    for c in word.chars() {
+        if r"\.+*?()|[]{}^$".contains(c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// The pattern of a `*` word.
+fn pattern(parts: &[String]) -> String {
+    parts
+        .iter()
+        .map(|p| literal(p))
+        .collect::<Vec<_>>()
+        .join(".*")
 }
 
 /// Whether a word tagged `tag` carries the number looked for: without a letter, any extension of

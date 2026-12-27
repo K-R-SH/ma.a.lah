@@ -110,7 +110,8 @@ interface FakeClause {
 }
 
 function add(clauses: FakeClause[], either: boolean, excluded: boolean, item: FakeItem): void {
-  if (either && excluded) throw lonely();
+  if (either && excluded)
+    throw bad("OR cannot join a word that is left out. Give each its own -, without OR.");
   if (either) clauses.at(-1)?.any.push(item);
   else clauses.push({ excluded, any: [item] });
 }
