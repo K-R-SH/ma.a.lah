@@ -3,11 +3,11 @@ import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
 import { Card, CardHead } from "@/components/ds/Card";
 import { Chip } from "@/components/ds/Chip";
-import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { ListRow } from "@/components/ds/ListRow";
 import { Progress } from "@/components/ds/Progress";
 import { toaster } from "@/components/ds/Toaster";
+import { useKeepFocus } from "@/hooks/keepFocus";
 import {
   useAppInfo,
   useImportModules,
@@ -23,6 +23,12 @@ import type {
   ModuleSummary,
   SkipReason,
 } from "@/ipc/types";
+import { languageName } from "@/lib/language";
+import { Available } from "./library/Available";
+import { NoticeDialog, RemoveDialog, UpdateDialog } from "./library/Dialogs";
+import { Downloading } from "./library/Download";
+import { Repositories } from "./library/Repositories";
+import { type Update, useRemote } from "./library/remote";
 
 const KIND_LABEL: Record<ModuleKind, string> = {
   bible: "Bible",
@@ -39,38 +45,27 @@ const KIND_GROUPS: [ModuleKind, string][] = [
   ["other", "Other"],
 ];
 
-// Browsers have no names for some codes SWORD modules use.
-const LANGUAGE_NAMES: Record<string, string> = {
-  grc: "Greek",
-  heb: "Hebrew",
-  he: "Hebrew",
-  hbo: "Hebrew",
-};
+export { languageName };
 
-export function languageName(code: string): string {
-  const known = LANGUAGE_NAMES[code.toLowerCase()];
-  if (known) return known;
-  try {
-    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
-
-function describe(m: ModuleSummary): string {
+function describe(m: ModuleSummary, update?: Update): string {
   const parts = [KIND_LABEL[m.kind], languageName(m.language), m.licence ?? "No licence stated"];
   if (m.needsKey) parts.push("Needs a key to be read");
   if (m.removeBlock) parts.push(m.removeBlock.message);
+  if (update)
+    parts.push(
+      `Version ${update.entry.installedVersion} → ${update.entry.version} on ${update.repository.name}`,
+    );
   return parts.join(" · ");
 }
 
-function ModuleGroups({
-  modules,
-  onRemove,
-}: {
-  modules: ModuleSummary[];
+interface RowActions {
+  updates: Map<string, Update>;
+  download: ReturnType<typeof useRemote>["download"];
+  onUpdate: (m: ModuleSummary, update: Update) => void;
   onRemove: (m: ModuleSummary) => void;
-}) {
+}
+
+function ModuleGroups({ modules, ...actions }: { modules: ModuleSummary[] } & RowActions) {
   return KIND_GROUPS.map(([kind, title]) => {
     const group = modules.filter((m) => m.kind === kind);
     if (group.length === 0) return null;
@@ -78,26 +73,55 @@ function ModuleGroups({
       <section key={kind} aria-label={title}>
         <h3 className="module-group">{title}</h3>
         {group.map((m) => (
-          <ModuleRow key={m.id} m={m} onRemove={onRemove} />
+          <ModuleRow key={m.id} m={m} {...actions} />
         ))}
       </section>
     );
   });
 }
 
-function ModuleRow({ m, onRemove }: { m: ModuleSummary; onRemove: (m: ModuleSummary) => void }) {
+function ModuleRow({
+  m,
+  updates,
+  download,
+  onUpdate,
+  onRemove,
+}: { m: ModuleSummary } & RowActions) {
+  const update = updates.get(m.id);
+  const running = download.running;
+  const updating = !!update && running?.id === m.id;
   return (
     <ListRow
+      className="module-row"
       title={m.description}
-      meta={describe(m)}
+      meta={describe(m, update)}
       trailing={
         <div className="row-actions">
           {m.included ? <Chip tone="warn">Included</Chip> : null}
           {m.required ? <Chip tone="warn">Required</Chip> : null}
           {m.needsKey ? <Chip tone="warn">Needs a key</Chip> : null}
+          {update ? <Chip tone="warn">Update</Chip> : null}
+          {updating ? (
+            <Downloading
+              name={m.description}
+              percent={download.percent}
+              onCancel={download.cancel}
+            />
+          ) : update ? (
+            <Button
+              size="sm"
+              variant="primary"
+              icon="download"
+              disabled={!!running}
+              aria-label={`Update ${m.description}`}
+              onClick={() => onUpdate(m, update)}
+            >
+              Update
+            </Button>
+          ) : null}
           <Button
             size="sm"
-            disabled={!m.canRemove}
+            disabled={!m.canRemove || updating}
             aria-label={`Remove ${m.description}`}
             onClick={() => onRemove(m)}
           >
@@ -146,33 +170,21 @@ function ImportResult({ report, onDismiss }: { report: ImportReport; onDismiss: 
   );
 }
 
-export function Library() {
-  const modules = useModules();
-  const info = useAppInfo();
-  const install = useInstallState();
-  const remove = useRemoveModule();
-  const importer = useImportModules();
-  const [asking, setAsking] = useState<ModuleSummary | null>(null);
+const added = (report: ImportReport) => report.imported.length > 0 && report.skipped.length === 0;
 
-  // All went in: a toast says so, and the list shows the rest. Anything skipped stays on a banner.
+/** What is going on with the library, and what went wrong. */
+function Notices({
+  install,
+  importer,
+  remove,
+}: {
+  install: ReturnType<typeof useInstallState>;
+  importer: ReturnType<typeof useImportModules>;
+  remove: ReturnType<typeof useRemoveModule>;
+}) {
   const { report, dismiss } = importer;
-  const allAdded = !!report && report.imported.length > 0 && report.skipped.length === 0;
-  useEffect(() => {
-    if (!report || !allAdded) return;
-    toaster.create({ id: "import", type: "success", title: `Added ${report.imported.join(", ")}` });
-    dismiss();
-  }, [report, allAdded, dismiss]);
-
-  const confirm = () => {
-    if (!asking) return;
-    remove.mutate(asking.id);
-    setAsking(null);
-  };
-
   return (
-    <div className="page">
-      <h1 className="page__title">Library</h1>
-
+    <>
       {install.running && install.progress ? (
         <Progress
           className="mb-5"
@@ -205,7 +217,7 @@ export function Library() {
           {importer.error.message}
         </Banner>
       ) : null}
-      {report && !allAdded ? <ImportResult report={report} onDismiss={dismiss} /> : null}
+      {report && !added(report) ? <ImportResult report={report} onDismiss={dismiss} /> : null}
       {remove.isError ? (
         <Banner
           tone="danger"
@@ -220,34 +232,114 @@ export function Library() {
           {toIpcError(remove.error).message}
         </Banner>
       ) : null}
+    </>
+  );
+}
+
+export function Library() {
+  const modules = useModules();
+  const info = useAppInfo();
+  const install = useInstallState();
+  const remove = useRemoveModule();
+  const importer = useImportModules();
+  const [asking, setAsking] = useState<ModuleSummary | null>(null);
+
+  const remote = useRemote();
+  const installedFocus = useKeepFocus();
+  const availableFocus = useKeepFocus();
+  const { download } = remote;
+  const [updating, setUpdating] = useState<{ m: ModuleSummary; update: Update } | null>(null);
+
+  // All went in: a toast says so, and the list shows the rest. Anything skipped stays on a banner.
+  const { report, dismiss } = importer;
+  const allAdded = !!report && added(report);
+  useEffect(() => {
+    if (!report || !allAdded) return;
+    toaster.create({ id: "import", type: "success", title: `Added ${report.imported.join(", ")}` });
+    dismiss();
+  }, [report, allAdded, dismiss]);
+
+  const confirm = () => {
+    if (!asking) return;
+    remove.mutate(asking.id);
+    setAsking(null);
+  };
+
+  return (
+    <div className="page">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className="page__title">Library</h1>
+        <Button
+          icon="download"
+          disabled={remote.enabled.length === 0 || remote.lists.asking.length > 0}
+          onClick={() => remote.refresh(remote.enabled.map((r) => r.id))}
+        >
+          Check for updates
+        </Button>
+      </div>
+
+      <Notices install={install} importer={importer} remove={remove} />
 
       <div className="page__cols">
         <div className="page__main">
-          <Card flush aria-label="Installed">
-            <CardHead>Installed</CardHead>
-            {modules.isPending ? (
-              <p className="module-note" role="status">
-                Loading the library…
+          <div {...installedFocus}>
+            <Card flush aria-label="Installed">
+              <CardHead>Installed</CardHead>
+              {modules.isPending ? (
+                <p className="module-note" role="status">
+                  Loading the library…
+                </p>
+              ) : modules.isError ? (
+                <div style={{ padding: "0 18px 18px" }}>
+                  <Banner tone="danger" title="The library could not be read">
+                    {toIpcError(modules.error).message}
+                  </Banner>
+                </div>
+              ) : modules.data.length === 0 ? (
+                <p className="module-note">No modules are installed.</p>
+              ) : (
+                <ModuleGroups
+                  modules={modules.data}
+                  updates={remote.updates}
+                  download={download}
+                  onUpdate={(m, update) => setUpdating({ m, update })}
+                  onRemove={setAsking}
+                />
+              )}
+              <p className="module-note">
+                Included modules come with the app. The lexicons are required. A Bible can be
+                removed while another Bible remains.
               </p>
-            ) : modules.isError ? (
-              <div style={{ padding: "0 18px 18px" }}>
-                <Banner tone="danger" title="The library could not be read">
-                  {toIpcError(modules.error).message}
-                </Banner>
-              </div>
-            ) : modules.data.length === 0 ? (
-              <p className="module-note">No modules are installed.</p>
-            ) : (
-              <ModuleGroups modules={modules.data} onRemove={setAsking} />
-            )}
-            <p className="module-note">
-              Included modules come with the app. The lexicons are required. A Bible can be removed
-              while another Bible remains.
-            </p>
-          </Card>
+            </Card>
+          </div>
+          <div {...availableFocus}>
+            <Available
+              repositories={remote.enabled}
+              catalogs={remote.saved.catalogs}
+              loading={remote.loading}
+              asking={remote.lists.asking}
+              unreached={remote.lists.unreached}
+              download={download}
+              onRefresh={remote.refresh}
+              onDownload={({ repository, entry }) =>
+                remote.start({
+                  repository: repository.id,
+                  id: entry.id,
+                  name: entry.description,
+                  update: false,
+                })
+              }
+            />
+          </div>
         </div>
 
-        <aside className="page__aside" aria-label="Import a module">
+        <aside className="page__aside" aria-label="Repositories and import">
+          <Repositories
+            repositories={remote.all}
+            onEnable={remote.enable}
+            onRemove={remote.remove}
+            onAdd={remote.add}
+          />
           <Card aria-label="Import a module">
             <div>
               <h2 className="label" style={{ marginBottom: 12 }}>
@@ -270,8 +362,8 @@ export function Library() {
                 </div>
               </div>
               <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
-                Modules already in the library are not replaced. Nothing is added if the file is
-                damaged or unsafe.
+                Importing needs no internet. Modules already in the library are not replaced, and
+                nothing is added if the file is damaged or unsafe.
               </p>
             </div>
           </Card>
@@ -283,25 +375,27 @@ export function Library() {
         </aside>
       </div>
 
+      {remote.waiting ? <NoticeDialog onAccept={remote.accept} onClose={remote.decline} /> : null}
+      {updating ? (
+        <UpdateDialog
+          module={updating.m}
+          update={updating.update}
+          onClose={() => setUpdating(null)}
+          onUpdate={() => {
+            const { m, update } = updating;
+            setUpdating(null);
+            remote.start({
+              repository: update.repository.id,
+              id: m.id,
+              name: m.description,
+              update: true,
+            });
+          }}
+        />
+      ) : null}
+
       {asking ? (
-        <Dialog
-          title={`Remove ${asking.description}?`}
-          onClose={() => setAsking(null)}
-          actions={
-            <>
-              <Button onClick={() => setAsking(null)}>Cancel</Button>
-              <Button variant="danger" onClick={confirm}>
-                Remove
-              </Button>
-            </>
-          }
-        >
-          <p>
-            Its files are deleted from this device.
-            {asking.included ? " It comes with the app, but it will not be added again." : ""} You
-            can add it again by importing the module.
-          </p>
-        </Dialog>
+        <RemoveDialog module={asking} onRemove={confirm} onClose={() => setAsking(null)} />
       ) : null}
     </div>
   );

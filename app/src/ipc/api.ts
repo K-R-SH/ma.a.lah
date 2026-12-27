@@ -2,7 +2,9 @@ import type {
   AppError,
   AppInfo,
   BookInfo,
+  Catalog,
   Chapter,
+  DownloadProgress,
   ErrorCode,
   ImportProgress,
   ImportReport,
@@ -16,6 +18,8 @@ import type {
   ParallelChapter,
   Place,
   ReadingState,
+  Repository,
+  RepositoryList,
   SearchQuery,
   SearchResults,
   Settings,
@@ -37,6 +41,22 @@ export interface Api {
   importModules(kind: ImportSource): Promise<ImportReport | null>;
   /** Progress of an import. Returns a function that stops listening. */
   onImportProgress(listener: (p: ImportProgress) => void): Promise<() => void>;
+  /** The module repositories, and whether the notice before the first request was accepted. */
+  listRepositories(): Promise<RepositoryList>;
+  /** The user has read the notice: requests may be sent from now on. */
+  acceptNetworkNotice(): Promise<void>;
+  addRepository(name: string, catalogUrl: string, packageUrl: string): Promise<Repository>;
+  setRepositoryEnabled(id: string, enabled: boolean): Promise<void>;
+  removeRepository(id: string): Promise<void>;
+  /** What a repository offers; asks the network when `refresh` is set or nothing is saved. */
+  getCatalog(repository: string, refresh: boolean): Promise<Catalog>;
+  /** What it offered when last asked, or `null`. Sends nothing. */
+  getSavedCatalog(repository: string): Promise<Catalog | null>;
+  /** Install or update a module. One download runs at a time. */
+  downloadModule(repository: string, id: string): Promise<void>;
+  cancelDownload(): Promise<void>;
+  /** Progress of the download. Returns a function that stops listening. */
+  onDownloadProgress(listener: (p: DownloadProgress) => void): Promise<() => void>;
   /** The books of a version, in its own order. */
   listBooks(module: string): Promise<BookInfo[]>;
   /** One chapter of a version, ready to draw. */

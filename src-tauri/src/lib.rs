@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use step_core::{
-    library::InstallProgress, AppInfo, BookInfo, Chapter, Dirs, Error, ErrorCode, ImportProgress,
-    ImportReport, IndexEvent, IndexStatus, InstallStatus, LexiconEntry, ModuleSummary, Morphology,
-    ParallelChapter, Place, ReadingState, SearchQuery, SearchResults, Settings, StepCore,
-    StrongsCount,
+    library::InstallProgress, AppInfo, BookInfo, Catalog, Chapter, Dirs, DownloadProgress, Error,
+    ErrorCode, ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus, LexiconEntry,
+    ModuleSummary, Morphology, ParallelChapter, Place, ReadingState, Repository, RepositoryList,
+    SearchQuery, SearchResults, Settings, StepCore, StrongsCount,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -34,6 +34,7 @@ pub trait Host: Send + Sync {
     /// The chosen path, or `None` when the user cancelled.
     fn pick(&self, kind: SourceKind) -> Option<PathBuf>;
     fn import_progress(&self, progress: &ImportProgress);
+    fn download_progress(&self, progress: &DownloadProgress);
 }
 
 struct TauriHost<R: Runtime>(AppHandle<R>);
@@ -41,6 +42,10 @@ struct TauriHost<R: Runtime>(AppHandle<R>);
 impl<R: Runtime> Host for TauriHost<R> {
     fn import_progress(&self, progress: &ImportProgress) {
         let _ = self.0.emit("import-progress", progress);
+    }
+
+    fn download_progress(&self, progress: &DownloadProgress) {
+        let _ = self.0.emit("download-progress", progress);
     }
 
     fn pick(&self, kind: SourceKind) -> Option<PathBuf> {
@@ -109,6 +114,101 @@ fn pick_and_import(
             .map(Some),
         None => Ok(None),
     }
+}
+
+#[tauri::command]
+async fn list_repositories(state: State<'_, AppState>) -> Result<RepositoryList, Error> {
+    Ok(state.core.repositories.list())
+}
+
+/// The user has read the notice: requests may be sent from now on.
+#[tauri::command]
+async fn accept_network_notice(state: State<'_, AppState>) -> Result<(), Error> {
+    state.core.repositories.accept_notice()
+}
+
+#[tauri::command]
+async fn add_repository(
+    state: State<'_, AppState>,
+    name: String,
+    catalog_url: String,
+    package_url: String,
+) -> Result<Repository, Error> {
+    state
+        .core
+        .repositories
+        .add(&name, &catalog_url, &package_url)
+}
+
+#[tauri::command]
+async fn set_repository_enabled(
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> Result<(), Error> {
+    state.core.repositories.set_enabled(&id, enabled)
+}
+
+#[tauri::command]
+async fn remove_repository(state: State<'_, AppState>, id: String) -> Result<(), Error> {
+    state.core.repositories.remove(&id)
+}
+
+/// What a repository offers. Uses its saved list unless `refresh` is set or there is none.
+#[tauri::command]
+async fn get_catalog(
+    state: State<'_, AppState>,
+    repository: String,
+    refresh: bool,
+) -> Result<Catalog, Error> {
+    let core = state.core.clone();
+    blocking(move || {
+        core.repositories
+            .catalog(&core.library, &repository, refresh)
+    })
+    .await
+}
+
+/// What a repository offered when last asked. Sends nothing.
+#[tauri::command]
+async fn get_saved_catalog(
+    state: State<'_, AppState>,
+    repository: String,
+) -> Result<Option<Catalog>, Error> {
+    let core = state.core.clone();
+    blocking(move || core.repositories.saved_catalog(&core.library, &repository)).await
+}
+
+/// Install or update a module from a repository, with `download-progress` events.
+#[tauri::command]
+async fn download_module(
+    state: State<'_, AppState>,
+    repository: String,
+    id: String,
+) -> Result<(), Error> {
+    let core = state.core.clone();
+    let host = state.host.clone();
+    blocking(move || {
+        core.repositories
+            .download(&core.library, &repository, &id, |p| {
+                host.download_progress(&p)
+            })
+    })
+    .await
+}
+
+#[tauri::command]
+fn cancel_download(state: State<'_, AppState>) {
+    state.core.repositories.cancel_download();
+}
+
+/// Run work that reads the network or many files off the threads that answer the window.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<T, Error> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| Error::new(ErrorCode::Io, format!("The work stopped unexpectedly: {e}")))?
 }
 
 /// The books of a version, in its own order, for the pickers.
@@ -305,7 +405,16 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         read_search_range,
         index_status,
         ensure_index,
-        count_strongs
+        count_strongs,
+        list_repositories,
+        accept_network_notice,
+        add_repository,
+        set_repository_enabled,
+        remove_repository,
+        get_catalog,
+        get_saved_catalog,
+        download_module,
+        cancel_download
     ])
 }
 

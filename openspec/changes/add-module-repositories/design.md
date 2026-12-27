@@ -75,9 +75,9 @@ The journal also says whether new files have started to arrive, so that undoing 
 
 ## Interface between core and UI
 
-New types in `step-core`: `Repository`, `Catalog`, `CatalogEntry`, `CatalogState`, `DownloadProgress`. `ModuleSummary` does not change: the screen joins updates to installed rows by id.
+New types in `step-core`: `Repository`, `Catalog`, `CatalogEntry`, `CatalogState`, `DownloadProgress`. `ModuleSummary` does not change: the screen joins updates to installed rows by id, and a catalog entry with an update carries `installed_version`.
 
-Commands: `list_repositories`, `accept_network_notice`, `add_repository`, `set_repository_enabled`, `remove_repository`, `get_catalog(repository, refresh)`, `download_module(repository, id)` (installs or updates), `cancel_download`, and event `download-progress`.
+Commands: `list_repositories`, `accept_network_notice`, `add_repository`, `set_repository_enabled`, `remove_repository`, `get_catalog(repository, refresh)`, `get_saved_catalog(repository)` (never sends a request; the screen opens with it), `download_module(repository, id)` (installs or updates), `cancel_download`, and event `download-progress`.
 
 New error codes: `repository_unreachable`, `bad_catalog`, `download_failed`, `download_mismatch`, `download_cancelled`, `busy`, `invalid_repository`, `notice_required`.
 

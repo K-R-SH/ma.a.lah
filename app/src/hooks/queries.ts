@@ -16,6 +16,10 @@ import type {
 export const keys = {
   settings: ["settings"] as const,
   modules: ["modules"] as const,
+  repositories: ["repositories"] as const,
+  /** The saved lists of the repositories, which say what is installed too. */
+  catalogs: ["catalog"] as const,
+  catalog: (repository: string) => ["catalog", repository] as const,
   appInfo: ["appInfo"] as const,
   reading: ["reading"] as const,
   books: (module: string) => ["books", module] as const,
@@ -84,6 +88,7 @@ export function useRemoveModule() {
     mutationFn: (id: string) => api.removeModule(id),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.modules });
+      qc.invalidateQueries({ queryKey: keys.catalogs });
       // Nothing read from the removed module, or the place that names it, may be shown again.
       for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["books"]])
         qc.removeQueries({ queryKey });
@@ -107,6 +112,7 @@ export function useImportModules() {
     onSettled: () => {
       setProgress(null);
       qc.invalidateQueries({ queryKey: keys.modules });
+      qc.invalidateQueries({ queryKey: keys.catalogs });
       // A lexicon or a morphology module that came or went changes what a word can say.
       qc.invalidateQueries({ queryKey: keys.study });
       qc.invalidateQueries({ queryKey: keys.found });
