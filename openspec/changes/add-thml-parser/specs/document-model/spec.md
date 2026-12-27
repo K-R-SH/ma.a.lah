@@ -9,6 +9,10 @@ The library SHALL parse ThML text from commentary modules into the same document
 - **WHEN** a ThML entry contains a scripture reference element
 - **THEN** the tree holds a reference node whose target is that verse or range
 
+#### Scenario: Reference relative to the entry
+- **WHEN** the entry of Genesis 1:14 holds a reference written `8:22; 9:13`
+- **THEN** the targets are Genesis 8:22 and Genesis 9:13
+
 #### Scenario: Malformed ThML
-- **WHEN** an entry has an element that is never closed
-- **THEN** a tree is still returned, and the problem is recorded as a warning
+- **WHEN** an entry has an element that is never closed, or text that looks like a tag and is not one
+- **THEN** a tree is still returned with its references, and the problem is recorded as a warning

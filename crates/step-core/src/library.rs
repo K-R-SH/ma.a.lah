@@ -7,13 +7,16 @@ use std::sync::{Arc, Mutex, OnceLock};
 use jsword_rs::conf::BookType;
 use jsword_rs::module::{discover, ModuleInfo};
 use jsword_rs::storage::FsStorage;
+use jsword_rs::sword::{unreadable, Unreadable};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::bundled::{self, Manifest, REQUIRED_IDS};
+use crate::bundled::{self, Folder, Manifest, ModuleFiles, REQUIRED_IDS};
 use crate::error::{Error, ErrorCode, Result};
 use crate::import::{self, ImportProgress, ImportReport, Limits};
 use crate::reading::Handle;
+use crate::replace;
+use crate::repository::version;
 use crate::settings::SettingsStore;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -80,6 +83,8 @@ pub struct InstallStatus {
 pub enum Change<'a> {
     /// This module's files are about to be deleted.
     Removing(&'a str),
+    /// The user removed this module. An update is not a removal, though it sends `Removing`.
+    Removed(&'a str),
     /// The installed modules may have changed.
     Done,
 }
@@ -122,6 +127,8 @@ impl Library {
         bundled_dir: Option<PathBuf>,
         settings: Arc<SettingsStore>,
     ) -> Library {
+        // An update that was cut short is undone before anything reads the library.
+        replace::recover(&root);
         Library {
             root,
             bundled_dir,
@@ -225,6 +232,7 @@ impl Library {
     pub fn remove(&self, id: &str) -> Result<()> {
         let _changing = self.changing.lock().unwrap();
         let _forget = Forget::new(self);
+        replace::recover(&self.root);
         let infos = self.discover()?;
         let Some(info) = infos.iter().find(|i| i.id() == id) else {
             return Err(Error::new(
@@ -243,7 +251,7 @@ impl Library {
         if let Some(b) = remove_block(kind, required, bibles) {
             return Err(Error::new(b.code, b.message));
         }
-        let files = bundled::module_files(&self.root, &info.conf_path, &info.conf)?;
+        let files = self.files_of_only(info, &infos)?;
         // Record first, so a crash half way never brings an included module back.
         if entry.is_some() {
             self.settings.set_removed_bundled(id, true)?;
@@ -251,6 +259,7 @@ impl Library {
         self.tell(Change::Removing(id));
         // The conf file goes first: the module is gone from the list as soon as it is deleted.
         remove_file(&self.root.join(&files.conf))?;
+        self.tell(Change::Removed(id));
         for p in &files.data {
             remove_file(&self.root.join(p))?;
         }
@@ -258,6 +267,20 @@ impl Library {
             prune_empty_dirs(&self.root, p);
         }
         Ok(())
+    }
+
+    /// The files of an installed module that are not another's. A module imported by an earlier
+    /// version may have a `DataPath` that takes in other modules; their claim comes first.
+    fn files_of_only(&self, info: &ModuleInfo, installed: &[ModuleInfo]) -> Result<ModuleFiles> {
+        let mut files = bundled::module_files(&self.root, &info.conf_path, &info.conf)?;
+        for other in installed {
+            if other.id() == info.id() || Folder::of(&other.conf).is_none() {
+                continue;
+            }
+            let theirs = bundled::module_files(&self.root, &other.conf_path, &other.conf)?;
+            files.data.retain(|f| !theirs.data.contains(f));
+        }
+        Ok(files)
     }
 
     /// Add the modules found in a folder or a zip file to the library. Modules that are already
@@ -296,12 +319,150 @@ impl Library {
         })?;
         import::run(
             &self.root,
-            &import::installed_ids(&installed),
+            import::Installed::of(&installed),
             source,
             limits,
             &mut progress,
             &mut before_each_file,
         )
+    }
+
+    /// Put the module `id` from a downloaded zip into the library, as a new module or in place
+    /// of the installed one. The zip must hold that module and no other, and is checked as an
+    /// imported one is.
+    ///
+    /// `go_on` fails once the user has cancelled. It is asked after the wait for the library and
+    /// again before anything in it changes.
+    pub(crate) fn install_downloaded(
+        &self,
+        id: &str,
+        zip: &Path,
+        go_on: &dyn Fn() -> Result<()>,
+    ) -> Result<()> {
+        let _changing = self.changing.lock().unwrap();
+        go_on()?;
+        let _forget = Forget::new(self);
+        replace::recover(&self.root);
+        let staging = self.root.join(".staging");
+        let _ = std::fs::remove_dir_all(&staging);
+        let result = self.install_staged(id, zip, &staging.join("download"), go_on);
+        let _ = std::fs::remove_dir_all(&staging);
+        result
+    }
+
+    fn install_staged(
+        &self,
+        id: &str,
+        zip: &Path,
+        staging: &Path,
+        go_on: &dyn Fn() -> Result<()>,
+    ) -> Result<()> {
+        std::fs::create_dir_all(staging).map_err(|e| Error::io("create the staging folder", e))?;
+        let mut budget = import::Budget {
+            limits: Limits::default(),
+            total: 0,
+        };
+        let roots = import::extract_zip(zip, staging, &mut budget, &mut |_| {})?;
+        let mismatch = || {
+            Error::new(
+                ErrorCode::DownloadMismatch,
+                format!("The download does not hold exactly the module {id}."),
+            )
+        };
+        let [root] = roots.as_slice() else {
+            return Err(mismatch());
+        };
+        let found = discover(&FsStorage::new(root)).map_err(|e| {
+            Error::new(
+                ErrorCode::Module,
+                format!("The downloaded module cannot be read: {e}"),
+            )
+        })?;
+        let [new] = found.as_slice() else {
+            return Err(mismatch());
+        };
+        if new.id() != id {
+            return Err(mismatch());
+        }
+        // The list said it could be read; the package itself decides.
+        match unreadable(&new.conf) {
+            Some(Unreadable::NeedsKey) => {
+                return Err(Error::new(
+                    ErrorCode::NeedsKey,
+                    format!("{id} is locked and needs a key."),
+                ))
+            }
+            Some(Unreadable::Format) => {
+                return Err(Error::new(
+                    ErrorCode::UnreadableModule,
+                    format!("{id} is in a format the app cannot read yet."),
+                ))
+            }
+            None => {}
+        }
+        let Some(folder) = Folder::of(&new.conf) else {
+            return Err(Error::new(
+                ErrorCode::DownloadFailed,
+                format!(
+                    "{id} does not keep its files in a folder of its own, so it was not installed."
+                ),
+            ));
+        };
+        let files = bundled::module_files(root, &new.conf_path, &new.conf)?;
+        if files.data.is_empty() {
+            return Err(mismatch());
+        }
+        let installed = discover(&FsStorage::new(&self.root)).map_err(|e| {
+            Error::new(
+                ErrorCode::Module,
+                format!("The module library cannot be read: {e}"),
+            )
+        })?;
+        let old = installed.iter().find(|i| i.id().eq_ignore_ascii_case(id));
+        let old_files = old.map(|o| self.files_of_only(o, &installed)).transpose()?;
+        let overlap = installed
+            .iter()
+            .filter(|i| !i.id().eq_ignore_ascii_case(id))
+            .filter_map(|i| Folder::of(&i.conf))
+            .any(|f| f.overlaps(&folder));
+        let clash = files.all().into_iter().any(|rel| {
+            self.root.join(rel).exists()
+                && !old_files.as_ref().is_some_and(|o| o.all().contains(&rel))
+        });
+        if clash || overlap || old.is_some_and(|o| o.id() != id) {
+            return Err(Error::new(
+                ErrorCode::DownloadFailed,
+                format!("{id} would replace files of another module, so it was not installed."),
+            ));
+        }
+        // The server's package can be older than its list says.
+        let version_of =
+            |m: &ModuleInfo| m.conf.get("Version").unwrap_or(version::DEFAULT).to_owned();
+        if old.is_some_and(|o| version::compare(&version_of(new), &version_of(o)).is_lt()) {
+            return Err(Error::new(
+                ErrorCode::DownloadFailed,
+                format!("The package of {id} is older than the installed version."),
+            ));
+        }
+        go_on()?;
+        match old_files {
+            Some(old_files) => {
+                self.tell(Change::Removing(id));
+                replace::replace(&self.root, id, &old_files, root, &files)
+            }
+            None => {
+                let accepted = import::Accepted {
+                    id: id.to_owned(),
+                    files,
+                };
+                import::commit(
+                    &self.root,
+                    &[(root.as_path(), &accepted)],
+                    &mut |_| {},
+                    &mut |_| Ok(()),
+                )
+            }
+        }
     }
 
     /// Install the included modules that are missing and have not been removed by the user.

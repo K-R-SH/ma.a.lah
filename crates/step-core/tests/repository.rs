@@ -1,70 +1,12 @@
 mod common;
 
-use std::collections::HashMap;
-use std::io::{Cursor, Write};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use flate2::write::GzEncoder;
-use step_core::repository::Response;
-use step_core::{
-    CatalogState, Dirs, Error, ErrorCode, Fetch, ModuleKind, Repositories, Result, StepCore,
-};
-
-/// Answers from memory and records what was asked for.
-#[derive(Default)]
-struct FakeFetch {
-    files: Mutex<HashMap<String, Vec<u8>>>,
-    asked: Mutex<Vec<String>>,
-    /// Run once while the next request is under way.
-    during: Mutex<Option<Box<dyn FnOnce() + Send>>>,
-}
-
-impl FakeFetch {
-    fn serve(&self, url: &str, bytes: Vec<u8>) {
-        self.files.lock().unwrap().insert(url.to_owned(), bytes);
-    }
-
-    fn offline(&self) {
-        self.files.lock().unwrap().clear();
-    }
-
-    fn asked(&self) -> Vec<String> {
-        self.asked.lock().unwrap().clone()
-    }
-}
-
-impl Fetch for FakeFetch {
-    fn get(&self, url: &str) -> Result<Response> {
-        self.asked.lock().unwrap().push(url.to_owned());
-        if let Some(run) = self.during.lock().unwrap().take() {
-            run();
-        }
-        match self.files.lock().unwrap().get(url) {
-            Some(b) => Ok(Response {
-                length: Some(b.len() as u64),
-                body: Box::new(Cursor::new(b.clone())),
-            }),
-            None => Err(Error::new(ErrorCode::RepositoryUnreachable, "offline")),
-        }
-    }
-}
+use common::{tar_gz, FakeFetch};
+use step_core::{CatalogState, Dirs, ErrorCode, ModuleKind, Repositories, StepCore};
 
 const CROSSWIRE: &str = "https://crosswire.org/ftpmirror/pub/sword/raw/mods.d.tar.gz";
-
-fn tar_gz(files: &[(&str, &str)]) -> Vec<u8> {
-    let mut tar = tar::Builder::new(Vec::new());
-    for (name, text) in files {
-        let mut header = tar::Header::new_gnu();
-        header.set_size(text.len() as u64);
-        header.set_mode(0o644);
-        header.set_cksum();
-        tar.append_data(&mut header, name, text.as_bytes()).unwrap();
-    }
-    let mut gz = GzEncoder::new(Vec::new(), flate2::Compression::default());
-    gz.write_all(&tar.into_inner().unwrap()).unwrap();
-    gz.finish().unwrap()
-}
 
 fn conf(id: &str, extra: &str) -> String {
     format!(

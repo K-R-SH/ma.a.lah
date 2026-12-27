@@ -15,7 +15,7 @@ use jsword_rs::storage::FsStorage;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::bundled::{self, ModuleFiles};
+use crate::bundled::{self, Folder, ModuleFiles};
 use crate::error::{Error, ErrorCode, Result};
 
 /// How deep below the chosen folder or inside the archive `mods.d` may be.
@@ -96,9 +96,9 @@ fn too_large(what: &str) -> Error {
 }
 
 /// Counts the bytes written by one import against its limits.
-struct Budget {
-    limits: Limits,
-    total: u64,
+pub(crate) struct Budget {
+    pub(crate) limits: Limits,
+    pub(crate) total: u64,
 }
 
 enum CopyError {
@@ -221,7 +221,7 @@ fn file_name(path: &Path) -> String {
 
 /// Extract the module folders of every root in a zip into `staging/zip-<n>`, returning those
 /// folders. Everything in the archive is checked first; nothing is written if a name is unsafe.
-fn extract_zip(
+pub(crate) fn extract_zip(
     zip_path: &Path,
     staging: &Path,
     budget: &mut Budget,
@@ -403,15 +403,16 @@ fn reject_links(dir: &Path) -> Result<()> {
 }
 
 /// A module that passed the checks.
-struct Accepted {
-    id: String,
-    files: ModuleFiles,
+pub(crate) struct Accepted {
+    pub(crate) id: String,
+    pub(crate) files: ModuleFiles,
 }
 
 /// Check the modules in `root`. Accepted modules are added to `accepted`; the others to `skipped`.
 fn check_root(
     root: &Path,
     installed: &BTreeSet<String>,
+    folders: &mut Vec<Folder>,
     library_root: &Path,
     claimed: &mut BTreeSet<String>,
     accepted: &mut Vec<Accepted>,
@@ -440,6 +441,10 @@ fn check_root(
             skip(SkipReason::AlreadyInstalled);
             continue;
         }
+        let Some(folder) = Folder::of(&info.conf) else {
+            skip(SkipReason::Unsupported);
+            continue;
+        };
         let files = bundled::module_files(root, &info.conf_path, &info.conf)?;
         if files.data.is_empty() {
             return Err(err(
@@ -451,12 +456,16 @@ fn check_root(
         let clash = rels
             .iter()
             .any(|r| library_root.join(r).exists() || claimed.contains(&r.to_ascii_lowercase()));
-        if clash || claimed.contains(&format!("id:{}", id.to_ascii_lowercase())) {
+        if clash
+            || claimed.contains(&format!("id:{}", id.to_ascii_lowercase()))
+            || folders.iter().any(|f| f.overlaps(&folder))
+        {
             skip(SkipReason::Conflict);
             continue;
         }
         claimed.extend(rels.iter().map(|r| r.to_ascii_lowercase()));
         claimed.insert(format!("id:{}", id.to_ascii_lowercase()));
+        folders.push(folder);
         accepted.push(Accepted { id, files });
     }
     Ok(found)
@@ -464,7 +473,7 @@ fn check_root(
 
 /// Move the accepted modules from their staging roots into the library. Data files go first and
 /// the conf file last. On any failure everything moved so far is removed again.
-fn commit(
+pub(crate) fn commit(
     library_root: &Path,
     modules: &[(&Path, &Accepted)],
     progress: &mut dyn FnMut(ImportProgress),
@@ -509,10 +518,10 @@ fn commit(
 }
 
 /// Import everything importable from `source` into the library at `library_root`.
-/// `installed` holds the ids already there, lower case. The caller holds the library lock.
+/// The caller holds the library lock.
 pub(crate) fn run(
     library_root: &Path,
-    installed: &BTreeSet<String>,
+    installed: Installed,
     source: &Path,
     limits: Limits,
     progress: &mut dyn FnMut(ImportProgress),
@@ -536,7 +545,7 @@ pub(crate) fn run(
 
 fn run_staged(
     library_root: &Path,
-    installed: &BTreeSet<String>,
+    mut installed: Installed,
     source: &Path,
     limits: Limits,
     staging: &Path,
@@ -571,7 +580,8 @@ fn run_staged(
         let mut batch = Vec::new();
         found += check_root(
             root,
-            installed,
+            &installed.ids,
+            &mut installed.folders,
             library_root,
             &mut claimed,
             &mut batch,
@@ -632,9 +642,21 @@ fn run_staged(
     Ok(ImportReport { imported, skipped })
 }
 
-/// Used by `Library` to know which module ids exist, in lower case.
-pub(crate) fn installed_ids(infos: &[ModuleInfo]) -> BTreeSet<String> {
-    infos.iter().map(|i| i.id().to_ascii_lowercase()).collect()
+/// What the library already holds, as far as an import has to keep clear of it.
+pub(crate) struct Installed {
+    /// Module ids, lower case.
+    ids: BTreeSet<String>,
+    /// The data folders that are a module's own.
+    folders: Vec<Folder>,
+}
+
+impl Installed {
+    pub(crate) fn of(infos: &[ModuleInfo]) -> Installed {
+        Installed {
+            ids: infos.iter().map(|i| i.id().to_ascii_lowercase()).collect(),
+            folders: infos.iter().filter_map(|i| Folder::of(&i.conf)).collect(),
+        }
+    }
 }
 
 #[cfg(test)]

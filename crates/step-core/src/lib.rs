@@ -15,6 +15,7 @@ pub mod library;
 pub mod parallel;
 pub mod reading;
 pub mod reading_state;
+mod replace;
 pub mod repository;
 pub mod search;
 pub mod settings;
@@ -30,7 +31,8 @@ pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
 pub use reading_state::{ReadingState, ReadingStore};
 pub use repository::{
-    Catalog, CatalogEntry, CatalogState, Fetch, HttpFetch, Repositories, Repository, RepositoryList,
+    Catalog, CatalogEntry, CatalogState, DownloadProgress, Fetch, HttpFetch, Repositories,
+    Repository, RepositoryList,
 };
 pub use search::{
     CountScope, Hit, IndexEvent, IndexState, IndexStatus, Marked, Progress, Scope, Search,
@@ -63,13 +65,19 @@ pub struct StepCore {
     pub reading: ReadingStore,
     pub library: Library,
     pub search: Arc<Search>,
-    pub repositories: Repositories,
+    pub repositories: Arc<Repositories>,
 }
 
 impl StepCore {
     /// Open the settings and the library. Does not install anything: call
     /// [`Library::install_bundled`] for that, so the shell can run it off the UI thread.
     pub fn open(dirs: Dirs) -> Result<StepCore> {
+        StepCore::open_with(dirs, Arc::new(HttpFetch::new()))
+    }
+
+    /// [`StepCore::open`] with the network replaced, for tests.
+    #[doc(hidden)]
+    pub fn open_with(dirs: Dirs, fetch: Arc<dyn Fetch>) -> Result<StepCore> {
         let settings = Arc::new(SettingsStore::open(&dirs.config)?);
         let reading = ReadingStore::open(&dirs.config)?;
         let library = Library::new(dirs.data.join("modules"), dirs.bundled, settings.clone());
@@ -78,14 +86,15 @@ impl StepCore {
             dirs.data.join("modules"),
             dirs.data.join("indexes"),
         ));
+        let repositories = Arc::new(Repositories::open(&dirs.config, &dirs.data, fetch)?);
         let follow = search.clone();
+        let origins = repositories.clone();
         library.on_change(move |change| match change {
             Change::Removing(module) => follow.cancel(module),
+            Change::Removed(module) => origins.forget_origin(module),
             // a library that cannot be read is reported where it is read
             Change::Done => drop(follow.sync()),
         });
-        let repositories =
-            Repositories::open(&dirs.config, &dirs.data, Arc::new(HttpFetch::new()))?;
         Ok(StepCore {
             settings,
             reading,
@@ -143,6 +152,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     search::IndexEvent::export_all(&cfg)?;
     RepositoryList::export_all(&cfg)?;
     Catalog::export_all(&cfg)?;
+    DownloadProgress::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     export_book_names(dir)?;
     Ok(())

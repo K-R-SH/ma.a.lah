@@ -59,6 +59,14 @@ pub enum ErrorCode {
     InvalidRepository,
     /// Nothing is sent to a repository before the user has accepted the notice about it.
     NoticeRequired,
+    /// A module could not be downloaded or put in place. The library is unchanged.
+    DownloadFailed,
+    /// A downloaded package does not hold exactly the module asked for.
+    DownloadMismatch,
+    /// The user cancelled the download.
+    DownloadCancelled,
+    /// Another download is running.
+    Busy,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
 
-use jsword_rs::conf::Conf;
+use jsword_rs::conf::{BookType, Conf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -69,9 +69,61 @@ impl ModuleFiles {
     }
 }
 
+/// Whether the `DataPath` names a folder that is all the module's, rather than the start of its
+/// file names. Texts and commentaries are folders, written with or without the closing `/`.
+fn is_folder(conf: &Conf, data_path: &str) -> bool {
+    use BookType::*;
+    data_path.ends_with('/')
+        || matches!(
+            conf.book_type,
+            Some(RawText | ZText | ZText4 | RawCom | RawCom4 | ZCom | ZCom4 | HrefCom | RawFiles)
+        )
+}
+
+/// The folder a module keeps its data in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Folder {
+    /// Lower case, as some file systems do not tell capitals apart.
+    path: String,
+    /// Everything under it is the module's; otherwise only the files with its prefix.
+    whole: bool,
+}
+
+impl Folder {
+    /// The module's folder, if it is one of its own: at least `modules/<kind>/<driver>/<name>`.
+    /// A shallower one would take in other modules, and removing it would delete them.
+    pub(crate) fn of(conf: &Conf) -> Option<Folder> {
+        let data_path = conf.data_path().trim_start_matches("./");
+        let whole = is_folder(conf, data_path);
+        let path = if whole {
+            data_path.trim_end_matches('/')
+        } else {
+            data_path.rsplit_once('/')?.0
+        };
+        let parts: Vec<&str> = path.split('/').collect();
+        let own = parts.len() >= 4
+            && parts[0] == "modules"
+            && parts.iter().all(|p| !matches!(*p, "" | "." | ".."));
+        own.then(|| Folder {
+            path: path.to_ascii_lowercase(),
+            whole,
+        })
+    }
+
+    /// Whether one of the two would take in files of the other.
+    pub(crate) fn overlaps(&self, other: &Folder) -> bool {
+        let inside = |a: &Folder, b: &Folder| {
+            a.whole && b.path.starts_with(&a.path) && b.path[a.path.len()..].starts_with('/')
+        };
+        inside(self, other)
+            || inside(other, self)
+            || (self.path == other.path && (self.whole || other.whole))
+    }
+}
+
 /// Find the files that make up a module under `root`: its conf file, and the data files its
-/// `DataPath` points to. A `DataPath` ending in `/` is a folder (zText); otherwise it is a file
-/// name prefix (`.../dict` means `dict.dat`, `dict.idx` and so on).
+/// `DataPath` points to. For a text or a commentary that is a folder; for the others it is a file
+/// name prefix (`.../dict` means `dict.dat`, `dict.idx` and so on), unless it ends in `/`.
 pub fn module_files(root: &Path, conf_path: &str, conf: &Conf) -> Result<ModuleFiles> {
     let data_path = conf.data_path().trim_start_matches("./");
     let bad = |why: &str| {
@@ -119,7 +171,7 @@ pub fn module_files(root: &Path, conf_path: &str, conf: &Conf) -> Result<ModuleF
         }
         Ok(())
     };
-    let result = if data_path.ends_with('/') {
+    let result = if is_folder(conf, data_path) {
         walk(data_path, None, true, &mut data)
     } else {
         let (dir, prefix) = data_path.rsplit_once('/').unwrap_or(("", data_path));
