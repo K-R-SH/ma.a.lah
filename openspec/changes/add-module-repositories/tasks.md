@@ -1,0 +1,29 @@
+# Tasks
+
+Three pull requests, in order. Nothing starts until the plan is reviewed.
+
+## 1. PR A: repositories and catalog (core)
+
+- [ ] 1.1 Record a small invented catalog and packages as test fixtures
+- [ ] 1.2 Add `ureq` and `tar`; allow the new licences in `deny.toml`; check the licence notices
+- [ ] 1.3 `Fetch` trait, HTTPS client (HTTPS only, time and size limits) and a stand-in for tests
+- [ ] 1.4 `repositories.json`: defaults, add, turn off, remove, address checks, damaged file
+- [ ] 1.5 Catalog fetch, cache and parse with its limits; the "cannot be used yet" rule; version comparison
+- [ ] 1.6 ADR: network only on request, HTTPS only
+
+## 2. PR B: download and update (core)
+
+- [ ] 2.1 Download to `.part` with progress, cancel and the size limit
+- [ ] 2.2 Install through the import checks, with the one-module rule
+- [ ] 2.3 Replace with the journal; recovery when the library opens; tests that stop after each file
+- [ ] 2.4 Record where a module came from; offer updates
+- [ ] 2.5 Test that removal and update leave the search index right
+
+## 3. PR C: shell and screen
+
+- [ ] 3.1 Commands, `download-progress` event, types, `fakeRepositories.ts`
+- [ ] 3.2 Library: available list with filters, download and cancel, update button, repositories card, first-use notice, add-repository form
+- [ ] 3.3 Component tests; keyboard and 360 px checks
+- [ ] 3.4 Compare with the mockup and list the differences for the owner
+- [ ] 3.5 Help text, `screens.mdx` and the milestones page
+- [ ] 3.6 Real download from each default repository on a desktop build
