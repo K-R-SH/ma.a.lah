@@ -50,7 +50,10 @@ Bible order stays the default. Relevance uses Tantivy's BM25 score (ties in Bibl
 
 ## Book groups
 
-The scope menu gains Pentateuch, History, Wisdom and poetry, Prophets, Gospels and Acts, Paul's letters, and Other letters and Revelation. Each is a fixed range text (`Gen-Deut` and so on) passed as `Scope::Range`, so `step-core` does not change. A group the chosen Bibles have no text in is disabled.
+The scope menu gains Pentateuch, History, Wisdom and poetry, Prophets, Gospels and Acts, Paul's letters, and Other letters and Revelation. Each is a fixed list
+of books (`Gen;Exod;Lev;Num;Deut` and so on) passed as `Scope::Range`, so `step-core` does not change.
+A range such as `Job-Song` would follow the Bible's own book order, which differs in Hebrew and
+Russian Bibles. A group the chosen Bibles have no text in is disabled.
 
 ## Subject search
 

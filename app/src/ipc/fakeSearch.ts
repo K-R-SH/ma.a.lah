@@ -2,7 +2,6 @@
  * Search for the browser preview and the tests: a few invented verses, searched the plain way.
  * The real thing is step-core's index; this only has to behave like it at the screen.
  */
-import { BOOK_GROUPS, inGroup } from "@/lib/search";
 import { type Api, IpcError } from "./api";
 import type { IndexEvent, Marked, Place, SearchQuery, SearchResults, StrongsMatch } from "./types";
 
@@ -157,7 +156,11 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     if (scope.kind === "old_testament") return (p) => OT.includes(p.book);
     if (scope.kind === "new_testament") return (p) => !OT.includes(p.book);
     if (scope.kind === "all") return () => true;
-    if (BOOK_GROUPS.some((g) => g.range === scope.text)) return (p) => inGroup(scope.text, p.book);
+    // A group of books arrives as its list.
+    if (scope.text.includes(";")) {
+      const books = scope.text.split(";");
+      return (p) => books.includes(p.book);
+    }
     const [name = "", chapters] = readRange(query.module, scope.text).split(" ");
     const [from, to = from] = (chapters ?? "").split("-").map(Number);
     return (p) =>

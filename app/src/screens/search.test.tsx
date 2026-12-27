@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { IpcError } from "@/ipc/api";
 import { createFakeApi } from "@/ipc/fake";
 import { violations } from "@/test/axe";
 import { mockColorScheme, renderApp } from "@/test/render";
@@ -75,7 +76,10 @@ describe("Search", () => {
     await count(/3 verses/);
     await pick(user, "Part of the Bible", "Gospels and Acts");
     await count(/3 verses contain “born” in the Gospels and Acts in the Berean/);
-    expect(api.state.searches.at(-1)?.scope).toEqual({ kind: "range", text: "Matt-Acts" });
+    expect(api.state.searches.at(-1)?.scope).toEqual({
+      kind: "range",
+      text: "Matt;Mark;Luke;John;Acts",
+    });
     expect(menu("Part of the Bible")).toHaveTextContent("Gospels and Acts");
     expect(screen.queryByRole("textbox", { name: "Book or range" })).not.toBeInTheDocument();
     await pick(user, "Part of the Bible", "Paul’s letters");
@@ -92,6 +96,22 @@ describe("Search", () => {
     await waitFor(async () => expect(await off("Pentateuch")).toBe("true"));
     expect(await off("Wisdom and poetry")).toBe("true");
     expect(await off("Gospels and Acts")).not.toBe("true");
+  });
+
+  it("leaves no other Bible's verses under a group the chosen one lacks", async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    const search = api.search.bind(api);
+    api.search = async (query, offset, limit) => {
+      if (query.module === "KJV")
+        throw new IpcError("invalid_scope", "no text for that list of books");
+      return search(query, offset, limit);
+    };
+    renderApp(api, "/search?q=born&scope=Matt-Acts");
+    await results();
+    await pick(user, "Bible to search", "In: KJV");
+    expect(await screen.findByText("KJV has no text in the Gospels and Acts")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Results" })).not.toBeInTheDocument();
   });
 
   it("sorts by relevance, from the first page, and not for a number", async () => {

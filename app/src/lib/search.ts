@@ -11,7 +11,10 @@ export interface SearchAddress {
   sort?: "relevance" | undefined;
 }
 
-/** The groups of books the scope menu offers. Each is a range, so it is searched as one. */
+/**
+ * The groups of books the scope menu offers. `range` names one in the address; what is searched is
+ * its books one by one, because a Hebrew or Russian Bible has them in another order.
+ */
 export const BOOK_GROUPS = [
   { range: "Gen-Deut", label: "Pentateuch", within: "the Pentateuch" },
   { range: "Josh-Esth", label: "History", within: "the books of history" },
@@ -56,7 +59,8 @@ export function parseScope(value: string | null): Scope {
   if (!value) return { kind: "all" };
   if (value === "ot") return { kind: "old_testament" };
   if (value === "nt") return { kind: "new_testament" };
-  return { kind: "range", text: value };
+  const group = BOOK_GROUPS.some((g) => g.range === value);
+  return { kind: "range", text: group ? CANON.filter((b) => inGroup(value, b)).join(";") : value };
 }
 
 /** The Strong's numbers in what was typed, as `G509`. Anything else is left out. */

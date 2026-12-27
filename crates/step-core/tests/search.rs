@@ -450,6 +450,26 @@ fn relevance_puts_the_best_match_first() {
     );
 }
 
+/// The app sends a group of books as a list: a range would follow the Bible's own book order.
+#[test]
+fn a_list_of_books_is_those_books_in_a_hebrew_bible() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["OSHB"]);
+    ready(&core, "OSHB");
+    let found = |list: &str| -> BTreeSet<String> {
+        let scope = Scope::Range {
+            text: list.to_owned(),
+        };
+        let q = query("OSHB", SearchMode::Words, "יהוה", scope);
+        let r = core.search.search(&core.library, &q, 0, u32::MAX).unwrap();
+        r.hits.into_iter().map(|h| h.place.book).collect()
+    };
+    // The fixture has chapters of Genesis, Psalms, Isaiah, Joel and Malachi.
+    assert_eq!(found("Job;Ps;Prov;Eccl;Song"), ["Ps".to_owned()].into());
+    let prophets = found("Isa;Jer;Lam;Ezek;Dan;Hos;Joel;Mal");
+    assert_eq!(prophets, ["Isa", "Joel", "Mal"].map(str::to_owned).into());
+}
+
 #[test]
 fn matches_by_number_and_counts() {
     let dir = tempfile::tempdir().unwrap();

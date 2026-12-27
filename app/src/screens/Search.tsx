@@ -172,7 +172,10 @@ function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean
   const last = useRef<NonNullable<typeof now> | null>(null);
   if (now) last.current = now;
   if (!query) last.current = null;
-  const refused = error?.code === "invalid_scope" || error?.code === "bad_strongs_number";
+  // A group has no field to correct, so what another Bible found is not left under its message.
+  const typed = !BOOK_GROUPS.some((g) => g.range === scope);
+  const refused =
+    (error?.code === "invalid_scope" && typed) || error?.code === "bad_strongs_number";
   const retry = () => void search.refetch();
   return { query, first, error, ready, retry, shown: now ?? (refused ? last.current : null) };
 }
@@ -420,10 +423,15 @@ function Notice({
   offered: boolean;
 }) {
   // A range that cannot be searched is explained under its field.
-  // A group has no field to explain it under.
   if (error) {
-    const typed = !BOOK_GROUPS.some((g) => g.range === scope);
-    return error.code === "invalid_scope" && typed ? null : <Problem error={error} />;
+    if (error.code !== "invalid_scope") return <Problem error={error} />;
+    // A range that cannot be searched is explained under its field, which a group does not have.
+    const group = BOOK_GROUPS.find((g) => g.range === scope);
+    return group ? (
+      <EmptyState icon="search" title={`${bible.id} has no text in ${group.within}`}>
+        Choose another part of the Bible, or another Bible.
+      </EmptyState>
+    ) : null;
   }
   if (!query)
     return (
