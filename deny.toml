@@ -22,6 +22,8 @@ allow = [
   "0BSD",
   "CC0-1.0",
   "Unicode-3.0",
+  # aws-lc and rustls-webpki, for HTTPS to the module repositories.
+  "ISC",
   "Unlicense",
   "Zlib",
   "MPL-2.0",
@@ -30,6 +32,9 @@ confidence-threshold = 0.8
 exceptions = [
   # Our own JSword port.
   { allow = ["LGPL-2.1-or-later"], crate = "jsword-rs" },
+  # A list of certificate authorities that rustls-platform-verifier uses on Android. The licence
+  # is a permissive one for data and asks that its text goes with the data.
+  { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
 ]
 
 [bans]

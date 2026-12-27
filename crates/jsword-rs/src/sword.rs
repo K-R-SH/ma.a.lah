@@ -49,6 +49,52 @@ fn is_plain_text(source: &str) -> bool {
         || source.eq_ignore_ascii_case("Plaintext")
 }
 
+/// Why a module with this configuration could not be read, judged from its conf file alone, so a
+/// module can be judged before it is downloaded. It states the same limits [`Module::open`] and the
+/// readers enforce, and changes with them.
+pub fn unreadable(conf: &Conf) -> Option<Unreadable> {
+    if conf.is_locked() {
+        return Some(Unreadable::NeedsKey);
+    }
+    let Some(bt) = conf.book_type else {
+        return Some(Unreadable::Format);
+    };
+    let source = conf.get("SourceType").unwrap_or("").trim();
+    let tei = source.eq_ignore_ascii_case("TEI") || source.eq_ignore_ascii_case("OSIS");
+    let (packed, markup_read) = match bt {
+        BookType::RawText | BookType::RawCom | BookType::RawCom4 | BookType::HrefCom => (
+            false,
+            source.eq_ignore_ascii_case("OSIS") || is_plain_text(source),
+        ),
+        BookType::ZText | BookType::ZText4 | BookType::ZCom | BookType::ZCom4 => (
+            true,
+            source.eq_ignore_ascii_case("OSIS") || is_plain_text(source),
+        ),
+        BookType::RawLd | BookType::RawLd4 => (false, tei || is_plain_text(source)),
+        BookType::ZLd => (true, tei || is_plain_text(source)),
+        BookType::RawFiles | BookType::RawGenBook => return Some(Unreadable::Format),
+    };
+    let compression_read = !packed
+        || matches!(
+            Compression::from_name(conf.get("CompressType").unwrap_or("LZSS")),
+            Some(Compression::Zip | Compression::Gzip | Compression::Lzss)
+        );
+    let versification_known =
+        Versification::by_name(conf.get("Versification").unwrap_or("KJV")).is_some();
+    // A module enciphered with a key it carries cannot be deciphered yet either.
+    let readable = markup_read && compression_read && versification_known && !conf.is_enciphered();
+    (!readable).then_some(Unreadable::Format)
+}
+
+/// What [`unreadable`] found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unreadable {
+    /// Locked: it needs a cipher key.
+    NeedsKey,
+    /// A driver, markup, compression or versification that is not read yet.
+    Format,
+}
+
 /// An opened module. Cheap to keep around; it holds the storage and a one-block cache.
 pub struct Module {
     conf: Conf,
