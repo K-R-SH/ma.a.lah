@@ -47,7 +47,7 @@ Only modules the app can put to use are listed: Bibles and lexicons. Commentarie
 ## Download
 
 1. The zip goes to `<data>/downloads/<id>-<n>.part`, not into the library; `<n>` keeps a cancelled download that is still ending apart from the next one. It is deleted on success, failure, cancel and at the next start.
-2. The existing extraction and checks run on it, with one more rule: the zip must hold exactly the module asked for. Anything else fails with `download_mismatch`.
+2. The existing extraction and checks run on it, with one more rule: the zip must hold exactly the module asked for. Anything else fails with `download_mismatch`. A module whose data folder is not its own (shallower than `modules/<kind>/<driver>/<name>`, or overlapping another module's) is refused, on import too; removing or updating never deletes another module's files.
 3. The install takes the library lock only now, so removing and importing stay possible during a long download. The checks are repeated under the lock.
 
 One download runs at a time, and other Download buttons wait. The call returns when the download ends; `download-progress` events carry the module, the bytes received and the total when the server says it. A download is at most 2 GiB, counted on bytes received.

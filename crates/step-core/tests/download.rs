@@ -364,3 +364,137 @@ fn a_module_takes_updates_from_where_it_came_from() {
     s.core.repositories.set_enabled("crosswire", false).unwrap();
     assert_eq!(s.state("ebible", "Tisch"), CatalogState::UpdateAvailable);
 }
+
+/// Tisch's package and conf with its `DataPath` rewritten; the data files stay where they were.
+fn tisch_with_path(path: &str) -> Vec<u8> {
+    let mut zip = ZipBuilder::new();
+    for rel in module_file_list(&["Tisch"]) {
+        let data = if rel.ends_with(".conf") {
+            with_path(&conf("Tisch", "1.0"), path).into_bytes()
+        } else {
+            std::fs::read(fixtures().join(&rel)).unwrap()
+        };
+        zip = zip.file(&rel, &data);
+    }
+    zip.finish()
+}
+
+fn with_path(conf: &str, path: &str) -> String {
+    conf.lines()
+        .map(|l| match l.starts_with("DataPath=") {
+            true => format!("DataPath={path}\n"),
+            false => format!("{l}\n"),
+        })
+        .collect()
+}
+
+/// The `DataPath` of a fixture module, without its closing `/`.
+fn data_path(id: &str) -> String {
+    conf(id, "1.0")
+        .lines()
+        .find_map(|l| l.strip_prefix("DataPath="))
+        .unwrap()
+        .trim_end_matches('/')
+        .to_owned()
+}
+
+#[test]
+fn a_module_cannot_claim_the_folders_of_others() {
+    let s = setup_with(&["ASV"]);
+    s.fetch.serve(RAW, list(&[("Tisch", "1.0")]));
+    let before = s.module_files();
+    for path in ["./modules/", "./modules/texts/", "./modules/texts/ztext/"] {
+        s.fetch
+            .serve(&format!("{ZIPS}/Tisch.zip"), tisch_with_path(path));
+        let e = s.download("crosswire", "Tisch").unwrap_err();
+        assert_eq!(e.code, ErrorCode::DownloadFailed, "{path}");
+        assert_eq!(s.module_files(), before, "{path}");
+
+        let zip = s.dir.path().join("bad.zip");
+        std::fs::write(&zip, tisch_with_path(path)).unwrap();
+        let report = s.core.library.import(&zip, |_| {}).unwrap();
+        assert!(report.imported.is_empty(), "{path}");
+        assert_eq!(s.module_files(), before, "{path}");
+    }
+}
+
+#[test]
+fn removing_a_module_that_claims_everything_keeps_the_others() {
+    // As an earlier version of the app could have imported it.
+    let s = setup_with(&["ASV", "FxEnglish"]);
+    let modules = dirs(&s.dir).data.join("modules");
+    std::fs::write(
+        modules.join("mods.d/tisch.conf"),
+        with_path(&conf("Tisch", "1.0"), "./modules/"),
+    )
+    .unwrap();
+    let before = s.module_files();
+    s.core.library.remove("Tisch").unwrap();
+    let mut expected = before;
+    expected.retain(|f| !f.ends_with("tisch.conf"));
+    assert_eq!(s.module_files(), expected);
+}
+
+#[test]
+fn a_data_path_without_a_closing_slash_installs() {
+    let s = setup_with(&["ASV"]);
+    s.fetch.serve(RAW, list(&[("Tisch", "1.0")]));
+    s.fetch.serve(
+        &format!("{ZIPS}/Tisch.zip"),
+        tisch_with_path(&data_path("Tisch")),
+    );
+    s.download("crosswire", "Tisch").unwrap();
+    assert_eq!(s.installed(), ["ASV", "Tisch"]);
+}
+
+#[test]
+fn no_update_is_offered_under_a_differently_spelled_id() {
+    let s = setup_with(&["ASV", "Tisch"]);
+    let other = conf("Tisch", "99.0").replace("[Tisch]", "[TISCH]");
+    s.fetch.serve(RAW, tar_gz(&[(&conf_path("Tisch"), &other)]));
+    assert_eq!(s.state("crosswire", "TISCH"), CatalogState::Installed);
+}
+
+#[test]
+fn a_download_cancelled_while_waiting_for_an_import_installs_nothing() {
+    let s = setup_with(&["ASV"]);
+    s.fetch.serve(RAW, list(&[("Tisch", "1.0")]));
+    let package_bytes = package("Tisch", "1.0");
+    let size = package_bytes.len() as u64;
+    s.fetch.serve(&format!("{ZIPS}/Tisch.zip"), package_bytes);
+    let source = s.dir.path().join("kjv.zip");
+    std::fs::write(&source, package("FxEnglish", "1.0")).unwrap();
+    let core = &s.core;
+    let e = std::thread::scope(|scope| {
+        let (holding, held) = mpsc::channel();
+        let (release, wait) = mpsc::channel::<()>();
+        scope.spawn(move || {
+            let mut first = true;
+            core.library
+                .import(&source, |_| {
+                    if std::mem::take(&mut first) {
+                        holding.send(()).unwrap();
+                        wait.recv().unwrap();
+                    }
+                })
+                .unwrap();
+        });
+        held.recv().unwrap();
+        let (arrived, has_arrived) = mpsc::channel();
+        let download = scope.spawn(move || {
+            core.repositories
+                .download(&core.library, "crosswire", "Tisch", |p| {
+                    if p.received == size {
+                        let _ = arrived.send(());
+                    }
+                })
+        });
+        has_arrived.recv().unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        core.repositories.cancel_download();
+        release.send(()).unwrap();
+        download.join().unwrap().unwrap_err()
+    });
+    assert_eq!(e.code, ErrorCode::DownloadCancelled);
+    assert_eq!(s.installed(), ["ASV", "FxEnglish"]);
+}

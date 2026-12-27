@@ -132,10 +132,11 @@ pub(super) fn parse(bytes: &[u8], limits: Limits) -> Result<Vec<ModuleInfo>> {
 }
 
 /// The Bibles and lexicons of a list, each with where it stands. `installed` maps the lower-case
-/// id of every installed module to its version.
+/// id of every installed module to its id as spelled and its version. An update is offered only
+/// under the same spelling, as what the app remembers about a module goes by it.
 pub(super) fn entries(
     modules: &[ModuleInfo],
-    installed: &BTreeMap<String, String>,
+    installed: &BTreeMap<String, (String, String)>,
 ) -> Vec<CatalogEntry> {
     modules
         .iter()
@@ -144,12 +145,15 @@ pub(super) fn entries(
             let id = m.id().to_owned();
             let version = m.conf.get("Version").unwrap_or(version::DEFAULT).to_owned();
             let state = match installed.get(&id.to_ascii_lowercase()) {
-                Some(have) if version::compare(&version, have).is_gt() => match unreadable(&m.conf)
+                Some((as_spelled, have))
+                    if *as_spelled == id && version::compare(&version, have).is_gt() =>
                 {
-                    // A version the app could not read would only replace one it can.
-                    None => CatalogState::UpdateAvailable,
-                    Some(_) => CatalogState::Installed,
-                },
+                    match unreadable(&m.conf) {
+                        // A version the app could not read would only replace one it can.
+                        None => CatalogState::UpdateAvailable,
+                        Some(_) => CatalogState::Installed,
+                    }
+                }
                 Some(_) => CatalogState::Installed,
                 None => match unreadable(&m.conf) {
                     None => CatalogState::NotInstalled,

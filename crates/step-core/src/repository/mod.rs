@@ -138,12 +138,13 @@ impl Repositories {
                 }
             },
         };
-        let installed: BTreeMap<String, String> = library
+        let installed: BTreeMap<String, (String, String)> = library
             .discover()?
             .iter()
             .map(|m| {
                 let version = m.conf.get("Version").unwrap_or(version::DEFAULT);
-                (m.id().to_ascii_lowercase(), version.to_owned())
+                let id = m.id().to_owned();
+                (id.to_ascii_lowercase(), (id, version.to_owned()))
             })
             .collect();
         let mut entries = catalog::entries(&modules, &installed);
@@ -268,17 +269,17 @@ impl Repositories {
                 })
             },
         )?;
-        if cancel.load(Ordering::Relaxed) {
-            return Err(download::cancelled());
-        }
-        library.install_downloaded(module, &part.0)?;
+        library.install_downloaded(module, &part.0, &|| match cancel.load(Ordering::Relaxed) {
+            true => Err(download::cancelled()),
+            false => Ok(()),
+        })?;
         self.store
             .lock()
             .unwrap()
             .set_origin(module, Some(&from.id))
     }
 
-    /// Stop the running download. One that has arrived and is being installed is not stopped.
+    /// Stop the running download. Once its files are going into the library it is not stopped.
     pub fn cancel_download(&self) {
         if let Some(cancel) = self.running.lock().unwrap().as_ref() {
             cancel.store(true, Ordering::Relaxed);
