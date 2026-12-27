@@ -18,6 +18,7 @@ pub mod reference;
 pub mod storage;
 pub mod sword;
 pub mod text;
+pub mod thml;
 pub mod versification;
 pub mod xml;
 

@@ -1,0 +1,442 @@
+{
+ "TSK": [
+  {
+   "ref": "Gen.1.1",
+   "refs": "Gen.1.1|Gen.1.3|Gen.1.6|Gen.1.9|Gen.1.14|Gen.1.20|Gen.1.24|Gen.1.26|Gen.1.29|Prov.8.22-Prov.8.24 Prov.16.4 Mark.13.19 John.1.1-John.1.3 Heb.1.10 1John.1.1|Exod.20.11 Exod.31.18 1Chr.16.26 Neh.9.6 Job.26.13 Job.38.4 Ps.8.3 Ps.33.6 Ps.33.9|Ps.89.11-Ps.89.12 Ps.96.5 Ps.102.25 Ps.104.24 Ps.104.30 Ps.115.15 Ps.121.2 Ps.124.8 Ps.134.3|Ps.136.5 Ps.146.6 Ps.148.4-Ps.148.5 Prov.3.19 Prov.8.22-Prov.8.30 Eccl.12.1 Isa.37.16 Isa.40.26|Isa.40.28 Isa.42.5 Isa.44.24 Isa.45.18 Isa.51.13 Isa.51.16 Isa.65.17 Jer.10.12 Jer.32.17|Jer.51.15 Zech.12.1 Matt.11.25 Acts.4.24 Acts.14.15 Acts.17.24 Rom.1.19-Rom.1.20|Rom.11.36 1Cor.8.6 Eph.3.9 Col.1.16-Col.1.17 Heb.1.2 Heb.3.4 Heb.11.3 2Pet.3.5|Rev.3.14 Rev.4.11 Rev.10.6 Rev.14.7 Rev.21.6 Rev.22.13",
+   "strict": true,
+   "text_sha256": "a59d270303396250f5efeb9f10e01c14cebd4e2afe70b04548eb5167b0296392"
+  },
+  {
+   "ref": "Gen.1.2",
+   "refs": "Job.26.7 Isa.45.18 Jer.4.23 Nah.2.10|Job.26.14 Ps.33.6 Ps.104.30 Isa.40.12-Isa.40.14",
+   "strict": true,
+   "text_sha256": "b32a57c94c605ff10c5edf417be0948c04731b14ba1fc7ed8f38557864f85767"
+  },
+  {
+   "ref": "Gen.1.3",
+   "refs": "Ps.33.6 Ps.33.9 Ps.148.5 Matt.8.3 John.11.43|Job.36.30 Job.38.19 Ps.97.11 Ps.104.2 Ps.118.27 Isa.45.7 Isa.60.19 John.1.5 John.1.9|John.3.19 2Cor.4.6 Eph.5.8 Eph.5.14 1Tim.6.16 1John.1.5 1John.2.8",
+   "strict": true,
+   "text_sha256": "a35d3e1887385fbf667c424017dc9d55448b596e9634f83887f27e3832e21f46"
+  },
+  {
+   "ref": "Gen.1.4",
+   "refs": "Gen.1.10 Gen.1.12 Gen.1.18 Gen.1.25 Gen.1.31 Eccl.2.13 Eccl.11.7",
+   "strict": true,
+   "text_sha256": "8628deef0bf4ab5b750c1cd749d5152b868f6b3d17f4b190ba726381f007b41e"
+  },
+  {
+   "ref": "Gen.1.5",
+   "refs": "Gen.8.22 Ps.19.2 Ps.74.16 Ps.104.20 Isa.45.7 Jer.33.20 1Cor.3.13 Eph.5.13|1Thess.5.5|Gen.1.8 Gen.1.13 Gen.1.19 Gen.1.23 Gen.1.31",
+   "strict": true,
+   "text_sha256": "b39cf20833373a6bf4a6b4ee3c2b38a03095c485f3b0f35dc719ccef7d4e59db"
+  },
+  {
+   "ref": "Gen.1.6",
+   "refs": "Gen.1.14 Gen.1.20 Gen.7.11-Gen.7.12 Job.26.7-Job.26.8 Job.26.13 Job.37.11 Job.37.18 Job.38.22-Job.38.26 Ps.19.1 Ps.33.6 Ps.33.9|Ps.104.2 Ps.136.5-Ps.136.6 Ps.148.4 Ps.150.1 Eccl.11.3 Jer.10.10 Jer.10.12-Jer.10.13 Jer.51.15|Zech.12.1",
+   "strict": true,
+   "text_sha256": "bfcbe257cfcee152d4471a2ef9b6bfb8414e359ace033dd19d11b247dc93b44c"
+  },
+  {
+   "ref": "Gen.1.7",
+   "refs": "Prov.8.28-Prov.8.29|Job.26.8 Ps.104.10 Ps.148.4 Eccl.11.3|Gen.1.9 Gen.1.11 Gen.1.15 Gen.1.24 Matt.8.27",
+   "strict": true,
+   "text_sha256": "c1590260f8a8e3a7b5e3ac92f465eefa8acd82b953ab097790ca9b106647b35e"
+  },
+  {
+   "ref": "Gen.1.8",
+   "refs": "Gen.1.5 Gen.1.10 Gen.5.2|Gen.1.5 Gen.1.13 Gen.1.19 Gen.1.23 Gen.1.31",
+   "strict": true,
+   "text_sha256": "a1fcd0440466a7ff88c96784fcc5ae1ceeb8ef5d78c5d8efb008aa2ee191b7d3"
+  },
+  {
+   "ref": "Gen.1.9",
+   "refs": "Job.26.7 Job.26.10 Job.38.8-Job.38.11 Ps.24.1-Ps.24.2 Ps.33.7 Ps.95.5 Ps.104.3 Ps.104.5-Ps.104.9 Ps.136.5-Ps.136.6|Prov.8.28-Prov.8.29 Eccl.1.7 Jer.5.22 Jonah.1.9 2Pet.3.5 Rev.10.6",
+   "strict": true,
+   "text_sha256": "376e699097e3b9d0a4cc0c1984cbc8f0774472361ae260184a4cfb903e95d480"
+  },
+  {
+   "ref": "Gen.1.10",
+   "refs": "Gen.1.4 Deut.32.4 Ps.104.31",
+   "strict": true,
+   "text_sha256": "af5f6fbb6c8b14073fe2914a78ac1539779d56939e51fb14fb2dd564ac8e7717"
+  },
+  {
+   "ref": "Gen.1.11",
+   "refs": "Gen.2.5 Job.28.5 Ps.104.14-Ps.104.17 Ps.147.8 Matt.6.30 Heb.6.7|Gen.1.29 Gen.2.9 Gen.2.16 Ps.1.3 Jer.17.8 Matt.3.10 Matt.7.16-Matt.7.20 Mark.4.28 Luke.6.43-Luke.6.44|Jas.3.12",
+   "strict": true,
+   "text_sha256": "f1b338076d19ac34a96b94954fb11d6c173b53def01b7b76aca3f9a0fe45515b"
+  },
+  {
+   "ref": "Gen.1.12",
+   "refs": "Isa.61.11 Mark.4.28|Isa.55.10-Isa.55.11 Matt.13.24-Matt.13.26 Luke.6.44 2Cor.9.10 Gal.6.7",
+   "strict": true,
+   "text_sha256": "43d3419316fb97029ba4bbaf8f5c1ae5945fe485e51ce9e5b4acea0388f7f5a4"
+  },
+  {
+   "ref": "Gen.1.13",
+   "refs": "Gen.1.13",
+   "strict": true,
+   "text_sha256": "1a252402972f6057fa53cc172b52b9ffca698e18311facd0f3b06ecaaef79e17"
+  },
+  {
+   "ref": "Gen.1.14",
+   "refs": "Deut.4.19 Job.25.3 Job.25.5 Job.38.12-Job.38.14 Ps.8.3-Ps.8.4 Ps.19.1-Ps.19.6 Ps.74.16-Ps.74.17 Ps.104.19-Ps.104.20|Ps.119.91 Ps.136.7-Ps.136.9 Ps.148.3 Ps.148.6 Isa.40.26 Jer.31.35 Jer.33.20 Jer.33.25|Gen.8.22 Gen.9.13 Job.3.9 Job.38.31-Job.38.32 Ps.81.3 Ezek.32.7-Ezek.32.8 Ezek.46.1 Ezek.46.6|Joel.2.10 Joel.2.30-Joel.2.31 Joel.3.15 Amos.5.8 Amos.8.9 Matt.2.2 Matt.16.2-Matt.16.3 Matt.24.29 Mark.13.24|Luke.21.25-Luke.21.26 Luke.23.45 Acts.2.19-Acts.2.20 Rev.6.12 Rev.8.12 Rev.9.2",
+   "strict": true,
+   "text_sha256": "7fe4d4af0ae61c813e23e10320f59d84aa93962bbd9d71d27520200b5d098de8"
+  },
+  {
+   "ref": "Gen.1.15",
+   "refs": "Gen.1.15",
+   "strict": true,
+   "text_sha256": "238903180cc104ec2c5d8b3f20c5bc61b389ec0a967df8cc208cdc7cd454174f"
+  },
+  {
+   "ref": "Gen.1.16",
+   "refs": "Deut.4.19 Josh.10.12-Josh.10.14 Job.31.26 Job.38.7 Ps.8.3 Ps.19.6 Ps.74.16|Ps.136.7-Ps.136.9 Ps.148.3 Ps.148.5 Isa.13.10 Isa.24.23 Isa.45.7 Hab.3.11 Matt.24.29|Matt.27.45 1Cor.15.41 Rev.16.8-Rev.16.9 Rev.21.23",
+   "strict": true,
+   "text_sha256": "0a781c4f5c742962915b4c0a9f6a63d8071f4853f695c86e96809edc32651326"
+  },
+  {
+   "ref": "Gen.1.17",
+   "refs": "Gen.9.13 Job.38.12 Ps.8.1 Ps.8.3 Acts.13.47",
+   "strict": true,
+   "text_sha256": "218e03a814d31d5e8c06cf287fdd684e132f97f2e03a7464595d3b126cfc3125"
+  },
+  {
+   "ref": "Gen.1.18",
+   "refs": "Ps.19.6 Jer.31.35",
+   "strict": true,
+   "text_sha256": "3a6ade89e585272ef216638f6b77d5ac6207f545018dc218880753c174f4522f"
+  },
+  {
+   "ref": "Gen.1.19",
+   "refs": "Gen.1.19",
+   "strict": true,
+   "text_sha256": "a9742eb8ee320e006666aef25ae9aeed948247f3125c9cafa7cf97b7e7467dd5"
+  },
+  {
+   "ref": "Gen.1.20",
+   "refs": "Gen.1.22 Gen.2.19 Gen.8.17 Ps.104.24-Ps.104.25 Ps.148.10 Acts.17.25|1Kgs.4.33|Gen.1.30 Eccl.2.21|Gen.1.7 Gen.1.14",
+   "strict": true,
+   "text_sha256": "0c19cd948d9975b67c283350044f159b26f2311255de695e7f29f99ed17c3939"
+  },
+  {
+   "ref": "Gen.1.21",
+   "refs": "Gen.6.20 Gen.7.14 Gen.8.19 Job.7.12 Job.26.5 Ps.104.24-Ps.104.26 Ezek.32.2 Jonah.1.17|Jonah.2.10 Matt.12.40|Gen.8.17 Gen.9.7 Exod.1.7 Exod.8.3|Gen.1.18 Gen.1.25 Gen.1.31",
+   "strict": true,
+   "text_sha256": "569a2e6a108ae41d669daeae63cd7709b5125d3415f86e724dfcdc3aabece626"
+  },
+  {
+   "ref": "Gen.1.22",
+   "refs": "Gen.1.28 Gen.8.17 Gen.9.1 Gen.30.27 Gen.30.30 Gen.35.11 Lev.26.9 Job.40.15 Job.42.12 Ps.107.31 Ps.107.38|Ps.128.3 Ps.144.13-Ps.144.14 Prov.10.22",
+   "strict": true,
+   "text_sha256": "83c30a206830fb167a66a7b3cf498f62a1291e34c219ad8906d316e0a85cb60f"
+  },
+  {
+   "ref": "Gen.1.23",
+   "refs": "Gen.1.23",
+   "strict": true,
+   "text_sha256": "076320a2a08267b4c026d06573bba408ea68841e73cdc20e62cce59de165ece3"
+  },
+  {
+   "ref": "Gen.1.24",
+   "refs": "Gen.6.20 Gen.7.14 Gen.8.19 Job.38.39-Job.38.40 Job.39.1 Job.39.5 Job.39.9 Job.39.19 Job.40.15 Ps.50.9-Ps.50.10|Ps.104.18 Ps.104.23 Ps.148.10",
+   "strict": true,
+   "text_sha256": "b21ffa7e7e4bdb5ab243cf44f72e98ad6b7c5c5551a796d27deecaa6273801b1"
+  },
+  {
+   "ref": "Gen.1.25",
+   "refs": "Gen.2.19-Gen.2.20 Job.12.8-Job.12.10 Job.26.13",
+   "strict": true,
+   "text_sha256": "8896238e4a8c65fdb84d7c1f06d4725018c1f5234f9ab7b0fa334997ea348e4c"
+  },
+  {
+   "ref": "Gen.1.26",
+   "refs": "Gen.3.22 Gen.11.7 Job.35.10 Ps.100.3 Ps.149.2 Isa.64.8 John.5.17 John.14.23|1John.5.7|Gen.5.1 Gen.9.6 Eccl.7.29 Acts.17.26 Acts.17.28-Acts.17.29 1Cor.11.7 2Cor.3.18 2Cor.4.4 Eph.4.24|Col.1.15 Col.3.10 Jas.3.9|Gen.9.2-Gen.9.4 Job.5.23 Ps.8.4-Ps.8.8 Ps.104.20-Ps.104.24 Eccl.7.29 Jer.27.6|Acts.17.20 Acts.17.28-Acts.17.29 1Cor.11.7 2Cor.3.18 Eph.4.24 Col.3.10 Heb.2.6-Heb.2.9|Jas.3.7 Jas.3.9",
+   "strict": true,
+   "text_sha256": "e88dce0c82891a043f339d21cbb954b77946b96d7a5d16fda1f0a675882ff502"
+  },
+  {
+   "ref": "Gen.1.27",
+   "refs": "Ps.139.14 Isa.43.7 Eph.2.10 Eph.4.24 Col.1.15|Gen.1.26|Gen.2.21-Gen.2.25 Gen.5.2 Mal.2.15 Matt.19.4 Mark.10.6 1Cor.11.8-1Cor.11.9",
+   "strict": true,
+   "text_sha256": "13dae0927aa3b6e9efd25ab5015fcf187495c54e09391d2800e8e22e304e4faf"
+  },
+  {
+   "ref": "Gen.1.28",
+   "refs": "Gen.1.22 Gen.8.17 Gen.9.1 Gen.9.7 Gen.17.16 Gen.17.20 Gen.22.17-Gen.22.18 Gen.24.60 Gen.26.3-Gen.26.4 Gen.26.24 Gen.33.5 Gen.49.25|Lev.26.9 1Chr.4.10 1Chr.26.5 Job.42.12 Ps.107.38 Ps.127 Ps.128.3-Ps.128.4|Isa.45.18 1Tim.4.3|Ps.69.34 Mark",
+   "strict": true,
+   "text_sha256": "575f2f754b9dd3028424ee354dffc3517bb5689ab815a0bd0edd971937e64a1e"
+  },
+  {
+   "ref": "Gen.1.29",
+   "refs": "Ps.24.1 Ps.115.16 Hos.2.8 Acts.17.24-Acts.17.25 Acts.17.28 1Tim.6.17|Gen.2.16 Gen.9.3 Job.36.31 Ps.104.14-Ps.104.15 Ps.104.27-Ps.104.28 Ps.111.5 Ps.136.25 Ps.145.15-Ps.145.16|Ps.146.7 Ps.147.9 Isa.33.16 Matt.6.11 Matt.6.25-Matt.6.26 Acts.14.17",
+   "strict": true,
+   "text_sha256": "4431182b216de979d4926844e343138fc1f29afa93a444f7d96e5414653ad154"
+  },
+  {
+   "ref": "Gen.1.30",
+   "refs": "Gen.9.3 Job.38.39-Job.38.41 Job.39.4 Job.39.8 Job.39.30 Job.40.15 Job.40.20 Ps.104.14 Ps.145.15-Ps.145.16 Ps.147.9",
+   "strict": true,
+   "text_sha256": "cb039981f87131e9234254d8f73f7fe6db591d3d697c5b068cd4e0ea46535d4f"
+  },
+  {
+   "ref": "Gen.1.31",
+   "refs": "Job.38.7 Ps.19.1-Ps.19.2 Ps.104.24 Ps.104.31 Lam.3.38 1Tim.4.4|Gen.1.5 Gen.1.8 Gen.1.13 Gen.1.19 Gen.1.23 Gen.2.2 Exod.20.11",
+   "strict": true,
+   "text_sha256": "01eca0cff5fdcc9b7cb0b56057b4a91e4b81e53efdd804578eb536d94a8f725b"
+  },
+  {
+   "ref": "Ps.23.1",
+   "refs": "Ps.23.1|Ps.79.13-Ps.80.1 Isa.40.11 Jer.23.3-Jer.23.4 Ezek.34.11-Ezek.34.12 Ezek.34.23-Ezek.34.24 Mic.5.2 Mic.5.4|John.10.11 John.10.14 John.10.27-John.10.30 Heb.13.20 1Pet.2.25 1Pet.5.4 Rev.7.17|Ps.34.9-Ps.34.10 Ps.84.11 Matt.6.33 Luke.12.30-Luke.12.32 Rom.8.32 Phil.4.19 Heb.13.5-Heb.13.6",
+   "strict": true,
+   "text_sha256": "00e4a8c9769bf5be01dc97518e2d907bd6d679347b3eb01855872e2819c23f4b"
+  },
+  {
+   "ref": "Ps.23.2",
+   "refs": "Isa.30.23 Ezek.34.13-Ezek.34.14|Ps.46.4 Isa.49.9-Isa.49.10 Rev.7.17 Rev.21.6 Rev.22.1 Rev.22.17|Job.34.29 Isa.8.6",
+   "strict": true,
+   "text_sha256": "a821ca10914acac2980170b610aec6ca6de5b28dea03ef96fc2f3e068f774ba9"
+  },
+  {
+   "ref": "Ps.23.3",
+   "refs": "Ps.19.7 Mark|Job.33.30 Ps.51.10 Ps.51.12 Ps.85.4-Ps.85.7 Ps.119.176 Jer.32.37-Jer.32.42 Hos.14.4-Hos.14.9|Mic.7.8-Mic.7.9 Mic.7.18-Mic.7.19 Luke.22.31-Luke.22.32 Rev.3.19|Ps.5.8 Ps.34.3 Ps.143.8-Ps.143.10 Prov.8.20 Isa.42.16 Jer.31.8|Ps.79.9 Ezek.20.14 Eph.1.6",
+   "strict": true,
+   "text_sha256": "2caafef22f43f7080dd05e2e3680de1198b4d7fef642b8c074542ee66b1564de"
+  },
+  {
+   "ref": "Ps.23.4",
+   "refs": "Job.3.5 Job.10.21-Job.10.22 Job.24.17 Ps.44.19 Jer.2.6 Luke.1.79|Ps.3.6 Ps.27.1-Ps.27.4 Ps.46.1-Ps.46.3 Ps.118.6 Ps.138.7 Isa.41.10 1Cor.15.55-1Cor.15.57|Ps.14.5 Ps.46.11 Isa.8.9-Isa.8.10 Isa.43.1-Isa.43.2 Zech.8.23 Matt.1.23 Matt.28.20|Acts.18.9-Acts.18.10 2Tim.4.22|Ps.110.2 Mic.7.14 Zech.11.10 Zech.11.14",
+   "strict": true,
+   "text_sha256": "bd77bf2ab14f6143d81e18f58642877d2a165d1d85fe4160c5b1570dffdec664"
+  },
+  {
+   "ref": "Ps.23.5",
+   "refs": "Job.36.16 Ps.22.26 Ps.22.29 Ps.31.19-Ps.31.20 Ps.104.15 Isa.25.6 John.6.53-John.6.56|John.10.9-John.10.10 John.16.22|Ps.45.7 Ps.92.10 Amos.6.6 Matt.6.17 2Cor.1.21 1John.2.20 1John.2.27|Ps.16.5 Ps.116.13 1Cor.10.16 Eph.3.20",
+   "strict": true,
+   "text_sha256": "396764dd210e3d40115abc100814fc008955de6fa4938fd3bd2214ec74c72ba8"
+  },
+  {
+   "ref": "Ps.23.6",
+   "refs": "Ps.30.11-Ps.30.12 Ps.36.7-Ps.36.10 Ps.103.17 2Cor.1.10 2Tim.4.18|Ps.16.11 Ps.17.15 Ps.73.24-Ps.73.26 2Cor.5.1 Phil.1.23|Ps.21.4",
+   "strict": true,
+   "text_sha256": "027f76af8209bfcb45e6a5014482832eea4c01024f78c5e53726d09736fbbc07"
+  },
+  {
+   "ref": "John.3.1",
+   "refs": "John.3.1|John.3.14|John.3.16|John.3.18|John.3.22|John.3.23|John.3.10 John.7.47-John.7.49",
+   "strict": true,
+   "text_sha256": "2106cf7a3697c0551253aec7456cf429af944cfc904effecd87e0be2f1e91c01"
+  },
+  {
+   "ref": "John.3.2",
+   "refs": "Judg.6.27 Isa.51.7 John.7.50-John.7.51 John.12.42-John.12.43 John.19.38-John.19.39 Phil.1.14|John.1.38 John.3.26 John.20.16|Matt.22.16 Mark.12.14|John.5.36 John.7.31 John.9.16 John.9.30-John.9.33 John.11.47-John.11.48 John.12.37 John.15.24 Acts.2.22 Acts.4.16-Acts.4.17|Acts.10.38",
+   "strict": true,
+   "text_sha256": "9d1c099e278646957603507445b3bdfe0143fa9ec3702dc9c8da9ed4f9ac0f65"
+  },
+  {
+   "ref": "John.3.3",
+   "refs": "Matt.5.18 John.1.51 2Cor.1.19-2Cor.1.20 Rev.3.14|John.1.13 John.3.5-John.3.6 Gal.6.15 Eph.2.1 Titus.3.5 Jas.1.18 1Pet.1.3 1Pet.1.23-1Pet.1.25|1John.2.29 1John.3.9 1John.5.1 1John.5.18|Jas.1.17 Jas.3.17|Deut.29.4 Jer.5.21 Matt.13.11-Matt.13.16 Matt.16.17 John.1.5 John.3.5 John.12.40 2Cor.4.4",
+   "strict": true,
+   "text_sha256": "d02a19b940c116b746505c0b8dfafb425c4f3bbadae7b109a5c56f8e61471f9a"
+  },
+  {
+   "ref": "John.3.4",
+   "refs": "John.3.3 John.4.11-John.4.12 John.6.53 John.6.60 1Cor.1.18 1Cor.2.14",
+   "strict": true,
+   "text_sha256": "b1309509eefc2205c7178c1ba20323155952b315602cb58b79d6560424a8c7da"
+  },
+  {
+   "ref": "John.3.5",
+   "refs": "Isa.44.3-Isa.44.4 Ezek.36.25-Ezek.36.27 Matt.3.11 Mark.16.16 John.3.3 Acts.2.38 Eph.5.26|Titus.3.4-Titus.3.7 1Pet.1.2 1Pet.3.21 1John.5.6-1John.5.8|John.1.13 Rom.8.2 1Cor.2.12 1Cor.6.11 1John.2.29 1John.5.1 1John.5.6-1John.5.8|Matt.5.20 Matt.18.3 Matt.28.19 Luke.13.3 Luke.13.5 Luke.13.24 Acts.2.38 Acts.3.19 Rom.14.17|2Cor.5.17-2Cor.5.18 Gal.6.15 Eph.2.4-Eph.2.10 2Thess.2.13-2Thess.2.14",
+   "strict": true,
+   "text_sha256": "8010581030b2ce595cad7a89ce0570470409fe04b17b27bd73ee97cfe1b21477"
+  },
+  {
+   "ref": "John.3.6",
+   "refs": "Gen.5.3 Gen.6.5 Gen.6.12 Job.14.4 Job.15.14-Job.15.16 Job.25.4 Ps.51.10 Rom.7.5 Rom.7.18 Rom.7.25|Rom.8.1 Rom.8.4-Rom.8.9 Rom.8.13 1Cor.15.47-1Cor.15.49 2Cor.5.17 Gal.5.16-Gal.5.21 Gal.5.24 Eph.2.3|Col.2.11|Ezek.11.19-Ezek.11.20 Ezek.36.26-Ezek.36.27 Rom.8.5 Rom.8.9 1Cor.6.17 Gal.5.17 1John.3.9",
+   "strict": true,
+   "text_sha256": "819aa2e235f82c11623d0e962d0beea2d3159305853948d8b2c7e209b9a4090d"
+  },
+  {
+   "ref": "John.3.7",
+   "refs": "John.3.12 John.5.28 John.6.61-John.6.63|Job.15.14 Matt.13.33-Matt.13.35 John.3.3 Rom.3.9-Rom.3.19 Rom.9.22-Rom.9.25 Rom.12.1-Rom.12.2 Eph.4.22-Eph.4.24|Col.1.12 Heb.12.14 1Pet.1.14-1Pet.1.16 1Pet.1.22 Rev.21.27",
+   "strict": true,
+   "text_sha256": "6c837b8509c11e3704c7e53d9011987247e926cf5c0c266e8684bbab352d3fee"
+  },
+  {
+   "ref": "John.3.8",
+   "refs": "Job.37.10-Job.37.13 Job.37.16-Job.37.17 Job.37.21-Job.37.23 Ps.107.25 Ps.107.29 Eccl.11.4-Eccl.11.5 Ezek.37.9|Acts.2.2 Acts.4.31 1Cor.2.11 1Cor.12.11|Isa.55.9-Isa.55.13 Mark.4.26-Mark.4.29 Luke.6.43-Luke.6.44 John.1.13 1Cor.2.11 1John.2.29 1John.3.8-1John.3.9",
+   "strict": true,
+   "text_sha256": "6002fe43a13d48f27f04f31ccdae03f89c27bbb0da5a27ebe362228958dc4ecf"
+  },
+  {
+   "ref": "John.3.9",
+   "refs": "Prov.4.18 Isa.42.16 Mark.8.24-Mark.8.25 Luke.1.34 John.3.4 John.6.52 John.6.60",
+   "strict": true,
+   "text_sha256": "23e915f6868e66e8d896c166f99f25108bdf2253a97d9fb7666142d4935be511"
+  },
+  {
+   "ref": "John.3.10",
+   "refs": "Isa.9.16 Isa.29.10-Isa.29.12 Isa.56.10 Jer.8.8-Jer.8.9 Matt.11.25 Matt.15.14 Matt.22.29|Deut.10.16 Deut.30.6 1Chr.29.19 Ps.51.6 Ps.51.10 Ps.73.1 Isa.11.6-Isa.11.9 Isa.66.7-Isa.66.9|Jer.31.33 Jer.32.39-Jer.32.40 Ezek.11.19 Ezek.18.31-Ezek.18.32 Ezek.36.25-Ezek.36.27 Ezek.37.23-Ezek.37.24|Rom.2.28 Phil.3.3 Col.2.11",
+   "strict": true,
+   "text_sha256": "490b96f923aab1439951b8c6885b397f470f982739b759dbf7cbb3cdf27e945a"
+  },
+  {
+   "ref": "John.3.11",
+   "refs": "John.3.3 John.3.5|Isa.55.4 Matt.11.27 John.1.18 John.3.13 John.3.32-John.3.34 John.7.16 John.8.14 John.8.28-John.8.29 John.8.38 John.12.49 John.14.24|Luke.10.22 1John.1.1-1John.1.3 1John.5.6-1John.5.12 Rev.1.5 Rev.3.14|Isa.50.2 Isa.53.1 Isa.65.2 Matt.23.37 John.1.11 John.3.32 John.5.31-John.5.40 John.5.43 John.12.37-John.12.38|Acts.22.18 Acts.28.23-Acts.28.27 2Cor.4.4",
+   "strict": true,
+   "text_sha256": "15955babd9bfe0c0a77d78dad4dea7bd8c055876f5acfa6377a0c1f5ded94c7a"
+  },
+  {
+   "ref": "John.3.12",
+   "refs": "John.3.3 John.3.5 John.3.8 1Cor.3.1-1Cor.3.2 Heb.5.11 1Pet.2.1-1Pet.2.3|John.1.1-John.1.14 John.3.13-John.3.17 John.3.31-John.3.36 1Cor.2.7-1Cor.2.9 1Tim.3.16 1John.4.10",
+   "strict": true,
+   "text_sha256": "23043f44ff2c6a915d32ffeeee90741d8c07d19aefff5a209b5c159929671069"
+  },
+  {
+   "ref": "John.3.13",
+   "refs": "Deut.30.12 Prov.30.4 John.1.18 John.6.46 Acts.2.34 Rom.10.6 Eph.4.9|John.6.33 John.6.38 John.6.51 John.6.62 John.8.42 John.13.3 John.16.28-John.16.30 John.17.5 1Cor.15.47|Matt.28.20 Mark.16.19-Mark.16.20 John.1.18 Acts.20.28 Eph.1.23 Eph.4.10",
+   "strict": true,
+   "text_sha256": "16629a996c4fd3f1ed5a0ffa77c42b82a8e9b80fc6933a0224df7fa0c8fc101b"
+  },
+  {
+   "ref": "John.3.14",
+   "refs": "Num.21.7-Num.21.9 2Kgs.18.4|Ps.22.16 Matt.26.54 Luke.18.31-Luke.18.33 Luke.24.20 Luke.24.26-Luke.24.27 Luke.24.44-Luke.24.46 John.8.28 John.12.32-John.12.34|Acts.2.23 Acts.4.27-Acts.4.28",
+   "strict": true,
+   "text_sha256": "4111f3ab854236354e3461730c7ea2375460e82851e2913e170015817c15fdee"
+  },
+  {
+   "ref": "John.3.15",
+   "refs": "Isa.45.22 Mark.16.16 John.1.12 John.3.16 John.3.36 John.6.40 John.6.47 John.11.25-John.11.26 John.12.44-John.12.46 John.20.31|Acts.8.37 Acts.16.30-Acts.16.31 Rom.5.1-Rom.5.2 Rom.10.9-Rom.10.14 Gal.2.16 Gal.2.20 Heb.7.25 Heb.10.39|1John.5.1 1John.5.11-1John.5.13|Matt.18.11 Luke.19.10 John.5.24 John.10.28-John.10.30 Acts.13.41 1Cor.1.18 2Cor.4.3|John.17.2-John.17.3 Rom.5.21 Rom.6.22-Rom.6.23 1John.2.25 1John.5.13 1John.5.20",
+   "strict": true,
+   "text_sha256": "352641b1dda9c29b9f0a63abe04b6f2c73d76059e0902912d220a8cc33afa76a"
+  },
+  {
+   "ref": "John.3.16",
+   "refs": "Luke.2.14 Rom.5.8 2Cor.5.19-2Cor.5.21 Titus.3.4 1John.4.9-1John.4.10 1John.4.19|Gen.22.12 Mark.12.6 John.1.14 John.1.18 Rom.5.10 Rom.8.32|Matt.9.13 John.3.15 1Tim.1.15-1Tim.1.16",
+   "strict": true,
+   "text_sha256": "ad58a94bf52a151a4092274a2be7800ea76e33fcf2c857113452954d35e36418"
+  },
+  {
+   "ref": "John.3.17",
+   "refs": "Luke.9.56 John.5.45 John.8.15-John.8.16 John.12.47-John.12.48|Isa.45.21-Isa.45.23 Isa.49.6-Isa.49.7 Isa.53.10-Isa.53.12 Zech.9.9 Matt.1.23 Matt.18.11 John.1.29 John.6.40|Matt.1.23 Matt.18.11 Luke.2.10-Luke.2.11 Luke.19.10 1Tim.2.5-1Tim.2.6 1John.2.2 1John.4.14",
+   "strict": true,
+   "text_sha256": "0a00bb7db30c18379dc1748585a653ea673065d163f5e2147aa8a87cb781e77f"
+  },
+  {
+   "ref": "John.3.18",
+   "refs": "John.3.36 John.5.24 John.6.40 John.6.47 John.20.31 Rom.5.1 Rom.8.1 Rom.8.34 1John.5.12|Mark.16.16 Heb.2.3 Heb.12.25 1John.5.10",
+   "strict": true,
+   "text_sha256": "98d100aebde6628239e9b9696581de980dc1adcec75496870268c49b2ed775b6"
+  },
+  {
+   "ref": "John.3.19",
+   "refs": "Matt.11.20-Matt.11.24 Luke.10.11-Luke.10.16 Luke.12.47 John.1.4 John.1.9-John.1.11 John.8.12 John.9.39-John.9.41 John.15.22-John.15.25|Rom.1.32 2Cor.2.15-2Cor.2.16 2Thess.2.12 Heb.3.12-Heb.3.13|Isa.30.9-Isa.30.12 Luke.16.14 John.5.44 John.7.17 John.8.44-John.8.45 John.10.26-John.10.27 John.12.43|Acts.24.21-Acts.24.26 Rom.2.8 1Pet.2.8 2Pet.3.3",
+   "strict": true,
+   "text_sha256": "4e1ca5f64b89567fe4ae651671fd01f2fa254d9734f29b3a28a34a3fe73f5e7f"
+  },
+  {
+   "ref": "John.3.20",
+   "refs": "1Kgs.22.8 Job.24.13-Job.24.17 Ps.50.17 Prov.1.29 Prov.4.18 Prov.5.12 Prov.15.12 John.7.7|Amos.5.10-Amos.5.11 Luke.11.45 Jas.1.23-Jas.1.25|Eph.5.12-Eph.5.13",
+   "strict": true,
+   "text_sha256": "f96a7572e8c37e64d9d230b92d05583a55bcbd1f4b8fb40cbe3c848c6df144b4"
+  },
+  {
+   "ref": "John.3.21",
+   "refs": "Ps.1.1-Ps.1.3 Ps.119.80 Ps.119.105 Ps.139.23-Ps.139.24 Isa.8.20 John.1.47 John.5.39 Acts.17.11-Acts.17.12|1John.1.6|Isa.26.12 Hos.14.8 John.15.4-John.15.5 1Cor.15.10 2Cor.1.12 Gal.5.22-Gal.5.23 Gal.6.8|Eph.5.9 Phil.1.11 Phil.2.13 Col.1.29 Heb.13.21 1Pet.1.22 2Pet.1.5-2Pet.1.10|1John.2.27-1John.2.29 1John.4.12-1John.4.13 1John.4.15-1John.4.16 Rev.3.1-Rev.3.2 Rev.3.15|3John.1.11",
+   "strict": true,
+   "text_sha256": "be2ca1a14d4956a93489fd2277140310c9774f90ed3b7e7fc6a6b32ba29794c2"
+  },
+  {
+   "ref": "John.3.22",
+   "refs": "John.2.13 John.4.3 John.7.3|John.3.26 John.4.1-John.4.2",
+   "strict": true,
+   "text_sha256": "e3334adb8b1e096ec31cac3c319b54921970a920c8d9df9e9a138fa7d3cc426e"
+  },
+  {
+   "ref": "John.3.23",
+   "refs": "Gen.33.18|1Sam.9.4|Jer.51.13 Ezek.19.10 Ezek.43.2 Rev.1.15 Rev.14.2 Rev.19.6|Matt.3.5-Matt.3.6 Mark.1.4-Mark.1.5 Luke.3.7",
+   "strict": true,
+   "text_sha256": "900feedbcc4c8f98ce8fa2262ca0577e0a7ea763163c214c3e41ddcaa727e8da"
+  },
+  {
+   "ref": "John.3.24",
+   "refs": "Matt.4.12 Matt.14.3 Mark.6.17 Luke.3.19-Luke.3.20 Luke.9.7-Luke.9.9",
+   "strict": true,
+   "text_sha256": "a549964220d13d04681c548e50b065cdd7eb1a9a9953a61ae29e95ffa8ff3672"
+  },
+  {
+   "ref": "John.3.25",
+   "refs": "Matt.3.11 Mark.7.2-Mark.7.5 Mark.7.8 John.2.6 Heb.6.2 Heb.9.10 Heb.9.13-Heb.9.14 Heb.9.23 1Pet.3.21",
+   "strict": true,
+   "text_sha256": "793d660b797cef2054f243212da26cd0268d25beac9d57e42fcb9742998919cb"
+  },
+  {
+   "ref": "John.3.26",
+   "refs": "Num.11.26-Num.11.29 Eccl.4.4 1Cor.3.3-1Cor.3.5 Gal.5.20-Gal.5.21 Gal.6.12-Gal.6.13 Jas.3.14-Jas.3.18|Jas.4.5-Jas.4.6|John.1.7 John.1.15 John.1.26-John.1.36|Ps.65.2 Isa.45.23 John.1.7 John.1.9 John.11.48 John.12.19 Acts.19.26-Acts.19.27",
+   "strict": true,
+   "text_sha256": "67db8df98bab5760b009b98ea5eca78509b17a92dd0fdb0d527e412297d7010f"
+  },
+  {
+   "ref": "John.3.27",
+   "refs": "Num.16.9-Num.16.11 Num.17.5 1Chr.28.4-1Chr.28.5 Jer.1.5 Jer.17.16 Amos.7.15 Matt.25.15|Mark.13.34 Rom.1.5 Rom.12.6 1Cor.1.1 1Cor.2.12-1Cor.2.14 1Cor.3.5 1Cor.4.7 1Cor.12.11 1Cor.15.10|Gal.1.1 Eph.1.1 Eph.3.7-Eph.3.8 1Tim.2.7 Jas.1.17 1Pet.4.10-1Pet.4.11|Heb.5.4-Heb.5.5|Matt.21.25 Mark.11.30-Mark.11.31",
+   "strict": true,
+   "text_sha256": "df9071137946fc13be0ee399171979ae0e784a989ef68ff797b79c24644e2899"
+  },
+  {
+   "ref": "John.3.28",
+   "refs": "John.1.20 John.1.25 John.1.27|Mal.3.1 Mal.4.4-Mal.4.5 Matt.3.3 Matt.3.11-Matt.3.12 Mark.1.2-Mark.1.3 Luke.1.16-Luke.1.17 Luke.1.76 Luke.3.4-Luke.3.6 John.1.23",
+   "strict": true,
+   "text_sha256": "88a42b73d08d97f3d1b9092a922a787216801f65e1c1c7b4f52bfe2d602a11ed"
+  },
+  {
+   "ref": "John.3.29",
+   "refs": "Ps.45.9-Ps.45.17 Song.3.11 Song.4.8-Song.4.12 Isa.54.5 Isa.62.4-Isa.62.5 Jer.2.2 Ezek.16.8|Hos.2.19 Matt.22.2 2Cor.11.2 Eph.5.25-Eph.5.27 Rev.19.7-Rev.19.9 Rev.21.9|Judg.14.10-Judg.14.11 Ps.45.14 Song.5.1 Matt.9.15|Isa.66.11 Luke.2.10-Luke.2.14 Luke.15.6",
+   "strict": true,
+   "text_sha256": "fb81beee0d6ca366aecaae7ff86cbbcf2b27cfe978190b38cd36873aeca8ffe7"
+  },
+  {
+   "ref": "John.3.30",
+   "refs": "Ps.72.17-Ps.72.19 Isa.9.7 Isa.53.2-Isa.53.3 Isa.53.12 Dan.2.34-Dan.2.35 Dan.2.44-Dan.2.45 Matt.13.31-Matt.13.33|Rev.11.15|Acts.13.36-Acts.13.37 1Cor.3.5 2Cor.3.7-2Cor.3.11 Col.1.18 Heb.3.2-Heb.3.6",
+   "strict": true,
+   "text_sha256": "d07b278c212c01ed4ee38d470f8de2a4a80b500702207e91707e5629cc3ec1c5"
+  },
+  {
+   "ref": "John.3.31",
+   "refs": "John.3.13 John.6.33 John.8.23 Eph.1.20-Eph.1.21 Eph.4.8-Eph.4.10|Matt.28.18 John.1.15 John.1.27 John.1.30 John.5.21-John.5.25 Acts.10.36 Rom.9.5 Eph.1.21|Phil.2.9-Phil.2.11 1Pet.3.22 Rev.19.16|John.3.12 1Cor.15.47-1Cor.15.48 Heb.9.1 Heb.9.9-Heb.9.10|John.6.33 John.6.51 John.16.27-John.16.28",
+   "strict": true,
+   "text_sha256": "858828ce0fe2e648eb488c62ca9df82f61de60ceedca873d31c4de5b31e5a8aa"
+  },
+  {
+   "ref": "John.3.32",
+   "refs": "John.3.11 John.5.20 John.8.26 John.15.15|Isa.50.2 Isa.53.1 John.1.11 John.3.26 John.3.33 Rom.10.16-Rom.10.21 Rom.11.2-Rom.11.6",
+   "strict": true,
+   "text_sha256": "df83aecee50a96a1a58d508763213713f6de0d920cad56c6d2bc559950a81553"
+  },
+  {
+   "ref": "John.3.33",
+   "refs": "Rom.3.3-Rom.3.4 Rom.4.18-Rom.4.21 2Cor.1.18 Titus.1.1-Titus.1.2 Heb.6.17 1John.5.9-1John.5.10",
+   "strict": true,
+   "text_sha256": "6f8b3a3c5ea5f3ffe5647320b1d9c500a45646b6af4856a96b341ac9d944b9da"
+  },
+  {
+   "ref": "John.3.34",
+   "refs": "John.7.16 John.8.26-John.8.28 John.8.40 John.8.47|Num.11.25 2Kgs.2.9 Ps.45.7 John.1.16 John.3.17 John.5.26 John.7.37-John.7.39 John.15.26 John.16.7|Isa.11.2-Isa.11.5 Isa.59.21 Isa.62.1-Isa.62.3 Rom.8.2 Eph.3.8 Eph.4.7-Eph.4.13 Col.1.19 Col.2.9|Rev.21.6 Rev.22.1 Rev.22.16-Rev.22.17",
+   "strict": true,
+   "text_sha256": "f40e1dbca3b1130c61cd6d696cb1d2b5c295d6b0dfa7ce2ca5018b3a71cd758d"
+  },
+  {
+   "ref": "John.3.35",
+   "refs": "Prov.8.30 Isa.42.1 Matt.3.17 Matt.17.5 John.5.20 John.5.22 John.15.9 John.17.23 John.17.26|Gen.41.44 Gen.41.55 Ps.2.8 Isa.9.6-Isa.9.7 Matt.11.27 Matt.28.18 Luke.10.22 John.13.3 John.17.2|1Cor.15.27 Eph.1.22 Phil.2.9-Phil.2.11 Heb.1.2 Heb.2.8-Heb.2.9 1Pet.3.22",
+   "strict": true,
+   "text_sha256": "474b57f727d8a7c9d8f0a9462287c65faf5b86129ca181f3e02940fbc8dfad8d"
+  },
+  {
+   "ref": "John.3.36",
+   "refs": "Hab.2.4 John.1.12 John.3.15-John.3.16 John.5.24 John.6.47-John.6.54 John.10.28 Rom.1.17 Rom.8.1 1John.3.14-1John.3.15|1John.5.10-1John.5.13|Num.32.11 Job.33.28 Ps.36.9 Ps.49.19 Ps.106.4-Ps.106.5 Luke.2.30 Luke.3.6 John.3.3 John.8.51|Rom.8.24-Rom.8.25 Rev.21.8|Ps.2.12 Rom.1.18 Rom.4.15 Rom.5.9 Gal.3.10 Eph.5.6 1Thess.1.10 1Thess.5.9 Heb.2.3|Heb.10.29 Rev.6.16-Rev.6.17",
+   "strict": true,
+   "text_sha256": "7ef94f0e4cc8d0460afdc9c85acf40a76af2ef4e2abd0b93b6b6863f3f3acc80"
+  }
+ ]
+}
