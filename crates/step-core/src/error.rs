@@ -49,6 +49,14 @@ pub enum ErrorCode {
     BadStrongsNumber,
     /// A search index could not be built or read.
     IndexFailed,
+    /// A module repository did not answer, or answered with an error.
+    RepositoryUnreachable,
+    /// A repository's module list is damaged or larger than the app accepts.
+    BadCatalog,
+    /// A repository's name or address cannot be used, or there is no such repository.
+    InvalidRepository,
+    /// Nothing is sent to a repository before the user has accepted the notice about it.
+    NoticeRequired,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

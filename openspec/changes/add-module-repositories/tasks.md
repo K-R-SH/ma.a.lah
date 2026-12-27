@@ -4,12 +4,12 @@ Three pull requests, in order. Nothing starts until the plan is reviewed.
 
 ## 1. PR A: repositories and catalog (core)
 
-- [ ] 1.1 Record a small invented catalog and packages as test fixtures
-- [ ] 1.2 Add `ureq` and `tar`; allow the new licences in `deny.toml`; check the licence notices
-- [ ] 1.3 `Fetch` trait, HTTPS client (HTTPS only, time and size limits) and a stand-in for tests
-- [ ] 1.4 `repositories.json`: defaults, add, turn off, remove, address checks, damaged file
-- [ ] 1.5 Catalog fetch, cache and parse with its limits; the "cannot be used yet" rule; version comparison
-- [ ] 1.6 ADR: network only on request, HTTPS only
+- [x] 1.1 Record a small invented catalog as a test fixture (packages come with PR B)
+- [x] 1.2 Add `ureq` and `tar`; allow the new licences in `deny.toml`; check the licence notices
+- [x] 1.3 `Fetch` trait, HTTPS client (HTTPS only, time and size limits) and a stand-in for tests
+- [x] 1.4 `repositories.json`: defaults, add, turn off, remove, address checks, damaged file
+- [x] 1.5 Catalog fetch, cache and parse with its limits; the "cannot be used yet" rule; version comparison
+- [x] 1.6 ADR: network only on request, HTTPS only
 
 ## 2. PR B: download and update (core)
 

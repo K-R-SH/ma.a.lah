@@ -26,7 +26,7 @@ The list, what the user turned off or added, and which repository each module ca
 
 - **HTTPS only**, redirects included. SWORD repositories publish no checksums or signatures, so TLS is the only proof of what arrives.
 - **Only on request.** Nothing is fetched at start-up or in the background. A request happens when the user presses Refresh or "Check for updates", opens a repository that was never fetched, or presses Download or Update.
-- **A notice before the first request**, shown once: downloading connects to the listed servers, and where Bible software is dangerous that can expose the user; importing from a file needs no network. CrossWire asks its front ends to warn like this.
+- **A notice before the first request**, shown once and enforced in the core (`notice_required`): downloading connects to the listed servers, and where Bible software is dangerous that can expose the user; importing from a file needs no network. CrossWire asks its front ends to warn like this.
 - **Client:** `ureq` 3 (blocking, like the rest of `step-core`) with rustls and the system's certificate store. It sits behind a `Fetch` trait, so tests use a stand-in and never touch the network. `reqwest` was the other choice; it needs an async runtime in the core.
 - **Licences:** rustls brings ISC code, which `deny.toml` does not allow yet. Adding it is part of PR A, with a line in `THIRD-PARTY-NOTICES.md` if the licence asks for one.
 - **Android** needs a set-up step for the system certificate store. That is an M4 task.
@@ -40,7 +40,7 @@ It is untrusted input: at most 20 MB compressed, 100 MB unpacked and 20 000 entr
 Each entry shows the description, kind, language, version, size (`InstallSize`), licence line, and one state:
 
 - **Not installed**, **Installed** or **Update available**.
-- **Cannot be used yet**, with the reason: needs a key, or a format the app cannot read (ThML, GBF, bzip2 or xz compression, an unknown versification or driver). The rule lives in one function next to `Module::open`, and changes when those formats land.
+- **Cannot be used yet**, with the reason: needs a key, or a format the app cannot read (ThML, GBF, bzip2 or xz compression, an unknown versification or driver; eBible.org's `SynodalP` is let through, as its Bibles read correctly as KJV). The rule lives in one function next to `Module::open`, and changes when those formats land.
 
 Only modules the app can put to use are listed: Bibles and lexicons. Commentaries and general books are M5. eBible.org alone has over a thousand modules, so the list has a language filter and a text filter, and starts on English.
 
@@ -75,9 +75,9 @@ One download runs at a time, and other Download buttons wait. The call returns w
 
 New types in `step-core`: `Repository`, `Catalog`, `CatalogEntry`, `CatalogState`, `DownloadProgress`. `ModuleSummary` does not change: the screen joins updates to installed rows by id.
 
-Commands: `list_repositories`, `add_repository`, `set_repository_enabled`, `remove_repository`, `get_catalog(repository, refresh)`, `download_module(repository, id)` (installs or updates), `cancel_download`, and event `download-progress`.
+Commands: `list_repositories`, `accept_network_notice`, `add_repository`, `set_repository_enabled`, `remove_repository`, `get_catalog(repository, refresh)`, `download_module(repository, id)` (installs or updates), `cancel_download`, and event `download-progress`.
 
-New error codes: `repository_unreachable`, `bad_catalog`, `download_failed`, `download_mismatch`, `download_cancelled`, `busy`, `invalid_repository`.
+New error codes: `repository_unreachable`, `bad_catalog`, `download_failed`, `download_mismatch`, `download_cancelled`, `busy`, `invalid_repository`, `notice_required`.
 
 ## Screen
 

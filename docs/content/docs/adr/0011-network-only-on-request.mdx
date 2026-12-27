@@ -1,0 +1,31 @@
+---
+title: "0011: Network only on request, over HTTPS"
+description: Downloading modules is the only network use, and it never happens by itself.
+---
+
+**Status:** Accepted (owner decision, 2026-12-26).
+
+## Context
+
+The app is built to work offline. Downloading modules is the first thing in it that opens a connection. SWORD repositories publish no checksums or signatures, and where having Bible software is dangerous, a connection to a known server can expose the user.
+
+## Options
+
+1. Check repositories at start-up or in the background, and accept the FTP and HTTP servers that many SWORD front ends use.
+2. Connect only when the user asks, over HTTPS only, after a notice.
+
+## Decision
+
+Option 2.
+
+- Nothing is sent at start-up or in the background. A request follows something the user did: refreshing or first opening a repository, checking for updates, or downloading.
+- Before the first request the user accepts a notice about the risk. The core refuses to fetch until then, so the rule does not depend on the screen.
+- HTTPS only, redirects included, verified with the system's certificate store.
+- The requests are made in `step-core`. The web view gets no network permission.
+
+## Consequences
+
+- TLS is the only proof of what arrives. A changed text from a trusted server cannot be detected.
+- Repositories that offer only FTP or plain HTTP are not offered.
+- A user learns of an update only by looking for one.
+- Android needs a set-up step for the system certificate store (M4).

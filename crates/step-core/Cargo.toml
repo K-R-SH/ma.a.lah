@@ -18,6 +18,14 @@ sha2 = "0.11"
 thiserror = "2"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 ts-rs = "12"
+# Module repositories: HTTPS only, checked against the system's certificate store, and the
+# `mods.d.tar.gz` list each repository serves.
+# rustls is asked for itself, with its recommended aws-lc: ureq's `rustls` feature would also ship a
+# list of certificate authorities that the system's store makes useless.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+tar = { version = "0.4", default-features = false }
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # Search: the index (ADR 0004), and Unicode word boundaries and mark folding for its tokenizer.
 # 0.25 is the version the spikes tested; 0.27 asks for Rust 1.88, and the workspace declares 1.80.
 tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression"] }
