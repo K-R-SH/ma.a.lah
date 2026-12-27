@@ -10,7 +10,7 @@ Readers want to keep what they find: notes, highlights and bookmarks. They also 
 - The Notes & bookmarks screen.
 - A verse menu in the Reader and Parallel, opened from the verse number.
 - References inside a Bible's own notes can be followed.
-- A cross-reference panel fed by the Treasury of Scripture Knowledge (TSK), which comes with the app.
+- A cross-reference panel fed by STEP's three passage tables (Old Testament used in the New, Old Testament parallels, Harmony of the Gospels) and by the Treasury of Scripture Knowledge (TSK), which comes with the app.
 - Recent places in the Go to passage dialog.
 
 Out of scope: syncing between devices, sharing notes, tags, highlighting single words, formatted note text, commentaries in general, verse vocabulary and related verses by Strong's numbers (the word study change), timelines and maps (M5).

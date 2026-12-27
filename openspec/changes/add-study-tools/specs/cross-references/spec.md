@@ -25,11 +25,22 @@ The app SHALL show the TSK entry of a verse, with its text and every reference u
 
 #### Scenario: Verse without references
 - **WHEN** the verse has no entry
-- **THEN** the panel says there are none
+- **THEN** the panel says there are none when neither TSK nor a passage table has any
 
 #### Scenario: TSK not installed
 - **WHEN** TSK has been removed
-- **THEN** the panel says so and links to the Library
+- **THEN** the panel says so and links to the Library, and still shows the passage tables
+
+### Requirement: Passage tables
+The app SHALL show, for a verse, the rows that name it in the tables of Old Testament passages used in the New Testament, Old Testament parallels and the Harmony of the Gospels, with every passage usable.
+
+#### Scenario: Quotation from either side
+- **WHEN** the verse quotes the Old Testament, or is quoted in the New
+- **THEN** the other passage is listed under a heading that says which
+
+#### Scenario: Gospel harmony
+- **WHEN** the verse is part of an event in the harmony
+- **THEN** the event is named with the passages of the other Gospels
 
 ### Requirement: Verse preview
 A preview of a referenced verse SHALL stay open until the user closes it, be movable, resizable and minimisable, and allow several to be open at once.
