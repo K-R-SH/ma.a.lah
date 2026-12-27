@@ -46,7 +46,7 @@ Only modules the app can put to use are listed: Bibles and lexicons. Commentarie
 
 ## Download
 
-1. The zip goes to `<data>/downloads/<id>.part`, not into the library. It is deleted on success, failure, cancel and at the next start.
+1. The zip goes to `<data>/downloads/<id>-<n>.part`, not into the library; `<n>` keeps a cancelled download that is still ending apart from the next one. It is deleted on success, failure, cancel and at the next start.
 2. The existing extraction and checks run on it, with one more rule: the zip must hold exactly the module asked for. Anything else fails with `download_mismatch`.
 3. The install takes the library lock only now, so removing and importing stay possible during a long download. The checks are repeated under the lock.
 
@@ -67,7 +67,9 @@ One download runs at a time, and other Download buttons wait. The call returns w
 2. Moves the old files into that folder, conf first, then moves the new files in, conf last.
 3. Marks the journal done and deletes the folder.
 
-`Library` finishes or undoes an open journal when it is opened. The backup is **not** under `.staging`, which import and bundled installation delete.
+The journal also says whether new files have started to arrive, so that undoing never deletes an old file that shares its name with a new one.
+
+`Library` undoes an open journal (or tidies up a done one) when it is opened. The backup is **not** under `.staging`, which import and bundled installation delete.
 
 `Change::Removing` is sent before the old files move, so a running index build stops; `Change::Done` then makes search rebuild the index, as it already does for changed files. A chapter read during the swap may fail once and is asked again when the library changes.
 

@@ -96,9 +96,9 @@ fn too_large(what: &str) -> Error {
 }
 
 /// Counts the bytes written by one import against its limits.
-struct Budget {
-    limits: Limits,
-    total: u64,
+pub(crate) struct Budget {
+    pub(crate) limits: Limits,
+    pub(crate) total: u64,
 }
 
 enum CopyError {
@@ -221,7 +221,7 @@ fn file_name(path: &Path) -> String {
 
 /// Extract the module folders of every root in a zip into `staging/zip-<n>`, returning those
 /// folders. Everything in the archive is checked first; nothing is written if a name is unsafe.
-fn extract_zip(
+pub(crate) fn extract_zip(
     zip_path: &Path,
     staging: &Path,
     budget: &mut Budget,
@@ -403,9 +403,9 @@ fn reject_links(dir: &Path) -> Result<()> {
 }
 
 /// A module that passed the checks.
-struct Accepted {
-    id: String,
-    files: ModuleFiles,
+pub(crate) struct Accepted {
+    pub(crate) id: String,
+    pub(crate) files: ModuleFiles,
 }
 
 /// Check the modules in `root`. Accepted modules are added to `accepted`; the others to `skipped`.
@@ -464,7 +464,7 @@ fn check_root(
 
 /// Move the accepted modules from their staging roots into the library. Data files go first and
 /// the conf file last. On any failure everything moved so far is removed again.
-fn commit(
+pub(crate) fn commit(
     library_root: &Path,
     modules: &[(&Path, &Accepted)],
     progress: &mut dyn FnMut(ImportProgress),

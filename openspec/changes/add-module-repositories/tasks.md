@@ -13,11 +13,11 @@ Three pull requests, in order. Nothing starts until the plan is reviewed.
 
 ## 2. PR B: download and update (core)
 
-- [ ] 2.1 Download to `.part` with progress, cancel and the size limit
-- [ ] 2.2 Install through the import checks, with the one-module rule
-- [ ] 2.3 Replace with the journal; recovery when the library opens; tests that stop after each file
-- [ ] 2.4 Record where a module came from; offer updates
-- [ ] 2.5 Test that removal and update leave the search index right
+- [x] 2.1 Download to `.part` with progress, cancel and the size limit
+- [x] 2.2 Install through the import checks, with the one-module rule
+- [x] 2.3 Replace with the journal; recovery when the library opens; tests that stop after each file
+- [x] 2.4 Record where a module came from; offer updates
+- [x] 2.5 Test that removal and update leave the search index right
 
 ## 3. PR C: shell and screen
 

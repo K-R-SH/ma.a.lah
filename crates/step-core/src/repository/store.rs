@@ -82,6 +82,8 @@ struct Stored {
     added: Vec<Repository>,
     /// The highest number an added repository has had, so that an id is never given twice.
     last_added: u64,
+    /// The repository each downloaded module came from, by module id.
+    origins: BTreeMap<String, String>,
 }
 
 /// An id is also a folder name, so only these characters are accepted.
@@ -190,6 +192,27 @@ impl Store {
             .ok_or_else(|| invalid(format!("There is no repository named {id}.")))
     }
 
+    pub(super) fn origin(&self, module: &str) -> Option<String> {
+        self.stored.origins.get(module).cloned()
+    }
+
+    pub(super) fn set_origin(&mut self, module: &str, repository: Option<&str>) -> Result<()> {
+        let mut next = self.stored.clone();
+        let changed = match repository {
+            Some(r) => {
+                next.origins
+                    .insert(module.to_owned(), r.to_owned())
+                    .as_deref()
+                    != Some(r)
+            }
+            None => next.origins.remove(module).is_some(),
+        };
+        if changed {
+            self.save(next)?;
+        }
+        Ok(())
+    }
+
     /// Save, then apply. On failure the list stays as it was.
     fn save(&mut self, mut next: Stored) -> Result<()> {
         next.version = FILE_VERSION;
@@ -266,6 +289,7 @@ impl Store {
         }
         let mut next = self.stored.clone();
         next.added.retain(|r| r.id != id);
+        next.origins.retain(|_, from| from != id);
         self.save(next)
     }
 }
