@@ -5,13 +5,46 @@ Show verses related to the verse being read.
 
 ## ADDED Requirements
 
+### Requirement: References in a Bible's notes
+A reference inside a note of the text SHALL be usable to see the verse it names and to open it.
+
+#### Scenario: Footnote reference
+- **WHEN** the user opens a note and chooses a reference in it
+- **THEN** the verse text is shown with a way to open it, and Back returns to where the user was
+
 ### Requirement: Cross-references for a verse
-The app SHALL show the cross-references available for a verse from installed data, and let the user open each one.
+The app SHALL show the TSK entry of a verse, with its text and every reference usable, when TSK is installed. TSK comes with the app and can be removed.
 
 #### Scenario: Verse with references
-- **WHEN** the user opens the cross-references of a verse that has some
-- **THEN** the related verses are listed, and selecting one opens it
+- **WHEN** the user chooses Cross-references on a verse that has some
+- **THEN** they are listed in the order of the entry, and choosing one shows the verse text with a way to open it
+
+#### Scenario: Other numbering
+- **WHEN** the open Bible numbers verses differently from TSK
+- **THEN** the entry of the matching verse is shown, and each reference is written in the open Bible's numbering
 
 #### Scenario: Verse without references
-- **WHEN** the verse has no cross-references
+- **WHEN** the verse has no entry
 - **THEN** the panel says there are none
+
+#### Scenario: TSK not installed
+- **WHEN** TSK has been removed
+- **THEN** the panel says so and links to the Library
+
+### Requirement: Verse preview
+A preview of a referenced verse SHALL stay open until the user closes it, be movable, resizable and minimisable, and allow several to be open at once.
+
+#### Scenario: Compare while reading
+- **WHEN** the user opens a preview and scrolls the text or opens another reference
+- **THEN** the first preview stays open
+
+#### Scenario: Minimise and restore
+- **WHEN** the user minimises a preview and restores it
+- **THEN** only its title bar shows while minimised, and it returns at its earlier size
+
+### Requirement: Unreadable references
+A reference that cannot be read MUST NOT stop the rest of the entry from being shown.
+
+#### Scenario: Bad reference
+- **WHEN** an entry holds a reference that cannot be parsed
+- **THEN** it is shown as plain text

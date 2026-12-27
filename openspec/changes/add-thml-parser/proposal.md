@@ -2,17 +2,16 @@
 
 ## Why
 
-Read the ThML markup used by commentaries such as TSK into the document tree, for cross-references and notes.
-
-M3: cross-references and notes. Moves up to M2 if TSK is needed for the word-study slice.
+The Treasury of Scripture Knowledge (TSK), the source of the cross-reference panel, is marked up in ThML, which the library cannot read yet.
 
 ## What Changes
 
-- ThML elements map to the document tree nodes (scripture references become reference nodes)
-- Golden test against JSword on TSK
-- `Module::read_verse_doc` accepts ThML modules
+- ThML text becomes the same document tree as OSIS, with scripture references as reference nodes.
+- `Module::read_verse_doc` accepts ThML modules.
+- Reference parsing can take a verse as its context, as TSK writes `22; 2:19`.
+- A golden test against JSword on TSK.
 
-Out of scope: anything not listed above.
+Out of scope: GBF, ThML lexicons and general books, and showing commentaries.
 
 Milestone: M3.
 
@@ -21,9 +20,8 @@ Milestone: M3.
 ### New Capabilities
 
 ### Modified Capabilities
-- `document-model`: one added requirement (see the delta spec).
+- `document-model`: ThML parsing (see the delta spec).
 
 ## Impact
 
-- Part of the `jsword-rs` crate (or CI, for `add-golden-tests-in-ci`).
-- Only a stub: a proposal, one delta spec and tasks; no `design.md` yet.
+- The `jsword-rs` crate only. Needed by `add-study-tools`.
