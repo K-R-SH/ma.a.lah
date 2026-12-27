@@ -1,5 +1,5 @@
 //! The queries: words, a phrase or Strong's numbers, in a part of the Bible, a page at a time.
-//! Results are in Bible order; there is no scoring.
+//! Results are in Bible order unless relevance is asked for.
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -7,11 +7,12 @@ use std::ops::Range;
 use jsword_rs::passage::Passage;
 use jsword_rs::versification::{Testament, Versification};
 use tantivy::collector::{DocSetCollector, TopDocs};
-use tantivy::query::{BooleanQuery, Occur, PhraseQuery, Query, TermQuery};
+use tantivy::query::{BooleanQuery, Occur, PhraseQuery, Query, RegexQuery, TermQuery};
 use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::{DocAddress, Index, Searcher, Term};
 
 use super::index::{self, failed, Fields};
+use super::syntax::{self, Clause, Item};
 use super::text::{verse_text, VerseText};
 use super::tokens::{tokens, Word};
 use super::{
@@ -32,7 +33,7 @@ const MATCH_BASIS: usize = 100;
 
 /// What is looked for, read from the query's text.
 enum Sought {
-    Words(Vec<String>),
+    Words(Vec<Clause>),
     Phrase(Vec<String>),
     Strongs(Vec<StrongsNumber>),
 }
@@ -47,7 +48,7 @@ impl Sought {
                 .collect::<Vec<_>>()
         };
         let sought = match mode {
-            SearchMode::Words => Sought::Words(words()),
+            SearchMode::Words => Sought::Words(syntax::parse(text)?),
             SearchMode::Phrase => Sought::Phrase(words()),
             SearchMode::Strongs => Sought::Strongs(
                 text.split_whitespace()
@@ -65,13 +66,14 @@ impl Sought {
             ),
         };
         let empty = match &sought {
-            Sought::Words(w) | Sought::Phrase(w) => w.is_empty(),
+            Sought::Words(c) => c.is_empty(),
+            Sought::Phrase(w) => w.is_empty(),
             Sought::Strongs(n) => n.is_empty(),
         };
         Ok((!empty).then_some(sought))
     }
 
-    fn query(&self, f: Fields) -> Box<dyn Query> {
+    fn query(&self, f: Fields) -> Result<Box<dyn Query>> {
         let term = |field: Field, text: &str| -> Box<dyn Query> {
             Box::new(TermQuery::new(
                 Term::from_field_text(field, text),
@@ -83,33 +85,80 @@ impl Sought {
                 queries.into_iter().map(|q| (Occur::Must, q)).collect(),
             ))
         };
-        match self {
-            Sought::Words(w) => all(w.iter().map(|w| term(f.text, w)).collect()),
-            Sought::Phrase(w) => match w.as_slice() {
+        let phrase = |w: &[String]| -> Box<dyn Query> {
+            match w {
                 [one] => term(f.text, one),
                 _ => Box::new(PhraseQuery::new(
                     w.iter().map(|w| Term::from_field_text(f.text, w)).collect(),
                 )),
-            },
+            }
+        };
+        let item = |item: &Item| -> Result<Box<dyn Query>> {
+            Ok(match item {
+                Item::Word(w) => term(f.text, w),
+                Item::Phrase(w) => phrase(w),
+                // The parts hold letters, marks and apostrophes, which mean only themselves.
+                Item::Wild(parts) => {
+                    Box::new(RegexQuery::from_pattern(&parts.join(".*"), f.text).map_err(failed)?)
+                }
+            })
+        };
+        Ok(match self {
+            Sought::Words(clauses) => {
+                let clause = |c: &Clause| -> Result<(Occur, Box<dyn Query>)> {
+                    let mut any = c.any.iter().map(&item).collect::<Result<Vec<_>>>()?;
+                    let query = match any.len() {
+                        1 => any.remove(0),
+                        _ => Box::new(BooleanQuery::new(
+                            any.into_iter().map(|q| (Occur::Should, q)).collect(),
+                        )),
+                    };
+                    let occur = if c.excluded {
+                        Occur::MustNot
+                    } else {
+                        Occur::Must
+                    };
+                    Ok((occur, query))
+                };
+                Box::new(BooleanQuery::new(
+                    clauses.iter().map(clause).collect::<Result<_>>()?,
+                ))
+            }
+            Sought::Phrase(w) => phrase(w),
             Sought::Strongs(n) => all(n.iter().map(|n| term(f.strongs, &n.to_string())).collect()),
-        }
+        })
     }
 
     /// The stretches of a verse that matched.
     fn marks(&self, verse: &VerseText) -> Vec<Range<usize>> {
         let words = tokens(&verse.text);
         let range = |w: &Word| w.start..w.end;
-        match self {
-            Sought::Words(sought) => words
-                .iter()
-                .filter(|w| sought.contains(&w.folded))
-                .map(range)
-                .collect(),
-            Sought::Phrase(sought) => words
+        let runs = |sought: &[String]| -> Vec<Range<usize>> {
+            words
                 .windows(sought.len())
                 .filter(|run| run.iter().map(|w| &w.folded).eq(sought.iter()))
                 .map(|run| run[0].start..run[run.len() - 1].end)
-                .fold(Vec::new(), join),
+                .collect()
+        };
+        let single = |fit: &dyn Fn(&str) -> bool| -> Vec<Range<usize>> {
+            words.iter().filter(|w| fit(&w.folded)).map(range).collect()
+        };
+        match self {
+            Sought::Words(clauses) => {
+                let mut found: Vec<Range<usize>> = clauses
+                    .iter()
+                    .filter(|c| !c.excluded)
+                    .flat_map(|c| &c.any)
+                    .flat_map(|item| match item {
+                        Item::Word(sought) => single(&|w| w == sought),
+                        Item::Wild(parts) => single(&|w| syntax::fits(parts, w)),
+                        Item::Phrase(sought) => runs(sought),
+                    })
+                    .collect();
+                found.sort_by_key(|r| r.start);
+                found.into_iter().fold(Vec::new(), join)
+            }
+            Sought::Phrase(sought) => runs(sought).into_iter().fold(Vec::new(), join),
             Sought::Strongs(sought) => verse
                 .tagged
                 .iter()
@@ -413,7 +462,7 @@ impl Search {
         let by_relevance =
             query.sort == SortOrder::Relevance && !matches!(sought, Sought::Strongs(_));
         let found = index::open(&dir).and_then(|(index, fields)| {
-            let asked = sought.query(fields);
+            let asked = sought.query(fields)?;
             let found = matching(&index, asked.as_ref())?;
             let best = by_relevance
                 .then(|| ranked(&index, asked.as_ref()))
@@ -489,7 +538,7 @@ impl Search {
         };
         let sought = Sought::Strongs(vec![number]);
         let found = index::open(&dir)
-            .and_then(|(index, fields)| matching(&index, sought.query(fields).as_ref()));
+            .and_then(|(index, fields)| matching(&index, sought.query(fields)?.as_ref()));
         let Ok(found) = found else {
             self.rebuild(module)?;
             return Ok(StrongsCount {

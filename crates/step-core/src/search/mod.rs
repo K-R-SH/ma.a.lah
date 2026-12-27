@@ -6,6 +6,7 @@
 mod index;
 mod query;
 mod service;
+mod syntax;
 mod text;
 mod tokens;
 
