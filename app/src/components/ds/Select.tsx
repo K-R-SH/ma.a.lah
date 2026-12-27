@@ -1,10 +1,14 @@
 import { Select as ArkSelect, createListCollection } from "@ark-ui/react/select";
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 
 export interface SelectOption {
   value: string;
   label: string;
+  disabled?: boolean;
+  /** A line above it, which starts a new group of choices. */
+  separated?: boolean;
 }
 
 /** A menu that says its choice, drawn by the app so that it looks the same as the rest of it. */
@@ -48,12 +52,15 @@ export function Select({
       <ArkSelect.Positioner>
         <ArkSelect.Content className="ml-menu ml-menu--list">
           {options.map((o) => (
-            <ArkSelect.Item key={o.value} item={o} className="ml-menu__item">
-              <ArkSelect.ItemText>{o.label}</ArkSelect.ItemText>
-              <ArkSelect.ItemIndicator className="ml-menu__check">
-                <Icon name="check" size={16} />
-              </ArkSelect.ItemIndicator>
-            </ArkSelect.Item>
+            <Fragment key={o.value}>
+              {o.separated ? <div aria-hidden="true" className="ml-menu__sep" /> : null}
+              <ArkSelect.Item item={o} className="ml-menu__item">
+                <ArkSelect.ItemText>{o.label}</ArkSelect.ItemText>
+                <ArkSelect.ItemIndicator className="ml-menu__check">
+                  <Icon name="check" size={16} />
+                </ArkSelect.ItemIndicator>
+              </ArkSelect.Item>
+            </Fragment>
           ))}
         </ArkSelect.Content>
       </ArkSelect.Positioner>

@@ -16,7 +16,7 @@ use jsword_rs::sword::Module;
 use step_core::search::{fold, verse_text, VerseText};
 use step_core::{
     CountScope, Dirs, ErrorCode, IndexEvent, IndexState, Place, Scope, SearchMode, SearchQuery,
-    SearchResults, SearchState, StepCore,
+    SearchResults, SearchState, SortOrder, StepCore,
 };
 
 const BIBLES: [&str; 3] = ["ASV", "OSHB", "Tisch"];
@@ -47,6 +47,7 @@ fn query(module: &str, mode: SearchMode, text: &str, scope: Scope) -> SearchQuer
         mode,
         text: text.to_owned(),
         scope,
+        sort: SortOrder::Bible,
     }
 }
 
@@ -400,6 +401,73 @@ fn scopes_pages_and_messages() {
         let r = run("ASV", mode, text, Scope::All, 0, 10).unwrap();
         assert_eq!((r.state, r.total), (SearchState::Ready, 0));
     }
+}
+
+#[test]
+fn relevance_puts_the_best_match_first() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    ready(&core, "ASV");
+    ready(&core, "Tisch");
+    let run = |module, mode, text, scope, sort, offset, limit| {
+        let q = SearchQuery {
+            sort,
+            ..query(module, mode, text, scope)
+        };
+        core.search
+            .search(&core.library, &q, offset, limit)
+            .unwrap()
+    };
+    let words = SearchMode::Words;
+    let by = |sort| run("ASV", words, "God", Scope::All, sort, 0, u32::MAX);
+    let bible = by(SortOrder::Bible);
+    let best = by(SortOrder::Relevance);
+    assert_eq!(best.total, bible.total);
+    assert_ne!(places(&best), places(&bible));
+    let sorted = |r: &SearchResults| {
+        let mut p = places(r);
+        p.sort();
+        p
+    };
+    assert_eq!(sorted(&best), sorted(&bible));
+    assert_eq!(best.strongs_matches, bible.strongs_matches);
+    // The first verse says the word more often than the last.
+    let says = |h: &step_core::Hit| h.text.iter().filter(|m| m.marked).count();
+    assert!(says(&best.hits[0]) > says(best.hits.last().unwrap()));
+
+    let page = run("ASV", words, "God", Scope::All, SortOrder::Relevance, 5, 5);
+    assert_eq!(places(&page), places(&best)[5..10]);
+    let john = Scope::Range {
+        text: "John".to_owned(),
+    };
+    let john = run("ASV", words, "God", john, SortOrder::Relevance, 0, u32::MAX);
+    assert!(!john.hits.is_empty() && john.hits.iter().all(|h| h.place.book == "John"));
+    // A Strong's search stays in Bible order.
+    let number = |sort| run("Tisch", SearchMode::Strongs, "G26", Scope::All, sort, 0, 20);
+    assert_eq!(
+        places(&number(SortOrder::Relevance)),
+        places(&number(SortOrder::Bible))
+    );
+}
+
+/// The app sends a group of books as a list: a range would follow the Bible's own book order.
+#[test]
+fn a_list_of_books_is_those_books_in_a_hebrew_bible() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["OSHB"]);
+    ready(&core, "OSHB");
+    let found = |list: &str| -> BTreeSet<String> {
+        let scope = Scope::Range {
+            text: list.to_owned(),
+        };
+        let q = query("OSHB", SearchMode::Words, "יהוה", scope);
+        let r = core.search.search(&core.library, &q, 0, u32::MAX).unwrap();
+        r.hits.into_iter().map(|h| h.place.book).collect()
+    };
+    // The fixture has chapters of Genesis, Psalms, Isaiah, Joel and Malachi.
+    assert_eq!(found("Job;Ps;Prov;Eccl;Song"), ["Ps".to_owned()].into());
+    let prophets = found("Isa;Jer;Lam;Ezek;Dan;Hos;Joel;Mal");
+    assert_eq!(prophets, ["Isa", "Joel", "Mal"].map(str::to_owned).into());
 }
 
 #[test]

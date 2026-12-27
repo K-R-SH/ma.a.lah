@@ -6,17 +6,17 @@ use std::ops::Range;
 
 use jsword_rs::passage::Passage;
 use jsword_rs::versification::{Testament, Versification};
-use tantivy::collector::DocSetCollector;
+use tantivy::collector::{DocSetCollector, TopDocs};
 use tantivy::query::{BooleanQuery, Occur, PhraseQuery, Query, TermQuery};
 use tantivy::schema::{Field, IndexRecordOption};
-use tantivy::{Index, Term};
+use tantivy::{DocAddress, Index, Searcher, Term};
 
 use super::index::{self, failed, Fields};
 use super::text::{verse_text, VerseText};
 use super::tokens::{tokens, Word};
 use super::{
     CountScope, Hit, Marked, Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState,
-    StrongsCount, StrongsMatch,
+    SortOrder, StrongsCount, StrongsMatch,
 };
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
@@ -75,7 +75,7 @@ impl Sought {
         let term = |field: Field, text: &str| -> Box<dyn Query> {
             Box::new(TermQuery::new(
                 Term::from_field_text(field, text),
-                IndexRecordOption::Basic,
+                IndexRecordOption::WithFreqs,
             ))
         };
         let all = |queries: Vec<Box<dyn Query>>| -> Box<dyn Query> {
@@ -216,12 +216,10 @@ fn window(text: &str, first: usize) -> (usize, usize) {
     (start, end.max(start))
 }
 
-/// Every verse ordinal that matches, in order.
-fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
-    let searcher = index.reader().map_err(failed)?.searcher();
-    let found = searcher.search(query, &DocSetCollector).map_err(failed)?;
+/// The verse ordinal of each of `found`.
+fn ordinals(searcher: &Searcher, found: impl IntoIterator<Item = DocAddress>) -> Result<Vec<u32>> {
     let mut columns = HashMap::new();
-    let mut out = Vec::with_capacity(found.len());
+    let mut out = Vec::new();
     for address in found {
         let column = match columns.entry(address.segment_ord) {
             std::collections::hash_map::Entry::Occupied(c) => c.into_mut(),
@@ -237,8 +235,32 @@ fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
             out.push(u32::try_from(ordinal).map_err(failed)?);
         }
     }
+    Ok(out)
+}
+
+/// Every verse ordinal that matches, in order.
+fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
+    let searcher = index.reader().map_err(failed)?.searcher();
+    let found = searcher.search(query, &DocSetCollector).map_err(failed)?;
+    let mut out = ordinals(&searcher, found)?;
     out.sort_unstable();
     Ok(out)
+}
+
+/// Every verse ordinal that matches, the best match first, ties in order.
+fn ranked(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
+    let searcher = index.reader().map_err(failed)?.searcher();
+    let all = usize::try_from(searcher.num_docs()).map_err(failed)?.max(1);
+    let found = searcher
+        .search(query, &TopDocs::with_limit(all).order_by_score())
+        .map_err(failed)?;
+    let (scores, addresses): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+    let mut scored: Vec<_> = scores
+        .into_iter()
+        .zip(ordinals(&searcher, addresses)?)
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    Ok(scored.into_iter().map(|(_, ordinal)| ordinal).collect())
 }
 
 /// The verse ordinals a scope allows, as inclusive ranges, or why the Bible has none there.
@@ -388,9 +410,17 @@ impl Search {
         let Some(sought) = sought else {
             return Ok(results);
         };
-        let found = index::open(&dir)
-            .and_then(|(index, fields)| matching(&index, sought.query(fields).as_ref()));
-        let found = match found {
+        let by_relevance =
+            query.sort == SortOrder::Relevance && !matches!(sought, Sought::Strongs(_));
+        let found = index::open(&dir).and_then(|(index, fields)| {
+            let asked = sought.query(fields);
+            let found = matching(&index, asked.as_ref())?;
+            let best = by_relevance
+                .then(|| ranked(&index, asked.as_ref()))
+                .transpose()?;
+            Ok((found, best))
+        });
+        let (found, best) = match found {
             Ok(f) => f,
             Err(_) => {
                 self.rebuild(&query.module)?;
@@ -399,6 +429,10 @@ impl Search {
         };
         let found: Vec<u32> = found.into_iter().filter(|&o| allowed.holds(o)).collect();
         results.total = u32::try_from(found.len()).unwrap_or(u32::MAX);
+        let listed: Vec<u32> = match best {
+            Some(best) => best.into_iter().filter(|&o| allowed.holds(o)).collect(),
+            None => found.clone(),
+        };
         let read = |ordinal: u32| -> Result<_> {
             let doc = h
                 .module
@@ -408,7 +442,7 @@ impl Search {
             let marks = sought.marks(&verse);
             Ok((verse, marks))
         };
-        for &ordinal in found.iter().skip(offset as usize).take(limit as usize) {
+        for &ordinal in listed.iter().skip(offset as usize).take(limit as usize) {
             let (verse, marks) = read(ordinal)?;
             results.hits.push(Hit {
                 place: place(h.v11n(), ordinal),
