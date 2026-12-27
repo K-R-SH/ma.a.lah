@@ -437,6 +437,8 @@ pub struct Conf {
     extras: BTreeMap<String, Vec<String>>,
     /// Problems found while parsing (JSword logs these).
     pub warnings: Vec<String>,
+    /// The `Versification` the file names when it is not a known one; KJV is used instead.
+    pub unknown_versification: Option<String>,
     /// False when JSword would not offer the module (no ModDrv, or an unknown driver).
     pub supported: bool,
     pub book_type: Option<BookType>,
@@ -598,6 +600,7 @@ impl Conf {
             known: BTreeMap::new(),
             extras: BTreeMap::new(),
             warnings,
+            unknown_versification: None,
             supported: true,
             book_type: None,
             questionable: false,
@@ -752,6 +755,13 @@ impl Conf {
                 _ => true,
             }
         };
+        // CrossWire has versions with a closing dot (`4.1.`). JSword drops them as invalid, so an
+        // update to one would never be offered.
+        if spec.check == Check::Version {
+            if let Some(cut) = v.strip_suffix('.').filter(|cut| valid_version(cut)) {
+                v = cut.to_string();
+            }
+        }
         let mut msg = None;
         {
             let entry = self.known.get_mut(spec.name).unwrap();
@@ -780,6 +790,7 @@ impl Conf {
                         "configured versification {v} is unknown, using default KJV"
                     ));
                     entry.value = Some(spec.default.unwrap().to_string());
+                    self.unknown_versification = Some(v);
                 }
             } else if !allowed(&v) {
                 msg = Some(format!(
@@ -799,6 +810,13 @@ impl Conf {
         let dp = self.get("DataPath").unwrap_or("").to_string();
         let dp = dp.strip_prefix("./").unwrap_or(&dp).to_string();
         self.set("DataPath", dp);
+    }
+
+    /// Drop what only explains or echoes the file (warnings and unlisted keys), for a caller that
+    /// keeps many confs from an untrusted source.
+    pub fn forget_extras(&mut self) {
+        self.warnings = Vec::new();
+        self.extras = BTreeMap::new();
     }
 
     fn set(&mut self, key: &'static str, value: String) {

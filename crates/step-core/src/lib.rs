@@ -3,7 +3,8 @@
 //! Three things live here for now: the module [`library`] (what is installed, which modules come with
 //! the app, what may be removed), reading ([`reading`], the [`view`] tree it builds and
 //! [`parallel`] for several versions side by side) and the
-//! [`settings`] store. The crate gets its folders from the
+//! [`settings`] store. [`repository`] lists what can be downloaded, and is the only part that uses
+//! the network. The crate gets its folders from the
 //! shell and never asks the operating system itself, and it has no Tauri in its dependency
 //! tree (ADR 0001).
 
@@ -14,6 +15,7 @@ pub mod library;
 pub mod parallel;
 pub mod reading;
 pub mod reading_state;
+pub mod repository;
 pub mod search;
 pub mod settings;
 pub mod study;
@@ -27,6 +29,9 @@ pub use library::{
 pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
 pub use reading_state::{ReadingState, ReadingStore};
+pub use repository::{
+    Catalog, CatalogEntry, CatalogState, Fetch, HttpFetch, Repositories, Repository, RepositoryList,
+};
 pub use search::{
     CountScope, Hit, IndexEvent, IndexState, IndexStatus, Marked, Progress, Scope, Search,
     SearchMode, SearchQuery, SearchResults, SearchState, StrongsCount, StrongsMatch,
@@ -58,6 +63,7 @@ pub struct StepCore {
     pub reading: ReadingStore,
     pub library: Library,
     pub search: Arc<Search>,
+    pub repositories: Repositories,
 }
 
 impl StepCore {
@@ -78,11 +84,14 @@ impl StepCore {
             // a library that cannot be read is reported where it is read
             Change::Done => drop(follow.sync()),
         });
+        let repositories =
+            Repositories::open(&dirs.config, &dirs.data, Arc::new(HttpFetch::new()))?;
         Ok(StepCore {
             settings,
             reading,
             library,
             search,
+            repositories,
         })
     }
 
@@ -132,6 +141,8 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     search::IndexStatus::export_all(&cfg)?;
     search::StrongsCount::export_all(&cfg)?;
     search::IndexEvent::export_all(&cfg)?;
+    RepositoryList::export_all(&cfg)?;
+    Catalog::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     export_book_names(dir)?;
     Ok(())
