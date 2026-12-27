@@ -8,7 +8,6 @@ Behaviour was read from STEPBible/step: `LookupOption.java`, `default.xsl`, `col
 | --- | --- | --- |
 | `headings` | Headings | on |
 | `verseLines` | Verses on separate lines | off |
-| `versionReference` | Version reference | off |
 | `grammarMarks` | Grammar | off |
 | `dyslexiaFont` | Dyslexia-friendly font | off |
 
@@ -20,7 +19,6 @@ They are drawing rules in `ChapterView`, so `step-core` returns the same chapter
 
 - **Headings** off leaves out heading blocks that are not canonical. A psalm title that is part of the text stays, as in STEP (`@canonical = 'true' or $Headings = 'true'`). The book introduction is not a heading and stays.
 - **Verses on separate lines** puts a break before every verse number that does not already start its block. Paragraphs and poetry stay as the module marks them. It applies when verse numbers are hidden. Parallel already has one row per verse.
-- **Version reference** draws `John 3:16 KJV` where the verse number is, whether verse numbers are on or off. STEP offers this for views with several versions; here it also works with one, which makes a screenshot or a selection say where it came from.
 - Parallel's heading rows: a row that holds only hidden headings is not drawn.
 
 ## Grammar
@@ -87,7 +85,7 @@ Setting it marks the document root, and CSS puts OpenDyslexic first in the readi
 
 ## Where the screens differ from the design
 
-The grammar boards show coloured first letters and a key for parts of speech; they are replaced by the mockup of the line (KJV, Matthew 28, light and dark, phone size). There is **no board** for the desktop width, Hebrew, Parallel or the dimmed Grammar button, nor for the Headings, Verses on separate lines, Version reference or Dyslexia-friendly font rows and their effect in the text. The new rows follow the existing Settings rows. The phone board puts Grammar where Search is in the top bar; the bottom tab bar already has Search, so this follows the board.
+The grammar boards show coloured first letters and a key for parts of speech; they are replaced by the mockup of the line (KJV, Matthew 28, light and dark, phone size). There is **no board** for the desktop width, Hebrew, Parallel or the dimmed Grammar button, nor for the Headings, Verses on separate lines or Dyslexia-friendly font rows and their effect in the text. The new rows follow the existing Settings rows. The phone board puts Grammar where Search is in the top bar; the bottom tab bar already has Search, so this follows the board.
 
 ## Shared files
 
@@ -111,5 +109,4 @@ The plan assumes the answer in bold.
 
 1. Answered (owner, 2026-12-26): reuse the Strong's line and change its shape and colour as STEP does. Leave out STEP's background tints for passive and middle verbs and its noun gender and number colours (**yes, leave out**)?
 2. Should this change also show grammar in untagged Bibles such as the BSB by matching Strong's numbers (issue #116)? **No, #116 stays its own change**, and Grammar will pick it up.
-3. Version reference in the single-version Reader too (**yes**), or only beside other versions?
-4. Copy with options **as its own later change**, after cross-references?
+3. Copy with options **as its own later change**, after cross-references?

@@ -6,7 +6,7 @@ STEP lets a reader change how the text is laid out and colour words by their gra
 
 ## What Changes
 
-- Three display switches in Settings, named as in STEP: **Headings** (on by default), **Verses on separate lines** and **Version reference** (both off).
+- Two display switches in Settings, named as in STEP: **Headings** (on by default) and **Verses on separate lines** (off). STEP's version reference is left to the view modes change, since STEP only writes it where versions are stacked (owner, 2026-12-27).
 - **Grammar** (off by default): the line below a word that has a Strong's number also shows its verb grammar, as in STEP. In Greek its shape is the tense and its colour the mood; in Hebrew its shape is the form and its colour the kind of stem. There is a key under the top bar, a switch in the top bar and one in Settings. This replaces the coloured first letter of the design (owner, 2026-12-26).
 - **Dyslexia-friendly font** (off by default): the OpenDyslexic font for English text, as STEP does it. Greek and Hebrew keep their fonts.
 

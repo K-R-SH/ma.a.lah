@@ -18,17 +18,6 @@ With this switch on, each verse SHALL start on a new line, and the paragraphs an
 - **WHEN** the switch is on and three verses share a paragraph
 - **THEN** each of the three starts on its own line
 
-### Requirement: Version reference
-With this switch on, each verse SHALL start with its full reference and version, such as `John 3:16 KJV`, in place of the bare number.
-
-#### Scenario: Verse numbers off
-- **WHEN** version reference is on and verse numbers are off
-- **THEN** each verse starts with its reference and version
-
-#### Scenario: Parallel
-- **WHEN** version reference is on beside another version
-- **THEN** each cell names its own version
-
 ### Requirement: Dyslexia-friendly font
 With this option on, the app SHALL draw English text in OpenDyslexic without a network connection, and MUST leave Greek and Hebrew text in their own fonts.
 
