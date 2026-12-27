@@ -155,6 +155,8 @@ impl Repositories {
             })?;
         let modules = catalog::parse(&bytes, limits)?;
         let _writing = self.writing.lock().unwrap();
+        // It may have been removed while the list was on its way.
+        self.store.lock().unwrap().get(&repository.id)?;
         let tmp = file.with_extension("gz.tmp");
         std::fs::create_dir_all(file.parent().expect("the list is in a folder"))
             .and_then(|()| std::fs::write(&tmp, &bytes))

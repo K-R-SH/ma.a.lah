@@ -56,6 +56,15 @@ pub fn unreadable(conf: &Conf) -> Option<Unreadable> {
     if conf.is_locked() {
         return Some(Unreadable::NeedsKey);
     }
+    // Stricter than `Module::open`, which reads any unknown name as KJV. `SynodalP` is the
+    // exception: eBible.org uses it for Bibles that read correctly that way.
+    if conf
+        .unknown_versification
+        .as_deref()
+        .is_some_and(|v| v != "SynodalP")
+    {
+        return Some(Unreadable::Format);
+    }
     let Some(bt) = conf.book_type else {
         return Some(Unreadable::Format);
     };

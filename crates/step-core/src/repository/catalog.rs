@@ -21,6 +21,9 @@ pub(super) struct Limits {
     pub compressed: u64,
     pub unpacked: u64,
     pub entries: usize,
+    /// One conf file. A larger one is left out: the largest of the default repositories is under
+    /// 32 KiB, and parsing junk takes many times its size in memory.
+    pub conf: u64,
 }
 
 impl Default for Limits {
@@ -29,6 +32,7 @@ impl Default for Limits {
             compressed: 20 * 1024 * 1024,
             unpacked: 100 * 1024 * 1024,
             entries: 20_000,
+            conf: 256 * 1024,
         }
     }
 }
@@ -95,7 +99,7 @@ pub(super) fn parse(bytes: &[u8], limits: Limits) -> Result<Vec<ModuleInfo>> {
         if entry.raw_file_position() + entry.size() > limits.unpacked {
             return Err(bad("it is too large once unpacked"));
         }
-        if !entry.header().entry_type().is_file() {
+        if !entry.header().entry_type().is_file() || entry.size() > limits.conf {
             continue;
         }
         let path = String::from_utf8_lossy(&entry.path_bytes()).into_owned();
@@ -109,7 +113,8 @@ pub(super) fn parse(bytes: &[u8], limits: Limits) -> Result<Vec<ModuleInfo>> {
         };
         let mut text = Vec::new();
         entry.read_to_end(&mut text).map_err(bad)?;
-        let conf = Conf::parse(internal, &text);
+        let mut conf = Conf::parse(internal, &text);
+        conf.forget_extras();
         if plain_name(&conf.initials) {
             found.insert(
                 conf.initials.clone(),
@@ -209,6 +214,18 @@ mod tests {
             let e = parse(&bytes, limits).unwrap_err();
             assert_eq!(e.code, ErrorCode::BadCatalog);
         }
+    }
+
+    #[test]
+    fn a_conf_of_junk_keeps_no_memory() {
+        let mut junk = b"[A]\nModDrv=zText\n".to_vec();
+        junk.extend(b"junk\n".repeat(1000));
+        let mut huge = b"[B]\nModDrv=zText\n".to_vec();
+        huge.extend(b"junk\n".repeat(100_000));
+        let bytes = gz(&[("mods.d/a.conf", &junk), ("mods.d/b.conf", &huge)]);
+        let found = parse(&bytes, Limits::default()).unwrap();
+        assert_eq!(found.len(), 1);
+        assert!(found[0].conf.warnings.is_empty());
     }
 
     #[test]

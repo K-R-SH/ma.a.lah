@@ -40,7 +40,7 @@ It is untrusted input: at most 20 MB compressed, 100 MB unpacked and 20 000 entr
 Each entry shows the description, kind, language, version, size (`InstallSize`), licence line, and one state:
 
 - **Not installed**, **Installed** or **Update available**.
-- **Cannot be used yet**, with the reason: needs a key, or a format the app cannot read (ThML, GBF, bzip2 or xz compression, an unknown versification or driver). The rule lives in one function next to `Module::open`, and changes when those formats land.
+- **Cannot be used yet**, with the reason: needs a key, or a format the app cannot read (ThML, GBF, bzip2 or xz compression, an unknown versification or driver; eBible.org's `SynodalP` is let through, as its Bibles read correctly as KJV). The rule lives in one function next to `Module::open`, and changes when those formats land.
 
 Only modules the app can put to use are listed: Bibles and lexicons. Commentaries and general books are M5. eBible.org alone has over a thousand modules, so the list has a language filter and a text filter, and starts on English.
 

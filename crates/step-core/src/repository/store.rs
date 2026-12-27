@@ -80,6 +80,8 @@ struct Stored {
     /// What the user chose for a repository that comes with the app.
     enabled: BTreeMap<String, bool>,
     added: Vec<Repository>,
+    /// The highest number an added repository has had, so that an id is never given twice.
+    last_added: u64,
 }
 
 /// An id is also a folder name, so only these characters are accepted.
@@ -218,10 +220,16 @@ impl Store {
                 "A repository named {name} already exists."
             )));
         }
-        let id = (1..)
-            .map(|n| format!("added-{n}"))
-            .find(|id| !taken.iter().any(|r| &r.id == id))
-            .expect("there is always a free number");
+        let used = taken
+            .iter()
+            .filter_map(|r| r.id.strip_prefix("added-")?.parse::<u64>().ok())
+            .max();
+        let number = self
+            .stored
+            .last_added
+            .max(used.unwrap_or(0))
+            .saturating_add(1);
+        let id = format!("added-{number}");
         let repository = Repository {
             id,
             name: name.to_owned(),
@@ -232,6 +240,7 @@ impl Store {
         };
         let mut next = self.stored.clone();
         next.added.push(repository.clone());
+        next.last_added = number;
         self.save(next)?;
         Ok(repository)
     }

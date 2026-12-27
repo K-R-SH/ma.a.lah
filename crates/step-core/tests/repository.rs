@@ -16,6 +16,8 @@ use step_core::{
 struct FakeFetch {
     files: Mutex<HashMap<String, Vec<u8>>>,
     asked: Mutex<Vec<String>>,
+    /// Run once while the next request is under way.
+    during: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl FakeFetch {
@@ -35,6 +37,9 @@ impl FakeFetch {
 impl Fetch for FakeFetch {
     fn get(&self, url: &str) -> Result<Response> {
         self.asked.lock().unwrap().push(url.to_owned());
+        if let Some(run) = self.during.lock().unwrap().take() {
+            run();
+        }
         match self.files.lock().unwrap().get(url) {
             Some(b) => Ok(Response {
                 length: Some(b.len() as u64),
@@ -334,4 +339,77 @@ fn a_damaged_or_edited_file_is_not_trusted() {
     let list = reopen(s.dir.path()).list().repositories;
     assert_eq!(list.len(), 4);
     assert_eq!((list[3].id.as_str(), list[3].built_in), ("kept", false));
+}
+
+#[test]
+fn a_repository_removed_during_its_refresh_leaves_nothing_behind() {
+    let s = setup();
+    let r = Arc::new(s.repositories);
+    r.accept_notice().unwrap();
+    let url = "https://example.org/raw";
+    s.fetch
+        .serve("https://example.org/raw/mods.d.tar.gz", list());
+    let first = r.add("First", url, url).unwrap();
+    let (remover, id) = (r.clone(), first.id.clone());
+    *s.fetch.during.lock().unwrap() = Some(Box::new(move || remover.remove(&id).unwrap()));
+    let e = r.catalog(&s.core.library, &first.id, false).unwrap_err();
+    assert_eq!(e.code, ErrorCode::InvalidRepository);
+    assert!(!s
+        .dir
+        .path()
+        .join("data/repositories")
+        .join(&first.id)
+        .exists());
+    // Its id is not given to the next one.
+    let second = r.add("Second", url, url).unwrap();
+    assert_ne!(second.id, first.id);
+}
+
+#[test]
+fn a_version_with_a_closing_dot_is_compared() {
+    let s = setup();
+    s.repositories.accept_notice().unwrap();
+    // The installed ASV has no usable higher version than 4.0.2; the list says `4.1.`.
+    let installed = s.dir.path().join("data/modules/mods.d");
+    let file = std::fs::read_dir(&installed)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.file_name().unwrap().to_string_lossy().contains("asv"))
+        .expect("the ASV conf");
+    let text = String::from_utf8_lossy(&std::fs::read(&file).unwrap())
+        .lines()
+        .filter(|l| !l.starts_with("Version="))
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(&file, format!("{text}\nVersion=4.0.2\n")).unwrap();
+    let asv = conf("ASV", "Version=4.1.\n");
+    s.fetch
+        .serve(CROSSWIRE, tar_gz(&[("mods.d/asv.conf", &asv)]));
+    let catalog = s
+        .repositories
+        .catalog(&s.core.library, "crosswire", false)
+        .unwrap();
+    assert_eq!(catalog.entries[0].version, "4.1");
+    assert_eq!(catalog.entries[0].state, CatalogState::UpdateAvailable);
+}
+
+#[test]
+fn an_unknown_versification_cannot_be_used_yet() {
+    let s = setup();
+    s.repositories.accept_notice().unwrap();
+    let odd = conf("Odd", "Versification=Nope\n");
+    let synodal = conf("Syn", "Versification=SynodalP\n");
+    s.fetch.serve(
+        CROSSWIRE,
+        tar_gz(&[("mods.d/odd.conf", &odd), ("mods.d/syn.conf", &synodal)]),
+    );
+    let catalog = s
+        .repositories
+        .catalog(&s.core.library, "crosswire", false)
+        .unwrap();
+    let states: Vec<_> = catalog.entries.iter().map(|e| e.state).collect();
+    assert_eq!(
+        states,
+        [CatalogState::UnreadableFormat, CatalogState::NotInstalled]
+    );
 }
