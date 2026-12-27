@@ -1,7 +1,7 @@
 //! The queries: words, a phrase or Strong's numbers, in a part of the Bible, a page at a time.
 //! Results are in Bible order unless relevance is asked for.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use jsword_rs::passage::Passage;
@@ -30,6 +30,9 @@ const LONGEST: usize = 240;
 const LEAD: usize = 80;
 /// How many of the first verses found the matches by Strong's number are counted in.
 const MATCH_BASIS: usize = 100;
+
+/// The query for what a verse must have, and the one for what it must not.
+type Queries = (Box<dyn Query>, Option<Box<dyn Query>>);
 
 /// What is looked for, read from the query's text.
 enum Sought {
@@ -73,7 +76,9 @@ impl Sought {
         Ok((!empty).then_some(sought))
     }
 
-    fn query(&self, f: Fields) -> Result<Box<dyn Query>> {
+    /// What a verse must have, and what it must not have. The two are searched apart: with
+    /// Tantivy's `MustNot`, an excluded phrase breaks an assertion inside Tantivy 0.27.
+    fn queries(&self, f: Fields) -> Result<Queries> {
         let term = |field: Field, text: &str| -> Box<dyn Query> {
             Box::new(TermQuery::new(
                 Term::from_field_text(field, text),
@@ -83,6 +88,14 @@ impl Sought {
         let all = |queries: Vec<Box<dyn Query>>| -> Box<dyn Query> {
             Box::new(BooleanQuery::new(
                 queries.into_iter().map(|q| (Occur::Must, q)).collect(),
+            ))
+        };
+        let either = |mut queries: Vec<Box<dyn Query>>| -> Box<dyn Query> {
+            if queries.len() == 1 {
+                return queries.remove(0);
+            }
+            Box::new(BooleanQuery::new(
+                queries.into_iter().map(|q| (Occur::Should, q)).collect(),
             ))
         };
         let phrase = |w: &[String]| -> Box<dyn Query> {
@@ -103,29 +116,25 @@ impl Sought {
                 }
             })
         };
+        let items = |c: &Clause| c.any.iter().map(&item).collect::<Result<Vec<_>>>();
         Ok(match self {
             Sought::Words(clauses) => {
-                let clause = |c: &Clause| -> Result<(Occur, Box<dyn Query>)> {
-                    let mut any = c.any.iter().map(&item).collect::<Result<Vec<_>>>()?;
-                    let query = match any.len() {
-                        1 => any.remove(0),
-                        _ => Box::new(BooleanQuery::new(
-                            any.into_iter().map(|q| (Occur::Should, q)).collect(),
-                        )),
-                    };
-                    let occur = if c.excluded {
-                        Occur::MustNot
+                let (mut needed, mut left_out) = (Vec::new(), Vec::new());
+                for c in clauses {
+                    if c.excluded {
+                        left_out.extend(items(c)?);
                     } else {
-                        Occur::Must
-                    };
-                    Ok((occur, query))
-                };
-                Box::new(BooleanQuery::new(
-                    clauses.iter().map(clause).collect::<Result<_>>()?,
-                ))
+                        needed.push(either(items(c)?));
+                    }
+                }
+                let left_out = (!left_out.is_empty()).then(|| either(left_out));
+                (all(needed), left_out)
             }
-            Sought::Phrase(w) => phrase(w),
-            Sought::Strongs(n) => all(n.iter().map(|n| term(f.strongs, &n.to_string())).collect()),
+            Sought::Phrase(w) => (phrase(w), None),
+            Sought::Strongs(n) => (
+                all(n.iter().map(|n| term(f.strongs, &n.to_string())).collect()),
+                None,
+            ),
         })
     }
 
@@ -462,11 +471,18 @@ impl Search {
         let by_relevance =
             query.sort == SortOrder::Relevance && !matches!(sought, Sought::Strongs(_));
         let found = index::open(&dir).and_then(|(index, fields)| {
-            let asked = sought.query(fields)?;
-            let found = matching(&index, asked.as_ref())?;
-            let best = by_relevance
+            let (asked, left_out) = sought.queries(fields)?;
+            let mut found = matching(&index, asked.as_ref())?;
+            let mut best = by_relevance
                 .then(|| ranked(&index, asked.as_ref()))
                 .transpose()?;
+            if let Some(left_out) = left_out {
+                let out: HashSet<u32> = matching(&index, left_out.as_ref())?.into_iter().collect();
+                found.retain(|o| !out.contains(o));
+                if let Some(best) = &mut best {
+                    best.retain(|o| !out.contains(o));
+                }
+            }
             Ok((found, best))
         });
         let (found, best) = match found {
@@ -538,7 +554,7 @@ impl Search {
         };
         let sought = Sought::Strongs(vec![number]);
         let found = index::open(&dir)
-            .and_then(|(index, fields)| matching(&index, sought.query(fields)?.as_ref()));
+            .and_then(|(index, fields)| matching(&index, sought.queries(fields)?.0.as_ref()));
         let Ok(found) = found else {
             self.rebuild(module)?;
             return Ok(StrongsCount {

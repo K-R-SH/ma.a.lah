@@ -485,7 +485,20 @@ fn words_mode_syntax_equals_a_scan() {
     let next = |w: &[String], a: &str, b: &str| w.windows(2).any(|p| p[0] == a && p[1] == b);
     let starts = |w: &[String], s: &str| w.iter().any(|w| w.starts_with(s));
     type Rule<'a> = Box<dyn Fn(&[String]) -> bool + 'a>;
-    let cases: [(&str, Rule<'_>); 7] = [
+    let cases: [(&str, Rule<'_>); 9] = [
+        (
+            "\"the world\" OR \"of God\" loved",
+            Box::new(|w| (next(w, "the", "world") || next(w, "of", "god")) && has(w, "loved")),
+        ),
+        (
+            "God -\"of God\" -\"the world\" OR lov*",
+            Box::new(|w| {
+                has(w, "god")
+                    && !next(w, "of", "god")
+                    && !next(w, "the", "world")
+                    && !starts(w, "lov")
+            }),
+        ),
         (
             "love -world",
             Box::new(|w| has(w, "love") && !has(w, "world")),
@@ -521,6 +534,19 @@ fn words_mode_syntax_equals_a_scan() {
         assert!(!want.is_empty(), "{q} finds nothing to check");
         let got = search(&core, "ASV", SearchMode::Words, q);
         assert_eq!(places(&got), want, "{q}");
+        let ranked = SearchQuery {
+            sort: SortOrder::Relevance,
+            ..query("ASV", SearchMode::Words, q, Scope::All)
+        };
+        let ranked = core
+            .search
+            .search(&core.library, &ranked, 0, u32::MAX)
+            .unwrap();
+        let sorted = |mut p: Vec<String>| {
+            p.sort();
+            p
+        };
+        assert_eq!(sorted(places(&ranked)), sorted(want), "{q} by relevance");
         assert!(
             got.hits.iter().all(|h| h.text.iter().any(|p| p.marked)),
             "{q}"
