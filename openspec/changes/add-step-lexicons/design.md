@@ -61,6 +61,6 @@ Board `Word` has the Lexicon tab but **no board** has a picker or a list of sens
 
 Each has the answer the plan assumes.
 
-1. Hebrew meanings from TBESH are **left out** until Online Bible agrees.
+1. Answered (owner, 2026-12-27): Hebrew meanings from TBESH are **left out** until Online Bible agrees.
 2. STEP Bible is the **default** lexicon; Strong's stays in the picker and the app still ships it.
 3. The full LSJ and BDB are **not** included.
