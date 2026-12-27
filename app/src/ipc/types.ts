@@ -44,6 +44,7 @@ export type { SearchState } from "./generated/SearchState";
 export type { Settings } from "./generated/Settings";
 export type { Skipped } from "./generated/Skipped";
 export type { SkipReason } from "./generated/SkipReason";
+export type { SortOrder } from "./generated/SortOrder";
 export type { StrongsCount } from "./generated/StrongsCount";
 export type { StrongsMatch } from "./generated/StrongsMatch";
 export type { Theme } from "./generated/Theme";

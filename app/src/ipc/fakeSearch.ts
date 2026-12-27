@@ -156,6 +156,11 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     if (scope.kind === "old_testament") return (p) => OT.includes(p.book);
     if (scope.kind === "new_testament") return (p) => !OT.includes(p.book);
     if (scope.kind === "all") return () => true;
+    // A group of books arrives as its list.
+    if (scope.text.includes(";")) {
+      const books = scope.text.split(";");
+      return (p) => books.includes(p.book);
+    }
     const [name = "", chapters] = readRange(query.module, scope.text).split(" ");
     const [from, to = from] = (chapters ?? "").split("-").map(Number);
     return (p) =>
@@ -191,7 +196,13 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
         const at = marks(v, query);
         return at.length > 0 ? [{ v, at }] : [];
       });
-      const page = found.slice(offset, offset + limit);
+      // The fake's best match is the verse with the most marked words for its length.
+      const share = ({ v, at }: (typeof found)[number]) => at.length / v.words.length;
+      const listed =
+        query.sort === "relevance" && query.mode !== "strongs"
+          ? [...found].sort((a, b) => share(b) - share(a))
+          : found;
+      const page = listed.slice(offset, offset + limit);
       const strongsMatches =
         query.mode !== "strongs" && hasStrongs(query.module) ? matched(found.slice(0, 100)) : [];
       return {
