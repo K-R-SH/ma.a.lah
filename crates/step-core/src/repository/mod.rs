@@ -3,15 +3,21 @@
 //! The network is used only when a list is asked for the first time or refreshed, and never
 //! before the user has accepted the notice about it (ADR 0011). Every list is kept, so it can be
 //! read again with no network.
+//!
+//! An installed module takes updates from the repository it was downloaded from. One that was
+//! imported or came with the app takes them from the first enabled repository whose saved list
+//! has it.
 
 mod catalog;
+mod download;
 mod fetch;
 mod store;
-mod version;
+pub(crate) mod version;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::UNIX_EPOCH;
 
@@ -19,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub use catalog::{CatalogEntry, CatalogState};
+pub use download::DownloadProgress;
 pub use fetch::{Fetch, HttpFetch, Response};
 pub use store::{Repository, RepositoryList};
 
@@ -48,15 +55,36 @@ pub struct Repositories {
     fetch: Arc<dyn Fetch>,
     /// One saved list is written at a time. Never held while the network is used.
     writing: Mutex<()>,
+    /// `<data>/downloads`: packages on their way in.
+    downloads: PathBuf,
+    /// The cancel flag of the running download, if there is one.
+    running: Mutex<Option<Arc<AtomicBool>>>,
+    /// Makes each part file's name new, as a cancelled reader may still hold the last one.
+    started: AtomicU64,
+}
+
+/// Frees the one download place when a download ends, however it ends.
+struct Running<'a>(&'a Repositories);
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        *self.0.running.lock().unwrap() = None;
+    }
 }
 
 impl Repositories {
     pub fn open(config_dir: &Path, data_dir: &Path, fetch: Arc<dyn Fetch>) -> Result<Repositories> {
+        // What a download left behind when the app stopped.
+        let downloads = data_dir.join("downloads");
+        let _ = std::fs::remove_dir_all(&downloads);
         Ok(Repositories {
             store: Mutex::new(store::Store::open(config_dir)?),
             cache: data_dir.join("repositories"),
             fetch,
             writing: Mutex::new(()),
+            downloads,
+            running: Mutex::new(None),
+            started: AtomicU64::new(0),
         })
     }
 
@@ -110,20 +138,158 @@ impl Repositories {
                 }
             },
         };
-        let installed: BTreeMap<String, String> = library
+        let installed: BTreeMap<String, (String, String)> = library
             .discover()?
             .iter()
             .map(|m| {
                 let version = m.conf.get("Version").unwrap_or(version::DEFAULT);
-                (m.id().to_ascii_lowercase(), version.to_owned())
+                let id = m.id().to_owned();
+                (id.to_ascii_lowercase(), (id, version.to_owned()))
             })
             .collect();
+        let mut entries = catalog::entries(&modules, &installed);
+        self.keep_updates_from(&repository.id, &mut entries);
         Ok(Catalog {
             repository: repository.id,
-            entries: catalog::entries(&modules, &installed),
+            entries,
             fetched_at,
             refresh_error,
         })
+    }
+
+    /// Leave "update available" only on the entries this repository may update.
+    fn keep_updates_from(&self, repository: &str, entries: &mut [CatalogEntry]) {
+        let all = self.list().repositories;
+        // The saved lists of the repositories ahead of this one, read once when first needed.
+        let mut ahead: Option<BTreeSet<String>> = None;
+        for entry in entries {
+            if entry.state != CatalogState::UpdateAvailable {
+                continue;
+            }
+            let origin = self
+                .store
+                .lock()
+                .unwrap()
+                .origin(&entry.id)
+                .filter(|o| all.iter().any(|r| &r.id == o));
+            let may = match origin {
+                Some(origin) => origin == repository,
+                None => {
+                    let ahead = ahead.get_or_insert_with(|| {
+                        all.iter()
+                            .filter(|r| r.enabled)
+                            .take_while(|r| r.id != repository)
+                            .filter_map(|r| read_saved(&self.saved_list(&r.id)))
+                            .flat_map(|(modules, _)| modules)
+                            .map(|m| m.id().to_ascii_lowercase())
+                            .collect()
+                    });
+                    !ahead.contains(&entry.id.to_ascii_lowercase())
+                }
+            };
+            if !may {
+                entry.state = CatalogState::Installed;
+            }
+        }
+    }
+
+    fn saved_list(&self, id: &str) -> PathBuf {
+        self.cache.join(id).join(CATALOG_FILE)
+    }
+
+    /// Download a module and put it in the library, installing or updating it. One download runs
+    /// at a time. `progress` is called on this thread as bytes arrive.
+    pub fn download(
+        &self,
+        library: &Library,
+        repository: &str,
+        module: &str,
+        mut progress: impl FnMut(DownloadProgress),
+    ) -> Result<()> {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let _running = {
+            let mut running = self.running.lock().unwrap();
+            if running.is_some() {
+                return Err(Error::new(ErrorCode::Busy, "Another download is running."));
+            }
+            *running = Some(cancel.clone());
+            Running(self)
+        };
+        if !self.list().notice_accepted {
+            return Err(notice_required());
+        }
+        let from = self.store.lock().unwrap().get(repository)?;
+        if !from.enabled {
+            return Err(Error::new(
+                ErrorCode::InvalidRepository,
+                format!("{} is turned off.", from.name),
+            ));
+        }
+        // Only what the list offers is asked for, so the id is safe in a path and an address.
+        let catalog = self.catalog(library, repository, false)?;
+        let refused = |code, why: &str| Err(Error::new(code, format!("{module} {why}.")));
+        match catalog
+            .entries
+            .iter()
+            .find(|e| e.id == module)
+            .map(|e| e.state)
+        {
+            Some(CatalogState::NotInstalled | CatalogState::UpdateAvailable) => {}
+            Some(CatalogState::Installed) => {
+                return refused(
+                    ErrorCode::DownloadFailed,
+                    "is already installed and up to date",
+                )
+            }
+            Some(CatalogState::NeedsKey) => {
+                return refused(ErrorCode::NeedsKey, "is locked and needs a key")
+            }
+            Some(CatalogState::UnreadableFormat) => {
+                return refused(
+                    ErrorCode::UnreadableModule,
+                    "is in a format the app cannot read yet",
+                )
+            }
+            None => return refused(ErrorCode::ModuleNotFound, "is not in this repository"),
+        }
+        std::fs::create_dir_all(&self.downloads)
+            .map_err(|e| Error::io("create the download folder", e))?;
+        let n = self.started.fetch_add(1, Ordering::Relaxed);
+        let part = download::fetch_to(
+            self.fetch.clone(),
+            format!("{}/{module}.zip", from.package_url),
+            self.downloads.join(format!("{module}-{n}.part")),
+            &cancel,
+            download::MAX_BYTES,
+            &mut |received, total| {
+                progress(DownloadProgress {
+                    module: module.to_owned(),
+                    received,
+                    total,
+                })
+            },
+        )?;
+        library.install_downloaded(module, &part.0, &|| match cancel.load(Ordering::Relaxed) {
+            true => Err(download::cancelled()),
+            false => Ok(()),
+        })?;
+        self.store
+            .lock()
+            .unwrap()
+            .set_origin(module, Some(&from.id))
+    }
+
+    /// Stop the running download. Once its files are going into the library it is not stopped.
+    pub fn cancel_download(&self) {
+        if let Some(cancel) = self.running.lock().unwrap().as_ref() {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// The user removed a module: where it came from no longer matters.
+    pub(crate) fn forget_origin(&self, module: &str) {
+        // If this cannot be saved, the record stays; it only chooses where an update comes from.
+        let _ = self.store.lock().unwrap().set_origin(module, None);
     }
 
     /// Fetch a list, check all of it, and only then save it over the old one.
@@ -133,10 +299,7 @@ impl Repositories {
         file: &Path,
     ) -> Result<(Vec<jsword_rs::module::ModuleInfo>, u64)> {
         if !self.list().notice_accepted {
-            return Err(Error::new(
-                ErrorCode::NoticeRequired,
-                "Nothing is downloaded before the notice about it has been accepted.",
-            ));
+            return Err(notice_required());
         }
         let limits = catalog::Limits::default();
         let response = self
@@ -164,6 +327,13 @@ impl Repositories {
             .map_err(|e| Error::io("save the module list", e))?;
         Ok((modules, fetched_at(file)))
     }
+}
+
+fn notice_required() -> Error {
+    Error::new(
+        ErrorCode::NoticeRequired,
+        "Nothing is downloaded before the notice about it has been accepted.",
+    )
 }
 
 /// The saved list, if there is one and it still reads.
