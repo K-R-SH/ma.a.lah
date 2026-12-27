@@ -1,13 +1,13 @@
 # Tasks
 
-Three PRs, each after the previous one has merged. No code is written before the plan is approved.
+Four PRs, each after the previous one has merged. No code is written before the plan is approved.
 
 ## 0. Before code
 - [ ] 0.1 You review this plan and answer the questions in `design.md`
 
 ## 1. step-core (PR A)
-- [ ] 1.1 The five settings, with tests for defaults, a wrong type, an old settings file and a round trip
-- [ ] 1.2 The verb grammar type and classifier, with a test for every row of the tables in `design.md`, joined Hebrew codes, KJV verb numbers and several codes
+- [ ] 1.1 The new settings, including the chosen marks and saved sets, with tests for defaults, a wrong type, an old settings file and a round trip
+- [ ] 1.2 The grammar type (verb and noun parts) and reader of codes, with a test for every row of the tables in `design.md`, joined Hebrew codes, KJV verb numbers and several codes
 - [ ] 1.3 `grammar` on `Inline::Word`, in Reader and Parallel chapters; TypeScript types and the fake `Api`
 - [ ] 1.4 Measure on the full KJV, OSHB and a tagged Greek module (kept outside the repository): verbs per shape and colour, and codes that give nothing; put the numbers in the PR
 
@@ -26,3 +26,11 @@ Three PRs, each after the previous one has merged. No code is written before the
 - [ ] 3.5 Psalm 119 render time with Grammar on stays within the current test limits
 - [ ] 3.6 Contrast check in both themes; screenshots compared with the mockup, and with STEP run locally for the same verses
 - [ ] 3.7 Update the screens, milestones and design-system pages and the two grammar boards
+
+## 4. Change the marks (PR D)
+- [ ] 4.1 The style model, STEP's six ready-made sets and saved sets
+- [ ] 4.2 The "Grammar marks" screen with its preview: Greek, Hebrew, voice, swap and nouns
+- [ ] 4.3 Ark UI Color Picker with swatches, custom colour and the contrast warning; add it to `components/ds`
+- [ ] 4.4 Entry from the key and from Settings; the text and key follow the style
+- [ ] 4.5 Tests: each set, save and reload, reset, a broken saved value, keyboard and axe checks
+- [ ] 4.6 Screenshots compared with the mockup; update the design-system page

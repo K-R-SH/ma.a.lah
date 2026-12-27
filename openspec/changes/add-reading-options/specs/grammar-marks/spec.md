@@ -47,3 +47,28 @@ When no verb on show has a known code, the Grammar button SHALL be dimmed, and p
 #### Scenario: BSB
 - **WHEN** the BSB is shown alone and the user presses Grammar
 - **THEN** a message says the BSB has no grammar data here
+
+### Requirement: Change the marks
+The user SHALL be able to choose the line shape and colour for each tense, mood, form and stem, switch any of them off, tint passive and middle verbs, colour nouns by gender and number, and swap which of tense and mood the shape shows. The text and the key SHALL follow at once, and the choice MUST still be there after a restart.
+
+#### Scenario: New colour for commands
+- **WHEN** the user picks another colour for the imperative
+- **THEN** every command on show and the key use that colour
+
+#### Scenario: One mood switched off
+- **WHEN** the user switches participles off
+- **THEN** participles keep the plain line and leave the key
+
+### Requirement: Ready-made and saved sets
+The app SHALL offer STEP's ready-made sets (aspect, tense, 2019 colours, gender and number, imperatives only, main and supporting verbs), let the user save the current marks under a name, and reset to aspect.
+
+#### Scenario: Save and return
+- **WHEN** the user saves a set, picks another and then picks the saved one
+- **THEN** the marks are as they were saved
+
+### Requirement: Custom colour
+The colour picker SHALL offer tested swatches and a custom colour, and SHALL warn when a custom colour is hard to see on the light or dark page.
+
+#### Scenario: Faint colour
+- **WHEN** the user types a colour under 3:1 contrast on the light page
+- **THEN** the picker says it is hard to see there and still lets the user keep it
