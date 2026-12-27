@@ -69,6 +69,48 @@ describe("Search", () => {
     await waitFor(() => expect(api.state.searches.at(-1)?.module).toBe("BSB"));
   });
 
+  it("searches a group of books from the scope menu", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=born");
+    await count(/3 verses/);
+    await pick(user, "Part of the Bible", "Gospels and Acts");
+    await count(/3 verses contain “born” in the Gospels and Acts in the Berean/);
+    expect(api.state.searches.at(-1)?.scope).toEqual({ kind: "range", text: "Matt-Acts" });
+    expect(menu("Part of the Bible")).toHaveTextContent("Gospels and Acts");
+    expect(screen.queryByRole("textbox", { name: "Book or range" })).not.toBeInTheDocument();
+    await pick(user, "Part of the Bible", "Paul’s letters");
+    expect(await screen.findByText("Nothing found")).toBeInTheDocument();
+  });
+
+  it("cannot choose a group the Bible has no book of", async () => {
+    const user = userEvent.setup();
+    open("?q=born", { bookless: { BSB: ["Gen", "Ps"] } });
+    await results();
+    await user.click(menu("Part of the Bible"));
+    const off = async (name: string) =>
+      (await screen.findByRole("option", { name })).getAttribute("aria-disabled");
+    await waitFor(async () => expect(await off("Pentateuch")).toBe("true"));
+    expect(await off("Wisdom and poetry")).toBe("true");
+    expect(await off("Gospels and Acts")).not.toBe("true");
+  });
+
+  it("sorts by relevance, from the first page, and not for a number", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=born&page=1");
+    await count(/3 verses/);
+    const before = await references();
+    await pick(user, "Order of the results", "Sort: Relevance");
+    await waitFor(() => expect(api.state.searches.at(-1)?.sort).toBe("relevance"));
+    await waitFor(async () => expect(await references()).not.toEqual(before));
+    expect((await references()).sort()).toEqual([...before].sort());
+    await user.click(screen.getByRole("button", { name: "Strong's number" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("combobox", { name: "Order of the results" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   it("searches a typed range, and keeps the results when the next one is not understood", async () => {
     const user = userEvent.setup();
     open("?q=born");

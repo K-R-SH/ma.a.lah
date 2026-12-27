@@ -28,9 +28,18 @@ import type {
   SearchMode,
   SearchQuery,
   SearchResults,
+  SortOrder,
 } from "@/ipc/types";
 import { readPath } from "@/lib/place";
-import { parseMode, parseScope, searchPath, typedNumbers } from "@/lib/search";
+import {
+  BOOK_GROUPS,
+  inGroup,
+  parseMode,
+  parseScope,
+  parseSort,
+  searchPath,
+  typedNumbers,
+} from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 /** How many of the first verses the matches by Strong's number are counted in. */
@@ -94,7 +103,7 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-type Change = { q?: string; mode?: SearchMode; in?: string; scope?: string };
+type Change = { q?: string; mode?: SearchMode; in?: string; scope?: string; sort?: SortOrder };
 
 /** What the address says is searched, and how to change it. */
 function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
@@ -106,6 +115,7 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
   const mode =
     asked === "words" && q.trim() && typedNumbers(q).length === numbers ? "strongs" : asked;
   const scope = params.get("scope") ?? "";
+  const sort = parseSort(params.get("sort"));
   const wanted = params.get("in");
   const bible =
     bibles.find((b) => b.id === wanted) ??
@@ -117,9 +127,10 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
   /** The address with some of it changed; every search is a step that Back undoes. */
   const go = (change: Change) => {
     // The mode asked for, not the one a typed number stands for: the next words are words.
-    const next = { q: text.trim(), mode: asked, in: bible.id, scope, ...change };
+    const next = { q: text.trim(), mode: asked, in: bible.id, scope, sort, ...change };
     // Without a page: a changed search starts at its first one.
-    setParams(searchPath(next).split("?")[1] ?? "");
+    const relevance = next.sort === "relevance" ? next.sort : undefined;
+    setParams(searchPath({ ...next, sort: relevance }).split("?")[1] ?? "");
   };
   const turn = (to: number) =>
     setParams((now) => {
@@ -127,15 +138,22 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
       next.set("page", String(to));
       return next;
     });
-  return { q, mode, scope, bible, page, text, setText, go, turn };
+  return { q, mode, scope, sort, bible, page, text, setText, go, turn };
 }
 
 type Address = ReturnType<typeof useAddress>;
 
 /** The results of what the address says, with what to keep on the screen while it is refused. */
-function useFound({ q, mode, scope, bible, page }: Address, phone: boolean) {
+function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean) {
   const query: SearchQuery | null = q.trim()
-    ? { module: bible.id, mode, text: q, scope: parseScope(scope) }
+    ? {
+        module: bible.id,
+        mode,
+        text: q,
+        scope: parseScope(scope),
+        // A number is in a verse or it is not: there is no better match to put first.
+        sort: mode === "strongs" ? "bible" : sort,
+      }
     : null;
   const search = useSearch(query, page);
   const first = search.data;
@@ -271,7 +289,7 @@ function SearchScreen({
 
 /** The kind of search, the Bible and the part of it. */
 function Toolbar({
-  address: { mode, scope, bible, go },
+  address: { mode, scope, sort, bible, go },
   bibles,
   statuses,
   phone,
@@ -283,7 +301,12 @@ function Toolbar({
 }) {
   // "Book or range" is chosen before anything is typed in it, so the address cannot hold that.
   const [rangeOpen, setRangeOpen] = useState(false);
-  const inAddress = scope === "" ? "all" : scope === "ot" || scope === "nt" ? scope : "range";
+  const named = scope === "ot" || scope === "nt" || BOOK_GROUPS.some((g) => g.range === scope);
+  const inAddress = scope === "" ? "all" : named ? scope : "range";
+  const books = useBooks(bible.id).data;
+  /** True when the Bible has no text in any book of the group. */
+  const lacks = (range: string) =>
+    !!books && !books.some((b) => b.hasText && inGroup(range, b.osis));
   const choice = rangeOpen ? "range" : inAddress;
   // Once the address holds a range it says so itself; until then the field must not go away.
   useEffect(() => {
@@ -325,9 +348,27 @@ function Toolbar({
             { value: "all", label: "Whole Bible" },
             { value: "ot", label: "Old Testament" },
             { value: "nt", label: "New Testament" },
-            { value: "range", label: "Book or range…" },
+            ...BOOK_GROUPS.map((g, i) => ({
+              value: g.range,
+              label: g.label,
+              disabled: lacks(g.range),
+              separated: i === 0,
+            })),
+            { value: "range", label: "Book or range…", separated: true },
           ]}
         />
+        {mode === "strongs" ? null : (
+          <Select
+            label="Order of the results"
+            chip={phone}
+            value={sort}
+            onChange={(value) => go({ sort: parseSort(value) })}
+            options={[
+              { value: "bible", label: "Sort: Bible order" },
+              { value: "relevance", label: "Sort: Relevance" },
+            ]}
+          />
+        )}
       </div>
       {choice === "range" ? (
         <div className="mt-3">
@@ -379,7 +420,11 @@ function Notice({
   offered: boolean;
 }) {
   // A range that cannot be searched is explained under its field.
-  if (error) return error.code === "invalid_scope" ? null : <Problem error={error} />;
+  // A group has no field to explain it under.
+  if (error) {
+    const typed = !BOOK_GROUPS.some((g) => g.range === scope);
+    return error.code === "invalid_scope" && typed ? null : <Problem error={error} />;
+  }
   if (!query)
     return (
       <EmptyState icon="search" title={`Search ${bible.description}`}>
@@ -427,6 +472,8 @@ function where(scope: string): string {
   if (!scope) return "";
   if (scope === "ot") return " in the Old Testament";
   if (scope === "nt") return " in the New Testament";
+  const group = BOOK_GROUPS.find((g) => g.range === scope);
+  if (group) return ` in ${group.within}`;
   return ` in ${scope}`;
 }
 

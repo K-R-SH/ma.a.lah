@@ -29,7 +29,7 @@ pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIO
 pub use reading_state::{ReadingState, ReadingStore};
 pub use search::{
     CountScope, Hit, IndexEvent, IndexState, IndexStatus, Marked, Progress, Scope, Search,
-    SearchMode, SearchQuery, SearchResults, SearchState, StrongsCount, StrongsMatch,
+    SearchMode, SearchQuery, SearchResults, SearchState, SortOrder, StrongsCount, StrongsMatch,
 };
 pub use settings::{Settings, SettingsStore, Theme};
 pub use study::{

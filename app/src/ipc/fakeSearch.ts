@@ -2,6 +2,7 @@
  * Search for the browser preview and the tests: a few invented verses, searched the plain way.
  * The real thing is step-core's index; this only has to behave like it at the screen.
  */
+import { BOOK_GROUPS, inGroup } from "@/lib/search";
 import { type Api, IpcError } from "./api";
 import type { IndexEvent, Marked, Place, SearchQuery, SearchResults, StrongsMatch } from "./types";
 
@@ -156,6 +157,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     if (scope.kind === "old_testament") return (p) => OT.includes(p.book);
     if (scope.kind === "new_testament") return (p) => !OT.includes(p.book);
     if (scope.kind === "all") return () => true;
+    if (BOOK_GROUPS.some((g) => g.range === scope.text)) return (p) => inGroup(scope.text, p.book);
     const [name = "", chapters] = readRange(query.module, scope.text).split(" ");
     const [from, to = from] = (chapters ?? "").split("-").map(Number);
     return (p) =>
@@ -191,7 +193,13 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
         const at = marks(v, query);
         return at.length > 0 ? [{ v, at }] : [];
       });
-      const page = found.slice(offset, offset + limit);
+      // The fake's best match is the verse with the most marked words for its length.
+      const share = ({ v, at }: (typeof found)[number]) => at.length / v.words.length;
+      const listed =
+        query.sort === "relevance" && query.mode !== "strongs"
+          ? [...found].sort((a, b) => share(b) - share(a))
+          : found;
+      const page = listed.slice(offset, offset + limit);
       const strongsMatches =
         query.mode !== "strongs" && hasStrongs(query.module) ? matched(found.slice(0, 100)) : [];
       return {

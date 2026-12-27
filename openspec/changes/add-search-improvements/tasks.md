@@ -3,8 +3,8 @@
 Each group is one pull request. Screen work waits for its approved board.
 
 ## 1. Sort and book groups
-- [ ] 1.1 `sort` on `SearchQuery`; ranked results with BM25, ties in Bible order; tests
-- [ ] 1.2 Sort menu and book groups in the scope menu; address, fake back end, screen tests
+- [x] 1.1 `sort` on `SearchQuery`; ranked results with BM25, ties in Bible order; tests
+- [x] 1.2 Sort menu and book groups in the scope menu; address, fake back end, screen tests
 
 ## 2. Search syntax
 - [ ] 2.1 Parser with its error messages; unit tests for every rule in the spec

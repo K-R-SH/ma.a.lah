@@ -42,12 +42,25 @@ pub enum Scope {
     },
 }
 
+/// The order of the results.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum SortOrder {
+    /// The order of the module's verses.
+    #[default]
+    Bible,
+    /// Best match first, ties in Bible order. Strong's searches stay in Bible order.
+    Relevance,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct SearchQuery {
     pub module: String,
     pub mode: SearchMode,
     pub text: String,
     pub scope: Scope,
+    #[serde(default)]
+    pub sort: SortOrder,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

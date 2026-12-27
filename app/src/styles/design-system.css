@@ -115,8 +115,8 @@
 .ml-menu--dense .ml-menu__item{min-height:var(--size-compact);font-size:14px}
 .ml-menu__item:hover{background:var(--brand-tint)}
 .ml-menu__item[data-danger="true"]{color:var(--danger)}
-.ml-menu__item[disabled]{opacity:.5;cursor:not-allowed}
-.ml-menu__sep{height:1px;margin:4px 0;background:var(--hairline)}
+.ml-menu__item[disabled],.ml-menu__item[data-disabled]{opacity:.5;cursor:not-allowed}
+.ml-menu__sep{flex:none;height:1px;margin:4px 0;background:var(--hairline)}
 
 /* Overlay, dialog and sheet */
 .ml-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:rgba(38,35,28,.55)}
