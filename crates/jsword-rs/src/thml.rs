@@ -8,20 +8,28 @@
 //!   a warning. JSword then removes every tag of the entry, references included.
 //! - A reference that cannot be read has no target. JSword puts the unread text there.
 //! - A heading holds its text. JSword leaves the heading empty.
+//! - A named entity JSword does not know stays text. JSword puts a space there.
 
 use crate::osis::{self, Document};
 use crate::passage::Passage;
 use crate::reference::VerseKey;
+use crate::thml_entities::ENTITIES;
 use crate::versification::Versification;
 use crate::xml::{self, Element, Warning, Xml};
 
 /// Elements that never have content, often written without the closing `/`.
 const EMPTY: [&str; 6] = ["br", "hr", "img", "pb", "sync", "insertIndex"];
 
+/// HTML attributes written without a value, as in `<table border>`.
+const BARE: [&str; 10] = [
+    "border", "checked", "compact", "disabled", "multiple", "noresize", "noshade", "nowrap",
+    "readonly", "selected",
+];
+
 /// Parse the ThML text of an entry. `key` is the verse the entry belongs to: a reference such as
 /// `22; 2:19` is read from there.
 pub fn parse(raw: &str, key: &VerseKey) -> Document {
-    let (text, mut warnings) = repair(raw);
+    let (text, mut warnings) = repair(&decode_entities(raw));
     let fragment = xml::parse_fragment(&text);
     warnings.extend(fragment.warnings);
     let nodes = to_osis(fragment.nodes, key.versification(), key);
@@ -54,24 +62,57 @@ fn tag(s: &str) -> Option<(usize, &str, bool)> {
         if let Some(after) = rest.strip_prefix('>') {
             return Some((s.len() - after.len(), name, false));
         }
-        // An attribute: `name="value"`, `name='value'` or `name=value`.
-        let eq = rest.find('=')?;
-        let attr = rest[..eq].trim_end();
-        if !spaced
-            || attr.is_empty()
-            || attr.contains(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\''))
-        {
+        // An attribute: `name="value"`, `name='value'`, `name=value` or one of `BARE`.
+        // Nothing here reads past the next `<` outside quotes, so a run of unfinished tags
+        // is read once.
+        let attr_len = rest
+            .find(|c: char| c.is_whitespace() || matches!(c, '=' | '/' | '<' | '>' | '"' | '\''))
+            .unwrap_or(rest.len());
+        if !spaced || attr_len == 0 {
             return None;
         }
-        let value = rest[eq + 1..].trim_start();
+        let (attr, after) = rest.split_at(attr_len);
+        let Some(value) = after.trim_start().strip_prefix('=') else {
+            if !BARE.iter().any(|b| b.eq_ignore_ascii_case(attr)) {
+                return None;
+            }
+            rest = after;
+            continue;
+        };
+        let value = value.trim_start();
         rest = match value.chars().next()? {
             q @ ('"' | '\'') => &value[value[1..].find(q)? + 2..],
             _ => {
-                let end = value.find(|c: char| c.is_whitespace() || c == '>')?;
+                let end = value.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))?;
                 &value[end..]
             }
         };
     }
+}
+
+/// Turn HTML's named entities into their characters; XML knows only its own five, which the
+/// XML parser reads.
+fn decode_entities(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i + 1..];
+        let name_len = rest
+            .find(|c: char| !c.is_ascii_alphanumeric())
+            .unwrap_or(rest.len());
+        let (name, after) = rest.split_at(name_len);
+        let known = ENTITIES.iter().find(|(n, _)| *n == name);
+        match (known, after.strip_prefix(';')) {
+            (Some(&(_, c)), Some(after)) => {
+                out.push(c);
+                rest = after;
+            }
+            _ => out.push('&'),
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Make the mistakes commentaries hold harmless before the XML parser sees them: a `<` that does
@@ -391,6 +432,46 @@ mod tests {
             ]
         );
         assert_eq!(text_runs(&d.nodes), "biheadxhdnqsf");
+    }
+
+    #[test]
+    fn named_entities_are_characters() {
+        let d = at("f&uuml;r&nbsp;&mdash;&amp;&lt;b&gt; &nosuch; &uuml <scripRef passage=\"Joh&nbsp;1:1\">x</scripRef>");
+        assert_eq!(
+            text_runs(&d.nodes),
+            "für\u{a0}\u{2014}&<b> &nosuch; &uuml x"
+        );
+        assert_eq!(targets(&d), [Some("John.1.1")]);
+    }
+
+    #[test]
+    fn a_bare_number_in_an_introduction_is_a_chapter() {
+        for verse in ["Gen 0:0", "Gen 1:0"] {
+            let key = VerseKey::new(kjv(), "Gen", u32::from(verse == "Gen 1:0"), 0).unwrap();
+            let d = parse("<scripRef>3</scripRef>", &key);
+            let expected = if verse == "Gen 0:0" {
+                "Gen.3"
+            } else {
+                "Gen.1.3"
+            };
+            assert_eq!(targets(&d), [Some(expected)], "{verse}");
+        }
+    }
+
+    #[test]
+    fn html_attributes_without_a_value_are_part_of_the_tag() {
+        let d = at("<TABLE border><tr><td nowrap>cell</td></tr></TABLE> <see above>");
+        assert_eq!(text_runs(&d.nodes), "cell <see above>");
+    }
+
+    #[test]
+    fn unfinished_tags_are_read_once() {
+        for unit in ["<a x=1", "<a ", "<a x=", "<a x=\"", "<a border"] {
+            let raw = unit.repeat(50_000);
+            let started = std::time::Instant::now();
+            at(&raw);
+            assert!(started.elapsed().as_secs() < 20, "{unit:?}");
+        }
     }
 
     #[test]

@@ -763,9 +763,11 @@ pub(crate) fn parse_list_from(
     refs: &str,
     verse: Pos,
 ) -> Result<Vec<(u32, u32)>> {
+    // The entry of a book or chapter introduction stands for the whole of it, so a bare number
+    // there is a chapter.
     let basis = Basis {
         end: verse,
-        whole_chapter: false,
+        whole_chapter: is_start_of_chapter(verse) && is_end_of_chapter(v, verse),
     };
     parse_ranges(v, refs, Some(basis))
 }

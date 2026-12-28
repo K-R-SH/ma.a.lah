@@ -19,6 +19,7 @@ pub mod storage;
 pub mod sword;
 pub mod text;
 pub mod thml;
+mod thml_entities;
 pub mod versification;
 pub mod xml;
 
