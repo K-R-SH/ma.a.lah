@@ -101,7 +101,9 @@ def runs(markup, report):
         start, end = i == 0 or out[i - 1] == 0, i + 1 == len(out) or out[i + 1] == 0
         if isinstance(run, str):
             run = run.lstrip() if start else run
-            out[i] = run.rstrip() if end else run
+            run = run.rstrip() if end else run
+            # STEP writes `__` before each numbered sense to set it in; it is not part of the text.
+            out[i] = run.lstrip("_ ") if start else run
     out = [r for r in out if r != ""]
     while out and out[0] == 0:
         del out[0]
@@ -154,7 +156,7 @@ def main():
             "source": "STEP Bible (%s), based on work at Tyndale House Cambridge" % table,
             "link": "https://github.com/STEPBible/STEPBible-Data",
             "licence": "CC BY 4.0, see THIRD-PARTY-NOTICES.md",
-            "changes": "Reformatted as JSON; markup turned into runs of text."
+            "changes": "Reformatted as JSON; markup turned into runs of text, `__` indent marks removed."
             + ("" if with_meaning else " The definitions are left out."),
             "numbers": numbers,
             "meanings": meanings,

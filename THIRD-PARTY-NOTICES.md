@@ -68,7 +68,7 @@ The Greek definitions STEP marks (AS) are from G. Abbott-Smith, *A Manual Greek 
 
 TBESH's Hebrew definitions are Abridged BDB by Online Bible (© Larry Pierce), and the file says that permission must be gained from Online Bible before they are used in a project. **They are not included.**
 
-**Changes.** `tools/lexicon/step_lexicon.py` turns the source files into JSON. For each number it keeps the extended number, gloss, word, transliteration, part of speech and, for Greek, the definition, with its markup turned into runs of text, bold, italic, line breaks and verse references. Markup with no counterpart is dropped and its text kept. The Hebrew prefix and suffix entries are left out. Nothing is reworded. STEP asks that its files are not reposted, so the raw files are not in this repository.
+**Changes.** `tools/lexicon/step_lexicon.py` turns the source files into JSON. For each number it keeps the extended number, gloss, word, transliteration, part of speech and, for Greek, the definition, with its markup turned into runs of text, bold, italic, line breaks and verse references. Markup with no counterpart is dropped and its text kept, and the `__` that STEP writes before a numbered sense is removed. The Hebrew prefix and suffix entries are left out. Nothing is reworded. STEP asks that its files are not reposted, so the raw files are not in this repository.
 
 ## Open Scriptures Hebrew Morphology
 
