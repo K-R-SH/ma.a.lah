@@ -175,7 +175,9 @@ function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean
   // A group has no field to correct, so what another Bible found is not left under its message.
   const typed = !BOOK_GROUPS.some((g) => g.range === scope);
   const refused =
-    (error?.code === "invalid_scope" && typed) || error?.code === "bad_strongs_number";
+    (error?.code === "invalid_scope" && typed) ||
+    error?.code === "bad_strongs_number" ||
+    error?.code === "bad_query";
   const retry = () => void search.refetch();
   return { query, first, error, ready, retry, shown: now ?? (refused ? last.current : null) };
 }
@@ -491,7 +493,20 @@ function sought(query: SearchQuery, plural: boolean): string {
   const text = query.text.trim();
   if (query.mode === "strongs") return `${contain} ${text.toUpperCase()}`;
   if (query.mode === "phrase") return `${contain} the phrase “${text}”`;
+  if (hasSyntax(text)) return `${plural ? "match" : "matches"} “${text}”`;
   return /\s/.test(text) ? `${contain} all of the words “${text}”` : `${contain} “${text}”`;
+}
+
+/** True when Words mode reads more into the text than words that must all be there. */
+function hasSyntax(text: string): boolean {
+  return /["“”*]|(^|\s)(-\S|(OR|AND)(\s|$))/.test(text);
+}
+
+/** The shorter words a phone has room for. */
+function phoneSought(query: SearchQuery, plural: boolean): string {
+  const text = query.text.trim();
+  if (query.mode === "words" && hasSyntax(text)) return sought(query, plural);
+  return `${plural ? "contain" : "contains"} “${text}”`;
 }
 
 /** `3 verses|contain the phrase “born again” in the King James Version`; a phone says less. */
@@ -506,7 +521,7 @@ function countLine(
   const many = results.total !== 1;
   const count = `${results.total.toLocaleString("en")} ${many ? "verses" : "verse"}`;
   const rest = phone
-    ? `${many ? "contain" : "contains"} “${query.text.trim()}”`
+    ? phoneSought(query, many)
     : `${sought(query, many)}${where(scope)} in ${theName(bible.description)}`;
   return `${count}|${rest}`;
 }
@@ -532,6 +547,15 @@ function Building({ bible, results }: { bible: ModuleSummary; results: SearchRes
 }
 
 function Problem({ error }: { error: { code: string; message: string } }) {
+  if (error.code === "bad_query") {
+    // The first sentence names the problem, and the rest says what to do.
+    const [title = "", ...rest] = error.message.split(". ");
+    return (
+      <Banner tone="warn" title={title} className="mb-3">
+        {rest.join(". ")}
+      </Banner>
+    );
+  }
   if (error.code === "bad_strongs_number")
     return (
       <Banner tone="warn" title="That is not a Strong's number" className="mb-3">

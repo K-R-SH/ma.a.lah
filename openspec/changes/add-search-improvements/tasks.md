@@ -7,9 +7,9 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 1.2 Sort menu and book groups in the scope menu; address, fake back end, screen tests
 
 ## 2. Search syntax
-- [ ] 2.1 Parser with its error messages; unit tests for every rule in the spec
-- [ ] 2.2 Queries and marking from the parsed tree; recorded M2b queries give the same results
-- [ ] 2.3 Screen messages, help page text, fake back end
+- [x] 2.1 Parser with its error messages; unit tests for every rule in the spec
+- [x] 2.2 Queries and marking from the parsed tree; recorded M2b queries give the same results
+- [x] 2.3 Screen messages, help page text, fake back end
 
 ## 3. Other word forms
 - [ ] 3.1 Stemmer feature, `stem` field, index version bump; `cargo deny`

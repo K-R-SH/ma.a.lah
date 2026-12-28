@@ -470,6 +470,138 @@ fn a_list_of_books_is_those_books_in_a_hebrew_bible() {
     assert_eq!(prophets, ["Isa", "Joel", "Mal"].map(str::to_owned).into());
 }
 
+/// The words of a verse, folded as the index folds them.
+fn folded(v: &VerseText) -> Vec<String> {
+    reference_words(&v.text)
+}
+
+#[test]
+fn words_mode_syntax_equals_a_scan() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    ready(&core, "ASV");
+    let texts = verses("ASV");
+    let has = |w: &[String], s: &str| w.iter().any(|w| w == s);
+    let next = |w: &[String], a: &str, b: &str| w.windows(2).any(|p| p[0] == a && p[1] == b);
+    let starts = |w: &[String], s: &str| w.iter().any(|w| w.starts_with(s));
+    type Rule<'a> = Box<dyn Fn(&[String]) -> bool + 'a>;
+    let cases: [(&str, Rule<'_>); 12] = [
+        (
+            "God -of-Go*",
+            Box::new(|w| {
+                has(w, "god") && !w.windows(2).any(|p| p[0] == "of" && p[1].starts_with("go"))
+            }),
+        ),
+        (
+            "loved OR of-God world",
+            Box::new(|w| (has(w, "loved") || next(w, "of", "god")) && has(w, "world")),
+        ),
+        (
+            "the-wor*d OR loved",
+            Box::new(|w| {
+                has(w, "loved")
+                    || w.windows(2)
+                        .any(|p| p[0] == "the" && p[1].starts_with("wor") && p[1].ends_with('d'))
+            }),
+        ),
+        (
+            "\"the world\" OR \"of God\" loved",
+            Box::new(|w| (next(w, "the", "world") || next(w, "of", "god")) && has(w, "loved")),
+        ),
+        (
+            "God -\"of God\" -\"the world\" OR lov*",
+            Box::new(|w| {
+                has(w, "god")
+                    && !next(w, "of", "god")
+                    && !next(w, "the", "world")
+                    && !starts(w, "lov")
+            }),
+        ),
+        (
+            "love -world",
+            Box::new(|w| has(w, "love") && !has(w, "world")),
+        ),
+        (
+            "God OR Jesus world",
+            Box::new(|w| (has(w, "god") || has(w, "jesus")) && has(w, "world")),
+        ),
+        ("lov*", Box::new(|w| starts(w, "lov"))),
+        (
+            "\"the world\" God",
+            Box::new(|w| next(w, "the", "world") && has(w, "god")),
+        ),
+        (
+            "God -\"of God\"",
+            Box::new(|w| has(w, "god") && !next(w, "of", "god")),
+        ),
+        (
+            "lov* -God -Jesus",
+            Box::new(|w| starts(w, "lov") && !has(w, "god") && !has(w, "jesus")),
+        ),
+        (
+            "*eth AND God",
+            Box::new(|w| w.iter().any(|w| w.ends_with("eth")) && has(w, "god")),
+        ),
+    ];
+    for (q, rule) in &cases {
+        let want: Vec<String> = texts
+            .iter()
+            .filter(|(_, v)| rule(&folded(v)))
+            .map(|(p, _)| name(p))
+            .collect();
+        assert!(!want.is_empty(), "{q} finds nothing to check");
+        let got = search(&core, "ASV", SearchMode::Words, q);
+        assert_eq!(places(&got), want, "{q}");
+        let ranked = SearchQuery {
+            sort: SortOrder::Relevance,
+            ..query("ASV", SearchMode::Words, q, Scope::All)
+        };
+        let ranked = core
+            .search
+            .search(&core.library, &ranked, 0, u32::MAX)
+            .unwrap();
+        let sorted = |mut p: Vec<String>| {
+            p.sort();
+            p
+        };
+        assert_eq!(sorted(places(&ranked)), sorted(want), "{q} by relevance");
+        assert!(
+            got.hits.iter().all(|h| h.text.iter().any(|p| p.marked)),
+            "{q}"
+        );
+    }
+    let marked = |q: &str| -> BTreeSet<String> {
+        search(&core, "ASV", SearchMode::Words, q)
+            .hits
+            .into_iter()
+            .flat_map(|h| h.text)
+            .filter(|p| p.marked)
+            .map(|p| p.text.to_lowercase())
+            .collect()
+    };
+    assert!(marked("lov*").iter().all(|w| w.starts_with("lov")));
+    assert!(marked("lov*").len() > 1);
+    assert_eq!(marked("love -world"), ["love".to_owned()].into());
+    let q = query("ASV", SearchMode::Words, "-world", Scope::All);
+    let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
+    assert_eq!(e.code, ErrorCode::BadQuery);
+    // A pattern too large to compile is refused, and the index is left alone.
+    let many = "α*".repeat(50);
+    let long = format!("light OR {}-bei*", "a".repeat(1500));
+    for text in [many, long] {
+        let q = query("ASV", SearchMode::Words, &text, Scope::All);
+        let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
+        assert_eq!(e.code, ErrorCode::BadQuery, "{text}");
+        let status = core.search.index_status("ASV").unwrap();
+        assert_eq!(status.state, IndexState::Ready);
+    }
+    // In Phrase mode the operators are only text.
+    assert_eq!(
+        search(&core, "ASV", SearchMode::Phrase, "faith OR hope").total,
+        0
+    );
+}
+
 #[test]
 fn matches_by_number_and_counts() {
     let dir = tempfile::tempdir().unwrap();
