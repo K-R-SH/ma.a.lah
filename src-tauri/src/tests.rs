@@ -151,12 +151,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step"})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step"}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -169,7 +169,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step"}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");
@@ -482,6 +482,22 @@ fn a_place_follows_the_verse_mapping_to_another_version() {
     )
     .unwrap_err();
     assert_eq!(err["code"], "no_such_book");
+}
+
+#[test]
+fn the_step_lexicon_and_the_lexicon_list_answer_through_commands() {
+    let h = harness(&["StrongsGreek"], None);
+    let entry = invoke(
+        &h,
+        "get_lexicon_entry",
+        json!({"strongs": "G2424", "source": "step"}),
+    )
+    .unwrap();
+    assert_eq!(entry["module"], "step");
+    assert_eq!(entry["senses"][2]["gloss"], "Joshua");
+    let list = invoke(&h, "list_lexicons", json!({"language": "greek"})).unwrap();
+    assert_eq!(list[0]["id"], "step");
+    assert_eq!(list[1]["id"], "StrongsGreek");
 }
 
 #[test]

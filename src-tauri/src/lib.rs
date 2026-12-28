@@ -7,9 +7,9 @@ use std::sync::Arc;
 use serde::Deserialize;
 use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Chapter, Dirs, Error, ErrorCode, ImportProgress,
-    ImportReport, IndexEvent, IndexStatus, InstallStatus, LexiconEntry, ModuleSummary, Morphology,
-    ParallelChapter, Place, ReadingState, SearchQuery, SearchResults, Settings, StepCore,
-    StrongsCount,
+    ImportReport, IndexEvent, IndexStatus, InstallStatus, LexiconEntry, LexiconSource,
+    ModuleSummary, Morphology, ParallelChapter, Place, ReadingState, SearchQuery, SearchResults,
+    Settings, StepCore, StrongsCount, StrongsLanguage,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -161,13 +161,27 @@ async fn convert_place(
     state.core.library.convert_place(&from, &to, &place)
 }
 
-/// The lexicon entry of a Strong's number (`G509`), from the installed lexicon of its language.
+/// The lexicon entry of a Strong's number (`G509`). `source` is `step` or a lexicon module's id;
+/// without it the installed lexicon of the number's language is read.
 #[tauri::command]
 async fn get_lexicon_entry(
     state: State<'_, AppState>,
     strongs: String,
+    source: Option<String>,
 ) -> Result<LexiconEntry, Error> {
-    state.core.library.get_lexicon_entry(&strongs)
+    state
+        .core
+        .library
+        .get_lexicon_entry(&strongs, source.as_deref())
+}
+
+/// The lexicons the word panel offers for Greek or Hebrew.
+#[tauri::command]
+async fn list_lexicons(
+    state: State<'_, AppState>,
+    language: StrongsLanguage,
+) -> Result<Vec<LexiconSource>, Error> {
+    state.core.library.list_lexicons(language)
 }
 
 /// Expand morphology codes into labelled rows. A code that cannot be expanded is a value, not an
@@ -298,6 +312,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         resolve_reference,
         convert_place,
         get_lexicon_entry,
+        list_lexicons,
         expand_morphology,
         get_reading_state,
         set_reading_state,

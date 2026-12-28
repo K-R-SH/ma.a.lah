@@ -682,7 +682,7 @@ fn top_matches(library: &Library, carried: HashMap<StrongsNumber, u32>) -> Vec<S
         .into_iter()
         .take(3)
         .map(|(number, count)| {
-            let entry = library.get_lexicon_entry(&number.to_string()).ok();
+            let entry = library.get_lexicon_entry(&number.to_string(), None).ok();
             StrongsMatch {
                 number: number.to_string(),
                 count,

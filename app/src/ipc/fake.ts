@@ -27,6 +27,8 @@ export const defaultSettings: Settings = {
   redLetters: true,
   verseNumbers: true,
   studyMarks: false,
+  greekLexicon: "step",
+  hebrewLexicon: "step",
 };
 
 const bible = (id: string, description: string, included: boolean): ModuleSummary => ({

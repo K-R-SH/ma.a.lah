@@ -40,7 +40,8 @@ pub use search::{
 };
 pub use settings::{Settings, SettingsStore, Theme};
 pub use study::{
-    LexiconEntry, MorphPart, MorphRow, MorphRun, Morphology, Piece, StrongsLanguage, StrongsNumber,
+    LexiconEntry, LexiconSource, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run, Sense,
+    StrongsLanguage, StrongsNumber, STEP_LEXICON,
 };
 pub use view::{Block, Inline, Line, Mark};
 
@@ -144,6 +145,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     parallel::ParallelChapter::export_all(&cfg)?;
     reading_state::ReadingState::export_all(&cfg)?;
     study::LexiconEntry::export_all(&cfg)?;
+    study::LexiconSource::export_all(&cfg)?;
     study::Morphology::export_all(&cfg)?;
     search::SearchQuery::export_all(&cfg)?;
     search::SearchResults::export_all(&cfg)?;

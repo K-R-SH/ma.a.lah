@@ -2,8 +2,10 @@
 
 pub mod lexicon;
 pub mod morphology;
+pub mod step_lexicon;
 pub mod strongs;
 
-pub use lexicon::{LexiconEntry, Piece};
+pub use lexicon::{LexiconEntry, LexiconSource, Piece};
 pub use morphology::{MorphPart, MorphRow, MorphRun, Morphology};
+pub use step_lexicon::{Run, Sense, STEP_LEXICON};
 pub use strongs::{StrongsLanguage, StrongsNumber};

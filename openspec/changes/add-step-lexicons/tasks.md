@@ -3,9 +3,9 @@
 Two pull requests, in order. Nothing starts until the plan is reviewed.
 
 ## 1. PR A: data and core
-- [ ] 1.1 `tools/lexicon/step_lexicon.py`, the two data files, third-party notices
-- [ ] 1.2 Reader for the data: senses, runs, reference links; tests on G26, G2424, H430, H2896
-- [ ] 1.3 `@LINK`, list of Strong's lexicons, settings, commands and types
+- [x] 1.1 `tools/lexicon/step_lexicon.py`, the two data files, third-party notices
+- [x] 1.2 Reader for the data: senses, runs, reference links; tests on G26, G2424, H430, H2896
+- [x] 1.3 `@LINK`, list of Strong's lexicons, settings, commands and types
 
 ## 2. PR B: word panel
 - [ ] 2.1 Board for the picker and senses, approved

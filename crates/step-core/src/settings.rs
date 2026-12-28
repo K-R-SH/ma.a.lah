@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::error::{Error, ErrorCode, Result};
+use crate::study::STEP_LEXICON;
 
 pub const TEXT_SIZE_MIN: u8 = 14;
 pub const TEXT_SIZE_MAX: u8 = 28;
@@ -34,6 +35,10 @@ pub struct Settings {
     pub verse_numbers: bool,
     /// A 2px line below each word that has Strong's data. Off means clean text.
     pub study_marks: bool,
+    /// The lexicon the word panel shows Greek numbers from: `step` or a lexicon module's id.
+    pub greek_lexicon: String,
+    /// The same for Hebrew numbers.
+    pub hebrew_lexicon: String,
 }
 
 impl Default for Settings {
@@ -44,6 +49,8 @@ impl Default for Settings {
             red_letters: true,
             verse_numbers: true,
             study_marks: false,
+            greek_lexicon: STEP_LEXICON.to_owned(),
+            hebrew_lexicon: STEP_LEXICON.to_owned(),
         }
     }
 }
@@ -102,6 +109,12 @@ impl Stored {
             .filter(|n| (TEXT_SIZE_MIN..=TEXT_SIZE_MAX).contains(n))
             .unwrap_or(d.text_size);
         let flag = |k: &str, default: bool| o.get(k).and_then(Value::as_bool).unwrap_or(default);
+        let text = |k: &str, default: String| {
+            o.get(k)
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map_or(default, str::to_owned)
+        };
         let removed_bundled = o
             .get("removedBundled")
             .and_then(Value::as_array)
@@ -118,6 +131,8 @@ impl Stored {
                 red_letters: flag("redLetters", d.red_letters),
                 verse_numbers: flag("verseNumbers", d.verse_numbers),
                 study_marks: flag("studyMarks", d.study_marks),
+                greek_lexicon: text("greekLexicon", d.greek_lexicon),
+                hebrew_lexicon: text("hebrewLexicon", d.hebrew_lexicon),
             },
             removed_bundled,
         }
