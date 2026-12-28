@@ -45,7 +45,7 @@ export function useRememberPlace(
       reading.compared.join() === compared.join()
     )
       return;
-    remember({ modules, compared, parallel, place });
+    remember({ ...reading, modules, compared, parallel, place });
   }, [opened, reading, module, place, remember, also, keepParallel]);
 }
 

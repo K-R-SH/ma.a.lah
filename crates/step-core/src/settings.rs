@@ -34,6 +34,8 @@ pub struct Settings {
     pub verse_numbers: bool,
     /// A 2px line below each word that has Strong's data. Off means clean text.
     pub study_marks: bool,
+    /// Lines of the interleaved view name their version and full reference.
+    pub version_reference: bool,
 }
 
 impl Default for Settings {
@@ -44,6 +46,7 @@ impl Default for Settings {
             red_letters: true,
             verse_numbers: true,
             study_marks: false,
+            version_reference: false,
         }
     }
 }
@@ -118,6 +121,7 @@ impl Stored {
                 red_letters: flag("redLetters", d.red_letters),
                 verse_numbers: flag("verseNumbers", d.verse_numbers),
                 study_marks: flag("studyMarks", d.study_marks),
+                version_reference: flag("versionReference", d.version_reference),
             },
             removed_bundled,
         }

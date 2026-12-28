@@ -18,6 +18,7 @@ fn change_survives_a_restart() {
             text_size: 22,
             theme: Theme::Dark,
             study_marks: true,
+            version_reference: true,
             ..store.get()
         })
         .unwrap();

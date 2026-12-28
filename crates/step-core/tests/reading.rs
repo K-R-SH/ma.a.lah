@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use common::*;
 use step_core::{
     Block, Chapter, Direction, Dirs, ErrorCode, Inline, Library, Mark, Place, ReadingState,
-    SettingsStore, StepCore,
+    ReadingStore, ReadingView, SettingsStore, StepCore,
 };
 
 struct Env {
@@ -71,6 +71,7 @@ fn plain(inl: &[Inline]) -> String {
             | Inline::Variant { children, .. }
             | Inline::Note { children, .. } => plain(children),
             Inline::Verse { .. } => String::new(),
+            Inline::Removed { .. } => String::new(),
             Inline::Break => " ".to_owned(),
         })
         .collect()
@@ -505,6 +506,7 @@ fn the_state_survives_a_restart() {
             compared: vec![],
             parallel: true,
             place: Some(verse_at("John", 1, 5)),
+            ..ReadingState::default()
         })
         .unwrap();
     assert!(saved.parallel);
@@ -534,6 +536,7 @@ fn a_remembered_state_is_made_usable() {
             compared: vec!["Tisch".into(), "Gone".into(), "Tisch".into()],
             parallel: true,
             place: Some(place("John", 99)),
+            ..ReadingState::default()
         })
         .unwrap();
     // The removed and repeated versions are dropped, and the place falls back to John 1.
@@ -547,6 +550,7 @@ fn a_remembered_state_is_made_usable() {
             compared: vec![],
             parallel: true,
             place: Some(verse_at("Ps", 23, 4)),
+            ..ReadingState::default()
         })
         .unwrap();
     assert_eq!(one.modules, vec!["ASV"]);
@@ -572,6 +576,7 @@ fn no_more_than_six_versions_are_kept() {
             compared: vec![],
             parallel: true,
             place: None,
+            ..ReadingState::default()
         })
         .unwrap();
     assert_eq!(s.modules.len(), 6);
@@ -601,4 +606,38 @@ fn a_place_the_old_version_has_no_book_for_goes_over_as_it_is() {
     let e = env(&["ASV", "OSHB"]);
     let john = verse_at("John", 3, 16);
     assert_eq!(e.lib.convert_place("OSHB", "ASV", &john).unwrap(), john);
+}
+
+#[test]
+fn the_view_and_the_differences_switch_are_remembered_and_an_unknown_view_is_normal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store = ReadingStore::open(tmp.path()).unwrap();
+    store
+        .set(ReadingState {
+            view: ReadingView::Interleaved,
+            differences: true,
+            ..ReadingState::default()
+        })
+        .unwrap();
+    let again = ReadingStore::open(tmp.path()).unwrap().get();
+    assert_eq!(
+        (again.view, again.differences),
+        (ReadingView::Interleaved, true)
+    );
+
+    let file = tmp.path().join("reading.json");
+    for text in [
+        r#"{"version":1,"modules":["ASV"]}"#,
+        r#"{"version":1,"modules":["ASV"],"view":"interlinear"}"#,
+        r#"{"version":1,"modules":["ASV"],"view":7}"#,
+    ] {
+        std::fs::write(&file, text).unwrap();
+        let state = ReadingStore::open(tmp.path()).unwrap().get();
+        assert_eq!(
+            (state.view, state.differences),
+            (ReadingView::Normal, false),
+            "{text}"
+        );
+        assert_eq!(state.modules, vec!["ASV"], "{text}");
+    }
 }
