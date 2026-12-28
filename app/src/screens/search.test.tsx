@@ -98,6 +98,32 @@ describe("Search", () => {
     expect(await off("Gospels and Acts")).not.toBe("true");
   });
 
+  it("reads quotes, OR, a left-out word and a star in Words mode", async () => {
+    const user = userEvent.setup();
+    open("?q=born");
+    await count(/3 verses/);
+    const run = async (query: string) => {
+      await user.clear(await field());
+      await user.type(await field(), `${query}{Enter}`);
+    };
+    await run('"born again" -kingdom');
+    await count(/1 verse matches “"born again" -kingdom” in the Berean/);
+    expect(await references()).toEqual(["John 3:7"]);
+    await run("kingd* OR marvel");
+    await count(/2 verses match “kingd\* OR marvel”/);
+  });
+
+  it("names what it cannot read, and keeps the results", async () => {
+    const user = userEvent.setup();
+    open("?q=born");
+    await count(/3 verses/);
+    await user.clear(await field());
+    await user.type(await field(), "-world{Enter}");
+    expect(await screen.findByText("Add a word to look for")).toBeInTheDocument();
+    expect(screen.getByText("-world only says what to leave out.")).toBeInTheDocument();
+    expect(await references()).toHaveLength(3);
+  });
+
   it("leaves no other Bible's verses under a group the chosen one lacks", async () => {
     const user = userEvent.setup();
     const api = createFakeApi();
