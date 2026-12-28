@@ -19,3 +19,4 @@ written. Say which, and which JSword commit.
   - **A paseq between two words** (Genesis 1:27, `אלהים את`): JSword misses the phrase. The paseq is punctuation, like a comma.
   - **A maqaf typed in the query** (`עַל־פְּנֵ֣י`): JSword joins the two words and finds nothing, although it finds them typed with a space. We split at the maqaf in the text and in the query.
   - Not a difference in the recorded sets, by design: we do not index verse 0 (module, testament, book and chapter headings), and JSword does not either.
+- 2026-12-27: added `golden/fixtures/thml.json` (the references and a text hash of every entry of the TSK fixture, recorded with the new `tools/golden/ThmlDump.java`), same JSword build (commit 602f519). On the complete TSK, all 31,148 entries JSword reads as XML give the same references and text; the other 6 are skipped, since JSword removes their tags.
