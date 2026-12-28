@@ -103,7 +103,7 @@ The word study, view modes, reading options, search and downloads changes are pl
 | `app/src/ipc/{api,tauri,types,fake}.ts`, `generated/` | new types and calls; the fake's part in its own file | all |
 | `src-tauri/src/lib.rs`, `crates/step-core/src/lib.rs` | commands, types, new modules | all |
 | `crates/step-core/examples/make_bundled.rs`, bundled resources | TSK | downloads |
-| `scripts/` and `crates/step-core` data file (new) | passage tables | none expected |
+| `tools/passages/` and `crates/step-core` data file (new) | passage tables | none expected |
 | `crates/jsword-rs/src/{sword,reference,osis}.rs` | ThML, references with a verse as context | word study (lexicon reading) |
 | `app/src/styles/`, design system | highlight tokens, verse signs | reading options |
 | ADR 0009, `THIRD-PARTY-NOTICES.md`, `milestones.mdx`, `screens.mdx`, help page | entries | all |
