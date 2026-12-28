@@ -14,6 +14,7 @@ import type {
   InstallProgress,
   InstallStatus,
   LexiconEntry,
+  LexiconSource,
   ModuleSummary,
   Morphology,
   ParallelChapter,
@@ -47,7 +48,9 @@ export const tauriApi: Api = {
     call<ParallelChapter>("get_parallel", { modules, book, chapter }),
   resolveReference: (module, text) => call<Place>("resolve_reference", { module, text }),
   convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
-  getLexiconEntry: (strongs) => call<LexiconEntry>("get_lexicon_entry", { strongs }),
+  getLexiconEntry: (strongs, source) =>
+    call<LexiconEntry>("get_lexicon_entry", { strongs, source }),
+  listLexicons: (language) => call<LexiconSource[]>("list_lexicons", { language }),
   expandMorphology: (codes) => call<Morphology[]>("expand_morphology", { codes }),
   search: (query, offset, limit) => call<SearchResults>("search", { query, offset, limit }),
   readSearchRange: (module, text) => call<string>("read_search_range", { module, text }),

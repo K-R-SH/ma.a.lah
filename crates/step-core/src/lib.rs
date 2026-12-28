@@ -146,6 +146,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     reading_state::ReadingState::export_all(&cfg)?;
     study::LexiconEntry::export_all(&cfg)?;
     study::LexiconSource::export_all(&cfg)?;
+    study::StrongsLanguage::export_all(&cfg)?;
     study::Morphology::export_all(&cfg)?;
     search::SearchQuery::export_all(&cfg)?;
     search::SearchResults::export_all(&cfg)?;
