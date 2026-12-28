@@ -3,4 +3,4 @@
 /**
  * A stable code the UI can switch on.
  */
-export type ErrorCode = "invalid_text_size" | "module_not_found" | "required_module" | "last_bible" | "io" | "module" | "bundled" | "no_modules" | "bad_archive" | "unsafe_path" | "too_large" | "invalid_reference" | "no_such_book" | "unreadable_module" | "needs_key" | "no_lexicon" | "no_such_entry" | "invalid_scope" | "bad_strongs_number" | "index_failed" | "repository_unreachable" | "bad_catalog" | "invalid_repository" | "notice_required" | "download_failed" | "download_mismatch" | "download_cancelled" | "busy";
+export type ErrorCode = "invalid_text_size" | "module_not_found" | "required_module" | "last_bible" | "io" | "module" | "bundled" | "no_modules" | "bad_archive" | "unsafe_path" | "too_large" | "invalid_reference" | "no_such_book" | "unreadable_module" | "needs_key" | "no_lexicon" | "no_such_entry" | "invalid_scope" | "bad_strongs_number" | "index_failed" | "repository_unreachable" | "bad_catalog" | "invalid_repository" | "notice_required" | "download_failed" | "download_mismatch" | "download_cancelled" | "busy" | "invalid_item" | "item_not_found" | "user_data" | "bad_backup";

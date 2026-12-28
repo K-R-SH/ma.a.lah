@@ -65,6 +65,14 @@ pub enum ErrorCode {
     DownloadCancelled,
     /// Another download is running.
     Busy,
+    /// A note, bookmark or highlight is not on a verse that exists, or cannot be read.
+    InvalidItem,
+    /// The note, bookmark or highlight is no longer there.
+    ItemNotFound,
+    /// The database of notes and bookmarks cannot be read or written.
+    UserData,
+    /// A file is not a backup of notes and bookmarks.
+    BadBackup,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize, TS)]

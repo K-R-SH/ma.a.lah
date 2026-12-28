@@ -10,11 +10,11 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [ ] 1.1 The tasks of `add-thml-parser`
 
 ## 2. User data core (PR B)
-- [ ] 2.1 `rusqlite`: minimum Rust version, `cargo deny`, schema, migrations, a damaged file
-- [ ] 2.2 Items, references, search text; tests for one bookmark and highlight per verse, range notes, restart
-- [ ] 2.3 Anchors: tests with KJV and MT fixtures, a psalm title, a missing book
-- [ ] 2.4 Export and import: merge by id, bad file, no partial import
-- [ ] 2.5 Recent places; commands, TypeScript types, fake back end
+- [x] 2.1 `rusqlite`: minimum Rust version, `cargo deny`, schema, migrations, a damaged file
+- [x] 2.2 Items, references, search text; tests for one bookmark and highlight per verse, range notes, restart
+- [x] 2.3 Anchors: tests with KJV and MT fixtures, a psalm title, a missing book
+- [x] 2.4 Export and import: merge by id, bad file, no partial import
+- [x] 2.5 Recent places; commands, TypeScript types, fake back end
 
 ## 3. Marks in the text (PR C, needs B)
 - [ ] 3.1 Verse button and the shared `VerseMenu` (only our items added if word study created it first), keyboard and touch

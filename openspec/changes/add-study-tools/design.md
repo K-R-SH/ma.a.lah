@@ -68,6 +68,7 @@ get_item(id) / save_item(Item) / delete_item(id) -> Item     (delete returns it,
 export_items() / import_items()        -> counts, or null when cancelled
 recent_places(module)                  -> [Place]
 record_place(module, place)
+user_data_notice()                           -> text once a damaged database was put aside
 cross_references(module, book, chapter, verse)
 passage_text(module, places)
 ```

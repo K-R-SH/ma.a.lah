@@ -4,12 +4,15 @@ import type {
   BookInfo,
   Chapter,
   ErrorCode,
+  ImportCounts,
   ImportProgress,
   ImportReport,
   IndexEvent,
   IndexStatus,
   InstallProgress,
   InstallStatus,
+  Item,
+  ItemFilter,
   LexiconEntry,
   ModuleSummary,
   Morphology,
@@ -20,6 +23,7 @@ import type {
   SearchResults,
   Settings,
   StrongsCount,
+  VerseMarks,
 } from "./types";
 
 export type ImportSource = "zip" | "folder";
@@ -67,6 +71,27 @@ export interface Api {
   getReadingState(): Promise<ReadingState>;
   setReadingState(reading: ReadingState): Promise<ReadingState>;
   appInfo(): Promise<AppInfo>;
+  /** The notes, bookmarks and highlights on the verses of a chapter. */
+  chapterMarks(module: string, book: string, chapter: number): Promise<VerseMarks[]>;
+  /** The user's items, the newest change first. */
+  listItems(filter: ItemFilter): Promise<Item[]>;
+  getItem(id: string): Promise<Item>;
+  /**
+   * Save an item: a new one has an empty `id`. A stored one keeps its verse; a deleted one, saved
+   * again, comes back as it was.
+   */
+  saveItem(item: Item): Promise<Item>;
+  /** Delete an item and resolve to it, for Undo. */
+  deleteItem(id: string): Promise<Item>;
+  /** Export to a file the user chooses; how many items, or `null` when they cancel. */
+  exportItems(): Promise<number | null>;
+  /** Import a backup the user chooses, or `null` when they cancel. */
+  importItems(): Promise<ImportCounts | null>;
+  /** The places visited, newest first, in the numbering of this version. */
+  recentPlaces(module: string): Promise<Place[]>;
+  recordPlace(module: string, place: Place): Promise<void>;
+  /** Something to tell the user once about their data, or `null`. */
+  userDataNotice(): Promise<string | null>;
   /** Open a web address in the system's browser. Needs internet. */
   openExternal(url: string): Promise<void>;
   /** Where the first-start installation stands, for a window that opens after it began. */
