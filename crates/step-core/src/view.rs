@@ -24,6 +24,8 @@ use jsword_rs::osis::{Document, Node};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::study::Matched;
+
 /// How a piece of text is set apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -57,6 +59,11 @@ pub enum Inline {
         strongs: Vec<String>,
         lemma: Vec<String>,
         morph: Vec<String>,
+        /// What the Hebrew or Greek text says of a word that has no code of its own; its codes
+        /// are in `morph` too.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[ts(optional, as = "Option<Vec<Matched>>")]
+        matched: Vec<Matched>,
         children: Vec<Inline>,
     },
     /// The number of the verse that starts here.
@@ -543,6 +550,7 @@ fn inline(node: &Node, marks: &mut Vec<Mark>, notes: &mut u32, out: &mut Vec<Inl
                     strongs: w.strongs.clone(),
                     lemma: w.lemma.clone(),
                     morph: w.morph.clone(),
+                    matched: Vec::new(),
                     children,
                 });
             }
@@ -882,6 +890,7 @@ mod tests {
                 strongs,
                 lemma,
                 morph,
+                matched: _,
                 children,
             } => {
                 assert_eq!(strongs, &["H430"]);
