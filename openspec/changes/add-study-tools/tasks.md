@@ -7,7 +7,7 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [ ] 0.2 Boards for what the design lacks (see `design.md`), approved before PRs C to E
 
 ## 1. ThML (PR A)
-- [ ] 1.1 The tasks of `add-thml-parser`
+- [x] 1.1 The tasks of `add-thml-parser`
 
 ## 2. User data core (PR B)
 - [x] 2.1 `rusqlite`: minimum Rust version, `cargo deny`, schema, migrations, a damaged file
