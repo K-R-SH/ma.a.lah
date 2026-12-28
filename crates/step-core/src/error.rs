@@ -47,6 +47,8 @@ pub enum ErrorCode {
     InvalidScope,
     /// A search by number got text that is not a Strong's number.
     BadStrongsNumber,
+    /// A Words mode search breaks a rule of its syntax.
+    BadQuery,
     /// A search index could not be built or read.
     IndexFailed,
     /// A module repository did not answer, or answered with an error.
