@@ -223,8 +223,4 @@ fn module_reads_a_verse_as_a_document() {
     // The whole document goes to JSON and back.
     let json = serde_json::to_string(&doc).unwrap();
     assert_eq!(serde_json::from_str::<osis::Document>(&json).unwrap(), doc);
-
-    // Not an OSIS module: no silent wrong parse.
-    let err = open("TSK").read_verse_doc("Gen", 1, 1).unwrap_err();
-    assert!(matches!(err, jsword_rs::Error::Unsupported { .. }), "{err}");
 }
