@@ -754,12 +754,34 @@ pub(crate) fn normalize_reference(r: &str) -> String {
 
 /// `AbstractPassage.addVerses`: a list of ranges separated by `,` or `;`.
 pub(crate) fn parse_list(v: &'static Versification, refs: &str) -> Result<Vec<(u32, u32)>> {
+    parse_ranges(v, refs, None)
+}
+
+/// [`parse_list`] read from a verse: its first range is relative to it, like any later one.
+pub(crate) fn parse_list_from(
+    v: &'static Versification,
+    refs: &str,
+    verse: Pos,
+) -> Result<Vec<(u32, u32)>> {
+    // The entry of a book or chapter introduction stands for the whole of it, so a bare number
+    // there is a chapter.
+    let basis = Basis {
+        end: verse,
+        whole_chapter: is_start_of_chapter(verse) && is_end_of_chapter(v, verse),
+    };
+    parse_ranges(v, refs, Some(basis))
+}
+
+fn parse_ranges(
+    v: &'static Versification,
+    refs: &str,
+    mut basis: Option<Basis>,
+) -> Result<Vec<(u32, u32)>> {
     let parts: Vec<&str> = refs
         .split([',', ';', '\n', '\r', '\t'])
         .filter(|p| !p.is_empty())
         .collect();
     let mut out = Vec::new();
-    let mut basis: Option<Basis> = None;
     for p in parts {
         let (s, e, b) = parse_range(v, jtrim(p), basis.as_ref())?;
         out.push((s, e));

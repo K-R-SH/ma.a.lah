@@ -9,6 +9,7 @@ use crate::compress::Compression;
 use crate::conf::{BookType, Conf};
 use crate::error::{Error, Result};
 use crate::module::ModuleInfo;
+use crate::reference::VerseKey;
 use crate::storage::Storage;
 use crate::text::{decode, java_cmp, java_trim};
 use crate::versification::{Testament, Versification};
@@ -31,13 +32,15 @@ enum Kind {
 enum Markup {
     Osis,
     Plain,
+    Thml,
 }
 
 impl Markup {
-    fn document(&self, raw: &str) -> crate::osis::Document {
+    fn document(&self, raw: &str, key: &VerseKey) -> crate::osis::Document {
         match self {
             Markup::Osis => crate::osis::parse(raw),
             Markup::Plain => crate::osis::plain_text_document(raw),
+            Markup::Thml => crate::thml::parse(raw, key),
         }
     }
 }
@@ -70,15 +73,14 @@ pub fn unreadable(conf: &Conf) -> Option<Unreadable> {
     };
     let source = conf.get("SourceType").unwrap_or("").trim();
     let tei = source.eq_ignore_ascii_case("TEI") || source.eq_ignore_ascii_case("OSIS");
+    let bible = source.eq_ignore_ascii_case("OSIS") || is_plain_text(source);
+    // ThML is read, but offered only for commentaries: no ThML Bible has been compared with JSword.
+    let commentary = bible || source.eq_ignore_ascii_case("ThML");
     let (packed, markup_read) = match bt {
-        BookType::RawText | BookType::RawCom | BookType::RawCom4 | BookType::HrefCom => (
-            false,
-            source.eq_ignore_ascii_case("OSIS") || is_plain_text(source),
-        ),
-        BookType::ZText | BookType::ZText4 | BookType::ZCom | BookType::ZCom4 => (
-            true,
-            source.eq_ignore_ascii_case("OSIS") || is_plain_text(source),
-        ),
+        BookType::RawText => (false, bible),
+        BookType::RawCom | BookType::RawCom4 | BookType::HrefCom => (false, commentary),
+        BookType::ZText | BookType::ZText4 => (true, bible),
+        BookType::ZCom | BookType::ZCom4 => (true, commentary),
         BookType::RawLd | BookType::RawLd4 => (false, tei || is_plain_text(source)),
         BookType::ZLd => (true, tei || is_plain_text(source)),
         BookType::RawFiles | BookType::RawGenBook => return Some(Unreadable::Format),
@@ -296,7 +298,8 @@ impl Module {
 
     /// The verse as a document tree. OSIS markup is parsed, and a module with no source type,
     /// `Plain` or `Plaintext` is plain text, one text node per line with a line break between lines.
-    /// ThML and GBF modules give [`Error::Unsupported`] until their own parsers exist.
+    /// ThML is parsed by [`crate::thml`], with this verse as the start of its references. GBF
+    /// modules give [`Error::Unsupported`].
     pub fn read_verse_doc(
         &self,
         osis: &str,
@@ -304,25 +307,33 @@ impl Module {
         verse: u32,
     ) -> Result<crate::osis::Document> {
         let markup = self.verse_markup()?;
-        Ok(markup.document(&self.read_verse(osis, chapter, verse)?))
+        let raw = self.read_verse(osis, chapter, verse)?;
+        // `read_verse` has checked the reference.
+        let ordinal = self.v11n.ordinal(osis, chapter, verse);
+        Ok(markup.document(&raw, &VerseKey::from_ordinal(self.v11n, ordinal)))
     }
 
     /// Like [`Module::read_verse_doc`], by versification ordinal.
     pub fn read_ordinal_doc(&self, ordinal: u32) -> Result<crate::osis::Document> {
         let markup = self.verse_markup()?;
-        Ok(markup.document(&self.read_ordinal(ordinal)?))
+        let raw = self.read_ordinal(ordinal)?;
+        Ok(markup.document(&raw, &VerseKey::from_ordinal(self.v11n, ordinal)))
     }
 
     fn verse_markup(&self) -> Result<Markup> {
         let source = self.conf.get("SourceType").unwrap_or("").trim();
         if source.eq_ignore_ascii_case("OSIS") {
             Ok(Markup::Osis)
+        } else if source.eq_ignore_ascii_case("ThML") {
+            Ok(Markup::Thml)
         } else if is_plain_text(source) {
             Ok(Markup::Plain)
         } else {
             Err(Error::Unsupported {
                 module: self.id().to_string(),
-                what: format!("source type {source}: only OSIS and plain text verses are parsed"),
+                what: format!(
+                    "source type {source}: only OSIS, ThML and plain text verses are parsed"
+                ),
             })
         }
     }

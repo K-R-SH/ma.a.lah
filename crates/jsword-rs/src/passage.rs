@@ -5,7 +5,8 @@
 
 use crate::error::{Error, Result};
 use crate::reference::{
-    normalize_reference, parse_list, pos_of, range_name, range_osis_ref, validate, VerseKey,
+    normalize_reference, parse_list, parse_list_from, pos_of, range_name, range_osis_ref, validate,
+    VerseKey,
 };
 use crate::versification::Versification;
 
@@ -45,6 +46,25 @@ impl Passage {
     /// with run-together numbers separated, and then with spaces read as `;` (OSIS style).
     pub fn parse(v11n: &'static Versification, text: &str) -> Result<Passage> {
         let attempt = |t: &str| parse_list(v11n, t);
+        let ranges = attempt(text)
+            .or_else(|_| attempt(&normalize_reference(text)))
+            .or_else(|_| attempt(&text.replace(' ', ";")))?;
+        let mut p = Passage::empty(v11n);
+        for (s, e) in ranges {
+            p.add_range(s, e);
+        }
+        Ok(p)
+    }
+
+    /// Like [`Passage::parse`] for a reference written inside the text of a verse, as JSword reads
+    /// it with that verse as the basis: `15` is a verse of its chapter and `8:22` a chapter and
+    /// verse of its book.
+    pub fn parse_from(
+        v11n: &'static Versification,
+        text: &str,
+        basis: &VerseKey,
+    ) -> Result<Passage> {
+        let attempt = |t: &str| parse_list_from(v11n, t, basis.pos());
         let ranges = attempt(text)
             .or_else(|_| attempt(&normalize_reference(text)))
             .or_else(|_| attempt(&text.replace(' ', ";")))?;
@@ -221,11 +241,40 @@ impl Passage {
 
     /// OSIS `osisRef` text (`John.3.16-John.3.18 Rom.1`).
     pub fn osis_ref(&self) -> String {
-        self.ranges
+        self.osis_ref_of(&self.ranges)
+    }
+
+    /// [`Passage::osis_ref`] as JSword writes a reference list it has read, such as a commentary's:
+    /// one range across the end of a chapter or book.
+    pub(crate) fn joined_osis_ref(&self) -> String {
+        self.osis_ref_of(&self.joined())
+    }
+
+    fn osis_ref_of(&self, ranges: &[(u32, u32)]) -> String {
+        ranges
             .iter()
             .map(|&(s, e)| range_osis_ref(self.v11n, pos_of(self.v11n, s), pos_of(self.v11n, e)))
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    /// The ranges with neighbours joined: the last verse of a chapter and the first of the next
+    /// are neighbours, so only introductions (verse 0) between two ranges do not part them. The
+    /// two testaments stay apart.
+    fn joined(&self) -> Vec<(u32, u32)> {
+        let mut out: Vec<(u32, u32)> = Vec::with_capacity(self.ranges.len());
+        for &(s, e) in &self.ranges {
+            match out.last_mut() {
+                Some((_, end))
+                    if self.v11n.testament(*end) == self.v11n.testament(s)
+                        && (*end + 1..s).all(|o| pos_of(self.v11n, o).verse == 0) =>
+                {
+                    *end = e;
+                }
+                _ => out.push((s, e)),
+            }
+        }
+        out
     }
 }
 

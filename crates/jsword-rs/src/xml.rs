@@ -122,7 +122,8 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         let rest = self.rest();
         debug_assert!(rest.starts_with('&'));
-        if let Some(semi) = rest[..rest.len().min(12)].find(';') {
+        // Bytes, as the twelfth one may be inside a character.
+        if let Some(semi) = rest.bytes().take(12).position(|b| b == b';') {
             let body = &rest[1..semi];
             let decoded = match body {
                 "lt" => Some('<'),
@@ -533,6 +534,12 @@ mod tests {
 
     fn t(s: &str) -> Xml {
         Xml::Text(s.into())
+    }
+
+    #[test]
+    fn an_ampersand_before_a_character_of_several_bytes_stays_text() {
+        let f = parse_fragment("a & bcdefghij\u{e8} z");
+        assert_eq!(f.nodes, [Xml::Text("a & bcdefghij\u{e8} z".into())]);
     }
 
     #[test]

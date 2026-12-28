@@ -29,6 +29,7 @@ All of them are built and run like `Golden.java`, and `make_golden.py <java-out>
 | `Golden.java` | every verse and entry as raw text | `entries.json`, `modules.jsonl` | yes |
 | `ConfGolden.java` | parsed configuration of every module | `conf.jsonl` | yes |
 | `OsisDump.java` | structure of JSword's normalised OSIS per verse; text and structure of every dictionary entry | `osis.json`, `entrydoc.json` | yes (OSIS Bibles, dictionaries) |
+| `ThmlDump.java` | references and text of every entry of a ThML commentary | `fixtures/thml.json` | yes (TSK) |
 | `KeyCorpus.java` | parsing and printing of a corpus of references | `refs.tsv` | no |
 | `MapDump.java` | every verse mapped into every other system | `mapping.json` | no |
 | `V11nDump.java` | the 19 versification systems | `crates/jsword-rs/data/versifications.json` | no |
@@ -41,5 +42,7 @@ The Rust tests that read modules run in two ways.
 
 - **Fixtures (the default, and what CI runs).** They read `crates/jsword-rs/tests/fixtures`: a few chapters of modules that may be redistributed, and synthetic modules (see its README). The answers are in `crates/jsword-rs/tests/golden/fixtures`. To record them, run `Golden`, `ConfGolden` and `OsisDump` on the fixtures folder and then `make_golden.py <java-out> crates/jsword-rs/tests/golden/fixtures`.
 - **Complete modules.** Set `JSWORD_RS_MODULES` to a folder with the complete modules; the tests then read those and compare with `crates/jsword-rs/tests/golden`. This is the check against the real data, run on a developer's machine before a release.
+
+To compare a complete commentary, set `JSWORD_RS_THML` to the `<module>.thml.jsonl` that `ThmlDump` wrote from it, as `tests/golden_thml.rs` says.
 
 A pull request that changes `tests/golden` or `tests/fixtures` must also add a line to `crates/jsword-rs/tests/golden/CHANGES.md`; CI runs `check_golden_note.sh` to enforce it.

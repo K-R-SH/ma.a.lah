@@ -381,7 +381,7 @@ fn tokens(value: Option<String>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn convert(x: Xml) -> Node {
+pub(crate) fn convert(x: Xml) -> Node {
     let e = match x {
         Xml::Text(text) => return Node::Text { text },
         Xml::Element(e) => e,

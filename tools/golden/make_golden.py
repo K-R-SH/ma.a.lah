@@ -112,6 +112,25 @@ def entrydoc(out, gold):
         json.dump(summary, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")
 
+def thml(out, gold):
+    """Per ThML commentary: for every entry, the references JSword's filter makes (no module text)
+    and the hash of the entry's text."""
+    summary = {}
+    d = os.path.join(out, "thml")
+    for name in sorted(os.listdir(d)):
+        if not name.endswith(".thml.jsonl"):
+            continue
+        mod = name[: -len(".thml.jsonl")]
+        entries = []
+        for line in open(os.path.join(d, name), encoding="utf-8"):
+            v = json.loads(line)
+            v["text_sha256"] = hashlib.sha256(v.pop("text").encode("utf-8")).hexdigest()
+            entries.append(v)
+        summary[mod] = entries
+    with open(os.path.join(gold, "thml.json"), "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=1, sort_keys=True)
+        f.write("\n")
+
 def mapping(out, gold):
     """Per ordered pair of versification systems: counts, a roll-up hash over the mapping of every
     verse, and a few verses whose mapping changes them (reference and result: no module text)."""
@@ -137,5 +156,7 @@ if __name__ == "__main__":
         osis(out, gold)
     if os.path.isdir(os.path.join(out, "entrydoc")):
         entrydoc(out, gold)
+    if os.path.isdir(os.path.join(out, "thml")):
+        thml(out, gold)
     if os.path.exists(os.path.join(out, "map.jsonl")):
         mapping(out, gold)
