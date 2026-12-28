@@ -62,13 +62,81 @@ function marks(v: FakeVerse, query: SearchQuery): number[] {
     if (!sought.every((s) => v.words.some((w) => w.strongs === s))) return [];
     return v.words.flatMap((w, i) => (w.strongs && sought.includes(w.strongs) ? [i] : []));
   }
-  const sought = wordsOf(query.text);
   if (query.mode === "words") {
-    if (!sought.every((s) => folded.includes(s))) return [];
-    return folded.flatMap((w, i) => (sought.includes(w) ? [i] : []));
+    const clauses = readSyntax(query.text);
+    const at = (item: FakeItem) => folded.flatMap((_, i) => (starts(folded, item, i) ? [i] : []));
+    const met = clauses.every((c) => c.any.some((item) => at(item).length > 0) !== c.excluded);
+    if (!met) return [];
+    const marked = clauses
+      .filter((c) => !c.excluded)
+      .flatMap((c) => c.any)
+      .flatMap((item) => at(item).flatMap((i) => item.map((_, j) => i + j)));
+    return [...new Set(marked)].sort((a, b) => a - b);
   }
+  const sought = wordsOf(query.text);
   const at = folded.findIndex((_, i) => sought.every((s, j) => folded[i + j] === s));
   return at < 0 ? [] : sought.map((_, j) => at + j);
+}
+
+/** The words of one thing to find, side by side. A `*` stands for any letters. */
+type FakeItem = string[];
+
+const starts = (words: string[], item: FakeItem, at: number) =>
+  item.every((sought, j) => {
+    const word = words[at + j] ?? "";
+    return new RegExp(`^${sought.replaceAll("*", ".*")}$`, "u").test(word);
+  });
+
+const bad = (why: string) => new IpcError("bad_query", why);
+const lonely = () =>
+  bad("OR needs a word on each side. Write it between two words, as in faith OR hope.");
+
+/** The words of one typed run or quoted stretch. */
+function itemOf(quoted: string | undefined, bare: string): FakeItem {
+  if (quoted?.includes("*"))
+    throw bad("* does not work inside quotes. Take away the quotes, or the *.");
+  const item = (quoted ?? bare)
+    .split(/\s+/)
+    .map((w) => w.toLowerCase().replace(/[^\p{L}\p{N}*]/gu, ""))
+    .filter(Boolean);
+  if (item.some((w) => w.includes("*") && w.replaceAll("*", "").length < 2))
+    throw bad("* needs two letters beside it. It also does not work inside quotes.");
+  return item;
+}
+
+interface FakeClause {
+  excluded: boolean;
+  any: FakeItem[];
+}
+
+function add(clauses: FakeClause[], either: boolean, excluded: boolean, item: FakeItem): void {
+  if (either && excluded)
+    throw bad("OR cannot join a word that is left out. Give each its own -, without OR.");
+  if (either) clauses.at(-1)?.any.push(item);
+  else clauses.push({ excluded, any: [item] });
+}
+
+/** As step-core reads Words mode, without its care for punctuation inside a word. */
+function readSyntax(text: string): FakeClause[] {
+  const clauses: FakeClause[] = [];
+  let either = false;
+  const typed = text.matchAll(/(-?)(?:["“”]([^"“”]*)["“”]?|([^\s"“”]+))/gu);
+  for (const [, minus, quoted, bare = ""] of typed) {
+    if (!minus && bare === "AND") continue;
+    if (!minus && bare === "OR") {
+      if (either || clauses.length === 0) throw lonely();
+      either = true;
+      continue;
+    }
+    const item = itemOf(quoted, bare);
+    if (item.length === 0) continue;
+    add(clauses, either, minus === "-", item);
+    either = false;
+  }
+  if (either) throw lonely();
+  if (clauses.length > 0 && clauses.every((c) => c.excluded))
+    throw bad(`Add a word to look for. ${text.trim()} only says what to leave out.`);
+  return clauses;
 }
 
 const RANGES: Record<string, string> = {
@@ -172,6 +240,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       known(query.module);
       searches.push(query);
       if (query.mode === "strongs") checkNumbers(query.text);
+      if (query.mode === "words") readSyntax(query.text);
       const inScope = allowed(query);
       const empty = {
         total: 0,
