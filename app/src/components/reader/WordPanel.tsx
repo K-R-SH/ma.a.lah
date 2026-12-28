@@ -259,7 +259,9 @@ function LexiconTab({
   count,
   onOpen,
   onVerse,
+  sense,
 }: {
+  sense: string | undefined;
   /** Show a verse a definition names (`Matt.1.21`). */
   onVerse: (target: string) => void;
   /** The Greek word to look up outside the app, when the text has no code for it. */
@@ -282,6 +284,7 @@ function LexiconTab({
         count={count}
         onOpen={onOpen}
         onVerse={onVerse}
+        sense={sense}
       />
     </>
   );
@@ -294,7 +297,9 @@ function Entry({
   count,
   onOpen,
   onVerse,
+  sense,
 }: {
+  sense: string | undefined;
   entry: ReturnType<typeof useLexiconEntry>;
   parsing: string | null;
   lookup: string | null;
@@ -312,7 +317,9 @@ function Entry({
   const e = entry.data;
   return (
     <>
-      {e.senses?.length ? <Senses key={e.number} senses={e.senses} onVerse={onVerse} /> : null}
+      {e.senses?.length ? (
+        <Senses key={`${e.number} ${sense}`} senses={e.senses} first={sense} onVerse={onVerse} />
+      ) : null}
       {e.meaningSource && hasPieces(e.meaning) ? (
         <p className="label" style={{ marginBottom: 6 }}>
           Meaning from {e.meaningSource}
@@ -481,8 +488,34 @@ function RepeatedVerb({
   );
 }
 
+const STEP = "STEP Bible (CC BY 4.0)";
+
+/** Where the code and, for a matched one, the text it was read in come from. */
+function morphLines(morph: string | null, matched: boolean): (string | null)[] {
+  if (!matched) return [morph ? `Morphology: ${morph}.` : null];
+  if (morph === STEP) return [`Text and morphology: ${STEP}.`];
+  return [`Text: ${STEP}.`, morph ? `Morphology: ${morph}.` : null];
+}
+
+/** Why the version's own code is not what is shown. The KJV has some codes, the BSB none. */
+const noCode = (version: string) =>
+  version === "BSB" ? "The BSB has no grammar codes." : `The ${version} gives this word no code.`;
+
+/** A matched code says so wherever it is shown. */
+const labelled = (parsing: string | null, from: string | null) =>
+  parsing && from ? `${parsing} (from the ${from} text)` : parsing;
+
 /** The line that says where the words come from. */
-function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: string | null }) {
+function Sources({
+  entry,
+  morph,
+  matched,
+}: {
+  entry: LexiconEntry | undefined;
+  morph: string | null;
+  /** The code was matched from STEP Bible's Hebrew or Greek text. */
+  matched: boolean;
+}) {
   const installed = entry?.meaningSource ?? (entry?.senses ? null : entry?.moduleName);
   const parts = [
     entry?.senses ? `Lexicon: ${entry.moduleName}.` : null,
@@ -490,7 +523,7 @@ function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: str
       ? `${entry?.senses ? "Meaning" : "Lexicon"}: ${installed}, installed in Library.`
       : null,
     entry?.headwordSource ? `Hebrew headword: ${entry.headwordSource}.` : null,
-    morph ? `Morphology: ${morph}.` : null,
+    ...morphLines(morph, matched),
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
@@ -640,13 +673,17 @@ function Content({
   const entry = useLexiconEntry(viewing);
   // The KJV's verb codes belong to the verb: with several numbers, only the verb's tab shows them.
   const written = writtenAndRead(word);
+  // A code matched from the Hebrew or Greek belongs to one number, so each tab has its own.
+  const matched = word.matched?.find((m) => m.strongs === viewing);
+  const own = word.matched?.length ? (matched?.code ? [matched.code] : []) : word.morph;
   const codes = [
     ...new Set(
       word.strongs.length > 1 && !entry.data?.hebrewVerb
-        ? word.morph.filter((c) => !c.startsWith("strongMorph:"))
-        : word.morph,
+        ? own.filter((c) => !c.startsWith("strongMorph:"))
+        : own,
     ),
   ].filter((c) => !(written && WRITTEN_READ.test(c)));
+  const from = matched?.code ? (viewing?.startsWith("H") ? "Hebrew" : "Greek") : null;
   const tabs = codes.length > 0 ? TABS : TABS.slice(0, 1);
   const tab = tabs.some((t) => t.id === chosen) ? chosen : "lexicon";
   const morph = useMorphology(codes);
@@ -700,7 +737,8 @@ function Content({
             <Tabs.Content value="lexicon">
               <LexiconTab
                 entry={entry}
-                parsing={parsingLine(morph.data)}
+                parsing={labelled(parsingLine(morph.data), from)}
+                sense={matched?.sense}
                 count={count.data}
                 number={viewing}
                 onVerse={onVerse}
@@ -710,9 +748,19 @@ function Content({
             </Tabs.Content>
             <Tabs.Content value="morphology">
               <RepeatedVerb word={word} viewing={viewing} codes={codes} />
+              {from && viewing ? (
+                <Banner title={`From the ${from} text`} className="mb-3">
+                  {noCode(word.group)} This one is shown because every {shortNumber(viewing)} in{" "}
+                  {place(word, title)} has the same code.
+                </Banner>
+              ) : null}
               <MorphologyTab query={morph} />
             </Tabs.Content>
-            <Sources entry={e} morph={codes.length > 0 ? morphSource(morph.data) : null} />
+            <Sources
+              entry={e}
+              morph={codes.length > 0 ? morphSource(morph.data) : null}
+              matched={!!from}
+            />
           </div>
         </Tabs.Root>
       </div>

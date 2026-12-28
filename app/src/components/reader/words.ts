@@ -7,6 +7,7 @@ import {
   useRef,
 } from "react";
 import type { Highlight } from "@/components/reader/highlight";
+import type { Matched } from "@/ipc/types";
 
 /** The word the person chose in the text: what the word study needs, read back from the page. */
 export interface PickedWord {
@@ -22,6 +23,8 @@ export interface PickedWord {
   repeated?: Record<string, number>;
   lemma: string[];
   morph: string[];
+  /** For a word whose version gives no code: what the Hebrew or Greek text says of it. */
+  matched?: Matched[];
   /** The verse it belongs to (0 when it stands before the first verse). */
   verse: number;
 }
@@ -69,6 +72,7 @@ export function readWord(el: HTMLElement): PickedWord {
     repeated: Object.fromEntries([...times].filter(([, n]) => n > 1)),
     lemma: split(el.getAttribute("data-lemma")),
     morph: split(el.getAttribute("data-morph")),
+    matched: JSON.parse(el.getAttribute("data-matched") ?? "[]"),
     verse: verseOf(el),
   };
 }

@@ -10,6 +10,10 @@
 
 As built: 357,920 verse-and-number pairs have one code and 17,760 have several; 1,813 codes; the file adds 1.0 MB. "The build fails" is a test in `step-core` that expands every code in the data. A matched word carries `matched` (number, code, extended number) beside `morph`. Headings are left alone, because a psalm's title is not the verse it stands before.
 
+**Cost (task 1.5).** The first chapter read unpacks the table, about 40 ms once; a chapter read after that takes 1 to 3 ms longer (release build, BSB). The app grows by the 1.0 MB file.
+
+**Panel (task 1.4).** The word button carries what was matched. Each number's tab shows its own code. The grammar marks of `add-reading-options` are not built yet, so there was nothing to check there.
+
 ## Which Bibles
 
 A fixed list in `step-core`, by module id: **BSB**, and **KJV** for Old Testament words without a code. ASV is left off: CrossWire's ASV has wrong numbers on words (Ps 119:107 "am" carries H3068), so it would show confident wrong grammar. A module's own code always wins. Another Bible is added only after its numbers are checked.
