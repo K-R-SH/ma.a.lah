@@ -113,6 +113,18 @@ describe("Search", () => {
     await count(/2 verses match “kingd\* OR marvel”/);
   });
 
+  it("finds other forms where the switch is on, and remembers it", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=borne");
+    expect(await screen.findByText("Nothing found")).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Other forms of a word" }));
+    await count(/3 verses contain “borne”/);
+    expect((await api.getSettings()).wordForms).toEqual(["BSB"]);
+    await user.click(screen.getByRole("button", { name: "Phrase" }));
+    await waitFor(() => expect(api.state.searches.at(-1)?.forms).toBe(false));
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
   it("names what it cannot read, and keeps the results", async () => {
     const user = userEvent.setup();
     open("?q=born");

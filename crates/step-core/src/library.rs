@@ -53,6 +53,8 @@ pub struct ModuleSummary {
     pub required: bool,
     /// The module declares a cipher key and none was given, so it cannot be read yet.
     pub needs_key: bool,
+    /// A Bible in a language whose other word forms can be searched.
+    pub stemmable: bool,
     pub can_remove: bool,
     /// Set exactly when `canRemove` is false.
     pub remove_block: Option<RemoveBlock>,
@@ -219,6 +221,9 @@ impl Library {
                     included: entry.is_some(),
                     required,
                     needs_key: info.needs_key(),
+                    stemmable: kind == ModuleKind::Bible
+                        && crate::search::stemmer_language(info.conf.get("Lang").unwrap_or("en"))
+                            .is_some(),
                     can_remove: block.is_none(),
                     remove_block: block,
                     id,

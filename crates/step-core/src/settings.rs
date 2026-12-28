@@ -34,6 +34,8 @@ pub struct Settings {
     pub verse_numbers: bool,
     /// A 2px line below each word that has Strong's data. Off means clean text.
     pub study_marks: bool,
+    /// The Bibles whose search also matches other forms of a word.
+    pub word_forms: Vec<String>,
 }
 
 impl Default for Settings {
@@ -44,6 +46,7 @@ impl Default for Settings {
             red_letters: true,
             verse_numbers: true,
             study_marks: false,
+            word_forms: Vec::new(),
         }
     }
 }
@@ -102,15 +105,16 @@ impl Stored {
             .filter(|n| (TEXT_SIZE_MIN..=TEXT_SIZE_MAX).contains(n))
             .unwrap_or(d.text_size);
         let flag = |k: &str, default: bool| o.get(k).and_then(Value::as_bool).unwrap_or(default);
-        let removed_bundled = o
-            .get("removedBundled")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let ids = |k: &str| -> Vec<String> {
+            o.get(k)
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
         Stored {
             settings: Settings {
                 theme,
@@ -118,8 +122,9 @@ impl Stored {
                 red_letters: flag("redLetters", d.red_letters),
                 verse_numbers: flag("verseNumbers", d.verse_numbers),
                 study_marks: flag("studyMarks", d.study_marks),
+                word_forms: ids("wordForms"),
             },
-            removed_bundled,
+            removed_bundled: ids("removedBundled"),
         }
     }
 }
@@ -171,6 +176,19 @@ impl SettingsStore {
         self.write(&next)?;
         *state = next;
         Ok(settings)
+    }
+
+    /// A module that is removed takes its choice of other word forms with it.
+    pub(crate) fn forget_word_forms(&self, id: &str) -> Result<()> {
+        let mut state = self.state.lock().unwrap();
+        if !state.settings.word_forms.iter().any(|x| x == id) {
+            return Ok(());
+        }
+        let mut next = state.clone();
+        next.settings.word_forms.retain(|x| x != id);
+        self.write(&next)?;
+        *state = next;
+        Ok(())
     }
 
     pub(crate) fn removed_bundled(&self) -> Vec<String> {

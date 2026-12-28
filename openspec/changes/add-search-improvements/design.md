@@ -34,6 +34,8 @@ Tantivy: `BooleanQuery` (Must, MustNot, Should), `PhraseQuery` for quotes, `Rege
 
 A second indexed field, `stem`, holds each word run through the stemmer for the Bible's language (Arabic, Danish, Dutch, English, Finnish, French, German, modern Greek, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish, Tamil, Turkish). Ancient Greek (`grc`) and Hebrew are not stemmed. When the switch is on for a Bible, plain words in Words mode query `stem`; quotes, `*`, Phrase mode and Strong's stay exact. The field is always built where the language is supported, so the switch acts at once. The setting is a list of module ids in `Settings`, and a removed module leaves the list. The control is hidden when no chosen Bible can be stemmed.
 
+As built: the screen puts the Bible's choice in the query (`forms`), and `ModuleSummary.stemmable` says whether the switch is shown, so it appears before any index exists. Words that stand together (a hyphenated word beside `OR` or `-`) stay exact. On the full BSB the stems take the index from 2.55 MB and 1.9 s to 3.53 MB and 2.6 s.
+
 ## Several Bibles
 
 `SearchQuery.module` becomes `modules` (one or more installed Bibles, with no upper limit). When Search is opened without Bibles in its address, the versions open in Parallel are chosen (from the reading state), or the one being read. The person ticks or unticks any installed Bible in "Search in" and in the menu on narrow windows; the last one cannot be unticked. A row shows the texts of all the Bibles that matched, and the results keep the existing Pagination component, 25 rows a page. Each Bible is searched on its own index, so a verse matches when one Bible's text satisfies the whole query. Words are never combined across Bibles.
@@ -71,7 +73,7 @@ The M3 item "search suggestions" has no owner. It does **not** fit here. STEP's 
 ## Commands and types
 
 ```
-SearchQuery   { modules: Vec<String>, mode: words|phrase|strongs, text, scope, sort: bible|relevance }
+SearchQuery   { modules: Vec<String>, mode: words|phrase|strongs, text, scope, sort: bible|relevance, forms: bool }
 SearchResults { state, building: Vec<{module, progress}>, total, hits: Vec<Hit>,
                 skipped: Vec<{module, reason}>, strongsMatches, stemmable: Vec<String> }
 Hit           { key: Place, texts: Vec<{module, place, text: Vec<Marked>}> }

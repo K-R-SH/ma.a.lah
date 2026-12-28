@@ -12,6 +12,7 @@
 
 use unicode_normalization::char::is_combining_mark;
 
+use super::stem::Stemming;
 use super::tokens::{fold, tokens};
 use crate::error::{Error, ErrorCode, Result};
 
@@ -26,6 +27,8 @@ const LONGEST_STARRED: usize = 100;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Item {
     Word(String),
+    /// A word that also matches its other forms: the word and its stem.
+    Form(String, String),
     /// A word with a `*`, as the parts around each `*`.
     Wild(Vec<String>),
     /// Two or more words or `*` words, next to each other.
@@ -115,7 +118,7 @@ fn starred(text: &str) -> Vec<String> {
 }
 
 /// The items typed as one run: several when punctuation holds words together, as in `well-being`.
-fn items(typed: &Typed) -> Result<Vec<Item>> {
+fn items(typed: &Typed, stemming: Option<&Stemming>) -> Result<Vec<Item>> {
     let starred_run = typed.text.contains('*');
     if typed.quoted && starred_run {
         return Err(bad(
@@ -123,8 +126,13 @@ fn items(typed: &Typed) -> Result<Vec<Item>> {
         ));
     }
     if !starred_run {
-        let words = tokens(&typed.text).into_iter().map(|w| w.folded);
-        return Ok(words.map(Item::Word).collect());
+        // Quoted words stay exact.
+        let stemming = stemming.filter(|_| !typed.quoted);
+        let words = tokens(&typed.text).into_iter().map(|w| match stemming {
+            Some(s) => Item::Form(w.folded, s.stem(&typed.text[w.start..w.end])),
+            None => Item::Word(w.folded),
+        });
+        return Ok(words.collect());
     }
     starred(&typed.text)
         .into_iter()
@@ -157,7 +165,7 @@ enum Token {
 }
 
 /// The operators and the runs that hold something to find.
-fn read(query: &str) -> Result<Vec<Token>> {
+fn read(query: &str, stemming: Option<&Stemming>) -> Result<Vec<Token>> {
     let mut out = Vec::new();
     for typed in split(query) {
         let operator = !typed.quoted && !typed.excluded;
@@ -168,7 +176,7 @@ fn read(query: &str) -> Result<Vec<Token>> {
             out.push(Token::Or);
             continue;
         }
-        let items = items(&typed)?;
+        let items = items(&typed, stemming)?;
         if !items.is_empty() {
             out.push(Token::Run {
                 excluded: typed.excluded,
@@ -182,7 +190,8 @@ fn read(query: &str) -> Result<Vec<Token>> {
 }
 
 /// The clauses of a Words mode query; none when there is nothing to look for.
-pub(crate) fn parse(query: &str) -> Result<Vec<Clause>> {
+/// With `stemming`, plain words match their other forms.
+pub(crate) fn parse(query: &str, stemming: Option<&Stemming>) -> Result<Vec<Clause>> {
     let lonely =
         || bad("OR needs a word on each side. Write it between two words, as in faith OR hope.");
     let mut clauses: Vec<Clause> = Vec::new();
@@ -191,7 +200,7 @@ pub(crate) fn parse(query: &str) -> Result<Vec<Clause>> {
     let mut either = false;
     // Whether the token before can stand on the left of an `OR`.
     let mut joinable = false;
-    let mut tokens = read(query)?.into_iter().peekable();
+    let mut tokens = read(query, stemming)?.into_iter().peekable();
     while let Some(token) = tokens.next() {
         let Token::Run {
             excluded,
@@ -219,7 +228,12 @@ pub(crate) fn parse(query: &str) -> Result<Vec<Clause>> {
         // change what is asked. Plain required ones are each required, as without the syntax.
         let joined = matches!(tokens.peek(), Some(Token::Or));
         if items.len() > 1 && (quoted || excluded || either || joined) {
-            items = vec![Item::Phrase(items)];
+            // Words that must stand together are exact.
+            let exact = items.into_iter().map(|item| match item {
+                Item::Form(word, _) => Item::Word(word),
+                other => other,
+            });
+            items = vec![Item::Phrase(exact.collect())];
         }
         joinable = true;
         match clauses.last_mut() {
@@ -270,10 +284,10 @@ mod tests {
         }
     }
     fn read(q: &str) -> Vec<Clause> {
-        parse(q).unwrap()
+        parse(q, None).unwrap()
     }
     fn refusal(q: &str) -> String {
-        let e = parse(q).unwrap_err();
+        let e = parse(q, None).unwrap_err();
         assert_eq!(e.code, ErrorCode::BadQuery, "{q}");
         e.message
     }
@@ -372,6 +386,24 @@ mod tests {
             not(std::slice::from_ref(&starred))
         );
         assert_eq!(read("love OR well-bein*"), [need(&[word("love"), starred])]);
+    }
+
+    #[test]
+    fn only_plain_words_take_other_forms() {
+        let english = Stemming::for_language("en").unwrap();
+        let read = |q| parse(q, Some(&english)).unwrap();
+        let form = |w: &str, s: &str| Item::Form(w.to_owned(), s.to_owned());
+        assert_eq!(
+            read("loved -worlds"),
+            [
+                need(&[form("loved", "love")]),
+                not(&[form("worlds", "world")])
+            ]
+        );
+        assert_eq!(read("\"loved\""), [need(&[word("loved")])]);
+        assert_eq!(read("lov*"), [need(&[wild(&["lov", ""])])]);
+        let held = phrase(&["well", "loved"]);
+        assert_eq!(read("x -well-loved")[1], not(std::slice::from_ref(&held)));
     }
 
     #[test]

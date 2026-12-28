@@ -9,17 +9,20 @@ use serde::{Deserialize, Serialize};
 use tantivy::schema::{
     Field, IndexRecordOption, Schema, TextFieldIndexing, TextOptions, FAST, STORED, STRING,
 };
-use tantivy::tokenizer::TextAnalyzer;
+use tantivy::tokenizer::{TextAnalyzer, WhitespaceTokenizer};
 use tantivy::{doc, Index, TantivyDocument};
 
+use super::stem::Stemming;
 use super::text::verse_text;
 use super::tokens::FoldTokenizer;
 use crate::error::{Error, ErrorCode, Result};
 use crate::reading::read_err;
 
 /// Bumped when the schema, the tokenizer or [`verse_text`] changes, so old indexes are rebuilt.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const TOKENIZER: &str = "fold";
+/// The stems arrive already cut into words.
+const STEMS: &str = "stems";
 /// Not `meta.json`: Tantivy keeps its own file of that name.
 const META: &str = "built.json";
 /// The smallest memory budget Tantivy accepts for its one writing thread, with room to spare.
@@ -30,6 +33,8 @@ pub(crate) struct Fields {
     pub ord: Field,
     pub text: Field,
     pub strongs: Field,
+    /// The stems of the words; empty where the language has no stemmer.
+    pub stem: Field,
 }
 
 fn schema() -> (Schema, Fields) {
@@ -44,7 +49,21 @@ fn schema() -> (Schema, Fields) {
         ),
     );
     let strongs = b.add_text_field("strongs", STRING);
-    (b.build(), Fields { ord, text, strongs })
+    let stem = b.add_text_field(
+        "stem",
+        TextOptions::default().set_indexing_options(
+            TextFieldIndexing::default()
+                .set_tokenizer(STEMS)
+                .set_index_option(IndexRecordOption::WithFreqs),
+        ),
+    );
+    let fields = Fields {
+        ord,
+        text,
+        strongs,
+        stem,
+    };
+    (b.build(), fields)
 }
 
 /// What is known of a finished index without opening it.
@@ -54,6 +73,9 @@ pub struct Meta {
     pub verses_with_strongs: u32,
     pub words_with_strongs: u32,
     pub digest: String,
+    /// The `Lang` the words were stemmed for, when it has a stemmer.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 pub(crate) fn dir_name(digest: &str) -> String {
@@ -77,6 +99,10 @@ fn register(index: &Index) {
         TOKENIZER,
         TextAnalyzer::builder(FoldTokenizer::default()).build(),
     );
+    index.tokenizers().register(
+        STEMS,
+        TextAnalyzer::builder(WhitespaceTokenizer::default()).build(),
+    );
 }
 
 pub(crate) fn open(dir: &Path) -> Result<(Index, Fields)> {
@@ -97,6 +123,7 @@ pub(crate) fn build(
     module: &Module,
     target: &Path,
     digest: &str,
+    language: &str,
     cancel: &AtomicBool,
     progress: &mut dyn FnMut(u32, u32),
 ) -> Result<Built> {
@@ -107,7 +134,7 @@ pub(crate) fn build(
         std::fs::remove_dir_all(&tmp).map_err(|e| io("clear a half-built index", e))?;
     }
     std::fs::create_dir_all(&tmp).map_err(|e| io("create the index folder", e))?;
-    let done = write(module, &tmp, digest, cancel, progress);
+    let done = write(module, &tmp, digest, language, cancel, progress);
     if !matches!(done, Ok(Built::Done)) {
         let _ = std::fs::remove_dir_all(&tmp);
         return done;
@@ -123,6 +150,7 @@ fn write(
     module: &Module,
     dir: &Path,
     digest: &str,
+    language: &str,
     cancel: &AtomicBool,
     progress: &mut dyn FnMut(u32, u32),
 ) -> Result<Built> {
@@ -145,7 +173,12 @@ fn write(
         verses_with_strongs: 0,
         words_with_strongs: 0,
         digest: digest.to_owned(),
+        language: None,
     };
+    let stemming = Stemming::for_language(language);
+    if stemming.is_some() {
+        meta.language = Some(language.to_owned());
+    }
     for (done, &ordinal) in (0u32..).zip(&ordinals) {
         if cancel.load(Ordering::Relaxed) {
             return Ok(Built::Cancelled);
@@ -159,6 +192,9 @@ fn write(
             continue;
         }
         let mut document = doc!(f.ord => u64::from(ordinal), f.text => verse.text.as_str());
+        if let Some(stemming) = &stemming {
+            document.add_text(f.stem, stemming.stems(&verse.text));
+        }
         for (_, numbers) in &verse.tagged {
             meta.words_with_strongs += 1;
             for n in numbers {

@@ -21,7 +21,7 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
   {
     id: "search",
     title: "Searching",
-    body: 'Open Search, type and press Enter. Words finds verses that hold every word, in any order. There, "quoted words" must stand together, OR takes either word (faith OR hope), -world leaves a word out and lov* finds any ending; Phrase finds the words next to each other; Strong\'s number finds a number such as G509 or H430. Search looks at the text of the verses and psalm titles, not at footnotes, cross-references or section headings. Accents, Greek breathings and Hebrew points do not matter. Words are matched whole: love does not find loved. Each Bible has its own index, built in the background.',
+    body: 'Open Search, type and press Enter. Words finds verses that hold every word, in any order. There, "quoted words" must stand together, OR takes either word (faith OR hope), -world leaves a word out and lov* finds any ending. Where the Bible\'s language allows it, the "Other forms of a word" switch makes plain words find loved for love; Phrase finds the words next to each other; Strong\'s number finds a number such as G509 or H430. Search looks at the text of the verses and psalm titles, not at footnotes, cross-references or section headings. Accents, Greek breathings and Hebrew points do not matter. With the switch off, words are matched whole: love does not find loved. Each Bible has its own index, built in the background.',
   },
   {
     id: "adding",

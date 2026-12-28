@@ -14,6 +14,7 @@ use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::{DocAddress, Index, Searcher, Term};
 
 use super::index::{self, failed, Fields};
+use super::stem::Stemming;
 use super::syntax::{self, Clause, Item};
 use super::text::{verse_text, VerseText};
 use super::tokens::{tokens, Word};
@@ -45,7 +46,7 @@ enum Sought {
 
 impl Sought {
     /// `None` when there is nothing to look for.
-    fn read(mode: SearchMode, text: &str) -> Result<Option<Sought>> {
+    fn read(mode: SearchMode, text: &str, stemming: Option<&Stemming>) -> Result<Option<Sought>> {
         let words = || {
             tokens(text)
                 .into_iter()
@@ -53,7 +54,7 @@ impl Sought {
                 .collect::<Vec<_>>()
         };
         let sought = match mode {
-            SearchMode::Words => Sought::Words(syntax::parse(text)?),
+            SearchMode::Words => Sought::Words(syntax::parse(text, stemming)?),
             SearchMode::Phrase => Sought::Phrase(words()),
             SearchMode::Strongs => Sought::Strongs(
                 text.split_whitespace()
@@ -111,6 +112,7 @@ impl Sought {
         let item = |item: &Item| -> Result<Box<dyn Query>> {
             Ok(match item {
                 Item::Word(w) => term(f.text, w),
+                Item::Form(_, stem) => term(f.stem, stem),
                 Item::Wild(parts) => Box::new(compiled(&pattern(parts), f.text)?),
                 Item::Phrase(held) => {
                     let words: Vec<String> = held
@@ -128,8 +130,8 @@ impl Sought {
                             .map(|i| match i {
                                 Item::Wild(parts) => pattern(parts),
                                 Item::Word(w) => literal(w),
-                                // A run of words is never held inside another.
-                                Item::Phrase(_) => String::new(),
+                                // Held words are exact, and a run is never held inside another.
+                                Item::Form(..) | Item::Phrase(_) => String::new(),
                             })
                             .collect::<Vec<_>>();
                         // Tantivy compiles these only while searching, too late to say why.
@@ -167,7 +169,7 @@ impl Sought {
     }
 
     /// The stretches of a verse that matched.
-    fn marks(&self, verse: &VerseText) -> Vec<Range<usize>> {
+    fn marks(&self, verse: &VerseText, stemming: Option<&Stemming>) -> Vec<Range<usize>> {
         let words = tokens(&verse.text);
         let range = |w: &Word| w.start..w.end;
         let runs = |sought: &[String]| -> Vec<Range<usize>> {
@@ -180,7 +182,11 @@ impl Sought {
         let held = |sought: &[Item]| -> Vec<Range<usize>> {
             words
                 .windows(sought.len())
-                .filter(|run| run.iter().zip(sought).all(|(w, item)| is(item, &w.folded)))
+                .filter(|run| {
+                    run.iter()
+                        .zip(sought)
+                        .all(|(w, item)| is(item, &w.folded, || None))
+                })
                 .map(|run| run[0].start..run[run.len() - 1].end)
                 .collect()
         };
@@ -194,7 +200,10 @@ impl Sought {
                         Item::Phrase(sought) => held(sought),
                         one => words
                             .iter()
-                            .filter(|w| is(one, &w.folded))
+                            .filter(|w| {
+                                let stem = || Some(stemming?.stem(&verse.text[w.start..w.end]));
+                                is(one, &w.folded, stem)
+                            })
                             .map(range)
                             .collect(),
                     })
@@ -229,8 +238,9 @@ fn compiled(pattern: &str, field: Field) -> Result<RegexQuery> {
 }
 
 /// Whether a folded word is the one an item of one word asks for.
-fn is(item: &Item, word: &str) -> bool {
+fn is(item: &Item, word: &str, stem: impl Fn() -> Option<String>) -> bool {
     match item {
+        Item::Form(_, sought) => stem().is_some_and(|s| s == *sought),
         Item::Word(sought) => sought == word,
         Item::Wild(parts) => syntax::fits(parts, word),
         Item::Phrase(_) => false,
@@ -521,7 +531,8 @@ impl Search {
         limit: u32,
     ) -> Result<SearchResults> {
         let h = library.handle(&query.module)?;
-        let sought = Sought::read(query.mode, &query.text)?;
+        // Read before the index is looked for, so that a bad query is refused at once.
+        Sought::read(query.mode, &query.text, None)?;
         let allowed = allowed(&h, &query.scope)?;
         let Some((dir, meta)) = self.finished(&query.module)? else {
             // Not queued again: the end of that build would ask again, and so on without end.
@@ -537,6 +548,13 @@ impl Search {
             has_strongs_data: meta.words_with_strongs > 0,
             ..SearchResults::building(None)
         };
+        // Only a Bible whose index holds stems can match other forms.
+        let stemming = meta
+            .language
+            .as_deref()
+            .filter(|_| query.forms)
+            .and_then(Stemming::for_language);
+        let sought = Sought::read(query.mode, &query.text, stemming.as_ref())?;
         if let Allowed::Nothing(why) = &allowed {
             results.scope_note = Some(why.clone());
             return Ok(results);
@@ -581,7 +599,7 @@ impl Search {
                 .read_ordinal_doc(ordinal)
                 .map_err(|e| read_err(h.id(), e))?;
             let verse = verse_text(&doc);
-            let marks = sought.marks(&verse);
+            let marks = sought.marks(&verse, stemming.as_ref());
             Ok((verse, marks))
         };
         for &ordinal in listed.iter().skip(offset as usize).take(limit as usize) {
