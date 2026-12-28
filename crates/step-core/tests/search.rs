@@ -585,6 +585,16 @@ fn words_mode_syntax_equals_a_scan() {
     let q = query("ASV", SearchMode::Words, "-world", Scope::All);
     let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
     assert_eq!(e.code, ErrorCode::BadQuery);
+    // A pattern too large to compile is refused, and the index is left alone.
+    let many = "α*".repeat(50);
+    let long = format!("light OR {}-bei*", "a".repeat(1500));
+    for text in [many, long] {
+        let q = query("ASV", SearchMode::Words, &text, Scope::All);
+        let e = core.search.search(&core.library, &q, 0, 10).unwrap_err();
+        assert_eq!(e.code, ErrorCode::BadQuery, "{text}");
+        let status = core.search.index_status("ASV").unwrap();
+        assert_eq!(status.state, IndexState::Ready);
+    }
     // In Phrase mode the operators are only text.
     assert_eq!(
         search(&core, "ASV", SearchMode::Phrase, "faith OR hope").total,

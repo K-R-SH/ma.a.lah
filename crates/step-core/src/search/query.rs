@@ -111,9 +111,7 @@ impl Sought {
         let item = |item: &Item| -> Result<Box<dyn Query>> {
             Ok(match item {
                 Item::Word(w) => term(f.text, w),
-                Item::Wild(parts) => {
-                    Box::new(RegexQuery::from_pattern(&pattern(parts), f.text).map_err(failed)?)
-                }
+                Item::Wild(parts) => Box::new(compiled(&pattern(parts), f.text)?),
                 Item::Phrase(held) => {
                     let words: Vec<String> = held
                         .iter()
@@ -133,7 +131,11 @@ impl Sought {
                                 // A run of words is never held inside another.
                                 Item::Phrase(_) => String::new(),
                             })
-                            .collect();
+                            .collect::<Vec<_>>();
+                        // Tantivy compiles these only while searching, too late to say why.
+                        for p in &patterns {
+                            compiled(p, f.text)?;
+                        }
                         let mut query = RegexPhraseQuery::new(f.text, patterns);
                         // However many words fit: running over would read as a damaged index.
                         query.set_max_expansions(u32::MAX);
@@ -213,6 +215,17 @@ impl Sought {
                 .collect(),
         }
     }
+}
+
+/// The query for a pattern. One that does not compile is the fault of what was typed, not of the
+/// index: many `*` or a very long word beside one can make it too large.
+fn compiled(pattern: &str, field: Field) -> Result<RegexQuery> {
+    RegexQuery::from_pattern(pattern, field).map_err(|_| {
+        Error::new(
+            ErrorCode::BadQuery,
+            "That * search is too large. Use fewer * or shorter words.",
+        )
+    })
 }
 
 /// Whether a folded word is the one an item of one word asks for.
@@ -550,6 +563,7 @@ impl Search {
         });
         let (found, best) = match found {
             Ok(f) => f,
+            Err(e) if e.code == ErrorCode::BadQuery => return Err(e),
             Err(_) => {
                 self.rebuild(&query.module)?;
                 return Ok(SearchResults::building(self.progress(&query.module)));
