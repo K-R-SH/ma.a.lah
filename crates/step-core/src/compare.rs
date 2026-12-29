@@ -23,6 +23,14 @@ use crate::view::{Block, Inline, Mark};
 /// design): a sound module stays well under it chapter by chapter, a badly tagged one does not.
 const MAX_CLASH_PERCENT: usize = 35;
 
+/// The Greek article (G3588) and the Hebrew object marker (H853). Tagged spans often carry one
+/// beside the word that matters, so sharing it says nothing unless a word has no other number.
+const FILLERS: [(char, u32); 2] = [('G', 3588), ('H', 853)];
+
+/// The largest word table one comparison may fill (4,000 words a side, 64 MB). Only a broken
+/// module has a verse near it; a longer one is left unmarked.
+const MAX_CELLS: usize = 16_000_000;
+
 /// A word of a text being compared.
 #[derive(Debug, Clone)]
 struct Word {
@@ -112,6 +120,9 @@ fn collect(
 /// text does not have. A longest common subsequence; what is missing comes before what is added.
 fn pair(first: &[Word], other: &[Word]) -> Vec<(Option<usize>, Option<usize>)> {
     let (n, m) = (first.len(), other.len());
+    if n.saturating_mul(m) > MAX_CELLS {
+        return Vec::new();
+    }
     let width = m + 1;
     let mut len = vec![0u32; (n + 1) * width];
     let same = |i: usize, j: usize| matches!((first.get(i), other.get(j)), (Some(a), Some(b)) if a.folded == b.folded);
@@ -156,6 +167,17 @@ fn key(n: &StrongsNumber) -> (char, u32) {
     (n.language.letter(), n.number)
 }
 
+/// The numbers that say which original word this is.
+fn telling(numbers: &[StrongsNumber]) -> HashSet<(char, u32)> {
+    let all = numbers.iter().map(key);
+    let kept: HashSet<_> = all.clone().filter(|k| !FILLERS.contains(k)).collect();
+    if kept.is_empty() {
+        all.collect()
+    } else {
+        kept
+    }
+}
+
 /// Over the words two versions share and both tag: how many there are, and how many carry no
 /// common number.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -168,6 +190,13 @@ impl Agreement {
     pub(crate) fn trusted(self) -> bool {
         self.clashing * 100 <= self.shared * MAX_CLASH_PERCENT
     }
+}
+
+/// A word of the first version that the other does not have, at its place in the pairs.
+struct Missing {
+    at: usize,
+    word: usize,
+    numbers: HashSet<(char, u32)>,
 }
 
 /// One verse (or merged verses) of the first version against the same verses of another.
@@ -211,40 +240,62 @@ impl Difference {
         }
     }
 
+    /// The mark of each added word of the other version, and the missing words of the first that
+    /// an added one says again. Each added word stands for one missing word at most, the nearest
+    /// with its number.
+    fn grade(&self, use_numbers: bool) -> (Vec<Option<Mark>>, HashSet<usize>) {
+        let missing: Vec<Missing> = self
+            .pairs
+            .iter()
+            .enumerate()
+            .filter_map(|(at, p)| match *p {
+                (Some(word), None) => Some(Missing {
+                    at,
+                    word,
+                    numbers: telling(&self.first.words.get(word)?.numbers),
+                }),
+                _ => None,
+            })
+            .collect();
+        let mut marks: Vec<Option<Mark>> = vec![None; self.other.words.len()];
+        let mut said = HashSet::new();
+        for (at, p) in self.pairs.iter().enumerate() {
+            let (None, Some(j)) = *p else { continue };
+            let (Some(word), Some(mark)) = (self.other.words.get(j), marks.get_mut(j)) else {
+                continue;
+            };
+            let numbers = telling(&word.numbers);
+            let mut same = missing
+                .iter()
+                .filter(|m| use_numbers && !m.numbers.is_disjoint(&numbers))
+                .peekable();
+            *mark = Some(if same.peek().is_some() {
+                Mark::Reworded
+            } else {
+                Mark::Differs
+            });
+            let nearest = same
+                .filter(|m| !said.contains(&m.word))
+                .min_by_key(|m| m.at.abs_diff(at));
+            if let Some(m) = nearest {
+                said.insert(m.word);
+            }
+        }
+        (marks, said)
+    }
+
     /// Mark the other version's blocks (the ones `other` was read from).
     pub(crate) fn mark(&self, blocks: &mut [Block], use_numbers: bool) {
         let (first, other) = (&self.first.words, &self.other.words);
-        let missing: HashSet<(char, u32)> = self
-            .pairs
-            .iter()
-            .filter_map(|p| match *p {
-                (Some(i), None) => first.get(i).map(|w| &w.numbers),
-                _ => None,
-            })
-            .flatten()
-            .map(key)
-            .collect();
-        let mut marks: Vec<Option<Mark>> = vec![None; other.len()];
-        let mut reworded: HashSet<(char, u32)> = HashSet::new();
-        for p in &self.pairs {
-            let (None, Some(j)) = *p else { continue };
-            let (Some(word), Some(mark)) = (other.get(j), marks.get_mut(j)) else {
-                continue;
-            };
-            let same = use_numbers && share_a_number(&word.numbers, &missing);
-            *mark = Some(if same { Mark::Reworded } else { Mark::Differs });
-            if same {
-                reworded.extend(word.numbers.iter().map(key));
-            }
-        }
+        let (marks, said) = self.grade(use_numbers);
         // Missing words, by the word of the other version they stand before.
         let mut removed: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
         let mut at = 0;
         for &(i, j) in &self.pairs {
             if let Some(j) = j {
                 at = j + 1;
-            } else if let Some(word) = i.and_then(|i| first.get(i)) {
-                if !share_a_number(&word.numbers, &reworded) {
+            } else if let Some((i, word)) = i.and_then(|i| Some((i, first.get(i)?))) {
+                if !said.contains(&i) {
                     let text = self.first.text.get(word.range.clone()).unwrap_or_default();
                     removed.entry(at).or_default().push(text);
                 }
@@ -552,6 +603,36 @@ mod tests {
             compare(first, other),
             "<w>for</w> <w>so</w> {-everlasting} <w>{+eternal}</w>"
         );
+    }
+
+    #[test]
+    fn a_missing_word_is_not_hidden_by_a_reworded_article() {
+        assert_eq!(
+            compare(
+                r#"<w lemma="strong:G3588">that</w> man saw <w lemma="strong:G3588 strong:G935">King</w> David"#,
+                r#"<w lemma="strong:G3588">the</w> man saw David"#,
+            ),
+            "<w>{~the}</w> man saw {-King} David"
+        );
+    }
+
+    #[test]
+    fn a_reworded_word_hides_one_missing_word_only() {
+        assert_eq!(
+            compare(
+                r#"<w lemma="strong:G25">love</w> him and <w lemma="strong:G25">love</w> her"#,
+                r#"<w lemma="strong:G25">like</w> him and her"#,
+            ),
+            "<w>{~like}</w> him and {-love} her"
+        );
+    }
+
+    #[test]
+    fn a_verse_too_long_to_compare_is_left_unmarked() {
+        let (first, other) = ("word ".repeat(4_001), "term ".repeat(4_000));
+        let out = compare(&first, &other);
+        assert!(!out.contains('{'), "nothing is marked");
+        assert_eq!(out.split_whitespace().count(), 4_000);
     }
 
     #[test]

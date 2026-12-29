@@ -56,7 +56,9 @@ A throwaway version of this comparison was run over the whole Bible (2026-12-28,
 
 **Strong's numbers** grade the marks. They do not decide them: two renderings of one original word (`everlasting`, `eternal`) are still a difference in wording.
 
-- When both versions tag their words, an added word whose number is on a struck word of the same cell is *reworded*: it gets a faint dotted underline, and that struck word is not drawn (the first version shows it).
+- When both versions tag their words, an added word whose number is on a struck word of the same cell is *reworded*: it gets a faint dotted underline, and one struck word with that number, the nearest, is not drawn (the first version shows it). So each added word stands for one missing word at most.
+- The Greek article (G3588) and the Hebrew object marker (H853) are often tagged beside the word that matters. They count only for a word that has no other number.
+- A comparison whose word table would pass 16 million cells (4,000 words a side) is skipped and left unmarked. No real verse comes near it.
 - Every other added word keeps the full underline, and every other missing word stays struck through.
 - In the whole-Bible test, the BSB's fully underlined words against the KJV fall from 43% to 10%.
 - A module can carry wrong numbers. In the test ASV, `so` in John 3:16 has G2443 where the KJV has G3779, and 53% of the words it shares with the KJV carry no common number (BSB: 14%). When identical words mostly disagree, the numbers are ignored and the marks are plain. The threshold is **35%, judged per chapter**. Measured with the finished comparison over 1,189 chapters against the KJV: the BSB's chapters have 14.3% clashing words overall, a median of 15% and a maximum of 37.5% (one chapter is over the threshold and is shown plain); the test ASV has 53.3% overall and a median of 58%, so its numbers are ignored in 987 chapters and used in 202. A whole book would separate the two better, but costs reading the book to show one chapter.
