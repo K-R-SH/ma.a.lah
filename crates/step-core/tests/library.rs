@@ -1,3 +1,9 @@
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::sync::Arc;
@@ -65,7 +71,10 @@ fn first_start_installs_the_included_modules() {
 fn a_second_start_installs_nothing() {
     let env = Env::new();
     env.start().install_bundled(|_| {}).unwrap();
-    assert!(env.start().install_bundled(|_| {}).unwrap().is_empty());
+    assert_eq!(
+        env.start().install_bundled(|_| {}).unwrap(),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -132,7 +141,7 @@ fn removing_a_bible_deletes_every_file_and_it_is_not_installed_again() {
 
     // Restart: the removed included Bible stays removed.
     let lib = env.start();
-    assert!(lib.install_bundled(|_| {}).unwrap().is_empty());
+    assert_eq!(lib.install_bundled(|_| {}).unwrap(), Vec::<String>::new());
     assert!(lib.list().unwrap().iter().all(|m| m.id != "ASV"));
 }
 
@@ -223,7 +232,10 @@ fn removing_an_unknown_module_fails_with_its_code() {
 #[test]
 fn an_empty_library_lists_nothing() {
     let env = Env::new();
-    assert!(env.start().list().unwrap().is_empty());
+    assert_eq!(
+        env.start().list().unwrap(),
+        Vec::<step_core::ModuleSummary>::new()
+    );
 }
 
 #[test]

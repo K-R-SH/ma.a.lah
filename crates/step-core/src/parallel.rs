@@ -10,6 +10,7 @@
 //! The mapping code is the `jsword-rs` port, with its own golden tests; this file adds no
 //! numbering rules.
 
+use crate::count::count;
 use std::collections::{BTreeMap, HashSet};
 
 use jsword_rs::mapping::map_verse;
@@ -153,6 +154,10 @@ fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<Shown>> {
 }
 
 /// The base version's cells: one verse each.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "the cells are one for each verse up to the last"
+)]
 fn base_cells(h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
     let v11n = h.v11n();
     let last = v11n.last_verse(book, chapter);
@@ -228,12 +233,16 @@ fn groups(targets: &[Vec<u32>]) -> Vec<Group> {
 }
 
 /// The cells of a version other than the base.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "the groups are made from the rows the cells are made for"
+)]
 fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
     let (vb, vt) = (base.v11n(), h.v11n());
     let rows = vb.last_verse(book, chapter) as usize + 1;
     // What each base verse maps to. A verse with no counterpart, or one the mapping cannot give
     // (JSword fails on a few), has nothing here; the verses it would have shown surface as extras.
-    let targets: Vec<Vec<u32>> = (0..rows as u32)
+    let targets: Vec<Vec<u32>> = (0..count(rows))
         .map(|verse| {
             VerseKey::new(vb, book, chapter, verse)
                 .and_then(|key| map_verse(&key, vt))
@@ -254,7 +263,7 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
         out.cells[g.start] = Cell::Text {
             verses,
             reference,
-            span: (g.end - g.start + 1) as u32,
+            span: count(g.end - g.start + 1),
             blocks,
         };
         for cell in &mut out.cells[g.start + 1..=g.end] {
@@ -312,8 +321,11 @@ fn mark_differences(first: &PaneCells, other: &mut PaneCells) {
         let Cell::Text { span, blocks, .. } = cell else {
             continue;
         };
-        let beside = first.cells[row..row + *span as usize]
+        let beside = first
+            .cells
             .iter()
+            .skip(row)
+            .take(*span as usize)
             .filter_map(|c| match c {
                 Cell::Text { blocks, .. } => Some(blocks),
                 _ => None,
@@ -331,7 +343,7 @@ fn mark_differences(first: &PaneCells, other: &mut PaneCells) {
         difference.count(&mut agreement);
     }
     for (row, difference) in found {
-        if let Cell::Text { blocks, .. } = &mut other.cells[row] {
+        if let Some(Cell::Text { blocks, .. }) = other.cells.get_mut(row) {
             difference.mark(blocks, agreement.trusted());
         }
     }
@@ -368,7 +380,10 @@ impl Library {
                 format!("Choose from one to {MAX_VERSIONS} versions."),
             ));
         }
-        let base = self.handle(&modules[0])?;
+        let Some((first, others)) = modules.split_first() else {
+            return Err(Error::new(ErrorCode::Module, "Choose a version."));
+        };
+        let base = self.handle(first)?;
         check_place(&base, book, chapter)?;
 
         let mut panes = vec![ParallelPane {
@@ -380,7 +395,7 @@ impl Library {
             empty: false,
         }];
         let mut parts = vec![base_cells(&base, book, chapter)?];
-        for id in &modules[1..] {
+        for id in others {
             let outcome = self.handle(id).and_then(|h| {
                 if !h.v11n().contains_book(book) {
                     return Err(no_such_book(&h, book));
@@ -402,15 +417,17 @@ impl Library {
                 Err(e) => {
                     let h = self.handle(id).ok();
                     panes.push(failed(h.as_deref(), id, e.message));
-                    parts.push(PaneCells::empty(parts[0].cells.len()));
+                    let rows = parts.first().map_or(0, |p| p.cells.len());
+                    parts.push(PaneCells::empty(rows));
                 }
             }
         }
 
         if differences {
             if let Some((first, others)) = parts.split_first_mut() {
-                for (pane, part) in panes[1..].iter().zip(others) {
-                    if same_language(&panes[0].language, &pane.language) {
+                let base = panes.first().map_or("", |p| p.language.as_str());
+                for (pane, part) in panes.iter().skip(1).zip(others) {
+                    if same_language(base, &pane.language) {
                         mark_differences(first, part);
                     }
                 }
@@ -422,7 +439,7 @@ impl Library {
                 || !part.extras.is_empty();
             pane.empty = pane.problem.is_none() && !shows;
         }
-        let (previous, next) = self.neighbours(&base, book, chapter)?;
+        let (previous, next) = Self::neighbours(&base, book, chapter)?;
         Ok(ParallelChapter {
             book: book.to_owned(),
             book_name: name_of(book),
@@ -437,6 +454,10 @@ impl Library {
 }
 
 /// Put the panes' cells into rows, with each pane's extra verses where they belong.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "every pane has the same rows, and row numbers stay below that count"
+)]
 fn assemble(parts: &[PaneCells]) -> Vec<ParallelRow> {
     let rows = parts[0].cells.len();
     // Where each extra verse goes: before the first row whose verse, in that pane's numbering,

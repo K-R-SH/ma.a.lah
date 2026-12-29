@@ -1,5 +1,12 @@
-//! Parallel reading on the fixture modules: ASV and FxEnglish (KJV numbering), OSHB (Hebrew
-//! numbering, right to left), SynLzss (plain text, which the app cannot show yet).
+//! Parallel reading on the fixture modules: ASV and `FxEnglish` (KJV numbering), OSHB (Hebrew
+//! numbering, right to left), `SynLzss` (plain text, which the app cannot show yet).
+
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
 
 mod common;
 
@@ -10,7 +17,7 @@ use common::*;
 use step_core::{Cell, Direction, ErrorCode, Library, ParallelChapter, Place, SettingsStore};
 
 struct Env {
-    _tmp: tempfile::TempDir,
+    tmp: tempfile::TempDir,
     lib: Library,
 }
 
@@ -20,7 +27,7 @@ fn env(ids: &[&str]) -> Env {
     copy_modules(&root, ids);
     let settings = Arc::new(SettingsStore::open(&tmp.path().join("config")).unwrap());
     let lib = Library::new(root, None, settings);
-    Env { _tmp: tmp, lib }
+    Env { tmp, lib }
 }
 
 fn ids(list: &[&str]) -> Vec<String> {
@@ -66,7 +73,7 @@ fn versions_with_the_same_numbering_line_up_one_verse_to_a_row() {
         for cell in &row.cells {
             match cell {
                 Cell::Text { verses, span, .. } => {
-                    assert_eq!((verses.as_slice(), *span), (&[n][..], 1))
+                    assert_eq!((verses.as_slice(), *span), (&[n][..], 1));
                 }
                 other => panic!("row {n}: {other:?}"),
             }
@@ -230,7 +237,7 @@ fn a_version_without_the_book_says_so_and_the_others_still_show() {
 fn a_version_that_cannot_be_read_gets_a_pane_that_says_why() {
     let e = env(&["ASV", "SynLzss"]);
     // GBF has no parser yet, so a module that declares it cannot be read.
-    let conf = e._tmp.path().join("data/modules/mods.d/synlzss.conf");
+    let conf = e.tmp.path().join("data/modules/mods.d/synlzss.conf");
     let text = std::fs::read_to_string(&conf).unwrap();
     std::fs::write(&conf, format!("{text}\nSourceType=GBF\n")).unwrap();
     let p = e

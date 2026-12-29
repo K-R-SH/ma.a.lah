@@ -64,8 +64,9 @@ pub(crate) fn read<'a>(blocks: impl IntoIterator<Item = &'a Block>) -> Text {
         .into_iter()
         .map(|t| Word {
             // The last tagged word that starts at or before this one, if it reaches it.
-            numbers: tagged[..tagged.partition_point(|(r, _)| r.start <= t.start)]
-                .last()
+            numbers: tagged
+                .get(..tagged.partition_point(|(r, _)| r.start <= t.start))
+                .and_then(<[_]>::last)
                 .filter(|(r, _)| t.start < r.end)
                 .map(|(_, n)| n.clone())
                 .unwrap_or_default(),
@@ -113,23 +114,30 @@ fn pair(first: &[Word], other: &[Word]) -> Vec<(Option<usize>, Option<usize>)> {
     let (n, m) = (first.len(), other.len());
     let width = m + 1;
     let mut len = vec![0u32; (n + 1) * width];
+    let same = |i: usize, j: usize| matches!((first.get(i), other.get(j)), (Some(a), Some(b)) if a.folded == b.folded);
+    // The common length from `(i, j)` to the two ends.
+    let from =
+        |len: &[u32], i: usize, j: usize| len.get(i * width + j).copied().unwrap_or_default();
     for i in (0..n).rev() {
         for j in (0..m).rev() {
-            len[i * width + j] = if first[i].folded == other[j].folded {
-                len[(i + 1) * width + j + 1] + 1
+            let best = if same(i, j) {
+                from(&len, i + 1, j + 1) + 1
             } else {
-                len[(i + 1) * width + j].max(len[i * width + j + 1])
+                from(&len, i + 1, j).max(from(&len, i, j + 1))
             };
+            if let Some(cell) = len.get_mut(i * width + j) {
+                *cell = best;
+            }
         }
     }
     let (mut i, mut j) = (0, 0);
     let mut out = Vec::with_capacity(n.max(m));
     while i < n || j < m {
-        if i < n && j < m && first[i].folded == other[j].folded {
+        if same(i, j) {
             out.push((Some(i), Some(j)));
             i += 1;
             j += 1;
-        } else if i < n && (j == m || len[(i + 1) * width + j] >= len[i * width + j + 1]) {
+        } else if i < n && (j == m || from(&len, i + 1, j) >= from(&len, i, j + 1)) {
             out.push((Some(i), None));
             i += 1;
         } else {
@@ -189,7 +197,10 @@ impl Difference {
     pub(crate) fn count(&self, into: &mut Agreement) {
         for &(i, j) in &self.pairs {
             let (Some(i), Some(j)) = (i, j) else { continue };
-            let (a, b) = (&self.first.words[i].numbers, &self.other.words[j].numbers);
+            let (Some(a), Some(b)) = (self.first.words.get(i), self.other.words.get(j)) else {
+                continue;
+            };
+            let (a, b) = (&a.numbers, &b.numbers);
             if a.is_empty() || b.is_empty() {
                 continue;
             }
@@ -207,7 +218,7 @@ impl Difference {
             .pairs
             .iter()
             .filter_map(|p| match *p {
-                (Some(i), None) => Some(&first[i].numbers),
+                (Some(i), None) => first.get(i).map(|w| &w.numbers),
                 _ => None,
             })
             .flatten()
@@ -216,12 +227,14 @@ impl Difference {
         let mut marks: Vec<Option<Mark>> = vec![None; other.len()];
         let mut reworded: HashSet<(char, u32)> = HashSet::new();
         for p in &self.pairs {
-            if let (None, Some(j)) = *p {
-                let same = use_numbers && share_a_number(&other[j].numbers, &missing);
-                marks[j] = Some(if same { Mark::Reworded } else { Mark::Differs });
-                if same {
-                    reworded.extend(other[j].numbers.iter().map(key));
-                }
+            let (None, Some(j)) = *p else { continue };
+            let (Some(word), Some(mark)) = (other.get(j), marks.get_mut(j)) else {
+                continue;
+            };
+            let same = use_numbers && share_a_number(&word.numbers, &missing);
+            *mark = Some(if same { Mark::Reworded } else { Mark::Differs });
+            if same {
+                reworded.extend(word.numbers.iter().map(key));
             }
         }
         // Missing words, by the word of the other version they stand before.
@@ -230,12 +243,10 @@ impl Difference {
         for &(i, j) in &self.pairs {
             if let Some(j) = j {
                 at = j + 1;
-            } else if let Some(i) = i {
-                if !share_a_number(&first[i].numbers, &reworded) {
-                    removed
-                        .entry(at)
-                        .or_default()
-                        .push(&self.first.text[first[i].range.clone()]);
+            } else if let Some(word) = i.and_then(|i| first.get(i)) {
+                if !share_a_number(&word.numbers, &reworded) {
+                    let text = self.first.text.get(word.range.clone()).unwrap_or_default();
+                    removed.entry(at).or_default().push(text);
                 }
             }
         }
@@ -327,11 +338,12 @@ impl Rewrite<'_> {
         self.at = end;
         let mut done = start;
         let piece = |from: usize, to: usize, extra: Option<Mark>, out: &mut Vec<Inline>| {
-            if from < to {
+            let part = text.get(from - start..to - start);
+            if let Some(part) = part.filter(|p| !p.is_empty()) {
                 let mut marks = marks.to_vec();
                 marks.extend(extra);
                 out.push(Inline::Text {
-                    text: text[from - start..to - start].to_owned(),
+                    text: part.to_owned(),
                     marks,
                 });
             }
@@ -349,7 +361,7 @@ impl Rewrite<'_> {
                     out.push(space(marks));
                 }
             }
-            piece(from, to, self.marks[self.next], out);
+            piece(from, to, self.marks.get(self.next).copied().flatten(), out);
             done = to;
             if word.range.end > end {
                 break;

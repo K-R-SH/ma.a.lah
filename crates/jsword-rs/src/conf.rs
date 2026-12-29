@@ -1,13 +1,13 @@
 //! SWORD module configuration (`mods.d/*.conf`) parsing.
 //!
-//! Follows Java JSword's `ConfigEntryTable` and `ConfigEntryType`: keys are
+//! Follows Java `JSword`'s `ConfigEntryTable` and `ConfigEntryType`: keys are
 //! case-sensitive, a few keys repeat (`Feature`, `GlobalOptionFilter`, `History_x.y`,
 //! `Obsoletes`), only some keys allow values continued over several lines, unknown
 //! keys are kept as extras, and values from a fixed list are normalised to the listed
-//! spelling. Values that JSword would drop are dropped here too, and a warning is
+//! spelling. Values that `JSword` would drop are dropped here too, and a warning is
 //! recorded instead of a log line.
 //!
-//! Decoding: JSword reads every conf file as UTF-8 and replaces invalid bytes. This
+//! Decoding: `JSword` reads every conf file as UTF-8 and replaces invalid bytes. This
 //! port does the same (the documented fallback), and records a warning, so a module
 //! is never skipped because of one stray Latin-1 byte.
 
@@ -343,7 +343,7 @@ fn spec_for(key: &str) -> Option<&'static KeySpec> {
     KEYS.iter().find(|s| s.name == key)
 }
 
-/// Names of the versification systems JSword knows. A conf naming another one gets `KJV`.
+/// Names of the versification systems `JSword` knows. A conf naming another one gets `KJV`.
 pub const KNOWN_VERSIFICATIONS: &[&str] = &[
     "Calvin",
     "Catholic",
@@ -385,6 +385,7 @@ pub enum BookType {
 }
 
 impl BookType {
+    #[must_use]
     pub fn from_name(name: &str) -> Option<BookType> {
         Some(match name.to_ascii_lowercase().as_str() {
             "rawtext" => BookType::RawText,
@@ -404,7 +405,8 @@ impl BookType {
         })
     }
 
-    /// The category JSword gives this driver (`BookCategory` name).
+    /// The category `JSword` gives this driver (`BookCategory` name).
+    #[must_use]
     pub fn category(self) -> &'static str {
         match self {
             BookType::RawText | BookType::ZText | BookType::ZText4 => "Biblical Texts",
@@ -435,11 +437,11 @@ pub struct Conf {
     pub initials: String,
     known: BTreeMap<&'static str, Entry>,
     extras: BTreeMap<String, Vec<String>>,
-    /// Problems found while parsing (JSword logs these).
+    /// Problems found while parsing (`JSword` logs these).
     pub warnings: Vec<String>,
     /// The `Versification` the file names when it is not a known one; KJV is used instead.
     pub unknown_versification: Option<String>,
-    /// False when JSword would not offer the module (no ModDrv, or an unknown driver).
+    /// False when `JSword` would not offer the module (no `ModDrv`, or an unknown driver).
     pub supported: bool,
     pub book_type: Option<BookType>,
     /// Category was "Cults / Unorthodox / Questionable Material".
@@ -459,18 +461,19 @@ fn java_lines(s: &str) -> Vec<&str> {
     let b = s.as_bytes();
     let mut start = 0;
     let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'\n' || b[i] == b'\r' {
-            out.push(&s[start..i]);
-            if b[i] == b'\r' && i + 1 < b.len() && b[i + 1] == b'\n' {
+    while let Some(&c) = b.get(i) {
+        if c == b'\n' || c == b'\r' {
+            // A line break is one byte, so both ends are between characters.
+            out.push(s.get(start..i).unwrap_or_default());
+            if c == b'\r' && b.get(i + 1) == Some(&b'\n') {
                 i += 1;
             }
             start = i + 1;
         }
         i += 1;
     }
-    if start < b.len() {
-        out.push(&s[start..]);
+    if let Some(last) = s.get(start..).filter(|rest| !rest.is_empty()) {
+        out.push(last);
     }
     out
 }
@@ -484,12 +487,12 @@ fn split_key_value(line: &str) -> Option<(&str, &str)> {
     let key_end = line
         .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
         .unwrap_or(line.len());
-    if key_end == 0 {
+    let (key, rest) = line.split_at_checked(key_end)?;
+    if key.is_empty() {
         return None;
     }
-    let rest = line[key_end..].trim_start_matches(is_java_space);
-    let rest = rest.strip_prefix('=')?;
-    Some((&line[..key_end], rest.trim_start_matches(is_java_space)))
+    let rest = rest.trim_start_matches(is_java_space).strip_prefix('=')?;
+    Some((key, rest.trim_start_matches(is_java_space)))
 }
 
 fn valid_version(v: &str) -> bool {
@@ -498,7 +501,7 @@ fn valid_version(v: &str) -> bool {
     let mut i = 0;
     let digits = |i: &mut usize| -> bool {
         let s = *i;
-        while *i < chars.len() && chars[*i].is_ascii_digit() {
+        while chars.get(*i).is_some_and(char::is_ascii_digit) {
             *i += 1;
         }
         *i > s
@@ -524,7 +527,8 @@ fn all_digits(s: &str, n: usize) -> bool {
 
 fn valid_sword_date(v: &str) -> bool {
     let p: Vec<&str> = v.split('-').collect();
-    p.len() == 3 && all_digits(p[0], 4) && all_digits(p[1], 2) && all_digits(p[2], 2)
+    matches!(p.as_slice(), [year, month, day]
+        if all_digits(year, 4) && all_digits(month, 2) && all_digits(day, 2))
 }
 
 fn valid_copyright_date(v: &str) -> bool {
@@ -532,12 +536,14 @@ fn valid_copyright_date(v: &str) -> bool {
     let b = v.as_bytes();
     let mut i = 0;
     let ws = |i: &mut usize| {
-        while *i < b.len() && is_java_space(b[*i] as char) {
+        while b.get(*i).is_some_and(|&c| is_java_space(c as char)) {
             *i += 1;
         }
     };
     let year = |i: &mut usize| -> bool {
-        if *i + 4 <= b.len() && b[*i..*i + 4].iter().all(u8::is_ascii_digit) {
+        if b.get(*i..*i + 4)
+            .is_some_and(|y| y.iter().all(u8::is_ascii_digit))
+        {
             *i += 4;
             true
         } else {
@@ -551,7 +557,7 @@ fn valid_copyright_date(v: &str) -> bool {
         }
         let save = *i;
         ws(i);
-        if *i < b.len() && b[*i] == b'-' {
+        if b.get(*i) == Some(&b'-') {
             *i += 1;
             ws(i);
             if year(i) {
@@ -567,7 +573,7 @@ fn valid_copyright_date(v: &str) -> bool {
     loop {
         let save = i;
         ws(&mut i);
-        if i < b.len() && b[i] == b',' {
+        if b.get(i) == Some(&b',') {
             i += 1;
             ws(&mut i);
             if item(&mut i) {
@@ -582,17 +588,17 @@ fn valid_copyright_date(v: &str) -> bool {
 
 impl Conf {
     /// Parse a conf file. `internal` is the file name without `.conf`.
-    /// `root_config` is true for a module's own conf (adjusts DataPath, Lang, category).
+    /// `root_config` is true for a module's own conf (adjusts `DataPath`, Lang, category).
+    #[must_use]
     pub fn parse(internal: &str, bytes: &[u8]) -> Conf {
         let mut warnings = Vec::new();
-        let text = match std::str::from_utf8(bytes) {
-            Ok(t) => std::borrow::Cow::Borrowed(t),
-            Err(_) => {
-                warnings.push(format!(
-                    "{internal}: configuration is not valid UTF-8; invalid bytes replaced with U+FFFD (as Java JSword does)"
-                ));
-                String::from_utf8_lossy(bytes)
-            }
+        let text = if let Ok(t) = std::str::from_utf8(bytes) {
+            std::borrow::Cow::Borrowed(t)
+        } else {
+            warnings.push(format!(
+                "{internal}: configuration is not valid UTF-8; invalid bytes replaced with U+FFFD (as Java JSword does)"
+            ));
+            String::from_utf8_lossy(bytes)
         };
         let mut conf = Conf {
             internal: internal.to_string(),
@@ -619,6 +625,10 @@ impl Conf {
         conf
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "every caller builds the message to hand it over"
+    )]
     fn warn(&mut self, m: String) {
         let internal = &self.internal;
         self.warnings.push(format!("{internal}: {m}"));
@@ -627,17 +637,16 @@ impl Conf {
     fn load_initials(&mut self, r: &mut Reader<'_>) {
         let mut initials: Option<String> = None;
         while let Some(line) = r.advance() {
-            if line.starts_with('[') && line.ends_with(']') && line.len() >= 2 {
-                initials = Some(line[1..line.len() - 1].to_string());
+            if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+                initials = Some(name.to_string());
                 break;
             }
         }
-        let initials = match initials {
-            Some(i) => i,
-            None => {
-                self.warn("malformed conf file: no initials found, using the file name".into());
-                self.internal.clone()
-            }
+        let initials = if let Some(i) = initials {
+            i
+        } else {
+            self.warn("malformed conf file: no initials found, using the file name".into());
+            self.internal.clone()
         };
         self.initials = initials;
     }
@@ -673,26 +682,22 @@ impl Conf {
                     target_known = true;
                 }
             }
-            let allows_cont = spec.map(|s| s.continuation).unwrap_or(true);
+            let allows_cont = spec.is_none_or(|s| s.continuation);
             let mut buf = String::from(value);
             self.get_continuation(r, key, allows_cont, &mut buf);
 
             let mut value = buf;
             if let Some(s) = spec {
                 if s.name == "History" {
-                    let pos = key.find('_');
                     // Java: key.substring(pos + 1) + ' ' + value; indexOf == -1 gives the whole key.
-                    let prefix = match pos {
-                        Some(p) => &key[p + 1..],
-                        None => key,
-                    };
+                    let prefix = key.split_once('_').map_or(key, |(_, rest)| rest);
                     value = format!("{prefix} {value}");
                 }
             }
             match spec {
                 None => {
                     // an extra (type null) entry may repeat, so its values are a list
-                    self.extras.get_mut(key).unwrap().push(value);
+                    self.extras.entry(key.to_string()).or_default().push(value);
                 }
                 Some(s) if target_known => self.add_value(s, value),
                 Some(_) => {}
@@ -717,15 +722,15 @@ impl Conf {
                     "line without previous continuation for {key}: {line}"
                 ));
             }
-            if !allows {
-                self.warn(format!(
-                    "ignoring unexpected additional line for {key}: {line}"
-                ));
-            } else {
+            if allows {
                 if expected {
                     buf.push('\n');
                 }
                 buf.push_str(&line);
+            } else {
+                self.warn(format!(
+                    "ignoring unexpected additional line for {key}: {line}"
+                ));
             }
         }
     }
@@ -764,13 +769,11 @@ impl Conf {
         }
         let mut msg = None;
         {
-            let entry = self.known.get_mut(spec.name).unwrap();
+            let entry = self.known.entry(spec.name).or_default();
             if spec.repeat {
-                if entry.values.is_none() {
-                    entry.values = Some(Vec::new());
-                }
+                let values = entry.values.get_or_insert_with(Vec::new);
                 if allowed(&v) {
-                    entry.values.as_mut().unwrap().push(v);
+                    values.push(v);
                 } else {
                     msg = Some(format!(
                         "ignoring unknown config value for {}: {v}",
@@ -789,7 +792,7 @@ impl Conf {
                     msg = Some(format!(
                         "configured versification {v} is unknown, using default KJV"
                     ));
-                    entry.value = Some(spec.default.unwrap().to_string());
+                    entry.value = spec.default.map(str::to_string);
                     self.unknown_versification = Some(v);
                 }
             } else if !allowed(&v) {
@@ -830,12 +833,11 @@ impl Conf {
     }
 
     fn adjust_language(&mut self) {
-        let mut lang = match self.known.get("Lang").and_then(|e| e.value.clone()) {
-            Some(l) => l,
-            None => {
-                self.warn("setting default lang: assuming Lang=en".into());
-                "en".to_string()
-            }
+        let mut lang = if let Some(l) = self.known.get("Lang").and_then(|e| e.value.clone()) {
+            l
+        } else {
+            self.warn("setting default lang: assuming Lang=en".into());
+            "en".to_string()
         };
         self.set("Lang", lang.clone());
         let from = self.known.get("GlossaryFrom").and_then(|e| e.value.clone());
@@ -887,8 +889,7 @@ impl Conf {
         if self
             .known
             .get("Description")
-            .map(|e| e.value.is_none())
-            .unwrap_or(true)
+            .is_none_or(|e| e.value.is_none())
         {
             self.warn("malformed conf file: no Description found, using the file name".into());
             let i = self.internal.clone();
@@ -900,6 +901,7 @@ impl Conf {
 
     /// The single value of a known key (or its default). `None` if the key has no value and no default.
     /// For repeated keys use [`Conf::get_all`].
+    #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
         let spec = KEYS.iter().find(|s| s.name == key)?;
         if key == "Initials" {
@@ -911,7 +913,7 @@ impl Conf {
         }
     }
 
-    /// The value JSword's `getProperty(String)` returns: lists joined with a newline, defaults filled
+    /// The value `JSword`'s `getProperty(String)` returns: lists joined with a newline, defaults filled
     /// in for keys that were seen, extras included. `None` if the key is not held.
     pub fn property(&self, key: &str) -> Option<String> {
         if key == "Initials" {
@@ -934,6 +936,7 @@ impl Conf {
     }
 
     /// Names of every property [`Conf::property`] holds, sorted.
+    #[must_use]
     pub fn property_keys(&self) -> Vec<String> {
         let mut keys: Vec<String> = vec!["Initials".to_string()];
         for k in self.known.keys() {
@@ -950,6 +953,7 @@ impl Conf {
     }
 
     /// All values of a repeated key, in file order. Empty if absent.
+    #[must_use]
     pub fn get_all(&self, key: &str) -> &[String] {
         self.known
             .get(key)
@@ -958,16 +962,17 @@ impl Conf {
     }
 
     /// Whether the key appears in the file (with a kept value).
+    #[must_use]
     pub fn has(&self, key: &str) -> bool {
         self.known
             .get(key)
-            .map(|e| e.value.is_some() || e.values.is_some())
-            .unwrap_or(false)
+            .is_some_and(|e| e.value.is_some() || e.values.is_some())
     }
 
-    /// A key JSword does not use. Values in file order (a repeated extra key keeps only its last line).
+    /// A key `JSword` does not use. Values in file order (a repeated extra key keeps only its last line).
+    #[must_use]
     pub fn extra(&self, key: &str) -> Option<&[String]> {
-        self.extras.get(key).map(|v| v.as_slice())
+        self.extras.get(key).map(std::vec::Vec::as_slice)
     }
 
     pub fn extras(&self) -> impl Iterator<Item = (&str, &[String])> {
@@ -975,28 +980,32 @@ impl Conf {
     }
 
     /// `CipherKey` is present: the module is enciphered.
+    #[must_use]
     pub fn is_enciphered(&self) -> bool {
         self.known.contains_key("CipherKey")
     }
 
     /// `CipherKey` is present but empty: locked, and no key was supplied.
+    #[must_use]
     pub fn is_locked(&self) -> bool {
         self.known
             .get("CipherKey")
-            .map(|e| e.value.as_deref().unwrap_or("").is_empty())
-            .unwrap_or(false)
+            .is_some_and(|e| e.value.as_deref().unwrap_or("").is_empty())
     }
 
+    #[must_use]
     pub fn cipher_key(&self) -> Option<&str> {
         self.known.get("CipherKey").and_then(|e| e.value.as_deref())
     }
 
-    /// The module's data path with the leading `./` removed (JSword's adjusted DataPath).
+    /// The module's data path with the leading `./` removed (`JSword`'s adjusted `DataPath`).
+    #[must_use]
     pub fn data_path(&self) -> &str {
         self.get("DataPath").unwrap_or("")
     }
 
-    /// Character set used for module data: `WINDOWS-1252` or `UTF-8` (as JSword's `getBookCharset`).
+    /// Character set used for module data: `WINDOWS-1252` or `UTF-8` (as `JSword`'s `getBookCharset`).
+    #[must_use]
     pub fn book_charset(&self) -> &'static str {
         if self.get("Encoding") == Some("UTF-8") {
             "UTF-8"
@@ -1018,8 +1027,8 @@ impl Reader<'_> {
         if let Some(l) = self.readahead.take() {
             return Some(l);
         }
-        while self.pos < self.lines.len() {
-            let t = jtrim(self.lines[self.pos]);
+        while let Some(line) = self.lines.get(self.pos) {
+            let t = jtrim(line);
             self.pos += 1;
             if !t.is_empty() && !t.starts_with('#') {
                 return Some(t.to_string());

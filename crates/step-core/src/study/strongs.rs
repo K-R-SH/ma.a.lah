@@ -14,6 +14,7 @@ pub enum StrongsLanguage {
 }
 
 impl StrongsLanguage {
+    #[must_use]
     pub fn letter(self) -> char {
         match self {
             StrongsLanguage::Greek => 'G',
@@ -21,6 +22,7 @@ impl StrongsLanguage {
         }
     }
 
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             StrongsLanguage::Greek => "Greek",
@@ -39,6 +41,7 @@ pub struct StrongsNumber {
 }
 
 impl StrongsNumber {
+    #[must_use]
     pub fn new(language: StrongsLanguage, number: u32) -> StrongsNumber {
         StrongsNumber {
             language,
@@ -51,8 +54,8 @@ impl StrongsNumber {
     /// zero, is `None`.
     pub fn parse(text: &str) -> Option<StrongsNumber> {
         let t = text.trim();
-        let t = match t.get(..7) {
-            Some(p) if p.eq_ignore_ascii_case("strong:") => &t[7..],
+        let t = match t.split_at_checked(7) {
+            Some((p, rest)) if p.eq_ignore_ascii_case("strong:") => rest,
             _ => t,
         };
         let mut chars = t.chars();
@@ -66,8 +69,9 @@ impl StrongsNumber {
         if digits == 0 || digits > 6 {
             return None;
         }
-        let number: u32 = rest[..digits].parse().ok()?;
-        let suffix = match rest[digits..].chars().collect::<Vec<_>>().as_slice() {
+        let (number, suffix) = rest.split_at_checked(digits)?;
+        let number: u32 = number.parse().ok()?;
+        let suffix = match suffix.chars().collect::<Vec<_>>().as_slice() {
             [] => None,
             [c] if c.is_ascii_alphabetic() => Some(c.to_ascii_lowercase()),
             _ => return None,
@@ -80,6 +84,7 @@ impl StrongsNumber {
     }
 
     /// The same number without its extended letter: what a lexicon is keyed by.
+    #[must_use]
     pub fn entry(self) -> StrongsNumber {
         StrongsNumber {
             suffix: None,
@@ -88,6 +93,7 @@ impl StrongsNumber {
     }
 
     /// The form a lexicon is asked for: `G509`.
+    #[must_use]
     pub fn lexicon_key(self) -> String {
         format!("{}{}", self.language.letter(), self.number)
     }

@@ -20,6 +20,7 @@
 //!   [`Mark`]s on each piece of text, so a quotation can cross paragraphs without broken nesting.
 //! - Notes are numbered through the chapter and carry their own text.
 
+use crate::count::count;
 use jsword_rs::osis::{Document, Node};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -139,11 +140,12 @@ pub struct Built {
 
 /// Build the blocks of a chapter. `verses` is `(number, document)` in order; number 0 is the
 /// chapter heading, which gets no verse number.
+#[must_use]
 pub fn build(verses: &[(u32, Document)]) -> Built {
     let mut b = Builder::default();
     for (n, doc) in verses {
         b.pending_verse = (*n > 0).then_some(*n);
-        b.warnings += doc.warnings.len() as u32;
+        b.warnings += count(doc.warnings.len());
         for node in &doc.nodes {
             b.node(node);
         }
@@ -152,6 +154,7 @@ pub fn build(verses: &[(u32, Document)]) -> Built {
 }
 
 /// Whether the blocks hold at least one verse number, i.e. the module had text for the chapter.
+#[must_use]
 pub fn has_verses(blocks: &[Block]) -> bool {
     blocks.iter().any(|b| match b {
         Block::Paragraph { children } => children.iter().any(is_verse),
@@ -279,6 +282,7 @@ impl Builder {
         }
     }
 
+    #[expect(clippy::expect_used, reason = "every caller opens a block first")]
     fn target(&mut self) -> &mut Vec<Inline> {
         match self.cur.as_mut().expect("a block is open") {
             Cur::Para(v) => v,
@@ -508,9 +512,13 @@ fn label(number: u32) -> String {
         n = n / 26 - 1;
     }
     s.reverse();
-    String::from_utf8(s).expect("ascii")
+    s.into_iter().map(char::from).collect()
 }
 
+#[expect(
+    clippy::similar_names,
+    reason = "`nodes` go in and `notes` are counted"
+)]
 fn inline_children(nodes: &[Node], marks: &mut Vec<Mark>, notes: &mut u32) -> Vec<Inline> {
     let mut out = Vec::new();
     for n in nodes {
@@ -519,6 +527,10 @@ fn inline_children(nodes: &[Node], marks: &mut Vec<Mark>, notes: &mut u32) -> Ve
     out
 }
 
+#[expect(
+    clippy::similar_names,
+    reason = "`nodes` go in and `notes` are counted"
+)]
 fn with_mark(
     mark: Option<Mark>,
     nodes: &[Node],
@@ -989,7 +1001,7 @@ mod tests {
         assert_eq!(para(&b.blocks[0]), "[1]One. [3]Three.");
         assert!(has_verses(&b.blocks));
         let empty = chapter(&[(0, ""), (1, ""), (2, " ")]);
-        assert!(empty.blocks.is_empty());
+        assert_eq!(empty.blocks, []);
         assert!(!has_verses(&empty.blocks));
     }
 

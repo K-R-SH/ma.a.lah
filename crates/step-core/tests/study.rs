@@ -1,3 +1,12 @@
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::expect_used,
+    clippy::items_after_statements,
+    clippy::string_slice,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::path::PathBuf;
@@ -142,7 +151,7 @@ fn hebrew_entry_gets_its_headword_from_open_scriptures() {
     let t = e.lib.get_lexicon_entry("H3068").unwrap();
     assert_eq!(has_link(&t.etymology), complete());
     let t = e.lib.get_lexicon_entry("H430").unwrap();
-    assert!(!t.see.is_empty());
+    assert_ne!(t.see, Vec::<step_core::Piece>::new());
 }
 
 #[test]
@@ -395,7 +404,7 @@ fn greek_codes_expand_with_or_without_a_prefix() {
                 "Singular"
             ]
         );
-        assert!(!parts[0].sentence.is_empty());
+        assert_ne!(parts[0].sentence, Vec::<step_core::MorphRun>::new());
     }
 }
 
@@ -427,7 +436,7 @@ fn hebrew_codes_expand_part_by_part() {
     };
     assert_eq!(source, "table+oshm");
     assert_eq!(parts[0].rows[0].value, "Particle");
-    assert!(!parts[1].rows.is_empty());
+    assert_ne!(parts[1].rows, Vec::<step_core::MorphRow>::new());
 }
 
 #[test]
@@ -447,9 +456,12 @@ fn codes_that_cannot_be_expanded_come_back_as_they_are() {
             panic!("{want}: {o:?}")
         };
         assert_eq!(code, want);
-        assert!(!reason.is_empty());
+        assert_ne!(reason, "");
     }
-    assert!(e.lib.expand_morphology(&[]).is_empty());
+    assert_eq!(
+        e.lib.expand_morphology(&[]),
+        Vec::<step_core::Morphology>::new()
+    );
 }
 
 #[test]

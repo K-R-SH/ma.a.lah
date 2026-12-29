@@ -5,6 +5,7 @@
 //! is not done is undone: at once when a step fails, or when the library is next opened if the app
 //! stopped. The folder is not under `.staging`, which imports delete.
 
+use crate::cleanup;
 use std::fs;
 use std::path::Path;
 
@@ -36,7 +37,8 @@ struct Journal {
 }
 
 fn write_journal(folder: &Path, journal: &Journal) -> Result<()> {
-    let text = serde_json::to_vec(journal).expect("the journal serialises");
+    let text = serde_json::to_vec(journal)
+        .map_err(|e| Error::io("write the replace journal", e.into()))?;
     let tmp = folder.join("journal.tmp");
     fs::File::create(&tmp)
         .and_then(|mut f| {
@@ -75,7 +77,9 @@ pub(crate) fn replace(
     let result = swap(root, &folder, old, stage, new, &mut |_| Ok(()));
     if result.is_err() {
         // If this fails too, the journal stays and the next start finishes the job.
-        let _ = recover_one(root, &folder);
+        if let Err(e) = recover_one(root, &folder) {
+            eprintln!("could not undo a replace, it is kept for the next start: {e}");
+        }
     }
     result
 }
@@ -116,7 +120,7 @@ fn swap(
     journal.phase = Phase::Done;
     write_journal(folder, &journal)?;
     // The new version is in place; a backup that cannot be deleted now is deleted at next start.
-    let _ = fs::remove_dir_all(folder);
+    cleanup::report("remove a folder", fs::remove_dir_all(folder));
     for rel in &journal.old {
         prune_empty_dirs(root, rel);
     }
@@ -178,9 +182,12 @@ pub(crate) fn recover(root: &Path) {
         return;
     };
     for folder in folders.flatten() {
-        let _ = recover_one(root, &folder.path());
+        if let Err(e) = recover_one(root, &folder.path()) {
+            eprintln!("could not finish a replace, it is kept for later: {e}");
+        }
     }
-    let _ = fs::remove_dir(root.join(BACKUP));
+    // Only goes when it is empty; a replace left for later keeps it.
+    drop(fs::remove_dir(root.join(BACKUP)));
 }
 
 #[cfg(test)]
