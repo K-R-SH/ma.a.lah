@@ -291,14 +291,11 @@ function Messages({
     (c) => c.refreshError && repositories.some((r) => r.id === c.repository),
   );
   const { failed } = download;
+  // A repository turned off meanwhile is still being asked, but is no longer spoken of.
+  const asked = namesOf(repositories, asking);
   return (
     <div className="flex flex-col gap-3 px-[18px]">
-      {asking.length > 0 ? (
-        <Progress
-          className="mb-3"
-          label={`Getting the list from ${namesOf(repositories, asking)}…`}
-        />
-      ) : null}
+      {asked ? <Progress className="mb-3" label={`Getting the list from ${asked}…`} /> : null}
       {stale.map((c) => (
         <Banner
           key={c.repository}

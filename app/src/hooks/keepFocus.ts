@@ -13,9 +13,10 @@ export function useKeepFocus() {
     let last: Element | null = null;
     const focused = ({ target }: FocusEvent) => {
       if (!(target instanceof Element)) return;
-      if (region.contains(target)) last = target;
-      // A dialog is elsewhere in the page: going into one does not leave the region.
-      else if (!target.closest('[role="dialog"]')) last = null;
+      // A dialog, even one inside the region, gives the focus back to what opened it: going into
+      // one changes nothing.
+      if (target.closest('[role="dialog"]')) return;
+      last = region.contains(target) ? target : null;
     };
     // The page is watched, not this component: what goes away may be drawn by one inside it.
     const observer = new MutationObserver(() => {
