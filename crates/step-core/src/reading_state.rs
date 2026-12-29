@@ -5,6 +5,8 @@
 //! ([`Library::resolve_reading_state`]): a version that was removed is dropped and a place that
 //! does not exist falls back to the start of John.
 
+use crate::cleanup;
+use crate::sync::Locked;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -55,14 +57,15 @@ impl ReadingStore {
             .map_err(|e| Error::io("create the settings folder", e))?;
         let path = config_dir.join(FILE_NAME);
         let state = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<File>(&bytes) {
-                Ok(f) => f.state,
-                Err(_) => {
+            Ok(bytes) => {
+                if let Ok(f) = serde_json::from_slice::<File>(&bytes) {
+                    f.state
+                } else {
                     let bad = config_dir.join(format!("{FILE_NAME}.bad"));
-                    let _ = std::fs::rename(&path, bad);
+                    cleanup::report("put the unreadable file aside", std::fs::rename(&path, bad));
                     ReadingState::default()
                 }
-            },
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => ReadingState::default(),
             Err(e) => return Err(Error::io("read the reading state", e)),
         };
@@ -73,18 +76,18 @@ impl ReadingStore {
     }
 
     pub fn get(&self) -> ReadingState {
-        self.state.lock().unwrap().clone()
+        self.state.locked().clone()
     }
 
     /// Save, then apply. The write goes to a temporary file that is renamed over the real one.
     pub fn set(&self, state: ReadingState) -> Result<()> {
-        let mut current = self.state.lock().unwrap();
+        let mut current = self.state.locked();
         let tmp = self.path.with_extension("json.tmp");
         let text = serde_json::to_string_pretty(&File {
             version: FILE_VERSION,
             state: state.clone(),
         })
-        .expect("reading state serialises");
+        .map_err(|e| Error::io("write the reading state", e.into()))?;
         std::fs::write(&tmp, text).map_err(|e| Error::io("write the reading state", e))?;
         std::fs::rename(&tmp, &self.path).map_err(|e| Error::io("save the reading state", e))?;
         *current = state;
@@ -131,6 +134,10 @@ impl Library {
                 }
             }
         }
+        #[expect(
+            clippy::indexing_slicing,
+            reason = "a default was added above when the list was empty"
+        )]
         let books = self.books(&modules[0])?;
         let valid = |p: &Place| {
             books

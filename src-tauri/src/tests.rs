@@ -1,6 +1,14 @@
 //! The contract with the UI: command names, JSON shapes and error codes, called the way the
 //! webview calls them (through Tauri's mock runtime, no window needed).
 
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::default_trait_access,
+    clippy::let_underscore_must_use,
+    clippy::unwrap_in_result,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -81,7 +89,7 @@ impl Host for TestHost {
 
 struct Harness {
     host: Arc<TestHost>,
-    _tmp: tempfile::TempDir,
+    tmp: tempfile::TempDir,
     app: App<MockRuntime>,
     window: WebviewWindow<MockRuntime>,
     core: Arc<StepCore>,
@@ -118,7 +126,7 @@ fn harness(installed: &[&str], bundled: Option<&[&str]>) -> Harness {
         .unwrap();
     Harness {
         host,
-        _tmp: tmp,
+        tmp,
         app,
         window,
         core,
@@ -319,7 +327,7 @@ fn bundled_modules_are_used_only_when_the_build_has_them() {
 #[test]
 fn import_reports_what_was_added_and_skipped() {
     let h = harness(&["ASV"], None);
-    let src = h._tmp.path().join("pack");
+    let src = h.tmp.path().join("pack");
     copy_modules(&src, &["ASV", "OSHB"]);
     *h.host.choice.lock().unwrap() = Some(src);
 
@@ -348,7 +356,7 @@ fn cancelling_the_dialog_imports_nothing() {
 #[test]
 fn a_failed_import_comes_back_as_code_and_message() {
     let h = harness(&["ASV"], None);
-    let empty = h._tmp.path().join("empty");
+    let empty = h.tmp.path().join("empty");
     std::fs::create_dir_all(&empty).unwrap();
     *h.host.choice.lock().unwrap() = Some(empty);
     let err = invoke(&h, "import_modules", json!({"kind": "folder"})).unwrap_err();

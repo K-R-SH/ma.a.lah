@@ -235,7 +235,7 @@ mod tests {
         let bytes = gz(&[("mods.d/a.conf", &junk), ("mods.d/b.conf", &huge)]);
         let found = parse(&bytes, Limits::default()).unwrap();
         assert_eq!(found.len(), 1);
-        assert!(found[0].conf.warnings.is_empty());
+        assert_eq!(found[0].conf.warnings, Vec::<String>::new());
     }
 
     #[test]

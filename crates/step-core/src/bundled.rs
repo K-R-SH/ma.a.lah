@@ -46,6 +46,7 @@ impl Manifest {
         })
     }
 
+    #[must_use]
     pub fn get(&self, id: &str) -> Option<&BundledModule> {
         self.modules.iter().find(|m| m.id == id)
     }
@@ -72,7 +73,7 @@ impl ModuleFiles {
 /// Whether the `DataPath` names a folder that is all the module's, rather than the start of its
 /// file names. Texts and commentaries are folders, written with or without the closing `/`.
 fn is_folder(conf: &Conf, data_path: &str) -> bool {
-    use BookType::*;
+    use BookType::{HrefCom, RawCom, RawCom4, RawFiles, RawText, ZCom, ZCom4, ZText, ZText4};
     data_path.ends_with('/')
         || matches!(
             conf.book_type,
@@ -102,7 +103,7 @@ impl Folder {
         };
         let parts: Vec<&str> = path.split('/').collect();
         let own = parts.len() >= 4
-            && parts[0] == "modules"
+            && parts.first() == Some(&"modules")
             && parts.iter().all(|p| !matches!(*p, "" | "." | ".."));
         own.then(|| Folder {
             path: path.to_ascii_lowercase(),
@@ -113,7 +114,10 @@ impl Folder {
     /// Whether one of the two would take in files of the other.
     pub(crate) fn overlaps(&self, other: &Folder) -> bool {
         let inside = |a: &Folder, b: &Folder| {
-            a.whole && b.path.starts_with(&a.path) && b.path[a.path.len()..].starts_with('/')
+            a.whole
+                && b.path
+                    .strip_prefix(&a.path)
+                    .is_some_and(|rest| rest.starts_with('/'))
         };
         inside(self, other)
             || inside(other, self)
@@ -164,7 +168,7 @@ pub fn module_files(root: &Path, conf_path: &str, conf: &Conf) -> Result<ModuleF
                     if recurse {
                         stack.push(child);
                     }
-                } else if only_prefix.map_or(true, |p| name.starts_with(&format!("{p}."))) {
+                } else if only_prefix.is_none_or(|p| name.starts_with(&format!("{p}."))) {
                     out.insert(child);
                 }
             }
@@ -196,5 +200,7 @@ pub fn digest(root: &Path, files: &ModuleFiles) -> Result<String> {
         h.update((bytes.len() as u64).to_le_bytes());
         h.update(&bytes);
     }
-    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    let digest = h.finalize();
+    let hex: Vec<String> = digest.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(hex.concat())
 }

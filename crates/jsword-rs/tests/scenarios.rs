@@ -1,5 +1,14 @@
 //! Scenarios from the `sword-module-reading` spec, on small modules built in memory.
 
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::items_after_statements,
+    clippy::unwrap_in_result,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 use flate2::{write::ZlibEncoder, Compression};
 use jsword_rs::module::{discover, supported};
 use jsword_rs::storage::MemStorage;
