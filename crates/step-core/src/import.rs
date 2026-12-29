@@ -5,6 +5,8 @@
 //! are checked, and only then are they moved into place, data files first and the conf file last.
 //! If anything fails, what was moved is removed again, so the library is as it was.
 
+use crate::cleanup;
+use crate::count::count;
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
@@ -125,7 +127,8 @@ impl Budget {
             if file > self.limits.file_bytes || self.total > self.limits.total_bytes {
                 return Err(CopyError::TooLarge);
             }
-            to.write_all(&buf[..n]).map_err(CopyError::Write)?;
+            to.write_all(buf.get(..n).unwrap_or_default())
+                .map_err(CopyError::Write)?;
         }
     }
 }
@@ -172,10 +175,10 @@ fn safe_parts(name: &str) -> Result<Vec<&str>> {
 fn is_reserved_name(part: &str) -> bool {
     let stem = part.split('.').next().unwrap_or(part).to_ascii_uppercase();
     matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (stem.len() == 4
-            && (stem.starts_with("COM") || stem.starts_with("LPT"))
-            && stem.as_bytes()[3].is_ascii_digit()
-            && stem.as_bytes()[3] != b'0')
+        || matches!(
+            stem.as_bytes(),
+            [b'C', b'O', b'M', b'1'..=b'9'] | [b'L', b'P', b'T', b'1'..=b'9']
+        )
 }
 
 /// The shallowest folders that hold a `mods.d` folder with a conf file in it, from the names of
@@ -187,7 +190,11 @@ fn zip_roots(files: &[Vec<&str>]) -> Vec<Vec<String>> {
         let Some(i) = parts.iter().position(|p| *p == "mods.d") else {
             continue;
         };
-        let is_conf = parts.len() == i + 2 && parts[i + 1].ends_with(".conf");
+        #[expect(
+            clippy::case_sensitive_file_extension_comparisons,
+            reason = "SWORD names these files in lower case"
+        )]
+        let is_conf = parts.len() == i + 2 && parts.last().is_some_and(|p| p.ends_with(".conf"));
         if i > MAX_ROOT_DEPTH || !is_conf {
             continue;
         }
@@ -197,7 +204,7 @@ fn zip_roots(files: &[Vec<&str>]) -> Vec<Vec<String>> {
             _ => {}
         }
         best = Some(i);
-        roots.insert(parts[..i].iter().map(|s| (*s).to_owned()).collect());
+        roots.insert(parts.iter().take(i).map(|s| (*s).to_owned()).collect());
     }
     roots.into_iter().collect()
 }
@@ -273,11 +280,14 @@ pub(crate) fn extract_zip(
     for ((index, _), p) in names.iter().zip(&parts) {
         for (r, root) in roots.iter().enumerate() {
             let n = root.len();
-            if p.len() > n + 1
-                && p[..n].iter().zip(root).all(|(a, b)| a == b)
-                && (p[n] == "mods.d" || p[n] == "modules")
+            let Some((head, tail)) = p.split_at_checked(n) else {
+                continue;
+            };
+            if tail.len() > 1
+                && head.iter().zip(root).all(|(a, b)| a == b)
+                && matches!(tail.first(), Some(&("mods.d" | "modules")))
             {
-                let rel = p[n..].join("/");
+                let rel = tail.join("/");
                 if !seen.insert((r, rel.to_ascii_lowercase())) {
                     return Err(err(
                         ErrorCode::BadArchive,
@@ -289,17 +299,21 @@ pub(crate) fn extract_zip(
         }
     }
 
-    let total = take.len() as u32;
+    let total = count(take.len());
     let dirs: Vec<PathBuf> = (0..roots.len())
         .map(|r| staging.join(format!("zip-{r}")))
         .collect();
     for (done, (index, r, rel)) in take.iter().enumerate() {
         progress(ImportProgress {
             stage: ImportStage::Reading,
-            done: done as u32,
+            done: count(done),
             total,
         });
         let mut entry = zip.by_index(*index).map_err(|e| bad_archive(zip_path, e))?;
+        #[expect(
+            clippy::indexing_slicing,
+            reason = "one folder was made for each root index"
+        )]
         let dest = dirs[*r].join(rel);
         write_file(&mut entry, &dest, budget, &|e| {
             bad_archive(
@@ -431,7 +445,7 @@ fn check_root(
             skipped.push(Skipped {
                 id: id.clone(),
                 reason,
-            })
+            });
         };
         if !info.conf.supported || info.book_type().is_none() {
             skip(SkipReason::Unsupported);
@@ -480,13 +494,13 @@ pub(crate) fn commit(
     before_each_file: &mut dyn FnMut(usize) -> std::io::Result<()>,
 ) -> Result<()> {
     let mut moved: Vec<String> = Vec::new();
-    let total = modules.len() as u32;
+    let total = count(modules.len());
     let mut n = 0usize;
     let result = (|| -> Result<()> {
         for (i, (stage, m)) in modules.iter().enumerate() {
             progress(ImportProgress {
                 stage: ImportStage::Installing,
-                done: i as u32,
+                done: count(i),
                 total,
             });
             let ordered = m.files.data.iter().chain(std::iter::once(&m.files.conf));
@@ -508,7 +522,7 @@ pub(crate) fn commit(
     if result.is_err() {
         // Conf files first, so a module disappears from the list before its data does.
         for rel in moved.iter().rev() {
-            let _ = fs::remove_file(library_root.join(rel));
+            cleanup::report("remove a file", fs::remove_file(library_root.join(rel)));
         }
         for rel in &moved {
             crate::library::prune_empty_dirs(library_root, rel);
@@ -528,7 +542,7 @@ pub(crate) fn run(
     before_each_file: &mut dyn FnMut(usize) -> std::io::Result<()>,
 ) -> Result<ImportReport> {
     let staging = library_root.join(".staging").join("import");
-    let _ = fs::remove_dir_all(&staging);
+    cleanup::report("remove a folder", fs::remove_dir_all(&staging));
     fs::create_dir_all(&staging).map_err(|e| Error::io("create the staging folder", e))?;
     let result = run_staged(
         library_root,
@@ -539,7 +553,10 @@ pub(crate) fn run(
         progress,
         before_each_file,
     );
-    let _ = fs::remove_dir_all(library_root.join(".staging"));
+    cleanup::report(
+        "remove a folder",
+        fs::remove_dir_all(library_root.join(".staging")),
+    );
     result
 }
 
@@ -608,7 +625,7 @@ fn run_staged(
                     progress(ImportProgress {
                         stage: ImportStage::Reading,
                         done,
-                        total: total as u32,
+                        total: count(total),
                     });
                     done += 1;
                     let mut f = File::open(root.join(rel))
@@ -625,6 +642,10 @@ fn run_staged(
         roots
     };
 
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "each module was accepted from one of these roots"
+    )]
     let modules: Vec<(&Path, &Accepted)> = accepted
         .iter()
         .map(|(r, m)| (stage_roots[*r].as_path(), m))
@@ -632,8 +653,8 @@ fn run_staged(
     commit(library_root, &modules, progress, before_each_file)?;
     progress(ImportProgress {
         stage: ImportStage::Installing,
-        done: modules.len() as u32,
-        total: modules.len() as u32,
+        done: count(modules.len()),
+        total: count(modules.len()),
     });
 
     let mut imported: Vec<String> = accepted.iter().map(|(_, m)| m.id.clone()).collect();
@@ -757,8 +778,8 @@ mod tests {
                 "{bad:?}"
             );
         }
-        assert!(safe_parts("com0").is_ok());
-        assert!(safe_parts("modules/texts/ztext/asv/ot.bzs").is_ok());
+        safe_parts("com0").unwrap();
+        safe_parts("modules/texts/ztext/asv/ot.bzs").unwrap();
     }
 
     #[test]

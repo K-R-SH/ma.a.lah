@@ -1,8 +1,14 @@
-//! Verse mapping parity with Java JSword (tools/golden/MapDump.java).
+//! Verse mapping parity with Java `JSword` (tools/golden/MapDump.java).
 //!
 //! Java mapped every verse of every versification system into each of the other 18 with
 //! `VersificationsMapper.mapVerse` and recorded, per ordered pair, a roll-up hash over all results (reference
 //! and mapped OSIS reference), counts, and a few sample verses. Needs no module files.
+
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::format_collect,
+    reason = "test code: the sizes are small and known, and style matters less here"
+)]
 
 use jsword_rs::mapping::map_verse;
 use jsword_rs::reference::VerseKey;
@@ -102,8 +108,7 @@ fn mapping_matches_java_for_every_verse_and_every_pair() {
                 let got = ours
                     .iter()
                     .find(|(m, _)| m == r)
-                    .map(|(_, x)| x.as_str())
-                    .unwrap_or("(unchanged)");
+                    .map_or("(unchanged)", |(_, x)| x.as_str());
                 if got != want {
                     detail = format!("{r}: java {want:?} rust {got:?}");
                     break;

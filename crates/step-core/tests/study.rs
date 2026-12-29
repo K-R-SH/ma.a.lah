@@ -1,3 +1,12 @@
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::expect_used,
+    clippy::items_after_statements,
+    clippy::string_slice,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::path::PathBuf;
@@ -142,7 +151,7 @@ fn hebrew_entry_gets_its_headword_from_open_scriptures() {
     let t = e.lib.get_lexicon_entry("H3068", None).unwrap();
     assert_eq!(has_link(&t.etymology), complete());
     let t = e.lib.get_lexicon_entry("H430", None).unwrap();
-    assert!(!t.see.is_empty());
+    assert_ne!(t.see, Vec::<step_core::Piece>::new());
 }
 
 #[test]
@@ -395,7 +404,7 @@ fn greek_codes_expand_with_or_without_a_prefix() {
                 "Singular"
             ]
         );
-        assert!(!parts[0].sentence.is_empty());
+        assert_ne!(parts[0].sentence, Vec::<step_core::MorphRun>::new());
     }
 }
 
@@ -427,7 +436,7 @@ fn hebrew_codes_expand_part_by_part() {
     };
     assert_eq!(source, "table+oshm");
     assert_eq!(parts[0].rows[0].value, "Particle");
-    assert!(!parts[1].rows.is_empty());
+    assert_ne!(parts[1].rows, Vec::<step_core::MorphRow>::new());
 }
 
 #[test]
@@ -447,9 +456,12 @@ fn codes_that_cannot_be_expanded_come_back_as_they_are() {
             panic!("{want}: {o:?}")
         };
         assert_eq!(code, want);
-        assert!(!reason.is_empty());
+        assert_ne!(reason, "");
     }
-    assert!(e.lib.expand_morphology(&[]).is_empty());
+    assert_eq!(
+        e.lib.expand_morphology(&[]),
+        Vec::<step_core::Morphology>::new()
+    );
 }
 
 #[test]
@@ -588,7 +600,7 @@ fn a_hebrew_step_entry_takes_its_meaning_from_strongs() {
     let entry = e.lib.get_lexicon_entry("H430", Some(STEP_LEXICON)).unwrap();
     assert_eq!(entry.senses[0].gloss, "God");
     assert!(entry.senses.iter().all(|s| s.meaning.is_empty()));
-    assert!(!entry.meaning.is_empty());
+    assert_ne!(entry.meaning, Vec::<step_core::Piece>::new());
     assert!(entry.meaning_source.is_some());
 
     // with no Hebrew lexicon installed the entry is still shown, without a meaning
@@ -606,7 +618,7 @@ fn a_chosen_lexicon_is_read_alone_and_a_removed_one_is_step() {
         .get_lexicon_entry("G25", Some("StrongsGreek"))
         .unwrap();
     assert_eq!(entry.module, "StrongsGreek");
-    assert!(entry.senses.is_empty());
+    assert_eq!(entry.senses, Vec::<step_core::Sense>::new());
     let gone = e
         .lib
         .get_lexicon_entry("G25", Some("NotInstalled"))
@@ -658,8 +670,8 @@ fn a_linked_entry_is_read_from_the_word_and_shown_whole() {
         ("G0025", "\n@LINK AGAPE"),
     ] {
         let record = format!("{key}\n{text}\n");
-        idx.extend_from_slice(&(dat.len() as u32).to_le_bytes());
-        idx.extend_from_slice(&(record.len() as u16).to_le_bytes());
+        idx.extend_from_slice(&u32::try_from(dat.len()).unwrap().to_le_bytes());
+        idx.extend_from_slice(&u16::try_from(record.len()).unwrap().to_le_bytes());
         dat.extend_from_slice(record.as_bytes());
     }
     std::fs::write(dir.join("d.idx"), idx).unwrap();

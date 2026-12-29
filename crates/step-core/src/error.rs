@@ -85,6 +85,10 @@ impl Error {
         }
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "used as `map_err(|e| Error::io(.., e))`, which hands the error over"
+    )]
     pub(crate) fn io(what: &str, e: std::io::Error) -> Error {
         Error::new(ErrorCode::Io, format!("{what}: {e}"))
     }

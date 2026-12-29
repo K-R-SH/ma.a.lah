@@ -1,3 +1,8 @@
+#![allow(
+    clippy::let_underscore_must_use,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 use std::path::Path;
 
 /// The TypeScript under `app/src/ipc/generated` is checked in. This fails when it is stale.

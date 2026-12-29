@@ -25,7 +25,7 @@ pub enum Error {
     /// A reference or key could not be parsed or is out of range.
     #[error("{0}")]
     NoSuchKey(String),
-    /// A verse could not be mapped between versification systems. JSword fails the same way, for
+    /// A verse could not be mapped between versification systems. `JSword` fails the same way, for
     /// the one table entry whose range starts on a part of a verse.
     #[error("verse mapping: {0}")]
     Mapping(String),
