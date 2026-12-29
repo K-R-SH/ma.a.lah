@@ -173,6 +173,8 @@ describe("Search", () => {
     renderApp(api, "/search?q=born&scope=Matt-Acts");
     await results();
     await pick(user, "Bibles to search", "King James Version");
+    // The second tick builds on the first, so that one has to be in the address by then.
+    await waitFor(() => expect(menu("Bibles to search")).toHaveTextContent("In: BSB, KJV"));
     await user.click(screen.getByRole("option", { name: "Berean Standard Bible" }));
     expect(await screen.findByText("KJV has no text in the Gospels and Acts")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Results" })).not.toBeInTheDocument();
