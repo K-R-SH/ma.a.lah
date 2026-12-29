@@ -409,48 +409,12 @@ impl Library {
     pub fn convert_place(&self, from: &str, to: &str, place: &Place) -> Result<Place> {
         let hf = self.handle(from)?;
         let ht = self.handle(to)?;
-        let (vf, vt) = (hf.v11n(), ht.v11n());
-        if !vt.contains_book(&place.book) {
-            return Err(no_such_book(&ht, &place.book));
-        }
-        // A book the old version does not have cannot be mapped: the place goes over as it is.
-        if vf.name == vt.name || !vf.contains_book(&place.book) {
-            return Ok(place.clone());
-        }
-        let map_one = |verse: u32| -> Result<Option<(String, u32, u32)>> {
-            let key = VerseKey::new(vf, &place.book, place.chapter, verse)
-                .map_err(|e| read_err(hf.id(), e))?;
-            let mapped = map_verse(&key, vt).map_err(|e| read_err(ht.id(), e))?;
-            let first = mapped
-                .verses()
-                .next()
-                .map(|k| (k.book().to_owned(), k.chapter(), k.verse()));
-            Ok(first)
-        };
-        let probe = place.verse.unwrap_or(1);
-        let Some((book, chapter, verse)) = map_one(probe)? else {
-            return Err(Error::new(
-                ErrorCode::InvalidReference,
-                format!(
-                    "{} {} has no counterpart in {}.",
-                    name_of(&place.book),
-                    place.chapter,
-                    ht.description
-                ),
-            ));
-        };
-        let verse_end = match (place.verse, place.verse_end) {
-            (Some(_), Some(end)) => map_one(end)?
-                .filter(|(b, c, v)| *b == book && *c == chapter && *v > verse)
-                .map(|(_, _, v)| v),
-            _ => None,
-        };
-        Ok(Place {
-            book,
-            chapter: chapter.max(1),
-            verse: place.verse.map(|_| verse),
-            verse_end,
-        })
+        convert(hf.v11n(), &ht, place)
+    }
+
+    /// The place in `to` for a place given in the KJV's numbering, as STEP's lexicons give verses.
+    pub fn place_from_kjv(&self, to: &str, place: &Place) -> Result<Place> {
+        convert(Versification::kjv(), &*self.handle(to)?, place)
     }
 }
 
@@ -543,4 +507,50 @@ fn not_a_reference(v11n: &Versification, text: &str) -> Error {
         ErrorCode::InvalidReference,
         format!("\u{201c}{text}\u{201d} is not a reference. Try a book and chapter, such as John 3 or Jn 3:16."),
     )
+}
+
+/// `place` of the numbering `vf` as a place of the Bible `ht`.
+fn convert(vf: &'static Versification, ht: &Handle, place: &Place) -> Result<Place> {
+    let vt = ht.v11n();
+    if !vt.contains_book(&place.book) {
+        return Err(no_such_book(ht, &place.book));
+    }
+    // A book the old version does not have cannot be mapped: the place goes over as it is.
+    if vf.name == vt.name || !vf.contains_book(&place.book) {
+        return Ok(place.clone());
+    }
+    let map_one = |verse: u32| -> Result<Option<(String, u32, u32)>> {
+        let key = VerseKey::new(vf, &place.book, place.chapter, verse)
+            .map_err(|e| read_err(ht.id(), e))?;
+        let mapped = map_verse(&key, vt).map_err(|e| read_err(ht.id(), e))?;
+        let first = mapped
+            .verses()
+            .next()
+            .map(|k| (k.book().to_owned(), k.chapter(), k.verse()));
+        Ok(first)
+    };
+    let probe = place.verse.unwrap_or(1);
+    let Some((book, chapter, verse)) = map_one(probe)? else {
+        return Err(Error::new(
+            ErrorCode::InvalidReference,
+            format!(
+                "{} {} has no counterpart in {}.",
+                name_of(&place.book),
+                place.chapter,
+                ht.description
+            ),
+        ));
+    };
+    let verse_end = match (place.verse, place.verse_end) {
+        (Some(_), Some(end)) => map_one(end)?
+            .filter(|(b, c, v)| *b == book && *c == chapter && *v > verse)
+            .map(|(_, _, v)| v),
+        _ => None,
+    };
+    Ok(Place {
+        book,
+        chapter: chapter.max(1),
+        verse: place.verse.map(|_| verse),
+        verse_end,
+    })
 }

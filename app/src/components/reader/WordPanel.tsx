@@ -522,7 +522,9 @@ function Sources({
     installed
       ? `${entry?.senses ? "Meaning" : "Lexicon"}: ${installed}, installed in Library.`
       : null,
-    entry?.headwordSource ? `Hebrew headword: ${entry.headwordSource}.` : null,
+    entry?.headwordSource
+      ? `${entry.number.startsWith("H") ? "Hebrew headword" : "Headword"}: ${entry.headwordSource}.`
+      : null,
     ...morphLines(morph, matched),
   ].filter(Boolean);
   if (parts.length === 0) return null;

@@ -48,6 +48,7 @@ export const tauriApi: Api = {
     call<ParallelChapter>("get_parallel", { modules, book, chapter }),
   resolveReference: (module, text) => call<Place>("resolve_reference", { module, text }),
   convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
+  placeFromKjv: (module, place) => call<Place>("place_from_kjv", { module, place }),
   getLexiconEntry: (strongs, source) =>
     call<LexiconEntry>("get_lexicon_entry", { strongs, source }),
   listLexicons: (language) => call<LexiconSource[]>("list_lexicons", { language }),

@@ -646,3 +646,13 @@ fn a_listed_bible_without_codes_is_given_those_of_the_greek() {
     let (chapter, parallel) = chapter_of("ASV");
     assert!(!chapter.contains("Matched {") && !parallel.contains("Matched {"));
 }
+
+/// A lexicon names verses in the KJV's numbering: a version with another is shown its own verse.
+#[test]
+fn a_kjv_place_is_carried_to_another_numbering() {
+    let e = env(&["ASV", "OSHB"]);
+    let from_kjv = |module: &str| e.lib.place_from_kjv(module, &verse_at("Ps", 3, 1)).unwrap();
+    assert_eq!(from_kjv("ASV"), verse_at("Ps", 3, 1));
+    // the Hebrew counts the psalm's title as verse 1
+    assert_eq!(from_kjv("OSHB"), verse_at("Ps", 3, 2));
+}

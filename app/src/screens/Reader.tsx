@@ -213,6 +213,7 @@ function ChapterScreen({
         <WordStudyPanel
           study={study}
           title={title}
+          module={module}
           onVerse={(to, carried) => go(to, module, carried)}
         />
       </div>

@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::strongs::{StrongsLanguage, StrongsNumber};
+use jsword_rs::reference::VerseKey;
+use jsword_rs::versification::Versification;
 
 /// The source id of STEP's own lexicon, where a lexicon module's id goes otherwise.
 pub const STEP_LEXICON: &str = "step";
@@ -78,12 +80,27 @@ impl Stored {
             Stored::Break(_) => Run::Break,
             Stored::Plain(t) => text(t, ""),
             Stored::Styled(style, t) => text(t, style),
+            // STEP's file names a few verses that do not exist (`Matt.92.6`): they stay text
+            Stored::Ref(_, target, t) if !verse_exists(target) => text(t, ""),
             Stored::Ref(_, target, t) => Run::Ref {
                 target: target.clone(),
                 text: t.clone(),
             },
         }
     }
+}
+
+/// Whether the KJV, whose numbering STEP's references are in, has `Matt.1.21`.
+fn verse_exists(target: &str) -> bool {
+    let mut parts = target.split('.');
+    let (Some(book), Some(chapter), Some(verse)) = (
+        parts.next(),
+        parts.next().and_then(|n| n.parse().ok()),
+        parts.next().and_then(|n| n.parse().ok()),
+    ) else {
+        return false;
+    };
+    verse > 0 && VerseKey::new(Versification::kjv(), book, chapter, verse).is_ok()
 }
 
 #[derive(Deserialize)]
@@ -138,7 +155,7 @@ pub(crate) fn senses(number: StrongsNumber) -> Vec<Sense> {
     senses
         .iter()
         .map(|s| Sense {
-            number: StrongsNumber::parse(&s.n).map_or_else(|| s.n.clone(), extended),
+            number: extended(&s.n),
             gloss: s.g.clone(),
             headword: s.w.clone(),
             transliteration: s.t.clone(),
@@ -152,10 +169,11 @@ pub(crate) fn senses(number: StrongsNumber) -> Vec<Sense> {
         .collect()
 }
 
-/// `G0026` as `G26`, and `G2424G` with its letter as STEP writes it.
-fn extended(n: StrongsNumber) -> String {
-    match n.suffix {
-        Some(c) => format!("{}{}", n.lexicon_key(), c.to_ascii_uppercase()),
-        None => n.lexicon_key(),
-    }
+/// `G0026` as `G26`, and `G2424G` with its letter as STEP writes it: `H2148V` and `H2148v` are
+/// two people.
+fn extended(written: &str) -> String {
+    let Some((letter, rest)) = written.split_at_checked(1) else {
+        return written.to_owned();
+    };
+    format!("{letter}{}", rest.trim_start_matches('0'))
 }

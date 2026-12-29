@@ -728,6 +728,11 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         throw new IpcError("no_such_book", `${to} has no text for ${place.book}.`);
       return { ...place };
     },
+    async placeFromKjv(module, place) {
+      await wait();
+      booksOf(module);
+      return { ...place };
+    },
     async getLexiconEntry(strongs, source) {
       await wait();
       state.entriesAsked.push(strongs);
