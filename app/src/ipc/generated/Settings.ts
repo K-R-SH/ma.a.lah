@@ -22,6 +22,10 @@ greekLexicon: string,
  */
 hebrewLexicon: string, 
 /**
+ * Lines of the interleaved view name their version and full reference.
+ */
+versionReference: boolean, 
+/**
  * The Bibles whose search also matches other forms of a word.
  */
 wordForms: Array<string>, };

@@ -47,7 +47,13 @@ export interface Api {
    * One chapter in one to six versions, verses level across them. The place is in the
    * numbering of the first version, which gives the rows.
    */
-  getParallel(modules: string[], book: string, chapter: number): Promise<ParallelChapter>;
+  getParallel(
+    modules: string[],
+    book: string,
+    chapter: number,
+    /** Mark where the other versions of the first one's language differ from it. */
+    differences?: boolean,
+  ): Promise<ParallelChapter>;
   /** What the user typed (`Jn 3:16`) as a place of this version; fails with a message for people. */
   resolveReference(module: string, text: string): Promise<Place>;
   /** The same place in another version, through the verse mapping. */
