@@ -40,6 +40,8 @@ pub struct Settings {
     pub greek_lexicon: String,
     /// The same for Hebrew numbers.
     pub hebrew_lexicon: String,
+    /// The Bibles whose search also matches other forms of a word.
+    pub word_forms: Vec<String>,
 }
 
 impl Default for Settings {
@@ -52,6 +54,7 @@ impl Default for Settings {
             study_marks: false,
             greek_lexicon: STEP_LEXICON.to_owned(),
             hebrew_lexicon: STEP_LEXICON.to_owned(),
+            word_forms: Vec::new(),
         }
     }
 }
@@ -115,15 +118,16 @@ impl Stored {
                 .filter(|s| !s.is_empty())
                 .map_or(default, str::to_owned)
         };
-        let removed_bundled = o
-            .get("removedBundled")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str().map(str::to_owned))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let ids = |k: &str| -> Vec<String> {
+            o.get(k)
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
         Stored {
             settings: Settings {
                 theme,
@@ -133,8 +137,9 @@ impl Stored {
                 study_marks: flag("studyMarks", d.study_marks),
                 greek_lexicon: text("greekLexicon", d.greek_lexicon),
                 hebrew_lexicon: text("hebrewLexicon", d.hebrew_lexicon),
+                word_forms: ids("wordForms"),
             },
-            removed_bundled,
+            removed_bundled: ids("removedBundled"),
         }
     }
 }
@@ -187,6 +192,19 @@ impl SettingsStore {
         self.write(&next)?;
         *state = next;
         Ok(settings)
+    }
+
+    /// A module that is removed takes its choice of other word forms with it.
+    pub(crate) fn forget_word_forms(&self, id: &str) -> Result<()> {
+        let mut state = self.state.locked();
+        if !state.settings.word_forms.iter().any(|x| x == id) {
+            return Ok(());
+        }
+        let mut next = state.clone();
+        next.settings.word_forms.retain(|x| x != id);
+        self.write(&next)?;
+        *state = next;
+        Ok(())
     }
 
     pub(crate) fn removed_bundled(&self) -> Vec<String> {

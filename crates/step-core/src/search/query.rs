@@ -14,6 +14,7 @@ use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::{DocAddress, Index, Searcher, Term};
 
 use super::index::{self, failed, Fields};
+use super::stem::Stemming;
 use super::syntax::{self, Clause, Item};
 use super::text::{verse_text, VerseText};
 use super::tokens::{tokens, Word};
@@ -45,7 +46,7 @@ enum Sought {
 
 impl Sought {
     /// `None` when there is nothing to look for.
-    fn read(mode: SearchMode, text: &str) -> Result<Option<Sought>> {
+    fn read(mode: SearchMode, text: &str, stemming: Option<&Stemming>) -> Result<Option<Sought>> {
         let words = || {
             tokens(text)
                 .into_iter()
@@ -53,7 +54,7 @@ impl Sought {
                 .collect::<Vec<_>>()
         };
         let sought = match mode {
-            SearchMode::Words => Sought::Words(syntax::parse(text)?),
+            SearchMode::Words => Sought::Words(syntax::parse(text, stemming)?),
             SearchMode::Phrase => Sought::Phrase(words()),
             SearchMode::Strongs => Sought::Strongs(
                 text.split_whitespace()
@@ -111,6 +112,9 @@ impl Sought {
         let item = |item: &Item| -> Result<Box<dyn Query>> {
             Ok(match item {
                 Item::Word(w) => term(f.text, w),
+                // The word as typed as well: a stemmer can take it apart differently once its
+                // accents are left off, as in French `lumière` and `lumiere`.
+                Item::Form(word, stem) => either(vec![term(f.text, word), term(f.stem, stem)]),
                 Item::Wild(parts) => Box::new(compiled(&pattern(parts), f.text)?),
                 Item::Phrase(held) => {
                     let words: Vec<String> = held
@@ -128,8 +132,8 @@ impl Sought {
                             .map(|i| match i {
                                 Item::Wild(parts) => pattern(parts),
                                 Item::Word(w) => literal(w),
-                                // A run of words is never held inside another.
-                                Item::Phrase(_) => String::new(),
+                                // Held words are exact, and a run is never held inside another.
+                                Item::Form(..) | Item::Phrase(_) => String::new(),
                             })
                             .collect::<Vec<_>>();
                         // Tantivy compiles these only while searching, too late to say why.
@@ -167,7 +171,7 @@ impl Sought {
     }
 
     /// The stretches of a verse that matched.
-    fn marks(&self, verse: &VerseText) -> Vec<Range<usize>> {
+    fn marks(&self, verse: &VerseText, stemming: Option<&Stemming>) -> Vec<Range<usize>> {
         let words = tokens(&verse.text);
         let range = |w: &Word| w.start..w.end;
         let runs = |sought: &[String]| -> Vec<Range<usize>> {
@@ -180,7 +184,11 @@ impl Sought {
         let held = |sought: &[Item]| -> Vec<Range<usize>> {
             words
                 .windows(sought.len())
-                .filter(|run| run.iter().zip(sought).all(|(w, item)| is(item, &w.folded)))
+                .filter(|run| {
+                    run.iter()
+                        .zip(sought)
+                        .all(|(w, item)| is(item, &w.folded, || None))
+                })
                 .filter_map(|run| Some(run.first()?.start..run.last()?.end))
                 .collect()
         };
@@ -194,7 +202,10 @@ impl Sought {
                         Item::Phrase(sought) => held(sought),
                         one => words
                             .iter()
-                            .filter(|w| is(one, &w.folded))
+                            .filter(|w| {
+                                let stem = || Some(stemming?.stem(verse.text.get(w.start..w.end)?));
+                                is(one, &w.folded, stem)
+                            })
                             .map(range)
                             .collect(),
                     })
@@ -229,8 +240,9 @@ fn compiled(pattern: &str, field: Field) -> Result<RegexQuery> {
 }
 
 /// Whether a folded word is the one an item of one word asks for.
-fn is(item: &Item, word: &str) -> bool {
+fn is(item: &Item, word: &str, stem: impl Fn() -> Option<String>) -> bool {
     match item {
+        Item::Form(typed, sought) => typed == word || stem().is_some_and(|s| s == *sought),
         Item::Word(sought) => sought == word,
         Item::Wild(parts) => syntax::fits(parts, word),
         Item::Phrase(_) => false,
@@ -341,8 +353,12 @@ fn window(text: &str, first: usize) -> (usize, usize) {
     if start > 0 {
         start = text
             .get(start..first)
-            .and_then(|lead| lead.find(char::is_whitespace))
-            .map_or(first, |i| start + i + 1);
+            .and_then(|lead| {
+                lead.char_indices()
+                    .find(|(_, c)| c.is_whitespace())
+                    .map(|(i, c)| start + i + c.len_utf8())
+            })
+            .unwrap_or(first);
     }
     let mut end = ahead(start, LONGEST);
     if end < text.len() {
@@ -525,7 +541,8 @@ impl Search {
         limit: u32,
     ) -> Result<SearchResults> {
         let h = library.handle(&query.module)?;
-        let sought = Sought::read(query.mode, &query.text)?;
+        // Read before the index is looked for, so that a bad query is refused at once.
+        Sought::read(query.mode, &query.text, None)?;
         let allowed = allowed(&h, &query.scope)?;
         let Some((dir, meta)) = self.finished(&query.module)? else {
             // Not queued again: the end of that build would ask again, and so on without end.
@@ -541,6 +558,13 @@ impl Search {
             has_strongs_data: meta.words_with_strongs > 0,
             ..SearchResults::building(None)
         };
+        // Only a Bible whose index holds stems can match other forms.
+        let stemming = meta
+            .language
+            .as_deref()
+            .filter(|_| query.forms)
+            .and_then(Stemming::for_language);
+        let sought = Sought::read(query.mode, &query.text, stemming.as_ref())?;
         if let Allowed::Nothing(why) = &allowed {
             results.scope_note = Some(why.clone());
             return Ok(results);
@@ -585,7 +609,7 @@ impl Search {
                 .read_ordinal_doc(ordinal)
                 .map_err(|e| read_err(h.id(), e))?;
             let verse = verse_text(&doc);
-            let marks = sought.marks(&verse);
+            let marks = sought.marks(&verse, stemming.as_ref());
             Ok((verse, marks))
         };
         for &ordinal in listed.iter().skip(offset as usize).take(limit as usize) {
@@ -695,4 +719,59 @@ fn top_matches(library: &Library, carried: HashMap<StrongsNumber, u32>) -> Vec<S
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use tantivy::collector::Count;
+    use tantivy::doc;
+
+    use super::*;
+
+    #[test]
+    fn a_long_verse_with_a_no_break_space_can_be_cut() {
+        for space in ['\u{a0}', '\u{202f}'] {
+            let text = format!(
+                "{}a{space}{}lumiere {}",
+                "word ".repeat(100),
+                "b".repeat(78),
+                "word ".repeat(100)
+            );
+            let first = text.find("lumiere").unwrap();
+            let (from, to) = window(&text, first);
+            assert!(text.get(from..to).unwrap().contains("lumiere"));
+        }
+    }
+
+    #[test]
+    fn a_word_typed_without_its_accents_is_still_found_with_other_forms() {
+        let french = Stemming::for_language("fr").unwrap();
+        // The stemmer takes the two spellings apart differently.
+        assert_ne!(french.stem("lumière"), french.stem("lumiere"));
+        let verse = "La lumière fut.";
+        let (schema, f) = index::schema();
+        let index = Index::create_in_ram(schema);
+        index::register(&index);
+        let mut writer = index.writer_with_num_threads(1, 30_000_000).unwrap();
+        writer
+            .add_document(doc!(f.text => verse, f.stem => french.stems(verse)))
+            .unwrap();
+        writer.commit().unwrap();
+        let searcher = index.reader().unwrap().searcher();
+        let sought = Sought::read(SearchMode::Words, "lumiere", Some(&french))
+            .unwrap()
+            .unwrap();
+        let (needed, _) = sought.queries(f).unwrap();
+        assert_eq!(searcher.search(&*needed, &Count).unwrap(), 1);
+        let verse = VerseText {
+            text: verse.to_owned(),
+            tagged: Vec::new(),
+        };
+        let marked: Vec<_> = sought
+            .marks(&verse, Some(&french))
+            .into_iter()
+            .filter_map(|r| verse.text.get(r))
+            .collect();
+        assert_eq!(marked, ["lumière"]);
+    }
 }
