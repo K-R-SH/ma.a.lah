@@ -13,6 +13,7 @@ pub enum Compression {
 }
 
 impl Compression {
+    #[must_use]
     pub fn from_name(name: &str) -> Option<Compression> {
         match name.to_ascii_uppercase().as_str() {
             "LZSS" => Some(Compression::Lzss),
@@ -53,7 +54,7 @@ const RING_WRAP: usize = RING_SIZE - 1;
 const MAX_STORE_LENGTH: usize = 18;
 const THRESHOLD: usize = 3;
 
-/// Port of JSword's `LZSS.uncompress`. Stops quietly at the end of the input, as JSword does.
+/// Port of `JSword`'s `LZSS.uncompress`. Stops quietly at the end of the input, as `JSword` does.
 #[expect(
     clippy::indexing_slicing,
     reason = "every index into the ring is masked by RING_WRAP, which is inside it"
@@ -102,6 +103,11 @@ fn lzss_uncompress(input: &[u8], expected: usize) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    #![expect(
+        clippy::cast_possible_truncation,
+        reason = "a test encoder that keeps the low bytes on purpose"
+    )]
+
     use super::*;
 
     #[test]

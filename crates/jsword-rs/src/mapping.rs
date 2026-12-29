@@ -1,21 +1,21 @@
 //! Mapping verses between versification systems.
 //!
-//! A port of JSword's `VersificationsMapper`, `VersificationToKJVMapper`, `QualifiedKey` and
+//! A port of `JSword`'s `VersificationsMapper`, `VersificationToKJVMapper`, `QualifiedKey` and
 //! `FileVersificationMapping`. Every system has a table (`data/mapping/<System>.properties`,
-//! copied from JSword) that says how its verses line up with the verses of **KJVAPlus**, a system
-//! that holds the verses of all the others. Mapping from system A to system B goes A → KJVAPlus →
+//! copied from `JSword`) that says how its verses line up with the verses of **`KJVAPlus`**, a system
+//! that holds the verses of all the others. Mapping from system A to system B goes A → `KJVAPlus` →
 //! B. A verse can map to one verse, to several, to part of a verse (`Num.26.1!a`, the first part)
 //! or to none. When a table says nothing about a verse, it maps to the same book, chapter and
 //! verse if the target system has it, and to nothing if it does not.
 //!
-//! The tables are read exactly as JSword reads them, quirks included:
+//! The tables are read exactly as `JSword` reads them, quirks included:
 //!
-//! - an entry that cannot be read is skipped (JSword logs it), and an entry that fails half way
+//! - an entry that cannot be read is skipped (`JSword` logs it), and an entry that fails half way
 //!   keeps what it had already added;
 //! - a verse is identified by its ordinal and its sub-verse part, so a mapping looked up for
 //!   `Num.26.1` does not find one stored for `Num.26.1!a`;
 //! - a verse whose bare range starts on a sub-verse and has no table entry of its own makes
-//!   JSword throw a `ClassCastException`. That happens for Synodal `1Kgs.18.34`, and
+//!   `JSword` throw a `ClassCastException`. That happens for Synodal `1Kgs.18.34`, and
 //!   [`map_verse`] gives [`Error::Mapping`] there, so that no wrong result is made up.
 //!
 //! Offset entries (`+1`, `-2`) are not used by any bundled table, so they are not read: an entry
@@ -35,7 +35,7 @@ macro_rules! tables {
     };
 }
 
-/// `(system name, table text)`. KJVAPlus has no table: it is the hub.
+/// `(system name, table text)`. `KJVAPlus` has no table: it is the hub.
 const TABLES: &[(&str, &str)] = tables![
     "Calvin",
     "Catholic",
@@ -62,7 +62,7 @@ type Pos = (&'static str, u32, u32);
 
 /// A verse in a system: its ordinal, and the part of the verse (`a`, `b`) if only a part.
 ///
-/// JSword does not check a verse when it makes one. A verse past the end of its chapter shares an
+/// `JSword` does not check a verse when it makes one. A verse past the end of its chapter shares an
 /// ordinal with the next chapter's first verses, and one in a book or chapter the system lacks has
 /// ordinal 0. Two verses are the same when ordinal and part are the same, but the book, chapter and
 /// verse as written (`pos`) are what is checked when the verse is moved to another system, so they
@@ -143,11 +143,11 @@ enum Absent {
     Default,
     /// The table's own system has no verse here (`?` on the left).
     InLeft,
-    /// KJVAPlus has no verse here (`?Section` on the right).
+    /// `KJVAPlus` has no verse here (`?Section` on the right).
     InKjv,
 }
 
-/// JSword's `QualifiedKey`: a key, or the lack of one with the reason.
+/// `JSword`'s `QualifiedKey`: a key, or the lack of one with the reason.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 struct Qk {
     absent: Absent,
@@ -196,7 +196,7 @@ impl Qk {
             Some(Q::Range(s, e)) => s.is_whole() && e.is_whole(),
         }
     }
-    /// The whole key as a single verse. JSword casts, and fails for a range.
+    /// The whole key as a single verse. `JSword` casts, and fails for a range.
     fn verse(&self) -> Result<u32> {
         match self.whole_key() {
             Some(Whole::One(o)) => Ok(o),
@@ -221,7 +221,7 @@ impl Qk {
     /// The same key in another system: the same book, chapter and verse, if it exists there.
     /// Sub-verse parts are dropped. `from` is the system the key is in.
     ///
-    /// JSword accepts chapter 0, verse 0 of a book the system lacks, so a book introduction passes
+    /// `JSword` accepts chapter 0, verse 0 of a book the system lacks, so a book introduction passes
     /// through a system without the book as a ghost and can come out in one that has it.
     fn reversify(&self, from: &'static Versification, to: &'static Versification) -> Qk {
         let Some(q) = &self.q else {
@@ -267,7 +267,7 @@ impl Qk {
 /// The ranges a mapped key covers, as ordinal pairs in the target system.
 type Spans = Vec<(u32, u32)>;
 
-/// The table of one system against KJVAPlus.
+/// The table of one system against `KJVAPlus`.
 struct Mapper {
     nonkjv: &'static Versification,
     kjv: &'static Versification,
@@ -306,7 +306,7 @@ impl Mapper {
         }
         let left = self.get_range(self.nonkjv, Some(left), None)?;
         let kjv = self.get_range(self.kjv, kjv, left.whole_key())?;
-        self.add_mappings(left, kjv)
+        self.add_mappings(&left, &kjv)
     }
 
     fn get_range(
@@ -338,7 +338,7 @@ impl Mapper {
         }
     }
 
-    fn add_mappings(&mut self, left: Qk, kjv: Qk) -> Option<()> {
+    fn add_mappings(&mut self, left: &Qk, kjv: &Qk) -> Option<()> {
         if left.absent == Absent::InLeft {
             let (s, e) = kjv.whole_key()?.span();
             self.absent.add_range(s, e);
@@ -347,10 +347,10 @@ impl Mapper {
         let lw = left.whole_key()?;
         if lw.cardinality() == 1 {
             let lv = left.verse().ok()?;
-            self.add_one_to_many(lv, &kjv);
+            self.add_one_to_many(lv, kjv);
             Some(())
         } else {
-            self.add_many_to_many(lw, &kjv)
+            self.add_many_to_many(lw, kjv)
         }
     }
 
@@ -359,7 +359,7 @@ impl Mapper {
         let kw = kjv.whole_key();
         if let Some(kw) = kw.filter(|k| k.cardinality() != 1) {
             let (ks, ke) = kw.span();
-            let (lc, kc) = (left.cardinality() as i64, kw.cardinality() as i64);
+            let (lc, kc) = (i64::from(left.cardinality()), i64::from(kw.cardinality()));
             let diff = (lc - kc).abs();
             if diff > 1 {
                 return None; // cardinality error: nothing added yet
@@ -446,7 +446,7 @@ impl Mapper {
         }
     }
 
-    /// The KJVAPlus keys for a verse of this system.
+    /// The `KJVAPlus` keys for a verse of this system.
     fn map(&self, verse: u32) -> Vec<Qk> {
         match self.to_kjv.get(&V::whole(verse)) {
             Some(list) if !list.is_empty() => list.clone(),
@@ -454,7 +454,7 @@ impl Mapper {
         }
     }
 
-    /// The keys of this system for a KJVAPlus key, or `None` when there is none to give.
+    /// The keys of this system for a `KJVAPlus` key, or `None` when there is none to give.
     fn unmap(&self, kjv: &Qk) -> Result<Option<Spans>> {
         let mut left = self.from_kjv.get(kjv);
         if left.is_none() && !kjv.is_whole() {
@@ -477,7 +477,7 @@ impl Mapper {
     }
 }
 
-/// JSword's `OsisParser.parseOsisRef`: `Gen.1.1`, `Gen.1.1-Gen.1.5`, `Num.26.1!a`, `Gen.1` (from
+/// `JSword`'s `OsisParser.parseOsisRef`: `Gen.1.1`, `Gen.1.1-Gen.1.5`, `Num.26.1!a`, `Gen.1` (from
 /// verse 1 to the end of the chapter when it ends a range). `None` when it cannot be read.
 fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
     let ids: Vec<&str> = text.split('-').collect();
@@ -486,7 +486,7 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
     }
     let first = ids.first()?;
     let mut start: Vec<String> = first.split('.').map(str::to_string).collect();
-    if start.iter().any(|p| p.is_empty()) || start.len() > 3 {
+    if start.iter().any(std::string::String::is_empty) || start.len() > 3 {
         return None;
     }
     while start.len() < 3 {
@@ -498,7 +498,7 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
         .split('.')
         .map(str::to_string)
         .collect();
-    if end.iter().any(|p| p.is_empty()) {
+    if end.iter().any(std::string::String::is_empty) {
         return None;
     }
     if end.len() < 3 {

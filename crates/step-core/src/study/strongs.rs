@@ -14,6 +14,7 @@ pub enum StrongsLanguage {
 }
 
 impl StrongsLanguage {
+    #[must_use]
     pub fn letter(self) -> char {
         match self {
             StrongsLanguage::Greek => 'G',
@@ -21,6 +22,7 @@ impl StrongsLanguage {
         }
     }
 
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             StrongsLanguage::Greek => "Greek",
@@ -39,6 +41,7 @@ pub struct StrongsNumber {
 }
 
 impl StrongsNumber {
+    #[must_use]
     pub fn new(language: StrongsLanguage, number: u32) -> StrongsNumber {
         StrongsNumber {
             language,
@@ -81,6 +84,7 @@ impl StrongsNumber {
     }
 
     /// The same number without its extended letter: what a lexicon is keyed by.
+    #[must_use]
     pub fn entry(self) -> StrongsNumber {
         StrongsNumber {
             suffix: None,
@@ -89,6 +93,7 @@ impl StrongsNumber {
     }
 
     /// The form a lexicon is asked for: `G509`.
+    #[must_use]
     pub fn lexicon_key(self) -> String {
         format!("{}{}", self.language.letter(), self.number)
     }

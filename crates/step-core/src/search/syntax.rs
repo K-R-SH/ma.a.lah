@@ -298,7 +298,7 @@ mod tests {
                 need(&[word("or")])
             ]
         );
-        assert!(read(" ,; - \"\" AND ").is_empty());
+        assert_eq!(read(" ,; - \"\" AND "), []);
     }
 
     #[test]

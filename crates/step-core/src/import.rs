@@ -6,6 +6,7 @@
 //! If anything fails, what was moved is removed again, so the library is as it was.
 
 use crate::cleanup;
+use crate::count::count;
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
@@ -189,6 +190,10 @@ fn zip_roots(files: &[Vec<&str>]) -> Vec<Vec<String>> {
         let Some(i) = parts.iter().position(|p| *p == "mods.d") else {
             continue;
         };
+        #[expect(
+            clippy::case_sensitive_file_extension_comparisons,
+            reason = "SWORD names these files in lower case"
+        )]
         let is_conf = parts.len() == i + 2 && parts.last().is_some_and(|p| p.ends_with(".conf"));
         if i > MAX_ROOT_DEPTH || !is_conf {
             continue;
@@ -294,14 +299,14 @@ pub(crate) fn extract_zip(
         }
     }
 
-    let total = take.len() as u32;
+    let total = count(take.len());
     let dirs: Vec<PathBuf> = (0..roots.len())
         .map(|r| staging.join(format!("zip-{r}")))
         .collect();
     for (done, (index, r, rel)) in take.iter().enumerate() {
         progress(ImportProgress {
             stage: ImportStage::Reading,
-            done: done as u32,
+            done: count(done),
             total,
         });
         let mut entry = zip.by_index(*index).map_err(|e| bad_archive(zip_path, e))?;
@@ -440,7 +445,7 @@ fn check_root(
             skipped.push(Skipped {
                 id: id.clone(),
                 reason,
-            })
+            });
         };
         if !info.conf.supported || info.book_type().is_none() {
             skip(SkipReason::Unsupported);
@@ -489,13 +494,13 @@ pub(crate) fn commit(
     before_each_file: &mut dyn FnMut(usize) -> std::io::Result<()>,
 ) -> Result<()> {
     let mut moved: Vec<String> = Vec::new();
-    let total = modules.len() as u32;
+    let total = count(modules.len());
     let mut n = 0usize;
     let result = (|| -> Result<()> {
         for (i, (stage, m)) in modules.iter().enumerate() {
             progress(ImportProgress {
                 stage: ImportStage::Installing,
-                done: i as u32,
+                done: count(i),
                 total,
             });
             let ordered = m.files.data.iter().chain(std::iter::once(&m.files.conf));
@@ -620,7 +625,7 @@ fn run_staged(
                     progress(ImportProgress {
                         stage: ImportStage::Reading,
                         done,
-                        total: total as u32,
+                        total: count(total),
                     });
                     done += 1;
                     let mut f = File::open(root.join(rel))
@@ -648,8 +653,8 @@ fn run_staged(
     commit(library_root, &modules, progress, before_each_file)?;
     progress(ImportProgress {
         stage: ImportStage::Installing,
-        done: modules.len() as u32,
-        total: modules.len() as u32,
+        done: count(modules.len()),
+        total: count(modules.len()),
     });
 
     let mut imported: Vec<String> = accepted.iter().map(|(_, m)| m.id.clone()).collect();

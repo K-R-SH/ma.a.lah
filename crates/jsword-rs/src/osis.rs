@@ -11,9 +11,9 @@
 //! - **Lossless.** An element with no node type of its own becomes [`Node::Unknown`] with its tag,
 //!   attributes and children. Attributes the model has no field for stay in the node's `attrs`.
 //! - **Tolerant.** Parsing never fails; see [`crate::xml`] for the repairs.
-//! - **Java parity.** Like JSword's `OSISFilter`, a bare `<div>`, `</div>`, `</chapter>`,
+//! - **Java parity.** Like `JSword`'s `OSISFilter`, a bare `<div>`, `</div>`, `</chapter>`,
 //!   `<speech>` and `</speech>` become milestones (`<div sID="xyz"/>` and so on) before parsing.
-//!   On well-formed text the element and text structure equals JSword's normalised OSIS; the
+//!   On well-formed text the element and text structure equals `JSword`'s normalised OSIS; the
 //!   golden tests compare it (see [`structure`]).
 //!
 //! Milestoned elements (`<l sID=".."/> ... <l eID=".."/>`, as osis2mod writes poetry and
@@ -322,8 +322,9 @@ pub fn parse(raw: &str) -> Document {
 }
 
 /// A plain-text entry as a document: one text node per line with a line break between lines, as
-/// JSword's plain-text filter makes it. Nothing in the text is read as markup, so `<` stays text.
+/// `JSword`'s plain-text filter makes it. Nothing in the text is read as markup, so `<` stays text.
 /// An empty line has no text node, only its line breaks.
+#[must_use]
 pub fn plain_text_document(raw: &str) -> Document {
     let mut nodes = Vec::new();
     for (i, line) in raw.split('\n').enumerate() {
@@ -344,7 +345,7 @@ pub fn plain_text_document(raw: &str) -> Document {
     }
 }
 
-/// JSword's `OSISFilter` turns these five bare tags into milestones before parsing. Warning
+/// `JSword`'s `OSISFilter` turns these five bare tags into milestones before parsing. Warning
 /// offsets after such a replacement refer to the rewritten text.
 fn milestone_divs(raw: &str) -> String {
     if !raw.contains("<div>")
@@ -531,6 +532,7 @@ pub(crate) fn convert(x: Xml) -> Node {
 
 impl Node {
     /// The OSIS element this node came from.
+    #[must_use]
     pub fn tag(&self) -> &str {
         match self {
             Node::Text { .. } => "#text",
@@ -561,6 +563,7 @@ impl Node {
         }
     }
 
+    #[must_use]
     pub fn children(&self) -> &[Node] {
         match self {
             Node::Text { .. } => &[],
@@ -591,6 +594,7 @@ impl Node {
     }
 
     /// The names of the attributes the element had, typed or not, in no particular order.
+    #[must_use]
     pub fn attr_names(&self) -> Vec<&str> {
         fn push<'a>(v: &mut Vec<&'a str>, rest: &'a Attrs, typed: &[(&'static str, bool)]) {
             for (name, present) in typed {
@@ -702,11 +706,12 @@ impl Node {
     }
 }
 
-/// The tree's structure as one string, the form the golden tests compare with JSword.
+/// The tree's structure as one string, the form the golden tests compare with `JSword`.
 ///
 /// An element is `name[sorted attribute names](children);` (the parentheses are left out when
 /// there are no children) and a text run is `T<length in UTF-16 units>`. This is the same walk
-/// `tools/golden/OsisDump.java` makes over JSword's normalised OSIS.
+/// `tools/golden/OsisDump.java` makes over `JSword`'s normalised OSIS.
+#[must_use]
 pub fn structure(nodes: &[Node]) -> String {
     let mut out = String::new();
     for n in nodes {
@@ -716,29 +721,27 @@ pub fn structure(nodes: &[Node]) -> String {
 }
 
 fn write_structure(n: &Node, out: &mut String) {
-    match n {
-        Node::Text { text } => {
-            out.push('T');
-            out.push_str(&text.encode_utf16().count().to_string());
-        }
-        _ => {
-            let mut names = n.attr_names();
-            names.sort_unstable();
-            out.push_str(n.tag());
-            out.push_str(&["[", &names.join(","), "]"].concat());
-            if !n.children().is_empty() {
-                out.push('(');
-                for c in n.children() {
-                    write_structure(c, out);
-                }
-                out.push(')');
+    if let Node::Text { text } = n {
+        out.push('T');
+        out.push_str(&text.encode_utf16().count().to_string());
+    } else {
+        let mut names = n.attr_names();
+        names.sort_unstable();
+        out.push_str(n.tag());
+        out.push_str(&["[", &names.join(","), "]"].concat());
+        if !n.children().is_empty() {
+            out.push('(');
+            for c in n.children() {
+                write_structure(c, out);
             }
-            out.push(';');
+            out.push(')');
         }
+        out.push(';');
     }
 }
 
-/// All text of the tree in document order, each run followed by U+0001, as JSword's dump does.
+/// All text of the tree in document order, each run followed by U+0001, as `JSword`'s dump does.
+#[must_use]
 pub fn text_runs(nodes: &[Node]) -> String {
     fn go(n: &Node, out: &mut String) {
         match n {
@@ -750,11 +753,14 @@ pub fn text_runs(nodes: &[Node]) -> String {
         }
     }
     let mut out = String::new();
-    nodes.iter().for_each(|n| go(n, &mut out));
+    for n in nodes {
+        go(n, &mut out);
+    }
     out
 }
 
 /// Counts of words, words with Strong's numbers and words with morphology, as in the Java dump.
+#[must_use]
 pub fn word_counts(nodes: &[Node]) -> (usize, usize, usize) {
     fn go(n: &Node, c: &mut (usize, usize, usize)) {
         if let Node::Word(w) = n {
@@ -769,11 +775,14 @@ pub fn word_counts(nodes: &[Node]) -> (usize, usize, usize) {
         n.children().iter().for_each(|k| go(k, c));
     }
     let mut c = (0, 0, 0);
-    nodes.iter().for_each(|n| go(n, &mut c));
+    for n in nodes {
+        go(n, &mut c);
+    }
     c
 }
 
 /// The plain text of the tree: text runs joined, notes left out.
+#[must_use]
 pub fn plain_text(nodes: &[Node]) -> String {
     fn go(n: &Node, out: &mut String) {
         match n {
@@ -783,7 +792,9 @@ pub fn plain_text(nodes: &[Node]) -> String {
         }
     }
     let mut out = String::new();
-    nodes.iter().for_each(|n| go(n, &mut out));
+    for n in nodes {
+        go(n, &mut out);
+    }
     out
 }
 
@@ -859,7 +870,7 @@ mod tests {
     #[test]
     fn plain_text_entry_has_a_break_between_lines() {
         let d = plain_text_document("776  'erets  eh'-rets\nland\n\nsecond < paragraph & more");
-        assert!(d.warnings.is_empty());
+        assert_eq!(d.warnings, []);
         assert_eq!(structure(&d.nodes), "T21lb[];T4lb[];lb[];T25");
         assert_eq!(
             plain_text(&d.nodes),
@@ -871,8 +882,8 @@ mod tests {
 
     #[test]
     fn empty_entries_have_no_nodes() {
-        assert!(plain_text_document("").nodes.is_empty());
-        assert!(parse("").nodes.is_empty());
+        assert_eq!(plain_text_document("").nodes, []);
+        assert_eq!(parse("").nodes, []);
         assert_eq!(structure(&plain_text_document("\n").nodes), "lb[];");
     }
 
@@ -885,7 +896,7 @@ mod tests {
                 text: "In the beginning".into()
             }]
         );
-        assert!(d.warnings.is_empty());
+        assert_eq!(d.warnings, []);
     }
 
     #[test]
@@ -941,7 +952,7 @@ mod tests {
             (a.indent, a.sid.as_deref(), a.eid.as_deref()),
             (Some(2), Some("gen1"), None)
         );
-        assert!(a.children.is_empty());
+        assert_eq!(a.children, []);
         let Node::Line(b) = &d.nodes[2] else { panic!() };
         assert_eq!(b.eid.as_deref(), Some("gen1"));
     }
@@ -951,7 +962,7 @@ mod tests {
         let d = parse(
             r#"<title level="2" type="x-h">Beatitudes</title><q who="Jesus" marker="">Blessed</q><note type="study" n="a">see <reference osisRef="Gen.1.1">Gen 1:1</reference></note>"#,
         );
-        assert!(d.warnings.is_empty());
+        assert_eq!(d.warnings, []);
         assert!(
             matches!(&d.nodes[0], Node::Heading(h) if h.level == Some(2) && h.kind.as_deref() == Some("x-h"))
         );

@@ -1,6 +1,6 @@
 //! Passages: normalised sets of verses from one versification.
 //!
-//! JSword has several passage classes (bitwise, ranged, distinct, rocket) with one contract. This is that
+//! `JSword` has several passage classes (bitwise, ranged, distinct, rocket) with one contract. This is that
 //! contract as one type: a sorted list of disjoint, non-adjacent ranges of ordinals.
 
 use crate::error::{Error, Result};
@@ -35,6 +35,7 @@ fn same_system(a: &Passage, b: &Passage) -> Result<()> {
 }
 
 impl Passage {
+    #[must_use]
     pub fn empty(v11n: &'static Versification) -> Passage {
         Passage {
             v11n,
@@ -42,7 +43,7 @@ impl Passage {
         }
     }
 
-    /// Parse a reference list such as `John 3:16-18; Rom 1`. Like JSword, a failed first attempt is retried
+    /// Parse a reference list such as `John 3:16-18; Rom 1`. Like `JSword`, a failed first attempt is retried
     /// with run-together numbers separated, and then with spaces read as `;` (OSIS style).
     pub fn parse(v11n: &'static Versification, text: &str) -> Result<Passage> {
         let attempt = |t: &str| parse_list(v11n, t);
@@ -56,7 +57,7 @@ impl Passage {
         Ok(p)
     }
 
-    /// Like [`Passage::parse`] for a reference written inside the text of a verse, as JSword reads
+    /// Like [`Passage::parse`] for a reference written inside the text of a verse, as `JSword` reads
     /// it with that verse as the basis: `15` is a verse of its chapter and `8:22` a chapter and
     /// verse of its book.
     pub fn parse_from(
@@ -86,6 +87,7 @@ impl Passage {
         p
     }
 
+    #[must_use]
     pub fn versification(&self) -> &'static Versification {
         self.v11n
     }
@@ -127,10 +129,12 @@ impl Passage {
         Ok(())
     }
 
+    #[must_use]
     pub fn contains(&self, key: &VerseKey) -> bool {
         key.versification().name == self.v11n.name && self.contains_ordinal(key.ordinal())
     }
 
+    #[must_use]
     pub fn contains_ordinal(&self, ordinal: u32) -> bool {
         self.ranges
             .binary_search_by(|&(s, e)| {
@@ -145,15 +149,18 @@ impl Passage {
             .is_ok()
     }
 
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.ranges.is_empty()
     }
 
+    #[must_use]
     pub fn count_verses(&self) -> u32 {
         self.ranges.iter().map(|(s, e)| e - s + 1).sum()
     }
 
     /// The ranges as inclusive ordinal pairs, in canonical order.
+    #[must_use]
     pub fn ranges(&self) -> &[(u32, u32)] {
         &self.ranges
     }
@@ -223,7 +230,8 @@ impl Passage {
         Ok(out)
     }
 
-    /// The reference text JSword prints (`John 3:16-18, Romans 1`). Empty passage gives empty text.
+    /// The reference text `JSword` prints (`John 3:16-18, Romans 1`). Empty passage gives empty text.
+    #[must_use]
     pub fn name(&self) -> String {
         let mut out = String::new();
         let mut current = None;
@@ -239,11 +247,12 @@ impl Passage {
     }
 
     /// OSIS `osisRef` text (`John.3.16-John.3.18 Rom.1`).
+    #[must_use]
     pub fn osis_ref(&self) -> String {
         self.osis_ref_of(&self.ranges)
     }
 
-    /// [`Passage::osis_ref`] as JSword writes a reference list it has read, such as a commentary's:
+    /// [`Passage::osis_ref`] as `JSword` writes a reference list it has read, such as a commentary's:
     /// one range across the end of a chapter or book.
     pub(crate) fn joined_osis_ref(&self) -> String {
         self.osis_ref_of(&self.joined())

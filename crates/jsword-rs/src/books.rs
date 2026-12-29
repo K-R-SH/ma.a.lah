@@ -1,4 +1,4 @@
-//! Books of the Bible and their English names, as in JSword's `BibleBook` and `BibleNames`.
+//! Books of the Bible and their English names, as in `JSword`'s `BibleBook` and `BibleNames`.
 //!
 //! Only English names are built in for now. Other languages are a later change (the spec
 //! lists reference parsing in other languages as out of scope for M1).
@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-/// OSIS id and "short book" flag (a book of one chapter), in JSword's `BibleBook` order.
+/// OSIS id and "short book" flag (a book of one chapter), in `JSword`'s `BibleBook` order.
 pub const BOOKS: &[(&str, bool)] = &[
     ("Intro.Bible", false),
     ("Intro.OT", false),
@@ -143,7 +143,8 @@ pub const BOOKS: &[(&str, bool)] = &[
 
 static NAMES: &str = include_str!("../data/BibleNames.properties");
 
-/// JSword's `BookName.normalize`: drop dots and spaces, lower case.
+/// `JSword`'s `BookName.normalize`: drop dots and spaces, lower case.
+#[must_use]
 pub fn normalize(s: &str) -> String {
     s.chars()
         .filter(|c| *c != '.' && *c != ' ')
@@ -152,10 +153,15 @@ pub fn normalize(s: &str) -> String {
 }
 
 /// The table's own copy of an OSIS id, so positions can hold `&'static str`.
+///
+/// # Panics
+///
+/// When `osis` is not in [`BOOKS`]. Callers pass an id they have found there.
 #[expect(
     clippy::expect_used,
     reason = "an id the caller has already found in the table"
 )]
+#[must_use]
 pub fn static_osis(osis: &str) -> &'static str {
     BOOKS
         .iter()
@@ -164,11 +170,13 @@ pub fn static_osis(osis: &str) -> &'static str {
         .expect("book in the table")
 }
 
+#[must_use]
 pub fn is_short_book(osis: &str) -> bool {
     BOOKS.iter().any(|(o, s)| *o == osis && *s)
 }
 
-/// Canonical OSIS id for text such as `john`, `1 Cor`, or `Intro.OT` (JSword's `BibleBook.fromOSIS`).
+/// Canonical OSIS id for text such as `john`, `1 Cor`, or `Intro.OT` (`JSword`'s `BibleBook.fromOSIS`).
+#[must_use]
 pub fn from_osis(s: &str) -> Option<&'static str> {
     let n = normalize(s);
     BOOKS
@@ -187,7 +195,7 @@ struct BookName {
 }
 
 impl BookName {
-    /// JSword's `BookName.match`, used for fuzzy lookups.
+    /// `JSword`'s `BookName.match`, used for fuzzy lookups.
     fn fuzzy(&self, n: &str) -> bool {
         for a in &self.alt {
             if a.starts_with(n) || n.starts_with(a.as_str()) {
@@ -203,10 +211,10 @@ impl BookName {
 }
 
 struct Names {
-    /// In JSword's order: New Testament, Old Testament, then the rest.
+    /// In `JSword`'s order: New Testament, Old Testament, then the rest.
     ordered: Vec<BookName>,
     by_osis: HashMap<&'static str, usize>,
-    /// Exact lookup tables in JSword's search order: (full, short, alt) for NT, OT, then the rest.
+    /// Exact lookup tables in `JSword`'s search order: (full, short, alt) for NT, OT, then the rest.
     groups: Vec<[HashMap<String, usize>; 3]>,
 }
 
@@ -238,9 +246,7 @@ fn names() -> &'static Names {
                 .position(|(b, _)| *b == o)
                 .expect("book in the table")
         };
-        let (intro_ot, intro_nt) = (idx("Intro.OT"), idx("Intro.NT"));
         let (matt, rev, gen, mal) = (idx("Matt"), idx("Rev"), idx("Gen"), idx("Mal"));
-        let _ = (intro_ot, intro_nt);
         let mut order: Vec<usize> = (matt..=rev).collect();
         order.extend(gen..=mal);
         order.extend([idx("Intro.Bible"), idx("Intro.OT"), idx("Intro.NT")]);
@@ -257,14 +263,9 @@ fn names() -> &'static Names {
                 .cloned()
                 .unwrap_or_default();
             if short.is_empty() {
-                short = full.clone();
+                short.clone_from(&full);
             }
-            let alt_raw = normalize(
-                props
-                    .get(&format!("{osis}.Alt"))
-                    .map(String::as_str)
-                    .unwrap_or(""),
-            );
+            let alt_raw = normalize(props.get(&format!("{osis}.Alt")).map_or("", String::as_str));
             let alt = java_split_comma(&alt_raw);
             by_osis.insert(osis, ordered.len());
             ordered.push(BookName {
@@ -305,7 +306,7 @@ fn names() -> &'static Names {
     })
 }
 
-/// JSword's `StringUtil.split(str, ',')`: empty parts are dropped; one part gives the whole string.
+/// `JSword`'s `StringUtil.split(str, ',')`: empty parts are dropped; one part gives the whole string.
 fn java_split_comma(s: &str) -> Vec<String> {
     if s.is_empty() {
         return Vec::new();
@@ -345,7 +346,8 @@ pub fn find_book(find: &str) -> Option<&'static str> {
         .or_else(|| lookup(find, true))
 }
 
-/// The name JSword prints by default (the full English name), for example `Genesis`.
+/// The name `JSword` prints by default (the full English name), for example `Genesis`.
+#[must_use]
 pub fn preferred_name(osis: &str) -> &'static str {
     let n = names();
     n.by_osis
@@ -354,6 +356,7 @@ pub fn preferred_name(osis: &str) -> &'static str {
         .map_or("", |b| b.long.as_str())
 }
 
+#[must_use]
 pub fn short_name(osis: &str) -> &'static str {
     let n = names();
     n.by_osis

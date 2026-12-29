@@ -1,5 +1,5 @@
 //! Reading SWORD module data: raw and compressed Bibles and commentaries, raw and
-//! compressed dictionaries. A port of JSword's `RawBackend`, `ZVerseBackend`,
+//! compressed dictionaries. A port of `JSword`'s `RawBackend`, `ZVerseBackend`,
 //! `ZVerse4Backend`, `RawLDBackend` and `ZLDBackend`.
 //!
 //! All files are read through [`Storage`]. Text comes back as decoded `String`s (see
@@ -18,11 +18,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 #[derive(Debug, Clone, Copy)]
 enum Kind {
-    /// RawText, RawCom, RawCom4, HREFCom: `ot`/`nt` data with `.vss` index.
+    /// `RawText`, `RawCom`, `RawCom4`, `HREFCom`: `ot`/`nt` data with `.vss` index.
     Raw { datasize: usize },
     /// zText, zCom (and the 4-byte variants): block files `ot.bz[svz]`.
     ZVerse { block: char, wide: bool },
-    /// RawLD, RawLD4: `.idx` and `.dat`.
+    /// `RawLD`, `RawLD4`: `.idx` and `.dat`.
     RawLd { datasize: usize },
     /// zLD: `.idx`, `.dat`, `.zdx`, `.zdt`.
     ZLd,
@@ -45,7 +45,7 @@ impl Markup {
     }
 }
 
-/// A source type that means plain text. A module with none is plain text, as in JSword.
+/// A source type that means plain text. A module with none is plain text, as in `JSword`.
 fn is_plain_text(source: &str) -> bool {
     source.is_empty()
         || source.eq_ignore_ascii_case("Plain")
@@ -55,6 +55,7 @@ fn is_plain_text(source: &str) -> bool {
 /// Why a module with this configuration could not be read, judged from its conf file alone, so a
 /// module can be judged before it is downloaded. It states the same limits [`Module::open`] and the
 /// readers enforce, and changes with them.
+#[must_use]
 pub fn unreadable(conf: &Conf) -> Option<Unreadable> {
     if conf.is_locked() {
         return Some(Unreadable::NeedsKey);
@@ -130,7 +131,7 @@ impl std::fmt::Debug for Module {
         f.debug_struct("Module")
             .field("id", &self.conf.initials)
             .field("kind", &self.kind)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -140,7 +141,7 @@ fn le32(d: &[u8], at: usize) -> u32 {
 }
 
 fn le16(d: &[u8], at: usize) -> u32 {
-    bytes(d, at).map_or(0, u16::from_le_bytes) as u32
+    u32::from(bytes(d, at).map_or(0, u16::from_le_bytes))
 }
 
 fn bytes<const N: usize>(d: &[u8], at: usize) -> Option<[u8; N]> {
@@ -151,7 +152,7 @@ impl Module {
     /// Open a module found by [`crate::module::discover`].
     ///
     /// Fails when the module's driver is not supported, or when its data folder or files are missing
-    /// (JSword does not offer such a module either).
+    /// (`JSword` does not offer such a module either).
     pub fn open(storage: Arc<dyn Storage>, info: &ModuleInfo) -> Result<Module> {
         let conf = info.conf.clone();
         let id = conf.initials.clone();
@@ -273,7 +274,7 @@ impl Module {
     pub fn read_ordinal_bytes(&self, ordinal: u32) -> Result<Vec<u8>> {
         self.check_key()?;
         let testament = self.v11n.testament(ordinal);
-        let t_ord = self.v11n.testament_ordinal(ordinal) as u64;
+        let t_ord = u64::from(self.v11n.testament_ordinal(ordinal));
         match self.kind {
             Kind::Raw { datasize } => self.raw_entry(testament, t_ord, datasize),
             Kind::ZVerse { block, wide } => self.z_entry(testament, t_ord, block, wide),
@@ -303,7 +304,7 @@ impl Module {
 
     /// The verse as a document tree. OSIS markup is parsed, and a module with no source type,
     /// `Plain` or `Plaintext` is plain text, one text node per line with a line break between lines.
-    /// ThML is parsed by [`crate::thml`], with this verse as the start of its references. GBF
+    /// `ThML` is parsed by [`crate::thml`], with this verse as the start of its references. GBF
     /// modules give [`Error::Unsupported`].
     pub fn read_verse_doc(
         &self,
@@ -361,7 +362,7 @@ impl Module {
         if rec.len() < entrysize {
             return Ok(Vec::new());
         }
-        let offset = le32(&rec, 0) as u64;
+        let offset = u64::from(le32(&rec, 0));
         let size = if datasize == 2 {
             le16(&rec, 4)
         } else {
@@ -402,7 +403,7 @@ impl Module {
         if rec.len() < idx_size {
             return Ok(Vec::new());
         }
-        let block_num = le32(&rec, 0) as u64;
+        let block_num = u64::from(le32(&rec, 0));
         let verse_start = le32(&rec, 4) as usize;
         let verse_size = if wide { le32(&rec, 8) } else { le16(&rec, 8) } as usize;
 
@@ -415,7 +416,7 @@ impl Module {
                 return Ok(Vec::new());
             }
             let (block_start, block_size, unc_size) = (
-                le32(&c, 0) as u64,
+                u64::from(le32(&c, 0)),
                 le32(&c, 4) as usize,
                 le32(&c, 8) as usize,
             );
@@ -454,7 +455,7 @@ impl Module {
         Ok(entry.to_vec())
     }
 
-    /// Ordinals of every entry the module has text for, in order (JSword's `getGlobalKeyList`).
+    /// Ordinals of every entry the module has text for, in order (`JSword`'s `getGlobalKeyList`).
     pub fn entry_ordinals(&self) -> Result<Vec<u32>> {
         let mut set = BTreeSet::new();
         for testament in [Testament::Old, Testament::New] {
@@ -474,7 +475,10 @@ impl Module {
                     let temp = self.read_range(&idx_file, 0, entry * max_index)?;
                     for (n, rec) in temp.chunks_exact(entry).enumerate() {
                         if rec.get(8..10).is_some_and(|size| size != [0, 0]) {
-                            set.insert(self.v11n.ordinal_from_testament(testament, n as u32));
+                            set.insert(self.v11n.ordinal_from_testament(
+                                testament,
+                                u32::try_from(n).unwrap_or(u32::MAX),
+                            ));
                         }
                     }
                 }
@@ -488,7 +492,10 @@ impl Module {
                     let temp = self.read_range(&idx, 0, entry * max_index)?;
                     for (n, rec) in temp.chunks_exact(entry).enumerate() {
                         if rec.iter().skip(4).take(datasize).any(|&b| b != 0) {
-                            set.insert(self.v11n.ordinal_from_testament(testament, n as u32));
+                            set.insert(self.v11n.ordinal_from_testament(
+                                testament,
+                                u32::try_from(n).unwrap_or(u32::MAX),
+                            ));
                         }
                     }
                 }
@@ -532,7 +539,7 @@ impl Module {
             .storage
             .len(&idx)
             .map_err(|e| Error::data(self.id(), &idx, format!("cannot read: {e}")))?;
-        Ok(len as usize / self.ld_entrysize())
+        Ok(usize::try_from(len).unwrap_or(usize::MAX) / self.ld_entrysize())
     }
 
     fn ld_index(&self, entry: usize) -> Result<(u32, u32)> {
@@ -558,7 +565,7 @@ impl Module {
     fn ld_raw_record(&self, entry: usize) -> Result<Vec<u8>> {
         let (off, size) = self.ld_index(entry)?;
         let dat = self.path(".dat");
-        let data = self.read_range(&dat, off as u64, size as usize)?;
+        let data = self.read_range(&dat, u64::from(off), size as usize)?;
         if data.len() < size as usize {
             return Err(Error::data(
                 self.id(),
@@ -611,7 +618,7 @@ impl Module {
         }
     }
 
-    /// JSword's `external2internal`: the key as the index spells it.
+    /// `JSword`'s `external2internal`: the key as the index spells it.
     fn external2internal(&self, external: &str, pattern: &str) -> String {
         if self.is_devotion() {
             // JSword parses a date here. Keys of the form MM.DD are used as given.
@@ -620,17 +627,16 @@ impl Module {
         let greek = self.has_feature("GreekDef");
         let hebrew = self.has_feature("HebrewDef");
         if greek || hebrew {
-            let Some((ty, number, _digits_len)) = strongs_split(external) else {
+            let Some((ty, number, _)) = strongs_split(external) else {
                 return external.to_uppercase();
             };
-            let _ = _digits_len;
             let last = external.chars().next_back().unwrap_or(ty);
             let trailing = last.is_alphabetic();
             let naslex = self.conf.initials.eq_ignore_ascii_case("naslex");
             let mut buf = String::new();
             if greek && hebrew {
                 buf.push(ty.to_ascii_uppercase());
-                buf.push_str(&format!("{number:04}"));
+                buf.extend([format!("{number:04}")]);
                 if trailing && naslex {
                     buf.extend(last.to_uppercase());
                 }
@@ -639,9 +645,9 @@ impl Module {
             if let Some((_, _, plen)) = strongs_split(pattern) {
                 buf.push(ty.to_ascii_uppercase());
                 if plen == 4 {
-                    buf.push_str(&format!("{number:04}"));
+                    buf.extend([format!("{number:04}")]);
                 } else {
-                    buf.push_str(&format!("{number:05}"));
+                    buf.extend([format!("{number:05}")]);
                 }
                 if trailing && naslex {
                     buf.extend(last.to_uppercase());
@@ -653,9 +659,9 @@ impl Module {
         external.to_uppercase()
     }
 
-    /// JSword's binary search. Returns the index, or a negative number when not found.
+    /// `JSword`'s binary search. Returns the index, or a negative number when not found.
     fn ld_search(&self, key: &str) -> Result<i64> {
-        let total = self.cardinality()? as i64;
+        let total = i64::try_from(self.cardinality()?).unwrap_or(i64::MAX);
         if total == 0 {
             return Ok(-1);
         }
@@ -663,7 +669,8 @@ impl Module {
         let mut found = -1i64;
         while high - low > 1 {
             let mid = (low + high) >> 1;
-            let entry_key = self.ld_key_of(&self.ld_raw_record(mid.unsigned_abs() as usize)?);
+            let entry_key =
+                self.ld_key_of(&self.ld_raw_record(usize::try_from(mid).unwrap_or_default())?);
             let wanted = self.normalize_for_search(&self.external2internal(key, &entry_key));
             match java_cmp(&entry_key, &wanted) {
                 std::cmp::Ordering::Less => low = mid,
@@ -684,7 +691,7 @@ impl Module {
         Ok(-(high + 1))
     }
 
-    /// Text of a dictionary entry, decoded and trimmed as JSword does. Link entries are followed.
+    /// Text of a dictionary entry, decoded and trimmed as `JSword` does. Link entries are followed.
     pub fn read_entry(&self, key: &str) -> Result<String> {
         self.require_ld()?;
         self.read_entry_inner(key, 0)
@@ -726,7 +733,7 @@ impl Module {
         if pos < 0 {
             return Err(not_found());
         }
-        let raw = self.ld_raw_record(pos.unsigned_abs() as usize)?;
+        let raw = self.ld_raw_record(usize::try_from(pos).unwrap_or_default())?;
         let data = match self.kind {
             Kind::ZLd => self.zld_entry(&raw)?,
             _ => raw,
@@ -748,7 +755,7 @@ impl Module {
                 return self.read_entry_inner(java_trim(&target), depth + 1);
             }
         }
-        let text_start = key_end.map(|k| k + 1).unwrap_or(0);
+        let text_start = key_end.map_or(0, |k| k + 1);
         // JSword: keyEnd == -1 gives textStart 0
         let text = data.get(text_start..).unwrap_or_default();
         Ok(java_trim(&decode(text, self.charset)).to_string())
@@ -762,7 +769,7 @@ impl Module {
         if ke + 9 > raw.len() {
             return Ok(Vec::new());
         }
-        let block_num = le32(raw, ke + 1) as u64;
+        let block_num = u64::from(le32(raw, ke + 1));
         let block_entry = le32(raw, ke + 5) as usize;
         let (zdx, zdt) = (self.path(".zdx"), self.path(".zdt"));
         let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
@@ -771,7 +778,7 @@ impl Module {
             if t.len() < 8 {
                 return Ok(Vec::new());
             }
-            let (start, size) = (le32(&t, 0) as u64, le32(&t, 4) as usize);
+            let (start, size) = (u64::from(le32(&t, 0)), le32(&t, 4) as usize);
             let data = self.read_range(&zdt, start, size)?;
             if data.len() < size {
                 return Err(Error::data(
@@ -852,7 +859,7 @@ fn strongs_split(s: &str) -> Option<(char, u64, usize)> {
     let (number, tail) = rest.split_at_checked(digits)?;
     let ok = matches!(
         tail.as_bytes(),
-        [] | [b'a'..=b'z'] | [b'!'] | [b'!', b'a'..=b'z']
+        [] | [b'a'..=b'z' | b'!'] | [b'!', b'a'..=b'z']
     );
     if !ok {
         return None;

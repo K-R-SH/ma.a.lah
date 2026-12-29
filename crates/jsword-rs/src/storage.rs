@@ -62,7 +62,7 @@ impl Storage for FsStorage {
             return Ok(Vec::new());
         }
         f.seek(SeekFrom::Start(offset))?;
-        let want = len.min((size - offset) as usize);
+        let want = len.min(usize::try_from(size - offset).unwrap_or(usize::MAX));
         let mut buf = vec![0u8; want];
         f.read_exact(&mut buf)?;
         Ok(buf)
@@ -82,9 +82,7 @@ impl Storage for FsStorage {
     }
 
     fn exists(&self, path: &str) -> bool {
-        self.resolve(path)
-            .map(|p| Path::new(&p).exists())
-            .unwrap_or(false)
+        self.resolve(path).is_ok_and(|p| Path::new(&p).exists())
     }
 }
 
@@ -95,6 +93,7 @@ pub struct MemStorage {
 }
 
 impl MemStorage {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -148,7 +147,7 @@ impl Storage for MemStorage {
 
     fn read_range(&self, path: &str, offset: u64, len: usize) -> io::Result<Vec<u8>> {
         let f = self.files.get(&norm(path)).ok_or_else(|| not_found(path))?;
-        let start = (offset as usize).min(f.len());
+        let start = usize::try_from(offset).map_or(f.len(), |o| o.min(f.len()));
         let end = start.saturating_add(len).min(f.len());
         Ok(f.get(start..end).unwrap_or_default().to_vec())
     }

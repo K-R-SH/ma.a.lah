@@ -83,15 +83,14 @@ impl Shared {
     /// Where the index of the module's present files belongs, and their digest.
     fn place(&self, module: &str) -> Result<(PathBuf, String)> {
         let known = self.state().digests.get(module).cloned();
-        let digest = match known {
-            Some(d) => d,
-            None => {
-                let info = self.info(module)?;
-                let files = bundled::module_files(&self.modules, &info.conf_path, &info.conf)?;
-                let d = bundled::digest(&self.modules, &files)?;
-                self.state().digests.insert(module.to_owned(), d.clone());
-                d
-            }
+        let digest = if let Some(d) = known {
+            d
+        } else {
+            let info = self.info(module)?;
+            let files = bundled::module_files(&self.modules, &info.conf_path, &info.conf)?;
+            let d = bundled::digest(&self.modules, &files)?;
+            self.state().digests.insert(module.to_owned(), d.clone());
+            d
         };
         Ok((
             self.indexes.join(module).join(index::dir_name(&digest)),
@@ -196,6 +195,7 @@ pub struct Search {
 
 impl Search {
     /// `modules` is the library's folder; the indexes are kept under `indexes`.
+    #[must_use]
     pub fn new(modules: PathBuf, indexes: PathBuf) -> Search {
         let shared = Arc::new(Shared {
             modules,

@@ -1,13 +1,13 @@
 //! SWORD module configuration (`mods.d/*.conf`) parsing.
 //!
-//! Follows Java JSword's `ConfigEntryTable` and `ConfigEntryType`: keys are
+//! Follows Java `JSword`'s `ConfigEntryTable` and `ConfigEntryType`: keys are
 //! case-sensitive, a few keys repeat (`Feature`, `GlobalOptionFilter`, `History_x.y`,
 //! `Obsoletes`), only some keys allow values continued over several lines, unknown
 //! keys are kept as extras, and values from a fixed list are normalised to the listed
-//! spelling. Values that JSword would drop are dropped here too, and a warning is
+//! spelling. Values that `JSword` would drop are dropped here too, and a warning is
 //! recorded instead of a log line.
 //!
-//! Decoding: JSword reads every conf file as UTF-8 and replaces invalid bytes. This
+//! Decoding: `JSword` reads every conf file as UTF-8 and replaces invalid bytes. This
 //! port does the same (the documented fallback), and records a warning, so a module
 //! is never skipped because of one stray Latin-1 byte.
 
@@ -343,7 +343,7 @@ fn spec_for(key: &str) -> Option<&'static KeySpec> {
     KEYS.iter().find(|s| s.name == key)
 }
 
-/// Names of the versification systems JSword knows. A conf naming another one gets `KJV`.
+/// Names of the versification systems `JSword` knows. A conf naming another one gets `KJV`.
 pub const KNOWN_VERSIFICATIONS: &[&str] = &[
     "Calvin",
     "Catholic",
@@ -385,6 +385,7 @@ pub enum BookType {
 }
 
 impl BookType {
+    #[must_use]
     pub fn from_name(name: &str) -> Option<BookType> {
         Some(match name.to_ascii_lowercase().as_str() {
             "rawtext" => BookType::RawText,
@@ -404,7 +405,8 @@ impl BookType {
         })
     }
 
-    /// The category JSword gives this driver (`BookCategory` name).
+    /// The category `JSword` gives this driver (`BookCategory` name).
+    #[must_use]
     pub fn category(self) -> &'static str {
         match self {
             BookType::RawText | BookType::ZText | BookType::ZText4 => "Biblical Texts",
@@ -435,11 +437,11 @@ pub struct Conf {
     pub initials: String,
     known: BTreeMap<&'static str, Entry>,
     extras: BTreeMap<String, Vec<String>>,
-    /// Problems found while parsing (JSword logs these).
+    /// Problems found while parsing (`JSword` logs these).
     pub warnings: Vec<String>,
     /// The `Versification` the file names when it is not a known one; KJV is used instead.
     pub unknown_versification: Option<String>,
-    /// False when JSword would not offer the module (no ModDrv, or an unknown driver).
+    /// False when `JSword` would not offer the module (no `ModDrv`, or an unknown driver).
     pub supported: bool,
     pub book_type: Option<BookType>,
     /// Category was "Cults / Unorthodox / Questionable Material".
@@ -525,7 +527,8 @@ fn all_digits(s: &str, n: usize) -> bool {
 
 fn valid_sword_date(v: &str) -> bool {
     let p: Vec<&str> = v.split('-').collect();
-    matches!(p.as_slice(), [y, m, d] if all_digits(y, 4) && all_digits(m, 2) && all_digits(d, 2))
+    matches!(p.as_slice(), [year, month, day]
+        if all_digits(year, 4) && all_digits(month, 2) && all_digits(day, 2))
 }
 
 fn valid_copyright_date(v: &str) -> bool {
@@ -585,17 +588,17 @@ fn valid_copyright_date(v: &str) -> bool {
 
 impl Conf {
     /// Parse a conf file. `internal` is the file name without `.conf`.
-    /// `root_config` is true for a module's own conf (adjusts DataPath, Lang, category).
+    /// `root_config` is true for a module's own conf (adjusts `DataPath`, Lang, category).
+    #[must_use]
     pub fn parse(internal: &str, bytes: &[u8]) -> Conf {
         let mut warnings = Vec::new();
-        let text = match std::str::from_utf8(bytes) {
-            Ok(t) => std::borrow::Cow::Borrowed(t),
-            Err(_) => {
-                warnings.push(format!(
-                    "{internal}: configuration is not valid UTF-8; invalid bytes replaced with U+FFFD (as Java JSword does)"
-                ));
-                String::from_utf8_lossy(bytes)
-            }
+        let text = if let Ok(t) = std::str::from_utf8(bytes) {
+            std::borrow::Cow::Borrowed(t)
+        } else {
+            warnings.push(format!(
+                "{internal}: configuration is not valid UTF-8; invalid bytes replaced with U+FFFD (as Java JSword does)"
+            ));
+            String::from_utf8_lossy(bytes)
         };
         let mut conf = Conf {
             internal: internal.to_string(),
@@ -622,6 +625,10 @@ impl Conf {
         conf
     }
 
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "every caller builds the message to hand it over"
+    )]
     fn warn(&mut self, m: String) {
         let internal = &self.internal;
         self.warnings.push(format!("{internal}: {m}"));
@@ -635,12 +642,11 @@ impl Conf {
                 break;
             }
         }
-        let initials = match initials {
-            Some(i) => i,
-            None => {
-                self.warn("malformed conf file: no initials found, using the file name".into());
-                self.internal.clone()
-            }
+        let initials = if let Some(i) = initials {
+            i
+        } else {
+            self.warn("malformed conf file: no initials found, using the file name".into());
+            self.internal.clone()
         };
         self.initials = initials;
     }
@@ -676,7 +682,7 @@ impl Conf {
                     target_known = true;
                 }
             }
-            let allows_cont = spec.map(|s| s.continuation).unwrap_or(true);
+            let allows_cont = spec.is_none_or(|s| s.continuation);
             let mut buf = String::from(value);
             self.get_continuation(r, key, allows_cont, &mut buf);
 
@@ -716,15 +722,15 @@ impl Conf {
                     "line without previous continuation for {key}: {line}"
                 ));
             }
-            if !allows {
-                self.warn(format!(
-                    "ignoring unexpected additional line for {key}: {line}"
-                ));
-            } else {
+            if allows {
                 if expected {
                     buf.push('\n');
                 }
                 buf.push_str(&line);
+            } else {
+                self.warn(format!(
+                    "ignoring unexpected additional line for {key}: {line}"
+                ));
             }
         }
     }
@@ -827,12 +833,11 @@ impl Conf {
     }
 
     fn adjust_language(&mut self) {
-        let mut lang = match self.known.get("Lang").and_then(|e| e.value.clone()) {
-            Some(l) => l,
-            None => {
-                self.warn("setting default lang: assuming Lang=en".into());
-                "en".to_string()
-            }
+        let mut lang = if let Some(l) = self.known.get("Lang").and_then(|e| e.value.clone()) {
+            l
+        } else {
+            self.warn("setting default lang: assuming Lang=en".into());
+            "en".to_string()
         };
         self.set("Lang", lang.clone());
         let from = self.known.get("GlossaryFrom").and_then(|e| e.value.clone());
@@ -884,8 +889,7 @@ impl Conf {
         if self
             .known
             .get("Description")
-            .map(|e| e.value.is_none())
-            .unwrap_or(true)
+            .is_none_or(|e| e.value.is_none())
         {
             self.warn("malformed conf file: no Description found, using the file name".into());
             let i = self.internal.clone();
@@ -897,6 +901,7 @@ impl Conf {
 
     /// The single value of a known key (or its default). `None` if the key has no value and no default.
     /// For repeated keys use [`Conf::get_all`].
+    #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
         let spec = KEYS.iter().find(|s| s.name == key)?;
         if key == "Initials" {
@@ -908,7 +913,7 @@ impl Conf {
         }
     }
 
-    /// The value JSword's `getProperty(String)` returns: lists joined with a newline, defaults filled
+    /// The value `JSword`'s `getProperty(String)` returns: lists joined with a newline, defaults filled
     /// in for keys that were seen, extras included. `None` if the key is not held.
     pub fn property(&self, key: &str) -> Option<String> {
         if key == "Initials" {
@@ -931,6 +936,7 @@ impl Conf {
     }
 
     /// Names of every property [`Conf::property`] holds, sorted.
+    #[must_use]
     pub fn property_keys(&self) -> Vec<String> {
         let mut keys: Vec<String> = vec!["Initials".to_string()];
         for k in self.known.keys() {
@@ -947,6 +953,7 @@ impl Conf {
     }
 
     /// All values of a repeated key, in file order. Empty if absent.
+    #[must_use]
     pub fn get_all(&self, key: &str) -> &[String] {
         self.known
             .get(key)
@@ -955,16 +962,17 @@ impl Conf {
     }
 
     /// Whether the key appears in the file (with a kept value).
+    #[must_use]
     pub fn has(&self, key: &str) -> bool {
         self.known
             .get(key)
-            .map(|e| e.value.is_some() || e.values.is_some())
-            .unwrap_or(false)
+            .is_some_and(|e| e.value.is_some() || e.values.is_some())
     }
 
-    /// A key JSword does not use. Values in file order (a repeated extra key keeps only its last line).
+    /// A key `JSword` does not use. Values in file order (a repeated extra key keeps only its last line).
+    #[must_use]
     pub fn extra(&self, key: &str) -> Option<&[String]> {
-        self.extras.get(key).map(|v| v.as_slice())
+        self.extras.get(key).map(std::vec::Vec::as_slice)
     }
 
     pub fn extras(&self) -> impl Iterator<Item = (&str, &[String])> {
@@ -972,28 +980,32 @@ impl Conf {
     }
 
     /// `CipherKey` is present: the module is enciphered.
+    #[must_use]
     pub fn is_enciphered(&self) -> bool {
         self.known.contains_key("CipherKey")
     }
 
     /// `CipherKey` is present but empty: locked, and no key was supplied.
+    #[must_use]
     pub fn is_locked(&self) -> bool {
         self.known
             .get("CipherKey")
-            .map(|e| e.value.as_deref().unwrap_or("").is_empty())
-            .unwrap_or(false)
+            .is_some_and(|e| e.value.as_deref().unwrap_or("").is_empty())
     }
 
+    #[must_use]
     pub fn cipher_key(&self) -> Option<&str> {
         self.known.get("CipherKey").and_then(|e| e.value.as_deref())
     }
 
-    /// The module's data path with the leading `./` removed (JSword's adjusted DataPath).
+    /// The module's data path with the leading `./` removed (`JSword`'s adjusted `DataPath`).
+    #[must_use]
     pub fn data_path(&self) -> &str {
         self.get("DataPath").unwrap_or("")
     }
 
-    /// Character set used for module data: `WINDOWS-1252` or `UTF-8` (as JSword's `getBookCharset`).
+    /// Character set used for module data: `WINDOWS-1252` or `UTF-8` (as `JSword`'s `getBookCharset`).
+    #[must_use]
     pub fn book_charset(&self) -> &'static str {
         if self.get("Encoding") == Some("UTF-8") {
             "UTF-8"

@@ -170,20 +170,19 @@ impl Repositories {
                 .locked()
                 .origin(&entry.id)
                 .filter(|o| all.iter().any(|r| &r.id == o));
-            let may = match origin {
-                Some(origin) => origin == repository,
-                None => {
-                    let ahead = ahead.get_or_insert_with(|| {
-                        all.iter()
-                            .filter(|r| r.enabled)
-                            .take_while(|r| r.id != repository)
-                            .filter_map(|r| read_saved(&self.saved_list(&r.id)))
-                            .flat_map(|(modules, _)| modules)
-                            .map(|m| m.id().to_ascii_lowercase())
-                            .collect()
-                    });
-                    !ahead.contains(&entry.id.to_ascii_lowercase())
-                }
+            let may = if let Some(origin) = origin {
+                origin == repository
+            } else {
+                let ahead = ahead.get_or_insert_with(|| {
+                    all.iter()
+                        .filter(|r| r.enabled)
+                        .take_while(|r| r.id != repository)
+                        .filter_map(|r| read_saved(&self.saved_list(&r.id)))
+                        .flat_map(|(modules, _)| modules)
+                        .map(|m| m.id().to_ascii_lowercase())
+                        .collect()
+                });
+                !ahead.contains(&entry.id.to_ascii_lowercase())
             };
             if !may {
                 entry.state = CatalogState::Installed;
@@ -264,12 +263,15 @@ impl Repositories {
                     module: module.to_owned(),
                     received,
                     total,
-                })
+                });
             },
         )?;
-        library.install_downloaded(module, &part.0, &|| match cancel.load(Ordering::Relaxed) {
-            true => Err(download::cancelled()),
-            false => Ok(()),
+        library.install_downloaded(module, &part.0, &|| {
+            if cancel.load(Ordering::Relaxed) {
+                Err(download::cancelled())
+            } else {
+                Ok(())
+            }
         })?;
         self.store.locked().set_origin(module, Some(&from.id))
     }

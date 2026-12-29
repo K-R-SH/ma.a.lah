@@ -1,4 +1,6 @@
 #![allow(
+    clippy::case_sensitive_file_extension_comparisons,
+    clippy::format_collect,
     clippy::let_underscore_must_use,
     clippy::unwrap_in_result,
     clippy::unwrap_used,
@@ -218,7 +220,7 @@ fn what_cannot_be_downloaded_is_not_asked_for() {
         .download(&core.library, "crosswire", "Tisch", |_| {})
         .unwrap_err();
     assert_eq!(e.code, ErrorCode::NoticeRequired);
-    assert!(fetch.asked().is_empty());
+    assert_eq!(fetch.asked(), Vec::<String>::new());
 }
 
 /// Serves the list, and a package whose body stops half way until the test lets go.
@@ -298,7 +300,10 @@ fn a_hung_download_can_be_cancelled_and_only_one_runs_at_a_time() {
             assert!(start.elapsed() < Duration::from_secs(10), "part file left");
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert!(core.library.list().unwrap().is_empty());
+        assert_eq!(
+            core.library.list().unwrap(),
+            Vec::<step_core::ModuleSummary>::new()
+        );
     }
 }
 
@@ -342,7 +347,7 @@ fn an_update_replaces_the_module_and_rebuilds_its_index() {
 
     // Removing it then takes the index with it.
     s.core.library.remove("ASV").unwrap();
-    assert!(s.index_folders("ASV").is_empty());
+    assert_eq!(s.index_folders("ASV"), Vec::<String>::new());
 }
 
 #[test]
@@ -388,9 +393,12 @@ fn tisch_with_path(path: &str) -> Vec<u8> {
 
 fn with_path(conf: &str, path: &str) -> String {
     conf.lines()
-        .map(|l| match l.starts_with("DataPath=") {
-            true => format!("DataPath={path}\n"),
-            false => format!("{l}\n"),
+        .map(|l| {
+            if l.starts_with("DataPath=") {
+                format!("DataPath={path}\n")
+            } else {
+                format!("{l}\n")
+            }
         })
         .collect()
 }

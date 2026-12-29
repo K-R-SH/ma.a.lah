@@ -1,6 +1,7 @@
 //! The module library: what is installed, what comes with the app, what may be removed.
 
 use crate::cleanup;
+use crate::count::count;
 use crate::sync::Locked;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -37,6 +38,10 @@ pub struct RemoveBlock {
     pub message: String,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate fact the UI shows"
+)]
 /// One row of the Library screen.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -447,23 +452,20 @@ impl Library {
             ));
         }
         go_on()?;
-        match old_files {
-            Some(old_files) => {
-                self.tell(Change::Removing(id));
-                replace::replace(&self.root, id, &old_files, root, &files)
-            }
-            None => {
-                let accepted = import::Accepted {
-                    id: id.to_owned(),
-                    files,
-                };
-                import::commit(
-                    &self.root,
-                    &[(root.as_path(), &accepted)],
-                    &mut |_| {},
-                    &mut |_| Ok(()),
-                )
-            }
+        if let Some(old_files) = old_files {
+            self.tell(Change::Removing(id));
+            replace::replace(&self.root, id, &old_files, root, &files)
+        } else {
+            let accepted = import::Accepted {
+                id: id.to_owned(),
+                files,
+            };
+            import::commit(
+                &self.root,
+                &[(root.as_path(), &accepted)],
+                &mut |_| {},
+                &mut |_| Ok(()),
+            )
         }
     }
 
@@ -538,8 +540,8 @@ impl Library {
         for (i, m) in todo.iter().enumerate() {
             progress(InstallProgress {
                 module: m.id.clone(),
-                index: i as u32 + 1,
-                total: todo.len() as u32,
+                index: count(i) + 1,
+                total: count(todo.len()),
             });
             match self.install_one(dir, &source_infos, m, &staging) {
                 Ok(()) => done.push(m.id.clone()),

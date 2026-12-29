@@ -392,8 +392,8 @@ fn ranked(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
     let found = searcher
         .search(query, &TopDocs::with_limit(all).order_by_score())
         .map_err(failed)?;
-    let (scores, addresses): (Vec<_>, Vec<_>) = found.into_iter().unzip();
-    let mut scored: Vec<_> = scores
+    let (weights, addresses): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+    let mut scored: Vec<_> = weights
         .into_iter()
         .zip(ordinals(&searcher, addresses)?)
         .collect();
@@ -671,7 +671,7 @@ fn count_carried(
         .filter(|(r, _)| marks.iter().any(|m| m.start < r.end && r.start < m.end))
         .flat_map(|(_, numbers)| numbers.iter().map(|n| n.entry()))
         .collect();
-    here.sort_by_key(|n| n.to_string());
+    here.sort_by_key(std::string::ToString::to_string);
     here.dedup();
     for n in here {
         *carried.entry(n).or_default() += 1;

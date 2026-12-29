@@ -13,6 +13,9 @@ unused_must_use = "deny"
 rust_2018_idioms = { level = "warn", priority = -1 }
 
 [workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Every fallible function returns the crate's own error type, whose variants say what can go wrong.
+missing_errors_doc = "allow"
 expect_used = "warn"
 # Complexity: thresholds are in clippy.toml. CI runs clippy with `-D warnings`, so these fail the build.
 cognitive_complexity = "warn"

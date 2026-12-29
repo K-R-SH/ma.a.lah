@@ -162,15 +162,16 @@ impl Store {
             .map_err(|e| Error::io("create the settings folder", e))?;
         let path = config_dir.join(FILE_NAME);
         let stored = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<Stored>(&bytes) {
-                Ok(s) => s.clean(),
-                Err(_) => {
+            Ok(bytes) => {
+                if let Ok(s) = serde_json::from_slice::<Stored>(&bytes) {
+                    s.clean()
+                } else {
                     let bad = config_dir.join(format!("{FILE_NAME}.bad"));
                     std::fs::rename(&path, bad)
                         .map_err(|e| Error::io("keep the unreadable repository list", e))?;
                     Stored::default()
                 }
-            },
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Stored::default(),
             Err(e) => return Err(Error::io("read the repository list", e)),
         };

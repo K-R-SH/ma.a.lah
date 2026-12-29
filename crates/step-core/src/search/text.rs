@@ -19,6 +19,7 @@ pub struct VerseText {
     pub tagged: Vec<(Range<usize>, Vec<StrongsNumber>)>,
 }
 
+#[must_use]
 pub fn verse_text(doc: &Document) -> VerseText {
     let mut out = VerseText::default();
     walk(&doc.nodes, &mut out);

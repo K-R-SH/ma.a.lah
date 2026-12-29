@@ -138,15 +138,16 @@ impl SettingsStore {
             .map_err(|e| Error::io("create the settings folder", e))?;
         let path = config_dir.join(FILE_NAME);
         let stored = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
-                Ok(Value::Object(o)) => Stored::from_object(&o),
-                _ => {
+            Ok(bytes) => {
+                if let Ok(Value::Object(o)) = serde_json::from_slice::<Value>(&bytes) {
+                    Stored::from_object(&o)
+                } else {
                     let bad = config_dir.join(format!("{FILE_NAME}.bad"));
                     std::fs::rename(&path, &bad)
                         .map_err(|e| Error::io("keep the unreadable settings file", e))?;
                     Stored::default()
                 }
-            },
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Stored::default(),
             Err(e) => return Err(Error::io("read the settings file", e)),
         };

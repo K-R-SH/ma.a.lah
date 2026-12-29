@@ -184,7 +184,7 @@ pub(crate) fn source_from_tei(doc: &Document) -> Source {
     out
 }
 
-/// The Chinese notes in StrongsGreek pronunciations, in the words Strong's dictionary uses, a
+/// The Chinese notes in `StrongsGreek` pronunciations, in the words Strong's dictionary uses, a
 /// longer note before any it contains. A note that begins with a comma is set off by one.
 const CHINESE_NOTES: &[(&str, &str)] = &[
     ("在有气号之前用", ", and (before an aspirate)"),
@@ -235,7 +235,7 @@ fn is_cjk(c: char) -> bool {
     ('\u{3400}'..='\u{9fff}').contains(&c)
 }
 
-/// Some StrongsGreek entries give several forms, explained in Chinese in the pronunciation
+/// Some `StrongsGreek` entries give several forms, explained in Chinese in the pronunciation
 /// (`ek 或 母音前用 ex ex`), and repeat the further forms at the start of the definition
 /// (`or ex ex a primary preposition`). Say the note in English and drop the repeat.
 fn tidy_alternatives(s: &mut Source) {
@@ -564,7 +564,7 @@ fn link_numbers(
     clippy::expect_used,
     reason = "the table is built into the crate, and tests read it"
 )]
-/// StrongsHebrew has no headword in Hebrew letters; these are the Open Scriptures Hebrew Lexicon's.
+/// `StrongsHebrew` has no headword in Hebrew letters; these are the Open Scriptures Hebrew Lexicon's.
 fn hebrew_headword(number: u32) -> Option<&'static str> {
     #[derive(Deserialize)]
     struct Headwords {
@@ -782,7 +782,7 @@ mod tests {
     #[test]
     fn related_numbers_are_those_step_lists() {
         assert_eq!(related_numbers("G25"), ["G26", "G27"]);
-        assert!(related_numbers("G2532").is_empty());
+        assert_eq!(related_numbers("G2532"), Vec::<String>::new());
     }
 
     /// STEP flags a sense such as "wife of Peter" as a stop word, not Peter (G4074) or `father` (H1).
@@ -851,7 +851,7 @@ mod tests {
             StrongsLanguage::Hebrew,
             &all,
         );
-        assert!(s.etymology.is_empty());
+        assert_eq!(s.etymology, []);
         assert_eq!(
             s.meaning,
             vec![Piece::text(
@@ -907,13 +907,13 @@ mod tests {
         );
         assert!(s.etymology.is_empty(), "{:?}", s.etymology);
         let s = split_body("from 25a; text", StrongsLanguage::Greek, &all);
-        assert!(s.etymology.is_empty());
+        assert_eq!(s.etymology, []);
     }
 
     #[test]
     fn see_lines_in_the_middle_stay_text() {
         let s = split_body("see GREEK for 25 more text", StrongsLanguage::Greek, &all);
-        assert!(s.see.is_empty());
+        assert_eq!(s.see, []);
         assert_eq!(s.text(), "see GREEK for 25 more text");
         // two lines at the end, in order
         let s = split_body(

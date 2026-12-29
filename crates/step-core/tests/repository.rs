@@ -106,7 +106,7 @@ fn nothing_is_sent_before_the_notice_is_accepted() {
             .unwrap_err();
         assert_eq!(e.code, ErrorCode::NoticeRequired);
     }
-    assert!(s.fetch.asked().is_empty());
+    assert_eq!(s.fetch.asked(), Vec::<String>::new());
     s.repositories.accept_notice().unwrap();
     assert!(reopen(s.dir.path()).list().notice_accepted);
 }

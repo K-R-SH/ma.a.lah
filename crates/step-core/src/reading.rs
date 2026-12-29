@@ -5,6 +5,7 @@
 //! the whole module. The chapter itself is assembled verse by verse into the view tree of
 //! [`crate::view`].
 
+use crate::count::count;
 use crate::sync::Locked;
 use std::sync::{Arc, OnceLock};
 
@@ -44,6 +45,7 @@ pub struct Place {
 }
 
 impl Place {
+    #[must_use]
     pub fn chapter(book: &str, chapter: u32) -> Place {
         Place {
             book: book.to_owned(),
@@ -194,7 +196,7 @@ impl Handle {
         let mut out = Vec::new();
         for b in real_books(v11n) {
             let mut found = false;
-            for chapter in 1..b.last_verse.len() as u32 {
+            for chapter in 1..count(b.last_verse.len()) {
                 if v11n.last_verse(&b.osis, chapter) == 0 {
                     continue;
                 }
@@ -270,7 +272,7 @@ impl Library {
                 osis: b.osis.clone(),
                 name: name_of(&b.osis),
                 short_name: books::short_name(&b.osis).to_owned(),
-                chapters: b.last_verse.len() as u32 - 1,
+                chapters: count(b.last_verse.len()) - 1,
                 verses: b.last_verse.get(1..).unwrap_or_default().to_vec(),
                 testament: match v11n.testament(b.chapter_starts.get(1).copied().unwrap_or(0)) {
                     Testament::Old => BookTestament::Ot,
@@ -306,7 +308,7 @@ impl Library {
                 warnings: 0,
             }
         };
-        let (previous, next) = self.neighbours(&h, book, chapter)?;
+        let (previous, next) = Self::neighbours(&h, book, chapter)?;
         Ok(Chapter {
             module: h.id().to_owned(),
             book: book.to_owned(),
@@ -326,7 +328,6 @@ impl Library {
 
     /// The chapters before and after, skipping books the module has no text for.
     pub(crate) fn neighbours(
-        &self,
         h: &Handle,
         book: &str,
         chapter: u32,

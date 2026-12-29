@@ -4,7 +4,7 @@
 //! CC BY 4.0), turned into `data/morphology-*.json` by `tools/morphology/build.py`. For a Hebrew
 //! part that STEP's table lacks, the facts come from the Open Scriptures Hebrew Morphology
 //! (`data/morphology-oshm.json`, CC BY 4.0), which has no sentence. A Greek code the
-//! table lacks is looked up in an installed CrossWire Robinson module (`Feature = GreekParse`) if
+//! table lacks is looked up in an installed `CrossWire` Robinson module (`Feature = GreekParse`) if
 //! there is one. A Hebrew code is split at `/` into the words that are written together, and a part
 //! the table lacks keeps its raw code. Where the OSHB module and STEP write one thing in two ways,
 //! the rule is listed at `hebrew_code`. The KJV tags an Old Testament verb with a number for its form
@@ -323,10 +323,8 @@ fn hebrew_part(code: &str) -> Option<MorphPart> {
     };
     // where the gender letter stands, by the part of speech
     let gender = match chars.get(1) {
-        // stem, form, then person or gender
-        Some('V') => Some(4),
-        // type, person, gender
-        Some('P' | 'S') => Some(4),
+        // stem, form, then person or gender; or type, person, gender
+        Some('V' | 'P' | 'S') => Some(4),
         // type, gender
         Some('N' | 'A') => Some(3),
         _ => None,
@@ -402,7 +400,7 @@ fn hebrew_parts(code: &str) -> Option<(Vec<MorphPart>, bool)> {
     known.then_some((parts, used_oshm))
 }
 
-/// An entry of the CrossWire Robinson module as a part: `<hi>Part of Speech</hi>: Verb` lines
+/// An entry of the `CrossWire` Robinson module as a part: `<hi>Part of Speech</hi>: Verb` lines
 /// become rows, and a line with no label is the sentence.
 pub(crate) fn part_from_robinson_entry(doc: &Document) -> Option<MorphPart> {
     fn def_children(nodes: &[Node]) -> Option<&[Node]> {
@@ -424,7 +422,7 @@ pub(crate) fn part_from_robinson_entry(doc: &Document) -> Option<MorphPart> {
     lines.push(children.get(start..).unwrap_or_default());
     let mut rows = Vec::new();
     let mut loose = Vec::new();
-    for line in lines.into_iter() {
+    for line in lines {
         // the line break and indentation after `<def>` come before the label
         let skip = line
             .iter()
@@ -577,7 +575,7 @@ mod tests {
         assert_eq!(text(&r), "A thing, describing: I");
         assert_eq!(r.iter().filter(|x| x.strong).count(), 1);
         assert_eq!(r[r.len() - 1].text, ": I");
-        assert!(sentence_runs("").is_empty());
+        assert_eq!(sentence_runs(""), []);
     }
 
     #[test]
@@ -705,7 +703,7 @@ mod tests {
         let p = hebrew_part("HNp").unwrap();
         assert_eq!(value(&p, "Form"), Some("Proper"));
         assert_eq!(value(&p, "Gender"), None);
-        assert!(p.sentence.is_empty());
+        assert_eq!(p.sentence, []);
     }
 
     #[test]
@@ -714,7 +712,7 @@ mod tests {
         assert!(used_oshm);
         assert_eq!(value(&p[0], "Function"), Some("Particle"));
         assert_eq!(value(&p[0], "Details"), Some("affirmation"));
-        assert!(p[0].sentence.is_empty());
+        assert_eq!(p[0].sentence, []);
         assert_eq!(
             value(&hebrew_parts("HPdxms").unwrap().0[0], "Details"),
             Some("demonstrative masculine singular")
@@ -726,7 +724,7 @@ mod tests {
     fn hebrew_parts_no_table_has_keep_their_code() {
         let (p, _) = hebrew_parts("HTz/Ncfsa").unwrap();
         assert_eq!(p[0].unknown.as_deref(), Some("HTz"));
-        assert!(p[0].rows.is_empty());
+        assert_eq!(p[0].rows, []);
         assert_eq!(p[0].label.as_deref(), Some("Prefix"));
         assert!(p[1].unknown.is_none());
         assert!(hebrew_parts("HTz").is_none());
@@ -756,11 +754,11 @@ mod tests {
                 },
             ]
         );
-        assert!(p.sentence.is_empty());
+        assert_eq!(p.sentence, []);
         // an entry that is only a sentence
         let raw = "<def>\nHEBrew transliterated word (indeclinable)\n</def>";
         let p = part_from_robinson_entry(&osis::parse(raw)).unwrap();
-        assert!(p.rows.is_empty());
+        assert_eq!(p.rows, []);
         assert_eq!(
             text(&p.sentence),
             "HEBrew transliterated word (indeclinable)"

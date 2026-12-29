@@ -95,7 +95,7 @@ fn the_book_list_follows_the_versification_and_says_what_has_text() {
     assert_eq!(gen.verses.len(), 50);
     assert_eq!(gen.verses[0], 31);
     assert!(gen.has_text);
-    assert!(!gen.short_name.is_empty());
+    assert_ne!(gen.short_name, "");
     let by = |o: &str| books.iter().find(|b| b.osis == o).unwrap();
     assert!(!by("Exod").has_text, "the fixture holds no Exodus");
     assert!(by("John").has_text);
@@ -244,8 +244,14 @@ fn greek_words_keep_strongs_and_morphology() {
 #[test]
 fn the_book_introduction_shows_on_chapter_one_only() {
     let e = env(&["ASV"]);
-    assert!(!e.lib.chapter("ASV", "Gen", 1).unwrap().intro.is_empty());
-    assert!(e.lib.chapter("ASV", "Gen", 3).unwrap().intro.is_empty());
+    assert_ne!(
+        e.lib.chapter("ASV", "Gen", 1).unwrap().intro,
+        Vec::<step_core::Block>::new()
+    );
+    assert_eq!(
+        e.lib.chapter("ASV", "Gen", 3).unwrap().intro,
+        Vec::<step_core::Block>::new()
+    );
 }
 
 #[test]
@@ -253,7 +259,7 @@ fn a_chapter_without_text_is_marked_empty() {
     let e = env(&["ASV"]);
     let c = e.lib.chapter("ASV", "Exod", 1).unwrap();
     assert!(c.empty);
-    assert!(c.blocks.is_empty());
+    assert_eq!(c.blocks, Vec::<step_core::Block>::new());
 }
 
 #[test]

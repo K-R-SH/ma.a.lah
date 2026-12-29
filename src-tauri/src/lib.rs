@@ -2,6 +2,10 @@
 //! there is no rule in this crate that the core does not already enforce.
 
 #![expect(
+    clippy::needless_pass_by_value,
+    reason = "a Tauri command takes its state by value"
+)]
+#![expect(
     clippy::unreachable,
     reason = "Tauri's command macro writes one into every async command"
 )]
@@ -314,6 +318,11 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     ])
 }
 
+/// Start the app.
+///
+/// # Panics
+///
+/// When Tauri cannot start: there is no window to show the error in.
 #[expect(
     clippy::expect_used,
     reason = "without the app there is nothing to run, and nowhere to show the error"

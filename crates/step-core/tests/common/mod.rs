@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 #![allow(
     clippy::allow_attributes_without_reason,
+    clippy::cast_possible_truncation,
     clippy::panic,
     clippy::unwrap_in_result,
     clippy::unwrap_used,
@@ -138,7 +139,7 @@ impl ZipBuilder {
         ZipBuilder::default()
     }
 
-    /// `unix_mode` is the full st_mode, for example `0o100644` or `0o120777` for a symbolic link.
+    /// `unix_mode` is the full `st_mode`, for example `0o100644` or `0o120777` for a symbolic link.
     fn entry(&mut self, name: &str, data: &[u8], unix_mode: u32) {
         let crc = crc32(data);
         let offset = self.out.len() as u32;

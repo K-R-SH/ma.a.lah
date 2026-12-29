@@ -10,6 +10,7 @@
 //! The mapping code is the `jsword-rs` port, with its own golden tests; this file adds no
 //! numbering rules.
 
+use crate::count::count;
 use std::collections::{BTreeMap, HashSet};
 
 use jsword_rs::mapping::map_verse;
@@ -205,7 +206,7 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
     let rows = vb.last_verse(book, chapter) as usize + 1;
     // What each base verse maps to. A verse with no counterpart, or one the mapping cannot give
     // (JSword fails on a few), has nothing here; the verses it would have shown surface as extras.
-    let targets: Vec<Vec<u32>> = (0..rows as u32)
+    let targets: Vec<Vec<u32>> = (0..count(rows))
         .map(|verse| {
             VerseKey::new(vb, book, chapter, verse)
                 .and_then(|key| map_verse(&key, vt))
@@ -225,7 +226,7 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
         };
         out.cells[g.start] = Cell::Text {
             verses,
-            span: (g.end - g.start + 1) as u32,
+            span: count(g.end - g.start + 1),
             blocks,
         };
         for cell in &mut out.cells[g.start + 1..=g.end] {
@@ -345,7 +346,7 @@ impl Library {
                 || !part.extras.is_empty();
             pane.empty = pane.problem.is_none() && !shows;
         }
-        let (previous, next) = self.neighbours(&base, book, chapter)?;
+        let (previous, next) = Self::neighbours(&base, book, chapter)?;
         Ok(ParallelChapter {
             book: book.to_owned(),
             book_name: name_of(book),

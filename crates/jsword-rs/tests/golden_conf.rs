@@ -1,6 +1,7 @@
-//! Discovery and configuration parity with Java JSword (tools/golden/ConfGolden.java).
+//! Discovery and configuration parity with Java `JSword` (tools/golden/ConfGolden.java).
 
 #![allow(
+    clippy::format_collect,
     clippy::unwrap_used,
     reason = "test helpers may panic, and a panic fails the test"
 )]
@@ -49,7 +50,10 @@ fn configuration_matches_java() {
     let storage = common::storage();
     let modules = supported(discover(&storage).unwrap());
     let gold = golden_rows();
-    let ids: Vec<&str> = modules.iter().map(|m| m.id()).collect();
+    let ids: Vec<&str> = modules
+        .iter()
+        .map(jsword_rs::module::ModuleInfo::id)
+        .collect();
     let gold_ids: Vec<&str> = gold.iter().map(|g| g["id"].as_str().unwrap()).collect();
     assert_eq!(ids, gold_ids);
 

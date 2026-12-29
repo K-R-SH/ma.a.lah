@@ -1,9 +1,9 @@
 //! Parsing and printing of references such as `John 3:16-18; Rom 1`.
 //!
-//! A port of JSword's `AccuracyType`, `VerseFactory`, `VerseRangeFactory` and the naming code of
+//! A port of `JSword`'s `AccuracyType`, `VerseFactory`, `VerseRangeFactory` and the naming code of
 //! `Verse`, `VerseRange` and `AbstractPassage`. English book names only.
 //!
-//! Known differences from JSword: sub-verse identifiers (`Gen 1:1!a`) are accepted and ignored, and
+//! Known differences from `JSword`: sub-verse identifiers (`Gen 1:1!a`) are accepted and ignored, and
 //! digits outside ASCII are not understood.
 
 use crate::books::{find_book, is_short_book, preferred_name};
@@ -38,6 +38,7 @@ impl PartialEq for VerseKey {
 impl Eq for VerseKey {}
 
 impl VerseKey {
+    #[must_use]
     pub fn from_ordinal(v11n: &'static Versification, ordinal: u32) -> VerseKey {
         VerseKey {
             v11n,
@@ -74,32 +75,40 @@ impl VerseKey {
         })
     }
 
+    #[must_use]
     pub fn versification(&self) -> &'static Versification {
         self.v11n
     }
+    #[must_use]
     pub fn ordinal(&self) -> u32 {
         self.ordinal
     }
+    #[must_use]
     pub fn pos(&self) -> Pos {
         pos_of(self.v11n, self.ordinal)
     }
+    #[must_use]
     pub fn book(&self) -> &'static str {
         self.pos().book
     }
+    #[must_use]
     pub fn chapter(&self) -> u32 {
         self.pos().chapter
     }
+    #[must_use]
     pub fn verse(&self) -> u32 {
         self.pos().verse
     }
 
     /// `Gen.1.1`
+    #[must_use]
     pub fn osis_id(&self) -> String {
         let p = self.pos();
         format!("{}.{}.{}", p.book, p.chapter, p.verse)
     }
 
     /// `Genesis 1:1`
+    #[must_use]
     pub fn name(&self) -> String {
         verse_name(self.pos(), None)
     }
@@ -160,10 +169,10 @@ pub(crate) fn verse_name(p: Pos, base: Option<Pos>) -> String {
     }
     match base {
         Some(b) if b.book == p.book => {
-            if b.chapter != p.chapter {
-                format!("{}:{}", p.chapter, p.verse)
-            } else {
+            if b.chapter == p.chapter {
                 p.verse.to_string()
+            } else {
+                format!("{}:{}", p.chapter, p.verse)
             }
         }
         _ => format!("{} {}:{}", preferred_name(p.book), p.chapter, p.verse),
@@ -176,6 +185,11 @@ fn is_start_of_chapter(p: Pos) -> bool {
 fn is_end_of_chapter(v: &Versification, p: Pos) -> bool {
     p.verse == v.last_verse(p.book, p.chapter)
 }
+/// `Gen.1`: the OSIS id of the chapter of `p`.
+fn chapter_id(p: Pos) -> String {
+    format!("{}.{}", p.book, p.chapter)
+}
+
 fn is_start_of_book(p: Pos) -> bool {
     p.verse <= 1 && p.chapter <= 1
 }
@@ -260,7 +274,7 @@ pub(crate) fn range_osis_ref(v: &Versification, start: Pos, end: Pos) -> String 
         if is_start_of_book(start) {
             s.push_str(start.book);
         } else if is_start_of_chapter(start) {
-            s.push_str(&format!("{}.{}", start.book, start.chapter));
+            s.push_str(&chapter_id(start));
         } else {
             s.push_str(&osis_pos(start));
         }
@@ -268,7 +282,7 @@ pub(crate) fn range_osis_ref(v: &Versification, start: Pos, end: Pos) -> String 
         if is_end_of_book(v, end) {
             s.push_str(end.book);
         } else if is_end_of_chapter(v, end) {
-            s.push_str(&format!("{}.{}", end.book, end.chapter));
+            s.push_str(&chapter_id(end));
         } else {
             s.push_str(&osis_pos(end));
         }
@@ -280,13 +294,13 @@ pub(crate) fn range_osis_ref(v: &Versification, start: Pos, end: Pos) -> String 
     if start.chapter != end.chapter {
         let mut s = String::new();
         if is_start_of_chapter(start) {
-            s.push_str(&format!("{}.{}", start.book, start.chapter));
+            s.push_str(&chapter_id(start));
         } else {
             s.push_str(&osis_pos(start));
         }
         s.push('-');
         if is_end_of_chapter(v, end) {
-            s.push_str(&format!("{}.{}", end.book, end.chapter));
+            s.push_str(&chapter_id(end));
         } else {
             s.push_str(&osis_pos(end));
         }
@@ -663,6 +677,10 @@ fn check_pos(v: &Versification, p: Pos) -> Result<()> {
     validate(v, Some(p.book), p.chapter, p.verse)
 }
 
+#[expect(
+    clippy::many_single_char_names,
+    reason = "the two ends of a range, as JSword names them"
+)]
 /// `VerseRangeFactory.fromString`: one range such as `John 3:16-18`. Returns ordinals (start, end), ordered.
 fn parse_range(
     v: &'static Versification,

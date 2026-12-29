@@ -57,14 +57,15 @@ impl ReadingStore {
             .map_err(|e| Error::io("create the settings folder", e))?;
         let path = config_dir.join(FILE_NAME);
         let state = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<File>(&bytes) {
-                Ok(f) => f.state,
-                Err(_) => {
+            Ok(bytes) => {
+                if let Ok(f) = serde_json::from_slice::<File>(&bytes) {
+                    f.state
+                } else {
                     let bad = config_dir.join(format!("{FILE_NAME}.bad"));
                     cleanup::report("put the unreadable file aside", std::fs::rename(&path, bad));
                     ReadingState::default()
                 }
-            },
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => ReadingState::default(),
             Err(e) => return Err(Error::io("read the reading state", e)),
         };

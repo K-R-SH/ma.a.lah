@@ -1,14 +1,14 @@
-//! ThML text (the markup of older commentaries such as the Treasury of Scripture Knowledge) as
+//! `ThML` text (the markup of older commentaries such as the Treasury of Scripture Knowledge) as
 //! the same [`Document`] tree [`crate::osis`] builds.
 //!
-//! Elements map as JSword's `book/filter/thml` maps them to OSIS; one JSword does not know stays
-//! [`crate::osis::Node::Unknown`] with its children. Where this differs from JSword:
+//! Elements map as `JSword`'s `book/filter/thml` maps them to OSIS; one `JSword` does not know stays
+//! [`crate::osis::Node::Unknown`] with its children. Where this differs from `JSword`:
 //!
 //! - Text that looks like a tag and is not one, such as `<See definition 1497|,>`, stays text with
-//!   a warning. JSword then removes every tag of the entry, references included.
-//! - A reference that cannot be read has no target. JSword puts the unread text there.
-//! - A heading holds its text. JSword leaves the heading empty.
-//! - A named entity JSword does not know stays text. JSword puts a space there.
+//!   a warning. `JSword` then removes every tag of the entry, references included.
+//! - A reference that cannot be read has no target. `JSword` puts the unread text there.
+//! - A heading holds its text. `JSword` leaves the heading empty.
+//! - A named entity `JSword` does not know stays text. `JSword` puts a space there.
 
 use crate::osis::{self, Document};
 use crate::passage::Passage;
@@ -26,7 +26,7 @@ const BARE: [&str; 10] = [
     "readonly", "selected",
 ];
 
-/// Parse the ThML text of an entry. `key` is the verse the entry belongs to: a reference such as
+/// Parse the `ThML` text of an entry. `key` is the verse the entry belongs to: a reference such as
 /// `22; 2:19` is read from there.
 pub fn parse(raw: &str, key: &VerseKey) -> Document {
     let (text, mut warnings) = repair(&decode_entities(raw));
@@ -79,12 +79,11 @@ fn tag(s: &str) -> Option<(usize, &str, bool)> {
             continue;
         };
         let value = value.trim_start();
-        rest = match value.chars().next()? {
-            q @ ('"' | '\'') => value.get(1..)?.split_once(q)?.1,
-            _ => {
-                let end = value.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))?;
-                value.get(end..)?
-            }
+        rest = if let q @ ('"' | '\'') = value.chars().next()? {
+            value.get(1..)?.split_once(q)?.1
+        } else {
+            let end = value.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))?;
+            value.get(end..)?
         };
     }
 }
@@ -184,7 +183,7 @@ fn target(v11n: &'static Versification, key: &VerseKey, text: &str) -> Option<St
     (!passage.is_empty()).then(|| passage.joined_osis_ref())
 }
 
-/// The ThML tree as the OSIS tree it stands for.
+/// The `ThML` tree as the OSIS tree it stands for.
 fn to_osis(nodes: Vec<Xml>, v11n: &'static Versification, key: &VerseKey) -> Vec<Xml> {
     let mut out: Vec<Xml> = Vec::new();
     for node in nodes {
@@ -413,7 +412,7 @@ mod tests {
         assert_eq!(text_runs(&d.nodes), "abc 15");
         assert_eq!(targets(&d), [Some("Gen.1.15")]);
         assert_eq!(all(&d).iter().filter(|n| n.tag() == "lb").count(), 2);
-        assert!(!d.warnings.is_empty());
+        assert_ne!(d.warnings, []);
     }
 
     #[test]

@@ -30,6 +30,7 @@ pub struct HttpFetch {
 }
 
 impl HttpFetch {
+    #[must_use]
     pub fn new() -> HttpFetch {
         // rustls asks the process for its cryptography. An error means it was already chosen.
         // an error means a provider is already installed

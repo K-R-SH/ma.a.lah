@@ -15,25 +15,30 @@ pub struct ModuleInfo {
 
 impl ModuleInfo {
     /// The module id (`[Name]` line of the conf file).
+    #[must_use]
     pub fn id(&self) -> &str {
         &self.conf.initials
     }
 
-    /// JSword's category name, for example `Biblical Texts`.
+    /// `JSword`'s category name, for example `Biblical Texts`.
+    #[must_use]
     pub fn category(&self) -> &str {
         self.conf.get("Category").unwrap_or("Other")
     }
 
+    #[must_use]
     pub fn book_type(&self) -> Option<BookType> {
         self.conf.book_type
     }
 
     /// `CipherKey` is declared and no key was supplied (the value is empty).
+    #[must_use]
     pub fn needs_key(&self) -> bool {
         self.conf.is_locked()
     }
 
-    /// Declared features, including the ones JSword derives from `GlobalOptionFilter`.
+    /// Declared features, including the ones `JSword` derives from `GlobalOptionFilter`.
+    #[must_use]
     pub fn features(&self) -> &[String] {
         self.conf.get_all("Feature")
     }
@@ -43,7 +48,7 @@ impl ModuleInfo {
 ///
 /// Every `mods.d/*.conf` file (except names starting with `globals.`) is parsed. A module whose
 /// conf is not valid UTF-8 is still listed; a warning is kept in `conf.warnings`.
-/// Modules JSword would not offer (no `ModDrv`) are listed too, with `conf.supported == false`;
+/// Modules `JSword` would not offer (no `ModDrv`) are listed too, with `conf.supported == false`;
 /// use [`supported`] to filter them out. The list is sorted by module id.
 pub fn discover(storage: &dyn Storage) -> Result<Vec<ModuleInfo>> {
     let names = match storage.list("mods.d") {
@@ -58,6 +63,10 @@ pub fn discover(storage: &dyn Storage) -> Result<Vec<ModuleInfo>> {
     };
     let mut out = Vec::new();
     for name in names {
+        #[expect(
+            clippy::case_sensitive_file_extension_comparisons,
+            reason = "JSword takes only the lower-case ending"
+        )]
         if name.starts_with("globals.") || !name.ends_with(".conf") {
             continue;
         }
@@ -76,7 +85,8 @@ pub fn discover(storage: &dyn Storage) -> Result<Vec<ModuleInfo>> {
     Ok(out)
 }
 
-/// Only the modules JSword would offer.
+/// Only the modules `JSword` would offer.
+#[must_use]
 pub fn supported(modules: Vec<ModuleInfo>) -> Vec<ModuleInfo> {
     modules.into_iter().filter(|m| m.conf.supported).collect()
 }

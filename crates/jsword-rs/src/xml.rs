@@ -1,7 +1,7 @@
 //! A tolerant parser for XML fragments, the first layer under the OSIS document tree.
 //!
 //! Verse text in a SWORD module is a piece of a larger document: it may close elements that an
-//! earlier verse opened, or leave elements open for the next verse. Java JSword wraps the
+//! earlier verse opened, or leave elements open for the next verse. Java `JSword` wraps the
 //! text in a dummy root and, when that fails to parse, strips tags until it does. This parser
 //! never fails. On well-formed text it gives the same tree as a standard XML parser (JDOM in
 //! JSword): entities and character references decoded, CDATA kept as text, comments and
@@ -15,7 +15,7 @@
 //!   as text;
 //! - an attribute without a quoted value takes the bare word (or an empty string).
 //!
-//! JSword's repair strips tags and so loses structure, so the two differ on malformed text by
+//! `JSword`'s repair strips tags and so loses structure, so the two differ on malformed text by
 //! design. A verse produces warnings exactly when a strict XML parser would reject it.
 
 use serde::{Deserialize, Serialize};
@@ -203,59 +203,56 @@ impl<'a> Parser<'a> {
     fn attr_value(&mut self) -> String {
         let at = self.pos;
         let mut out = String::new();
-        match self.peek() {
-            Some(q @ ('"' | '\'')) => {
-                self.pos += 1;
-                loop {
-                    let Some(c) = self.peek() else {
-                        self.warn(at, "unterminated attribute value");
-                        break;
-                    };
-                    if c == q {
-                        self.pos += 1;
-                        break;
+        if let Some(q @ ('"' | '\'')) = self.peek() {
+            self.pos += 1;
+            loop {
+                let Some(c) = self.peek() else {
+                    self.warn(at, "unterminated attribute value");
+                    break;
+                };
+                if c == q {
+                    self.pos += 1;
+                    break;
+                }
+                match c {
+                    '&' => {
+                        let s = self.reference();
+                        out.push_str(&s);
                     }
-                    match c {
-                        '&' => {
-                            let s = self.reference();
-                            out.push_str(&s);
-                        }
-                        '<' => {
-                            self.warn(self.pos, "'<' in an attribute value");
-                            out.push('<');
+                    '<' => {
+                        self.warn(self.pos, "'<' in an attribute value");
+                        out.push('<');
+                        self.pos += 1;
+                    }
+                    '\t' | '\n' | '\r' => {
+                        if self.rest().starts_with("\r\n") {
                             self.pos += 1;
                         }
-                        '\t' | '\n' | '\r' => {
-                            if self.rest().starts_with("\r\n") {
-                                self.pos += 1;
-                            }
+                        out.push(' ');
+                        self.pos += 1;
+                    }
+                    _ => {
+                        if is_xml_char(c) {
+                            out.push(c);
+                        } else {
+                            self.warn(
+                                self.pos,
+                                format!("character U+{:04X} is not allowed in XML", c as u32),
+                            );
                             out.push(' ');
-                            self.pos += 1;
                         }
-                        _ => {
-                            if is_xml_char(c) {
-                                out.push(c);
-                            } else {
-                                self.warn(
-                                    self.pos,
-                                    format!("character U+{:04X} is not allowed in XML", c as u32),
-                                );
-                                out.push(' ');
-                            }
-                            self.pos += c.len_utf8();
-                        }
+                        self.pos += c.len_utf8();
                     }
                 }
             }
-            _ => {
-                self.warn(at, "attribute value without quotes");
-                while let Some(c) = self.peek() {
-                    if c.is_whitespace() || c == '>' || self.rest().starts_with("/>") {
-                        break;
-                    }
-                    out.push(c);
-                    self.pos += c.len_utf8();
+        } else {
+            self.warn(at, "attribute value without quotes");
+            while let Some(c) = self.peek() {
+                if c.is_whitespace() || c == '>' || self.rest().starts_with("/>") {
+                    break;
                 }
+                out.push(c);
+                self.pos += c.len_utf8();
             }
         }
         out
@@ -290,32 +287,29 @@ impl<'a> Parser<'a> {
                 self.warn(self.pos, "attributes must be separated by white space");
             }
             let at = self.pos;
-            match self.name() {
-                Some(key) => {
-                    let key = key.to_string();
+            if let Some(key) = self.name() {
+                let key = key.to_string();
+                self.skip_ws();
+                let value = if self.peek() == Some('=') {
+                    self.pos += 1;
                     self.skip_ws();
-                    let value = if self.peek() == Some('=') {
-                        self.pos += 1;
-                        self.skip_ws();
-                        self.attr_value()
-                    } else {
-                        self.warn(at, format!("attribute {key} has no value"));
-                        String::new()
-                    };
-                    if attrs.iter().any(|(k, _)| *k == key) {
-                        self.warn(at, format!("attribute {key} appears twice"));
-                    } else {
-                        attrs.push((key, value));
-                    }
+                    self.attr_value()
+                } else {
+                    self.warn(at, format!("attribute {key} has no value"));
+                    String::new()
+                };
+                if attrs.iter().any(|(k, _)| *k == key) {
+                    self.warn(at, format!("attribute {key} appears twice"));
+                } else {
+                    attrs.push((key, value));
                 }
-                None => {
-                    // Something we cannot read as an attribute: skip one character.
-                    let Some(c) = self.peek() else {
-                        return (attrs, false);
-                    };
-                    self.warn(at, format!("unexpected '{c}' in the tag <{name}>"));
-                    self.pos += c.len_utf8();
-                }
+            } else {
+                // Something we cannot read as an attribute: skip one character.
+                let Some(c) = self.peek() else {
+                    return (attrs, false);
+                };
+                self.warn(at, format!("unexpected '{c}' in the tag <{name}>"));
+                self.pos += c.len_utf8();
             }
         }
     }
@@ -325,14 +319,6 @@ impl<'a> Parser<'a> {
         reason = "one pass over the input, as in JSword's SAX handler; splitting it would hide the state it shares"
     )]
     fn parse(&mut self) -> Vec<Xml> {
-        // Open elements, with the byte offset where each started.
-        let mut stack: Vec<(Element, usize)> = Vec::new();
-        let mut roots: Vec<Xml> = Vec::new();
-
-        // Text runs merge, as in a DOM builder, unless a comment, processing instruction or
-        // CDATA section sits between them: those split the run there too.
-        let mut barrier = false;
-
         fn add(
             stack: &mut [(Element, usize)],
             roots: &mut Vec<Xml>,
@@ -362,6 +348,14 @@ impl<'a> Parser<'a> {
             }
         }
 
+        // Open elements, with the byte offset where each started.
+        let mut stack: Vec<(Element, usize)> = Vec::new();
+        let mut roots: Vec<Xml> = Vec::new();
+
+        // Text runs merge, as in a DOM builder, unless a comment, processing instruction or
+        // CDATA section sits between them: those split the run there too.
+        let mut barrier = false;
+
         while self.pos < self.src.len() {
             let rest = self.rest();
             if !rest.starts_with('<') {
@@ -374,52 +368,43 @@ impl<'a> Parser<'a> {
             }
             let at = self.pos;
             if let Some(after) = rest.strip_prefix("<!--") {
-                match after.find("-->") {
-                    Some(i) => {
-                        self.pos += 4 + i + 3;
-                        barrier = true;
-                    }
-                    None => {
-                        self.warn(at, "comment is not closed");
-                        self.pos = self.src.len();
-                    }
+                if let Some(i) = after.find("-->") {
+                    self.pos += 4 + i + 3;
+                    barrier = true;
+                } else {
+                    self.warn(at, "comment is not closed");
+                    self.pos = self.src.len();
                 }
             } else if let Some(after) = rest.strip_prefix("<![CDATA[") {
-                match after.split_once("]]>") {
-                    Some((t, _)) => {
-                        let i = t.len();
-                        barrier = true;
-                        add(
-                            &mut stack,
-                            &mut roots,
-                            Xml::Text(t.to_string()),
-                            &mut barrier,
-                        );
-                        barrier = true;
-                        self.pos += 9 + i + 3;
-                    }
-                    None => {
-                        self.warn(at, "CDATA section is not closed");
-                        barrier = true;
-                        add(
-                            &mut stack,
-                            &mut roots,
-                            Xml::Text(after.to_string()),
-                            &mut barrier,
-                        );
-                        self.pos = self.src.len();
-                    }
+                if let Some((t, _)) = after.split_once("]]>") {
+                    let i = t.len();
+                    barrier = true;
+                    add(
+                        &mut stack,
+                        &mut roots,
+                        Xml::Text(t.to_string()),
+                        &mut barrier,
+                    );
+                    barrier = true;
+                    self.pos += 9 + i + 3;
+                } else {
+                    self.warn(at, "CDATA section is not closed");
+                    barrier = true;
+                    add(
+                        &mut stack,
+                        &mut roots,
+                        Xml::Text(after.to_string()),
+                        &mut barrier,
+                    );
+                    self.pos = self.src.len();
                 }
             } else if rest.starts_with("<?") {
-                match rest.find("?>") {
-                    Some(i) => {
-                        self.pos += i + 2;
-                        barrier = true;
-                    }
-                    None => {
-                        self.warn(at, "processing instruction is not closed");
-                        self.pos = self.src.len();
-                    }
+                if let Some(i) = rest.find("?>") {
+                    self.pos += i + 2;
+                    barrier = true;
+                } else {
+                    self.warn(at, "processing instruction is not closed");
+                    self.pos = self.src.len();
                 }
             } else if rest.starts_with("<!") {
                 self.warn(at, "declarations are not allowed in a fragment");
@@ -429,69 +414,62 @@ impl<'a> Parser<'a> {
                 }
             } else if rest.starts_with("</") {
                 self.pos += 2;
-                match self.name().map(str::to_string) {
-                    Some(name) => {
-                        self.skip_ws();
-                        if self.peek() == Some('>') {
-                            self.pos += 1;
-                        } else {
-                            self.warn(at, format!("the end tag </{name}> is not closed with '>'"));
-                            if let Some(i) = self.rest().find('>') {
-                                self.pos += i + 1;
-                            }
+                if let Some(name) = self.name().map(str::to_string) {
+                    self.skip_ws();
+                    if self.peek() == Some('>') {
+                        self.pos += 1;
+                    } else {
+                        self.warn(at, format!("the end tag </{name}> is not closed with '>'"));
+                        if let Some(i) = self.rest().find('>') {
+                            self.pos += i + 1;
                         }
-                        match stack.iter().rposition(|(e, _)| e.name == name) {
-                            Some(i) => {
-                                while stack.len() > i + 1 {
-                                    let Some((e, started)) = stack.last() else {
-                                        break;
-                                    };
-                                    let msg =
-                                        format!("element <{}> is closed by </{name}>", e.name);
-                                    let started = *started;
-                                    self.warn(started, msg);
-                                    close(&mut stack, &mut roots);
-                                }
+                    }
+                    match stack.iter().rposition(|(e, _)| e.name == name) {
+                        Some(i) => {
+                            while stack.len() > i + 1 {
+                                let Some((e, started)) = stack.last() else {
+                                    break;
+                                };
+                                let msg = format!("element <{}> is closed by </{name}>", e.name);
+                                let started = *started;
+                                self.warn(started, msg);
                                 close(&mut stack, &mut roots);
                             }
-                            None => self.warn(at, format!("end tag </{name}> has no start tag")),
+                            close(&mut stack, &mut roots);
                         }
+                        None => self.warn(at, format!("end tag </{name}> has no start tag")),
                     }
-                    None => {
-                        self.warn(at, "'</' does not start an end tag");
-                        add(
-                            &mut stack,
-                            &mut roots,
-                            Xml::Text("</".to_string()),
-                            &mut barrier,
-                        );
-                    }
+                } else {
+                    self.warn(at, "'</' does not start an end tag");
+                    add(
+                        &mut stack,
+                        &mut roots,
+                        Xml::Text("</".to_string()),
+                        &mut barrier,
+                    );
                 }
             } else {
                 self.pos += 1;
-                match self.name().map(str::to_string) {
-                    Some(name) => {
-                        let (attrs, empty) = self.tag_rest(&name);
-                        let el = Element {
-                            name,
-                            attrs,
-                            children: Vec::new(),
-                        };
-                        if empty {
-                            add(&mut stack, &mut roots, Xml::Element(el), &mut barrier);
-                        } else {
-                            stack.push((el, at));
-                        }
+                if let Some(name) = self.name().map(str::to_string) {
+                    let (attrs, empty) = self.tag_rest(&name);
+                    let el = Element {
+                        name,
+                        attrs,
+                        children: Vec::new(),
+                    };
+                    if empty {
+                        add(&mut stack, &mut roots, Xml::Element(el), &mut barrier);
+                    } else {
+                        stack.push((el, at));
                     }
-                    None => {
-                        self.warn(at, "'<' does not start a tag");
-                        add(
-                            &mut stack,
-                            &mut roots,
-                            Xml::Text("<".to_string()),
-                            &mut barrier,
-                        );
-                    }
+                } else {
+                    self.warn(at, "'<' does not start a tag");
+                    add(
+                        &mut stack,
+                        &mut roots,
+                        Xml::Text("<".to_string()),
+                        &mut barrier,
+                    );
                 }
             }
         }
@@ -506,6 +484,7 @@ impl<'a> Parser<'a> {
 }
 
 /// Parse a fragment. This never fails: see the module notes for how problems are repaired.
+#[must_use]
 pub fn parse_fragment(text: &str) -> Fragment {
     let mut p = Parser {
         src: text,
@@ -565,7 +544,7 @@ mod tests {
     #[test]
     fn attribute_whitespace_and_cdata() {
         let f = parse_fragment("<a x=\"1\n2\t3\"><![CDATA[<b>&]]></a>");
-        assert!(f.warnings.is_empty());
+        assert_eq!(f.warnings, []);
         assert_eq!(f.nodes, vec![el("a", &[("x", "1 2 3")], vec![t("<b>&")])]);
     }
 

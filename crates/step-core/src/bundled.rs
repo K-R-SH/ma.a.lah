@@ -46,6 +46,7 @@ impl Manifest {
         })
     }
 
+    #[must_use]
     pub fn get(&self, id: &str) -> Option<&BundledModule> {
         self.modules.iter().find(|m| m.id == id)
     }
@@ -72,7 +73,7 @@ impl ModuleFiles {
 /// Whether the `DataPath` names a folder that is all the module's, rather than the start of its
 /// file names. Texts and commentaries are folders, written with or without the closing `/`.
 fn is_folder(conf: &Conf, data_path: &str) -> bool {
-    use BookType::*;
+    use BookType::{HrefCom, RawCom, RawCom4, RawFiles, RawText, ZCom, ZCom4, ZText, ZText4};
     data_path.ends_with('/')
         || matches!(
             conf.book_type,
@@ -199,5 +200,7 @@ pub fn digest(root: &Path, files: &ModuleFiles) -> Result<String> {
         h.update((bytes.len() as u64).to_le_bytes());
         h.update(&bytes);
     }
-    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    let digest = h.finalize();
+    let hex: Vec<String> = digest.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(hex.concat())
 }

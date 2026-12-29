@@ -3,7 +3,7 @@
 //! The module-reading golden tests run in one of two ways.
 //!
 //! * By default they read the small modules in `tests/fixtures` (trimmed copies of redistributable
-//!   modules, and synthetic ones) and compare with the Java JSword results recorded in
+//!   modules, and synthetic ones) and compare with the Java `JSword` results recorded in
 //!   `tests/golden/fixtures`. This needs nothing outside the repository, so CI runs it.
 //! * With `JSWORD_RS_MODULES` set to a folder holding `mods.d` and `modules`, they read those
 //!   (complete) modules and compare with the results in `tests/golden`. This is the full run
@@ -30,17 +30,16 @@ fn manifest() -> PathBuf {
 
 /// The module root the tests read: the folder named by `JSWORD_RS_MODULES`, or the fixtures.
 pub fn modules_root() -> PathBuf {
-    match std::env::var_os("JSWORD_RS_MODULES") {
-        Some(p) => PathBuf::from(p),
-        None => {
-            let root = manifest().join("fixtures");
-            assert!(
-                root.join("mods.d").is_dir(),
-                "the fixtures are missing: {}",
-                root.display()
-            );
-            root
-        }
+    if let Some(p) = std::env::var_os("JSWORD_RS_MODULES") {
+        PathBuf::from(p)
+    } else {
+        let root = manifest().join("fixtures");
+        assert!(
+            root.join("mods.d").is_dir(),
+            "the fixtures are missing: {}",
+            root.display()
+        );
+        root
     }
 }
 
