@@ -39,30 +39,32 @@ export interface Unreached {
   message: string;
 }
 
-/** Fetch the lists of repositories from the network. */
+/** Fetch the lists of repositories from the network. Requests may overlap. */
 export function useRefreshCatalogs() {
   const api = useApi();
   const qc = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const failed: Unreached[] = [];
-      await Promise.all(
-        ids.map(async (id) => {
-          try {
-            qc.setQueryData(keys.catalog(id), await api.getCatalog(id, true));
-          } catch (e) {
-            failed.push({ id, message: toIpcError(e).message });
-          }
-        }),
-      );
-      return failed;
-    },
-  });
+  const [batches, setBatches] = useState<string[][]>([]);
+  const [unreached, setUnreached] = useState<Unreached[]>([]);
+  const refresh = async (ids: string[]) => {
+    setBatches((now) => [...now, ids]);
+    setUnreached((now) => now.filter((u) => !ids.includes(u.id)));
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          qc.setQueryData(keys.catalog(id), await api.getCatalog(id, true));
+        } catch (e) {
+          const failed = { id, message: toIpcError(e).message };
+          setUnreached((now) => [...now.filter((u) => u.id !== id), failed]);
+        }
+      }),
+    );
+    setBatches((now) => now.filter((batch) => batch !== ids));
+  };
   return {
-    refresh: (ids: string[]) => mutation.mutate(ids),
+    refresh,
     /** The ids being asked, while they are. */
-    asking: mutation.isPending ? (mutation.variables ?? []) : [],
-    unreached: mutation.data ?? [],
+    asking: [...new Set(batches.flat())],
+    unreached,
   };
 }
 

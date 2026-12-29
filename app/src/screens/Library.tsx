@@ -247,6 +247,7 @@ export function Library() {
   const remote = useRemote();
   const installedFocus = useKeepFocus();
   const availableFocus = useKeepFocus();
+  const repositoriesFocus = useKeepFocus();
   const { download } = remote;
   const [updating, setUpdating] = useState<{ m: ModuleSummary; update: Update } | null>(null);
 
@@ -334,12 +335,14 @@ export function Library() {
         </div>
 
         <aside className="page__aside" aria-label="Repositories and import">
-          <Repositories
-            repositories={remote.all}
-            onEnable={remote.enable}
-            onRemove={remote.remove}
-            onAdd={remote.add}
-          />
+          <div {...repositoriesFocus}>
+            <Repositories
+              repositories={remote.all}
+              onEnable={remote.enable}
+              onRemove={remote.remove}
+              onAdd={remote.add}
+            />
+          </div>
           <Card aria-label="Import a module">
             <div>
               <h2 className="label" style={{ marginBottom: 12 }}>

@@ -60,7 +60,7 @@ export function Available({
   const [{ kind, from, language, find }, setFilters] = useState<Chosen>({
     kind: ALL,
     from: ALL,
-    language: "en",
+    language: languageName("en"),
     find: "",
   });
   const [page, setPage] = useState(1);
@@ -71,8 +71,9 @@ export function Available({
       entry,
     })),
   );
-  const languages = [...new Set(rows.map((r) => r.entry.language))].sort((a, b) =>
-    languageName(a).localeCompare(languageName(b)),
+  // By the name shown: several codes can stand for one language.
+  const languages = [...new Set(rows.map((r) => languageName(r.entry.language)))].sort((a, b) =>
+    a.localeCompare(b),
   );
   // A list with nothing in English starts on everything.
   const chosen = language === ALL || languages.includes(language) ? language : ALL;
@@ -83,14 +84,16 @@ export function Available({
       ({ repository, entry }) =>
         (kind === ALL || entry.kind === kind) &&
         (source === ALL || repository.id === source) &&
-        (chosen === ALL || entry.language === chosen) &&
+        (chosen === ALL || languageName(entry.language) === chosen) &&
         (!words ||
           entry.description.toLowerCase().includes(words) ||
           entry.id.toLowerCase().includes(words)),
     )
     .sort((a, b) => a.entry.description.localeCompare(b.entry.description));
   const at = Math.min(page, Math.max(1, Math.ceil(found.length / PAGE)));
-  const none = unreached.filter((u) => !catalogs.some((c) => c.repository === u.id));
+  const none = unreached.filter(
+    (u) => repositories.some((r) => r.id === u.id) && !catalogs.some((c) => c.repository === u.id),
+  );
   const dates = catalogs
     .filter((c) => repositories.some((r) => r.id === c.repository))
     .map((c) => c.fetchedAt);
@@ -111,6 +114,11 @@ export function Available({
         unreached={rows.length > 0 ? none : []}
         download={download}
         onRefresh={onRefresh}
+      />
+      <Unshown
+        download={download}
+        repositories={repositories}
+        rows={found.slice((at - 1) * PAGE, at * PAGE)}
       />
 
       {repositories.length === 0 ? (
@@ -152,6 +160,32 @@ export function Available({
         </>
       )}
     </Card>
+  );
+}
+
+/**
+ * The running download, when no row shows it (its repository was turned off, or the filters or the
+ * page leave it out), so that it can still be cancelled. An update also shows in the Installed list.
+ */
+function Unshown({
+  download,
+  repositories,
+  rows,
+}: {
+  download: ReturnType<typeof useDownload>;
+  repositories: Repository[];
+  rows: Row[];
+}) {
+  const { running } = download;
+  if (!running) return null;
+  const on = repositories.some((r) => r.id === running.repository);
+  const row = rows.some((r) => r.repository.id === running.repository && r.entry.id === running.id);
+  if (on && (running.update || row)) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-[18px] pb-3">
+      <span>{`Downloading ${running.name}`}</span>
+      <Downloading name={running.name} percent={download.percent} onCancel={download.cancel} />
+    </div>
   );
 }
 
@@ -357,7 +391,7 @@ function Filters({
         onChange={(language) => onChange({ language })}
         options={[
           { value: ALL, label: "All languages" },
-          ...languages.map((l) => ({ value: l, label: languageName(l) })),
+          ...languages.map((l) => ({ value: l, label: l })),
         ]}
       />
       <TextField
