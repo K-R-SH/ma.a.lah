@@ -28,6 +28,10 @@ pub enum Theme {
 /// What the Settings screen shows and changes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a switch of its own on the Settings screen"
+)]
 pub struct Settings {
     pub theme: Theme,
     /// Pixels, 14 to 28.
@@ -40,6 +44,8 @@ pub struct Settings {
     pub greek_lexicon: String,
     /// The same for Hebrew numbers.
     pub hebrew_lexicon: String,
+    /// Lines of the interleaved view name their version and full reference.
+    pub version_reference: bool,
     /// The Bibles whose search also matches other forms of a word.
     pub word_forms: Vec<String>,
 }
@@ -54,6 +60,7 @@ impl Default for Settings {
             study_marks: false,
             greek_lexicon: STEP_LEXICON.to_owned(),
             hebrew_lexicon: STEP_LEXICON.to_owned(),
+            version_reference: false,
             word_forms: Vec::new(),
         }
     }
@@ -137,6 +144,7 @@ impl Stored {
                 study_marks: flag("studyMarks", d.study_marks),
                 greek_lexicon: text("greekLexicon", d.greek_lexicon),
                 hebrew_lexicon: text("hebrewLexicon", d.hebrew_lexicon),
+                version_reference: flag("versionReference", d.version_reference),
                 word_forms: ids("wordForms"),
             },
             removed_bundled: ids("removedBundled"),

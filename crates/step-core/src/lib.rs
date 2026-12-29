@@ -10,6 +10,7 @@
 
 pub mod bundled;
 mod cleanup;
+mod compare;
 mod count;
 pub mod error;
 pub mod import;
@@ -32,7 +33,7 @@ pub use library::{
 };
 pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
-pub use reading_state::{ReadingState, ReadingStore};
+pub use reading_state::{ReadingState, ReadingStore, ReadingView};
 pub use repository::{
     Catalog, CatalogEntry, CatalogState, DownloadProgress, Fetch, HttpFetch, Repositories,
     Repository, RepositoryList,
