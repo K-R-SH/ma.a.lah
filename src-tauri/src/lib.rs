@@ -1,6 +1,15 @@
 //! The Tauri shell. It turns calls from the UI into calls to `step-core` and nothing else:
 //! there is no rule in this crate that the core does not already enforce.
 
+#![expect(
+    clippy::needless_pass_by_value,
+    reason = "a Tauri command takes its state by value"
+)]
+#![expect(
+    clippy::unreachable,
+    reason = "Tauri's command macro writes one into every async command"
+)]
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -42,7 +51,7 @@ struct TauriHost<R: Runtime>(AppHandle<R>);
 
 impl<R: Runtime> Host for TauriHost<R> {
     fn import_progress(&self, progress: &ImportProgress) {
-        let _ = self.0.emit("import-progress", progress);
+        drop(self.0.emit("import-progress", progress)); // no window left to tell
     }
 
     fn pick(&self, kind: SourceKind) -> Option<PathBuf> {
@@ -366,9 +375,9 @@ fn bundled_dir(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
 pub fn install_in_background<R: Runtime>(core: Arc<StepCore>, app: AppHandle<R>) {
     std::thread::spawn(move || {
         let result = core.library.install_bundled(|p: InstallProgress| {
-            let _ = app.emit("install-progress", &p);
+            drop(app.emit("install-progress", &p));
         });
-        let _ = app.emit("install-done", result.err());
+        drop(app.emit("install-done", result.err()));
     });
 }
 
@@ -380,7 +389,7 @@ pub fn follow_indexes<R: Runtime>(core: &StepCore, app: AppHandle<R>) {
             IndexEvent::Progress { .. } => "index-progress",
             IndexEvent::Done { .. } => "index-done",
         };
-        let _ = app.emit(name, &event);
+        drop(app.emit(name, &event));
     });
 }
 
@@ -421,6 +430,15 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     ])
 }
 
+/// Start the app.
+///
+/// # Panics
+///
+/// When Tauri cannot start: there is no window to show the error in.
+#[expect(
+    clippy::expect_used,
+    reason = "without the app there is nothing to run, and nowhere to show the error"
+)]
 pub fn run() {
     register(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())

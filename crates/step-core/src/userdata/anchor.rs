@@ -8,6 +8,7 @@ use jsword_rs::VerseKey;
 
 use super::Item;
 
+#[expect(clippy::expect_used, reason = "the system is built into jsword-rs")]
 pub(super) fn kjva() -> &'static Versification {
     Versification::by_name("KJVA").expect("KJVA is built in")
 }

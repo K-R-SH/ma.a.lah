@@ -1,14 +1,14 @@
-//! ThML text (the markup of older commentaries such as the Treasury of Scripture Knowledge) as
+//! `ThML` text (the markup of older commentaries such as the Treasury of Scripture Knowledge) as
 //! the same [`Document`] tree [`crate::osis`] builds.
 //!
-//! Elements map as JSword's `book/filter/thml` maps them to OSIS; one JSword does not know stays
-//! [`crate::osis::Node::Unknown`] with its children. Where this differs from JSword:
+//! Elements map as `JSword`'s `book/filter/thml` maps them to OSIS; one `JSword` does not know stays
+//! [`crate::osis::Node::Unknown`] with its children. Where this differs from `JSword`:
 //!
 //! - Text that looks like a tag and is not one, such as `<See definition 1497|,>`, stays text with
-//!   a warning. JSword then removes every tag of the entry, references included.
-//! - A reference that cannot be read has no target. JSword puts the unread text there.
-//! - A heading holds its text. JSword leaves the heading empty.
-//! - A named entity JSword does not know stays text. JSword puts a space there.
+//!   a warning. `JSword` then removes every tag of the entry, references included.
+//! - A reference that cannot be read has no target. `JSword` puts the unread text there.
+//! - A heading holds its text. `JSword` leaves the heading empty.
+//! - A named entity `JSword` does not know stays text. `JSword` puts a space there.
 
 use crate::osis::{self, Document};
 use crate::passage::Passage;
@@ -26,7 +26,7 @@ const BARE: [&str; 10] = [
     "readonly", "selected",
 ];
 
-/// Parse the ThML text of an entry. `key` is the verse the entry belongs to: a reference such as
+/// Parse the `ThML` text of an entry. `key` is the verse the entry belongs to: a reference such as
 /// `22; 2:19` is read from there.
 pub fn parse(raw: &str, key: &VerseKey) -> Document {
     let (text, mut warnings) = repair(&decode_entities(raw));
@@ -47,11 +47,10 @@ fn tag(s: &str) -> Option<(usize, &str, bool)> {
     let name_len = body
         .find(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | ':' | '-' | '.')))
         .unwrap_or(body.len());
-    let name = &body[..name_len];
+    let (name, mut rest) = body.split_at_checked(name_len)?;
     if !name.starts_with(char::is_alphabetic) {
         return None;
     }
-    let mut rest = &body[name_len..];
     loop {
         let trimmed = rest.trim_start();
         let spaced = trimmed.len() < rest.len();
@@ -80,12 +79,11 @@ fn tag(s: &str) -> Option<(usize, &str, bool)> {
             continue;
         };
         let value = value.trim_start();
-        rest = match value.chars().next()? {
-            q @ ('"' | '\'') => &value[value[1..].find(q)? + 2..],
-            _ => {
-                let end = value.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))?;
-                &value[end..]
-            }
+        rest = if let q @ ('"' | '\'') = value.chars().next()? {
+            value.get(1..)?.split_once(q)?.1
+        } else {
+            let end = value.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))?;
+            value.get(end..)?
         };
     }
 }
@@ -95,9 +93,9 @@ fn tag(s: &str) -> Option<(usize, &str, bool)> {
 fn decode_entities(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
-    while let Some(i) = rest.find('&') {
-        out.push_str(&rest[..i]);
-        rest = &rest[i + 1..];
+    while let Some((before, after)) = rest.split_once('&') {
+        out.push_str(before);
+        rest = after;
         let name_len = rest
             .find(|c: char| !c.is_ascii_alphanumeric())
             .unwrap_or(rest.len());
@@ -121,23 +119,25 @@ fn repair(raw: &str) -> (String, Vec<Warning>) {
     let mut out = String::with_capacity(raw.len());
     let mut warnings = Vec::new();
     let mut at = 0;
-    while let Some(i) = raw[at..].find('<') {
-        let start = at + i;
-        out.push_str(&raw[at..start]);
-        let rest = &raw[start..];
+    while let Some((before, rest)) = raw
+        .get(at..)
+        .and_then(|r| r.find('<').and_then(|i| r.split_at_checked(i)))
+    {
+        let start = at + before.len();
+        out.push_str(before);
         if rest.starts_with("<!--") {
             let end = rest.find("-->").map_or(rest.len(), |e| e + 3);
-            out.push_str(&rest[..end]);
+            out.push_str(rest.get(..end).unwrap_or(rest));
             at = start + end;
         } else if let Some((len, name, closed)) = tag(rest) {
             let empty = EMPTY.iter().any(|e| e.eq_ignore_ascii_case(name));
             if empty && rest.starts_with("</") {
                 // Its start tag has already closed itself.
             } else if empty && !closed {
-                out.push_str(&rest[..len - 1]);
+                out.push_str(rest.get(..len - 1).unwrap_or(rest));
                 out.push_str("/>");
             } else {
-                out.push_str(&rest[..len]);
+                out.push_str(rest.get(..len).unwrap_or(rest));
             }
             at = start + len;
         } else {
@@ -149,7 +149,7 @@ fn repair(raw: &str) -> (String, Vec<Warning>) {
             at = start + 1;
         }
     }
-    out.push_str(&raw[at..]);
+    out.push_str(raw.get(at..).unwrap_or_default());
     (out, warnings)
 }
 
@@ -183,7 +183,7 @@ fn target(v11n: &'static Versification, key: &VerseKey, text: &str) -> Option<St
     (!passage.is_empty()).then(|| passage.joined_osis_ref())
 }
 
-/// The ThML tree as the OSIS tree it stands for.
+/// The `ThML` tree as the OSIS tree it stands for.
 fn to_osis(nodes: Vec<Xml>, v11n: &'static Versification, key: &VerseKey) -> Vec<Xml> {
     let mut out: Vec<Xml> = Vec::new();
     for node in nodes {
@@ -250,9 +250,11 @@ fn to_osis(nodes: Vec<Xml>, v11n: &'static Versification, key: &VerseKey) -> Vec
             "div" | "div1" | "div2" | "div3" | "div4" | "div5" | "div6" => {
                 element("div", &[], children)
             }
-            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
-                element("title", &[("level", &lower[1..])], children)
-            }
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => element(
+                "title",
+                &[("level", lower.trim_start_matches('h'))],
+                children,
+            ),
             "note" => element("note", &[("type", "x-StudyNote")], children),
             "q" => element("q", &[], children),
             "blockquote" | "citation" => element("q", &[("type", "blockquote")], children),
@@ -410,7 +412,7 @@ mod tests {
         assert_eq!(text_runs(&d.nodes), "abc 15");
         assert_eq!(targets(&d), [Some("Gen.1.15")]);
         assert_eq!(all(&d).iter().filter(|n| n.tag() == "lb").count(), 2);
-        assert!(!d.warnings.is_empty());
+        assert_ne!(d.warnings, []);
     }
 
     #[test]

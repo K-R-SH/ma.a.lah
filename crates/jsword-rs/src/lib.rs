@@ -1,10 +1,10 @@
-//! `jsword-rs`: a Rust port of JSword's SWORD module reading.
+//! `jsword-rs`: a Rust port of `JSword`'s SWORD module reading.
 //!
 //! The crate reads module files only through the [`storage::Storage`] trait, so it
 //! has no dependency on a desktop filesystem, a window system or Tauri
-//! (ADR 0001). Behaviour follows Java JSword, branch `jsword-stepbible-2026Q1`.
+//! (ADR 0001). Behaviour follows Java `JSword`, branch `jsword-stepbible-2026Q1`.
 //!
-//! Derived from JSword (LGPL-2.1-or-later). See `NOTICE` in the crate folder.
+//! Derived from `JSword` (LGPL-2.1-or-later). See `NOTICE` in the crate folder.
 
 pub mod books;
 pub mod compress;

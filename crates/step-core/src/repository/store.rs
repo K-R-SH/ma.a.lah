@@ -103,7 +103,7 @@ fn address(text: &str) -> Result<String> {
     let text = text.trim();
     let uri: ureq::http::Uri = text
         .parse()
-        .map_err(|_| invalid(format!("\"{text}\" is not a web address.")))?;
+        .map_err(|_not_a_uri| invalid(format!("\"{text}\" is not a web address.")))?;
     if uri.scheme_str() != Some("https") {
         return Err(invalid(
             "Only addresses that start with https:// can be used.",
@@ -162,15 +162,16 @@ impl Store {
             .map_err(|e| Error::io("create the settings folder", e))?;
         let path = config_dir.join(FILE_NAME);
         let stored = match std::fs::read(&path) {
-            Ok(bytes) => match serde_json::from_slice::<Stored>(&bytes) {
-                Ok(s) => s.clean(),
-                Err(_) => {
+            Ok(bytes) => {
+                if let Ok(s) = serde_json::from_slice::<Stored>(&bytes) {
+                    s.clean()
+                } else {
                     let bad = config_dir.join(format!("{FILE_NAME}.bad"));
                     std::fs::rename(&path, bad)
                         .map_err(|e| Error::io("keep the unreadable repository list", e))?;
                     Stored::default()
                 }
-            },
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Stored::default(),
             Err(e) => return Err(Error::io("read the repository list", e)),
         };
@@ -216,7 +217,8 @@ impl Store {
     /// Save, then apply. On failure the list stays as it was.
     fn save(&mut self, mut next: Stored) -> Result<()> {
         next.version = FILE_VERSION;
-        let text = serde_json::to_string_pretty(&next).expect("the repository list serialises");
+        let text = serde_json::to_string_pretty(&next)
+            .map_err(|e| Error::io("write the repository list", e.into()))?;
         let tmp = self.path.with_extension("json.tmp");
         std::fs::write(&tmp, text).map_err(|e| Error::io("write the repository list", e))?;
         std::fs::rename(&tmp, &self.path).map_err(|e| Error::io("save the repository list", e))?;

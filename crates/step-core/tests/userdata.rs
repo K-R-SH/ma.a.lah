@@ -1,5 +1,11 @@
 //! Notes, bookmarks, highlights and recent places.
 
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use common::copy_modules;
@@ -111,7 +117,7 @@ fn a_mark_is_on_its_verse_in_every_numbering() {
     e.save(note("Ps", 51, 1, "a title in Hebrew"));
     assert_eq!(e.marked("ASV", "Ps", 51), [1]);
     assert_eq!(e.marked("OSHB", "Ps", 51), [3]);
-    assert!(e.marked("OSHB", "Ps", 50).is_empty());
+    assert_eq!(e.marked("OSHB", "Ps", 50), [] as [u32; 0]);
     // Made on the Hebrew side, seen on the English one.
     let mut hebrew = note("Joel", 3, 1, "spirit");
     hebrew.module = "OSHB".into();
@@ -160,7 +166,7 @@ fn saving_again_changes_the_text_and_undo_restores_a_deleted_item() {
     assert_eq!((edited.verse, edited.text.as_str()), (1, "second"));
     assert_eq!(edited.created, saved.created);
     let deleted = e.core.userdata.delete(&saved.id).unwrap();
-    assert!(e.all().is_empty());
+    assert_eq!(e.all(), [] as [step_core::Item; 0]);
     assert_eq!(
         e.core.userdata.get(&saved.id).unwrap_err().code,
         ErrorCode::ItemNotFound
@@ -187,7 +193,7 @@ fn a_verse_that_does_not_exist_is_refused() {
         let err = e.core.userdata.save(&e.core.library, bad).unwrap_err();
         assert_eq!(err.code, ErrorCode::InvalidItem);
     }
-    assert!(e.all().is_empty());
+    assert_eq!(e.all(), [] as [step_core::Item; 0]);
 }
 
 #[test]
@@ -198,7 +204,7 @@ fn a_search_ignores_case_and_accents_and_takes_a_reference() {
     assert_eq!(e.find("λογοσ"), std::slice::from_ref(&greek.id));
     assert_eq!(e.find("THE WOR"), [greek.id]);
     assert_eq!(e.find("Ps 51"), [psalm.id]);
-    assert!(e.find("nothing").is_empty());
+    assert_eq!(e.find("nothing"), [] as [std::string::String; 0]);
     let kinds = e
         .core
         .userdata
@@ -207,7 +213,7 @@ fn a_search_ignores_case_and_accents_and_takes_a_reference() {
             query: String::new(),
         })
         .unwrap();
-    assert!(kinds.is_empty());
+    assert_eq!(kinds, [] as [step_core::Item; 0]);
 }
 
 #[test]
@@ -265,11 +271,10 @@ fn a_damaged_database_is_put_aside_and_said() {
     std::fs::write(data.join("user.db"), &damaged).unwrap();
     let core = open(tmp.path());
     assert!(core.userdata.notice().unwrap().contains("user.db.damaged-"));
-    assert!(core
-        .userdata
-        .list(&ItemFilter::default())
-        .unwrap()
-        .is_empty());
+    assert_eq!(
+        core.userdata.list(&ItemFilter::default()).unwrap(),
+        [] as [step_core::Item; 0]
+    );
     let kept = std::fs::read_dir(&data)
         .unwrap()
         .map(|f| f.unwrap().path())

@@ -1,5 +1,10 @@
 //! Scenarios from the `passages` and `verse-keys` specs.
 
+#![allow(
+    clippy::assertions_on_result_states,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 use jsword_rs::versification::Versification;
 use jsword_rs::{Passage, VerseKey};
 
@@ -18,7 +23,7 @@ fn several_ranges_merge_and_order() {
     let mut sorted = ids.clone();
     sorted.sort_by_key(|id| {
         let v = VerseKey::parse(kjv(), &id.replace('.', " "));
-        v.map(|k| k.ordinal()).unwrap_or(0)
+        v.map_or(0, |k| k.ordinal())
     });
     assert_eq!(ids.len(), 3 + 33);
 }
@@ -168,7 +173,7 @@ fn keys_sort_in_canonical_order() {
     .map(|r| VerseKey::parse(v, r).unwrap())
     .collect();
     keys.sort_by(|a, b| a.try_cmp(b).unwrap());
-    let names: Vec<String> = keys.iter().map(|k| k.name()).collect();
+    let names: Vec<String> = keys.iter().map(jsword_rs::VerseKey::name).collect();
     assert_eq!(
         names,
         [

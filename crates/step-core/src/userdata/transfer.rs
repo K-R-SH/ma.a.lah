@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use super::store::{check, find, select, write};
 use super::{Item, UserData};
+use crate::count::count;
 use crate::error::{Error, ErrorCode, Result};
 
 const FORMAT: &str = "ma.a.lah notes";
@@ -53,7 +54,7 @@ fn read(path: &Path) -> Result<Vec<Item>> {
     }
     // The parser's message can quote the file, so it is left out.
     let backup: Backup = serde_json::from_slice(&text)
-        .map_err(|_| bad("the file is not a backup of notes and bookmarks"))?;
+        .map_err(|_e| bad("the file is not a backup of notes and bookmarks"))?;
     if backup.format != FORMAT {
         return Err(bad("the file is not a backup of notes and bookmarks"));
     }
@@ -75,17 +76,19 @@ impl UserData {
     pub fn export(&self, path: &Path) -> Result<u32> {
         let items = {
             let guard = self.db()?;
-            let db = guard.as_ref().map_err(|e| e.clone())?;
+            let db = guard.as_ref().map_err(Clone::clone)?;
             select(db, "ORDER BY created, id", []).map_err(super::store::db_err)?
         };
-        let count = u32::try_from(items.len()).unwrap_or(u32::MAX);
+        let count = count(items.len());
         let backup = Backup {
             format: FORMAT.into(),
             version: VERSION,
             items,
         };
         let io = |e| Error::io("write the backup file", e);
-        let text = serde_json::to_vec_pretty(&backup).expect("items serialise");
+        let text = serde_json::to_vec_pretty(&backup)
+            .map_err(std::io::Error::from)
+            .map_err(io)?;
         let mut tmp = path.as_os_str().to_owned();
         tmp.push(".part");
         std::fs::write(&tmp, text).map_err(io)?;

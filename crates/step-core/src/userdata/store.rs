@@ -14,6 +14,7 @@ use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
 use crate::reading::{check_place, Place};
 use crate::search::tokens::tokens;
+use crate::sync::Locked;
 
 const FILE_NAME: &str = "user.db";
 /// The version of the schema this build writes, kept in `user_version`.
@@ -69,6 +70,7 @@ pub struct UserData {
 }
 
 /// A database failure. The message of SQLite names tables and files, never what a row holds.
+#[expect(clippy::needless_pass_by_value, reason = "passed to `map_err`")]
 pub(super) fn db_err(e: rusqlite::Error) -> Error {
     Error::new(
         ErrorCode::UserData,
@@ -319,6 +321,7 @@ pub(super) fn write(db: &Connection, item: &Item) -> Result<()> {
 impl UserData {
     /// Open `<data>/user.db`, making it if there is none. A damaged file is renamed, a new one is
     /// started and [`UserData::notice`] says so.
+    #[must_use]
     pub fn open(data_dir: &Path) -> UserData {
         let path = data_dir.join(FILE_NAME);
         let io = |e| Error::io("open your notes and bookmarks", e);
@@ -349,12 +352,13 @@ impl UserData {
         }
     }
 
+    #[must_use]
     pub fn notice(&self) -> Option<String> {
         self.notice.clone()
     }
 
     pub(super) fn db(&self) -> Result<MutexGuard<'_, std::result::Result<Connection, Error>>> {
-        let guard = self.db.lock().unwrap();
+        let guard = self.db.locked();
         match &*guard {
             Ok(_) => Ok(guard),
             Err(e) => Err(e.clone()),
@@ -409,7 +413,7 @@ impl UserData {
 
     pub fn get(&self, id: &str) -> Result<Item> {
         let guard = self.db()?;
-        let db = guard.as_ref().map_err(|e| e.clone())?;
+        let db = guard.as_ref().map_err(Clone::clone)?;
         find(db, id)
             .map_err(db_err)?
             .ok_or_else(|| Error::new(ErrorCode::ItemNotFound, "That item is no longer there."))
@@ -429,7 +433,7 @@ impl UserData {
     /// accents, or names a passage the item is on.
     pub fn list(&self, filter: &ItemFilter) -> Result<Vec<Item>> {
         let guard = self.db()?;
-        let db = guard.as_ref().map_err(|e| e.clone())?;
+        let db = guard.as_ref().map_err(Clone::clone)?;
         let kind = filter.kind.map(ItemKind::as_str);
         let words = folded(&filter.query);
         let passage = Passage::parse(kjva(), filter.query.trim()).ok();
@@ -467,7 +471,7 @@ impl UserData {
         let range = kjva_range(v11n, book, chapter, (1, last));
         let items = {
             let guard = self.db()?;
-            let db = guard.as_ref().map_err(|e| e.clone())?;
+            let db = guard.as_ref().map_err(Clone::clone)?;
             // The second half finds items KJVA has no counterpart for, in their own numbering.
             select(
                 db,
@@ -503,7 +507,9 @@ impl UserData {
                         i
                     }
                 };
-                let mark = &mut marks[at];
+                let Some(mark) = marks.get_mut(at) else {
+                    continue;
+                };
                 match (item.kind, item.colour) {
                     (ItemKind::Note, _) => mark.notes.push(item.id.clone()),
                     (ItemKind::Bookmark, _) => mark.bookmark = Some(item.id.clone()),
@@ -549,7 +555,7 @@ impl UserData {
         let target = library.handle(module)?.v11n();
         let stored: Vec<(String, String, u32)> = {
             let guard = self.db()?;
-            let db = guard.as_ref().map_err(|e| e.clone())?;
+            let db = guard.as_ref().map_err(Clone::clone)?;
             let mut read = db
                 .prepare("SELECT v11n, book, chapter FROM recent ORDER BY visited DESC")
                 .map_err(db_err)?;
