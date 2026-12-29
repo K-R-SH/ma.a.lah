@@ -93,6 +93,10 @@ struct TableCode {
     sentence: String,
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the table is built into the crate, and tests read it"
+)]
 fn read_table(json: &str) -> HashMap<String, TableCode> {
     let t: Table =
         serde_json::from_str(json).expect("the tables are built by tools/morphology/build.py");
@@ -128,10 +132,10 @@ pub(crate) fn sentence_runs(sentence: &str) -> Vec<MorphRun> {
         let core = word.trim_matches(|c: char| !c.is_alphabetic());
         let shout = core.chars().count() >= 2 && core.chars().all(char::is_uppercase);
         if shout {
-            let at = word.find(core).unwrap_or(0);
-            push(word[..at].to_owned(), false);
+            let (before, after) = word.split_once(core).unwrap_or(("", ""));
+            push(before.to_owned(), false);
             push(core.to_lowercase(), true);
-            push(word[at + core.len()..].to_owned(), false);
+            push(after.to_owned(), false);
         } else {
             push(word.to_owned(), false);
         }
@@ -211,6 +215,10 @@ struct VerbForm {
     language: Option<String>,
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the table is built into the crate, and tests read it"
+)]
 /// `TH8804` as a part: a verb, its stem and its form. `None` for a number the table lacks.
 fn verb_number_part(code: &str) -> Option<MorphPart> {
     #[derive(Deserialize)]
@@ -243,6 +251,10 @@ fn verb_number_part(code: &str) -> Option<MorphPart> {
     })
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the table is built into the crate, and tests read it"
+)]
 /// The Open Scriptures descriptions, `HPdxms` to "Pronoun demonstrative masculine singular".
 fn oshm_table() -> &'static HashMap<String, String> {
     #[derive(Deserialize)]
@@ -306,7 +318,7 @@ fn hebrew_part(code: &str) -> Option<MorphPart> {
     let chars: Vec<char> = code.chars().collect();
     let either = |at: usize| {
         let mut c = chars.clone();
-        c[at] = 'b';
+        *c.get_mut(at)? = 'b';
         table.get(&c.iter().collect::<String>())
     };
     // where the gender letter stands, by the part of speech
@@ -325,8 +337,8 @@ fn hebrew_part(code: &str) -> Option<MorphPart> {
     {
         return Some(part_of(found));
     }
-    if chars.len() == 4 && chars[1] == 'V' && matches!(chars[3], 'a' | 'c') {
-        return table.get(&format!("{code}{}", chars[3])).map(part_of);
+    if let [_, 'V', _, last @ ('a' | 'c')] = chars.as_slice() {
+        return table.get(&format!("{code}{last}")).map(part_of);
     }
     None
 }
@@ -405,11 +417,11 @@ pub(crate) fn part_from_robinson_entry(doc: &Document) -> Option<MorphPart> {
     let mut start = 0;
     for (i, n) in children.iter().enumerate() {
         if matches!(n, Node::Unknown(u) if u.tag == "lb") {
-            lines.push(&children[start..i]);
+            lines.push(children.get(start..i).unwrap_or_default());
             start = i + 1;
         }
     }
-    lines.push(&children[start..]);
+    lines.push(children.get(start..).unwrap_or_default());
     let mut rows = Vec::new();
     let mut loose = Vec::new();
     for line in lines.into_iter() {
@@ -418,7 +430,7 @@ pub(crate) fn part_from_robinson_entry(doc: &Document) -> Option<MorphPart> {
             .iter()
             .take_while(|n| matches!(n, Node::Text { text } if text.trim().is_empty()))
             .count();
-        let line = &line[skip..];
+        let line = line.get(skip..).unwrap_or_default();
         if line.is_empty() {
             continue;
         }

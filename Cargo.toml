@@ -4,7 +4,7 @@ members = ["crates/jsword-rs", "crates/step-core", "src-tauri"]
 
 [workspace.package]
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.94"
 
 # One set of lints for every crate (each crate opts in with `[lints] workspace = true`).
 [workspace.lints.rust]
@@ -13,6 +13,7 @@ unused_must_use = "deny"
 rust_2018_idioms = { level = "warn", priority = -1 }
 
 [workspace.lints.clippy]
+expect_used = "warn"
 # Complexity: thresholds are in clippy.toml. CI runs clippy with `-D warnings`, so these fail the build.
 cognitive_complexity = "warn"
 too_many_lines = "warn"
@@ -21,3 +22,47 @@ too_many_arguments = "warn"
 dbg_macro = "warn"
 todo = "warn"
 unimplemented = "warn"
+# Stricter set, after https://emschwartz.me/your-clippy-config-should-be-stricter/
+# Don't panic
+string_slice = "warn"
+indexing_slicing = "warn"
+unwrap_used = "warn"
+panic = "warn"
+unreachable = "warn"
+get_unwrap = "warn"
+unwrap_in_result = "warn"
+unchecked_time_subtraction = "warn"
+panic_in_result_fn = "warn"
+# Don't fail silently
+let_underscore_future = "warn"
+let_underscore_must_use = "warn"
+unused_result_ok = "warn"
+map_err_ignore = "warn"
+assertions_on_result_states = "warn"
+# Async and locks
+await_holding_lock = "warn"
+await_holding_refcell_ref = "warn"
+large_futures = "warn"
+# Memory and unsafe
+mem_forget = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+unnecessary_safety_doc = "warn"
+unnecessary_safety_comment = "warn"
+# Numbers
+float_cmp = "warn"
+float_cmp_const = "warn"
+lossy_float_literal = "warn"
+cast_sign_loss = "warn"
+invalid_upcast_comparisons = "warn"
+# Easy mistakes
+rc_mutex = "warn"
+debug_assert_with_mut_call = "warn"
+iter_not_returning_iterator = "warn"
+expl_impl_clone_on_copy = "warn"
+infallible_try_from = "warn"
+# No silent allows
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Optional there: arithmetic_side_effects, cast_possible_wrap,
+# cast_precision_loss, cast_possible_truncation

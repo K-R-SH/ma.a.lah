@@ -99,7 +99,7 @@ impl V {
         }
     }
     fn is_whole(&self) -> bool {
-        self.sub.as_deref().map_or(true, str::is_empty)
+        self.sub.as_deref().is_none_or(str::is_empty)
     }
     fn pos_in(&self, v11n: &'static Versification) -> Pos {
         self.pos.unwrap_or_else(|| {
@@ -295,14 +295,14 @@ impl Mapper {
                 None => (line, None),
             };
             // A failed entry is skipped, keeping whatever it added before it failed.
-            let _ = m.process_entry(left, right);
+            m.process_entry(left, right);
         }
         m
     }
 
-    fn process_entry(&mut self, left: &str, kjv: Option<&str>) -> std::result::Result<(), ()> {
+    fn process_entry(&mut self, left: &str, kjv: Option<&str>) -> Option<()> {
         if left.is_empty() || left == "!zerosUnmapped" {
-            return Ok(());
+            return Some(());
         }
         let left = self.get_range(self.nonkjv, Some(left), None)?;
         let kjv = self.get_range(self.kjv, kjv, left.whole_key())?;
@@ -314,18 +314,18 @@ impl Mapper {
         v11n: &'static Versification,
         text: Option<&str>,
         _basis: Option<Whole>,
-    ) -> std::result::Result<Qk, ()> {
-        let text = text.filter(|t| !t.is_empty()).ok_or(())?;
-        match text.as_bytes()[0] {
+    ) -> Option<Qk> {
+        let text = text.filter(|t| !t.is_empty())?;
+        match text.bytes().next()? {
             b'?' => {
                 if v11n.name == self.nonkjv.name {
-                    Ok(Qk {
+                    Some(Qk {
                         absent: Absent::InLeft,
                         section: None,
                         q: None,
                     })
                 } else {
-                    Ok(Qk {
+                    Some(Qk {
                         absent: Absent::InKjv,
                         section: Some(text.to_string()),
                         q: None,
@@ -333,37 +333,36 @@ impl Mapper {
                 }
             }
             // offsets: no bundled table has one
-            b'+' | b'-' => Err(()),
-            _ => parse_osis_ref(v11n, text).map(Qk::of).ok_or(()),
+            b'+' | b'-' => None,
+            _ => parse_osis_ref(v11n, text).map(Qk::of),
         }
     }
 
-    fn add_mappings(&mut self, left: Qk, kjv: Qk) -> std::result::Result<(), ()> {
+    fn add_mappings(&mut self, left: Qk, kjv: Qk) -> Option<()> {
         if left.absent == Absent::InLeft {
-            let (s, e) = kjv.whole_key().ok_or(())?.span();
+            let (s, e) = kjv.whole_key()?.span();
             self.absent.add_range(s, e);
-            return Ok(());
+            return Some(());
         }
-        let lw = left.whole_key().ok_or(())?;
+        let lw = left.whole_key()?;
         if lw.cardinality() == 1 {
-            let lv = left.verse().map_err(|_| ())?;
+            let lv = left.verse().ok()?;
             self.add_one_to_many(lv, &kjv);
-            Ok(())
+            Some(())
         } else {
             self.add_many_to_many(lw, &kjv)
         }
     }
 
-    fn add_many_to_many(&mut self, left: Whole, kjv: &Qk) -> std::result::Result<(), ()> {
+    fn add_many_to_many(&mut self, left: Whole, kjv: &Qk) -> Option<()> {
         let (ls, le) = left.span();
         let kw = kjv.whole_key();
-        let kjv_many = kw.is_some_and(|k| k.cardinality() != 1);
-        if kjv_many {
-            let (ks, ke) = kw.unwrap().span();
-            let (lc, kc) = (left.cardinality() as i64, kw.unwrap().cardinality() as i64);
+        if let Some(kw) = kw.filter(|k| k.cardinality() != 1) {
+            let (ks, ke) = kw.span();
+            let (lc, kc) = (left.cardinality() as i64, kw.cardinality() as i64);
             let diff = (lc - kc).abs();
             if diff > 1 {
-                return Err(()); // cardinality error: nothing added yet
+                return None; // cardinality error: nothing added yet
             }
             let skip0 = diff == 1;
             let mut l = ls;
@@ -371,7 +370,7 @@ impl Mapper {
             while l <= le {
                 // the right side must have a verse for this left verse
                 if k > ke {
-                    return Err(());
+                    return None;
                 }
                 let mut left_verse = l;
                 l += 1;
@@ -382,7 +381,7 @@ impl Mapper {
                     self.add_forward(left_verse, &kjv_key);
                     self.add_kjv_to(&kjv_key, left_verse);
                     if l > le {
-                        return Err(());
+                        return None;
                     }
                     left_verse = l;
                     l += 1;
@@ -391,7 +390,7 @@ impl Mapper {
                     self.add_forward(left_verse, &kjv_key);
                     self.add_kjv_to(&kjv_key, left_verse);
                     if k > ke {
-                        return Err(());
+                        return None;
                     }
                     right = k;
                     k += 1;
@@ -401,7 +400,7 @@ impl Mapper {
                 self.add_kjv_to(&kjv_key, left_verse);
             }
             if k <= ke {
-                return Err(());
+                return None;
             }
         } else {
             for left_key in ls..=le {
@@ -409,7 +408,7 @@ impl Mapper {
                 self.add_kjv_to(kjv, left_key);
             }
         }
-        Ok(())
+        Some(())
     }
 
     fn add_one_to_many(&mut self, left: u32, kjv: &Qk) {
@@ -438,11 +437,8 @@ impl Mapper {
             .entry(kjv.clone())
             .or_insert_with(|| Passage::empty(nonkjv))
             .add_range(left, left);
-        if !kjv.is_whole() {
-            let whole = Qk::from_whole(
-                kjv.whole_key()
-                    .expect("a key with a sub-verse part has a key"),
-            );
+        if let Some(key) = kjv.whole_key().filter(|_| !kjv.is_whole()) {
+            let whole = Qk::from_whole(key);
             self.from_kjv
                 .entry(whole)
                 .or_insert_with(|| Passage::empty(nonkjv))
@@ -488,7 +484,8 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
     if ids.is_empty() || ids.len() > 2 || ids.iter().any(|s| s.is_empty()) {
         return None;
     }
-    let mut start: Vec<String> = ids[0].split('.').map(str::to_string).collect();
+    let first = ids.first()?;
+    let mut start: Vec<String> = first.split('.').map(str::to_string).collect();
     if start.iter().any(|p| p.is_empty()) || start.len() > 3 {
         return None;
     }
@@ -497,7 +494,7 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
     }
     let mut end: Vec<String> = ids
         .get(1)
-        .unwrap_or(&ids[0])
+        .unwrap_or(first)
         .split('.')
         .map(str::to_string)
         .collect();
@@ -505,7 +502,7 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
         return None;
     }
     if end.len() < 3 {
-        let book = books::from_osis(&end[0])?;
+        let book = books::from_osis(end.first()?)?;
         if !v11n.contains_book(book) {
             return None;
         }
@@ -514,7 +511,7 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
             end.push(c.to_string());
             c
         } else {
-            end[1].parse().ok()?
+            end.get(1)?.parse().ok()?
         };
         end.push(v11n.last_verse(book, chapter).to_string());
     }
@@ -524,11 +521,11 @@ fn parse_osis_ref(v11n: &'static Versification, text: &str) -> Option<Q> {
 }
 
 fn parse_osis_id(v11n: &'static Versification, parts: &[String]) -> Option<V> {
-    let book = books::from_osis(&parts[0])?;
-    let mut it = parts[2].split('!');
+    let book = books::from_osis(parts.first()?)?;
+    let mut it = parts.get(2)?.split('!');
     let verse: u32 = it.next()?.parse().ok()?;
     let sub = it.next().filter(|s| !s.is_empty()).map(str::to_string);
-    let chapter: u32 = parts[1].parse().ok()?;
+    let chapter: u32 = parts.get(1)?.parse().ok()?;
     let ghost = !v11n.contains_book(book) || chapter > v11n.last_chapter(book);
     Some(V {
         ord: v11n.ordinal(book, chapter, verse),
@@ -538,10 +535,18 @@ fn parse_osis_id(v11n: &'static Versification, parts: &[String]) -> Option<V> {
     })
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "a system of the data built into the crate"
+)]
 fn kjv_a_plus() -> &'static Versification {
     Versification::by_name("KJVAPlus").expect("KJVAPlus is a registered system")
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the tables are built into the crate, one for each system in it"
+)]
 fn mappers() -> &'static HashMap<&'static str, Mapper> {
     static M: OnceLock<HashMap<&'static str, Mapper>> = OnceLock::new();
     M.get_or_init(|| {

@@ -7,6 +7,11 @@
 //! same text once the elements are left out. The filter also pads each element with a space, so that
 //! text is compared without space, tab and newline.
 
+#![allow(
+    clippy::assertions_on_result_states,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use jsword_rs::module::{discover, supported};

@@ -51,8 +51,8 @@ impl StrongsNumber {
     /// zero, is `None`.
     pub fn parse(text: &str) -> Option<StrongsNumber> {
         let t = text.trim();
-        let t = match t.get(..7) {
-            Some(p) if p.eq_ignore_ascii_case("strong:") => &t[7..],
+        let t = match t.split_at_checked(7) {
+            Some((p, rest)) if p.eq_ignore_ascii_case("strong:") => rest,
             _ => t,
         };
         let mut chars = t.chars();
@@ -66,8 +66,9 @@ impl StrongsNumber {
         if digits == 0 || digits > 6 {
             return None;
         }
-        let number: u32 = rest[..digits].parse().ok()?;
-        let suffix = match rest[digits..].chars().collect::<Vec<_>>().as_slice() {
+        let (number, suffix) = rest.split_at_checked(digits)?;
+        let number: u32 = number.parse().ok()?;
+        let suffix = match suffix.chars().collect::<Vec<_>>().as_slice() {
             [] => None,
             [c] if c.is_ascii_alphabetic() => Some(c.to_ascii_lowercase()),
             _ => return None,

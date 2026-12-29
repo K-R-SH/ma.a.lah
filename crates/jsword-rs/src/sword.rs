@@ -14,7 +14,7 @@ use crate::storage::Storage;
 use crate::text::{decode, java_cmp, java_trim};
 use crate::versification::{Testament, Versification};
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 #[derive(Debug, Clone, Copy)]
 enum Kind {
@@ -134,12 +134,17 @@ impl std::fmt::Debug for Module {
     }
 }
 
+/// The little-endian number at `at`. Callers check the record's length first; past the end it is 0.
 fn le32(d: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([d[at], d[at + 1], d[at + 2], d[at + 3]])
+    bytes(d, at).map_or(0, u32::from_le_bytes)
 }
 
 fn le16(d: &[u8], at: usize) -> u32 {
-    u16::from_le_bytes([d[at], d[at + 1]]) as u32
+    bytes(d, at).map_or(0, u16::from_le_bytes) as u32
+}
+
+fn bytes<const N: usize>(d: &[u8], at: usize) -> Option<[u8; N]> {
+    d.get(at..)?.first_chunk().copied()
 }
 
 impl Module {
@@ -401,7 +406,7 @@ impl Module {
         let verse_start = le32(&rec, 4) as usize;
         let verse_size = if wide { le32(&rec, 8) } else { le16(&rec, 8) } as usize;
 
-        let mut cache = self.cache.lock().unwrap();
+        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
         let hit =
             matches!(&*cache, Some(c) if c.block == block_num && c.testament == Some(testament));
         if !hit {
@@ -435,8 +440,8 @@ impl Module {
                 data: unc,
             });
         }
-        let unc = &cache.as_ref().unwrap().data;
-        if verse_start + verse_size > unc.len() {
+        let unc = cache.as_ref().map_or(&[][..], |c| &c.data);
+        let Some(entry) = unc.get(verse_start..verse_start + verse_size) else {
             return Err(Error::data(
                 self.id(),
                 &text_file,
@@ -445,8 +450,8 @@ impl Module {
                     unc.len()
                 ),
             ));
-        }
-        Ok(unc[verse_start..verse_start + verse_size].to_vec())
+        };
+        Ok(entry.to_vec())
     }
 
     /// Ordinals of every entry the module has text for, in order (JSword's `getGlobalKeyList`).
@@ -468,7 +473,7 @@ impl Module {
                     }
                     let temp = self.read_range(&idx_file, 0, entry * max_index)?;
                     for (n, rec) in temp.chunks_exact(entry).enumerate() {
-                        if rec[8] != 0 || rec[9] != 0 {
+                        if rec.get(8..10).is_some_and(|size| size != [0, 0]) {
                             set.insert(self.v11n.ordinal_from_testament(testament, n as u32));
                         }
                     }
@@ -482,7 +487,7 @@ impl Module {
                     let max_index = self.v11n.count(Some(testament)) as usize - 1;
                     let temp = self.read_range(&idx, 0, entry * max_index)?;
                     for (n, rec) in temp.chunks_exact(entry).enumerate() {
-                        if rec[4..4 + datasize].iter().any(|&b| b != 0) {
+                        if rec.iter().skip(4).take(datasize).any(|&b| b != 0) {
                             set.insert(self.v11n.ordinal_from_testament(testament, n as u32));
                         }
                     }
@@ -500,11 +505,11 @@ impl Module {
 
     // ---------------------------------------------------------- dictionaries
 
+    /// Only for dictionaries: [`Module::require_ld`] has turned the other kinds away.
     fn ld_entrysize(&self) -> usize {
         match self.kind {
             Kind::RawLd { datasize } => 4 + datasize,
-            Kind::ZLd => 8,
-            _ => unreachable!(),
+            _ => 8,
         }
     }
 
@@ -568,7 +573,7 @@ impl Module {
         match record.iter().position(|&b| b == 10) {
             None => String::new(),
             Some(end) => {
-                let k = decode(&record[..end], self.charset);
+                let k = decode(record.get(..end).unwrap_or(record), self.charset);
                 let k = java_trim(&k).to_string();
                 k.strip_suffix('\\').map(str::to_string).unwrap_or(k)
             }
@@ -619,7 +624,7 @@ impl Module {
                 return external.to_uppercase();
             };
             let _ = _digits_len;
-            let last = external.chars().last().unwrap();
+            let last = external.chars().next_back().unwrap_or(ty);
             let trailing = last.is_alphabetic();
             let naslex = self.conf.initials.eq_ignore_ascii_case("naslex");
             let mut buf = String::new();
@@ -658,7 +663,7 @@ impl Module {
         let mut found = -1i64;
         while high - low > 1 {
             let mid = (low + high) >> 1;
-            let entry_key = self.ld_key_of(&self.ld_raw_record(mid as usize)?);
+            let entry_key = self.ld_key_of(&self.ld_raw_record(mid.unsigned_abs() as usize)?);
             let wanted = self.normalize_for_search(&self.external2internal(key, &entry_key));
             match java_cmp(&entry_key, &wanted) {
                 std::cmp::Ordering::Less => low = mid,
@@ -721,7 +726,7 @@ impl Module {
         if pos < 0 {
             return Err(not_found());
         }
-        let raw = self.ld_raw_record(pos as usize)?;
+        let raw = self.ld_raw_record(pos.unsigned_abs() as usize)?;
         let data = match self.kind {
             Kind::ZLd => self.zld_entry(&raw)?,
             _ => raw,
@@ -729,15 +734,15 @@ impl Module {
         let key_end = data.iter().position(|&b| b == 10);
         if let Some(ke) = key_end {
             // link entry: "key \n @LINK target"
-            if ke + 6 < data.len() && &data[ke + 1..ke + 6] == b"@LINK" {
-                let link_start = ke + 6;
-                let link_end = data[ke + 1..]
+            let after_key = data.get(ke + 1..).unwrap_or_default();
+            if let Some(link) = after_key.strip_prefix(b"@LINK").filter(|l| !l.is_empty()) {
+                // The target runs to the next line break, which is kept and trimmed off below.
+                let link_end = after_key
                     .iter()
                     .position(|&b| b == 10)
-                    .map(|p| p + ke + 1)
-                    .unwrap_or(data.len() - 1);
+                    .map_or(link.len(), |p| (p + 1).saturating_sub(b"@LINK".len()));
                 let target = decode(
-                    &data[link_start..=link_end.max(link_start).min(data.len() - 1)],
+                    link.get(..link_end.max(1).min(link.len())).unwrap_or(link),
                     self.charset,
                 );
                 return self.read_entry_inner(java_trim(&target), depth + 1);
@@ -745,7 +750,8 @@ impl Module {
         }
         let text_start = key_end.map(|k| k + 1).unwrap_or(0);
         // JSword: keyEnd == -1 gives textStart 0
-        Ok(java_trim(&decode(&data[text_start..], self.charset)).to_string())
+        let text = data.get(text_start..).unwrap_or_default();
+        Ok(java_trim(&decode(text, self.charset)).to_string())
     }
 
     /// For zLD: follow the block reference in the `.dat` record to the compressed block.
@@ -759,7 +765,7 @@ impl Module {
         let block_num = le32(raw, ke + 1) as u64;
         let block_entry = le32(raw, ke + 5) as usize;
         let (zdx, zdt) = (self.path(".zdx"), self.path(".zdt"));
-        let mut cache = self.cache.lock().unwrap();
+        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
         if !matches!(&*cache, Some(c) if c.block == block_num) {
             let t = self.read_range(&zdx, block_num * 8, 8)?;
             if t.len() < 8 {
@@ -787,7 +793,7 @@ impl Module {
                 data: unc,
             });
         }
-        let unc = &cache.as_ref().unwrap().data;
+        let unc = cache.as_ref().map_or(&[][..], |c| &c.data);
         if unc.len() < 4 {
             return Ok(Vec::new());
         }
@@ -804,22 +810,22 @@ impl Module {
             ));
         }
         let (start, mut size) = (le32(unc, eo) as usize, le32(unc, eo + 4) as usize);
-        if start > unc.len() {
+        let Some(from_start) = unc.get(start..) else {
             return Err(Error::data(
                 self.id(),
                 &zdt,
                 "entry starts outside its block",
             ));
-        }
-        if let Some(nul) = unc[start..].iter().position(|&b| b == 0) {
+        };
+        if let Some(nul) = from_start.iter().position(|&b| b == 0) {
             if nul + 1 == size {
                 size -= 1;
             }
         }
-        if start + size > unc.len() {
+        let Some(entry) = from_start.get(..size) else {
             return Err(Error::data(self.id(), &zdt, "entry ends outside its block"));
-        }
-        Ok(unc[start..start + size].to_vec())
+        };
+        Ok(entry.to_vec())
     }
 }
 
@@ -838,12 +844,12 @@ fn strongs_split(s: &str) -> Option<(char, u64, usize)> {
     if ty != 'G' && ty != 'H' {
         return None;
     }
-    let rest = &s[1..];
+    let rest = chars.as_str();
     let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
     if digits == 0 {
         return None;
     }
-    let tail = &rest[digits..];
+    let (number, tail) = rest.split_at_checked(digits)?;
     let ok = matches!(
         tail.as_bytes(),
         [] | [b'a'..=b'z'] | [b'!'] | [b'!', b'a'..=b'z']
@@ -851,6 +857,6 @@ fn strongs_split(s: &str) -> Option<(char, u64, usize)> {
     if !ok {
         return None;
     }
-    let number: u64 = rest[..digits].parse().ok()?;
+    let number: u64 = number.parse().ok()?;
     Some((ty, number, digits))
 }

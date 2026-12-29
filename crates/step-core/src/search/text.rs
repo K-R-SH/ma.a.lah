@@ -87,6 +87,8 @@ fn walk(nodes: &[Node], out: &mut VerseText) {
 
 #[cfg(test)]
 mod tests {
+    #![expect(clippy::string_slice, reason = "a test may panic")]
+
     use super::*;
     use jsword_rs::osis::parse;
 

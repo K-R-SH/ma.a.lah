@@ -113,7 +113,7 @@ impl MemStorage {
                 } else {
                     let rel = p
                         .strip_prefix(base)
-                        .unwrap()
+                        .map_err(io::Error::other)?
                         .to_string_lossy()
                         .replace('\\', "/");
                     out.insert(&rel, std::fs::read(&p)?);
@@ -150,7 +150,7 @@ impl Storage for MemStorage {
         let f = self.files.get(&norm(path)).ok_or_else(|| not_found(path))?;
         let start = (offset as usize).min(f.len());
         let end = start.saturating_add(len).min(f.len());
-        Ok(f[start..end].to_vec())
+        Ok(f.get(start..end).unwrap_or_default().to_vec())
     }
 
     fn len(&self, path: &str) -> io::Result<u64> {
@@ -171,7 +171,7 @@ impl Storage for MemStorage {
             .files
             .keys()
             .filter_map(|k| k.strip_prefix(&prefix))
-            .map(|rest| rest.split('/').next().unwrap().to_string())
+            .filter_map(|rest| rest.split('/').next().map(str::to_string))
             .collect();
         names.sort();
         names.dedup();

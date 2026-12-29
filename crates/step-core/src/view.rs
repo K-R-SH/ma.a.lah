@@ -270,6 +270,7 @@ impl Builder {
         }
     }
 
+    #[expect(clippy::expect_used, reason = "every caller opens a block first")]
     fn target(&mut self) -> &mut Vec<Inline> {
         match self.cur.as_mut().expect("a block is open") {
             Cur::Para(v) => v,
@@ -499,7 +500,7 @@ fn label(number: u32) -> String {
         n = n / 26 - 1;
     }
     s.reverse();
-    String::from_utf8(s).expect("ascii")
+    s.into_iter().map(char::from).collect()
 }
 
 fn inline_children(nodes: &[Node], marks: &mut Vec<Mark>, notes: &mut u32) -> Vec<Inline> {

@@ -9,6 +9,7 @@
 //! tree (ADR 0001).
 
 pub mod bundled;
+mod cleanup;
 pub mod error;
 pub mod import;
 pub mod library;
@@ -20,6 +21,7 @@ pub mod repository;
 pub mod search;
 pub mod settings;
 pub mod study;
+mod sync;
 pub mod view;
 
 pub use error::{Error, ErrorCode, Result};

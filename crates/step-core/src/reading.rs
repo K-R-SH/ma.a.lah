@@ -5,6 +5,7 @@
 //! the whole module. The chapter itself is assembled verse by verse into the view tree of
 //! [`crate::view`].
 
+use crate::sync::Locked;
 use std::sync::{Arc, OnceLock};
 
 use jsword_rs::books;
@@ -224,7 +225,7 @@ impl Library {
 
     /// The opened module of any readable kind, from the cache or opened now.
     pub(crate) fn opened_module(&self, id: &str) -> Result<Arc<Handle>> {
-        if let Some(h) = self.cache().lock().unwrap().get(id) {
+        if let Some(h) = self.cache().locked().get(id) {
             return Ok(h.clone());
         }
         let infos = self.discover()?;
@@ -235,10 +236,7 @@ impl Library {
             ));
         };
         let handle = Arc::new(self.open_handle(info)?);
-        self.cache()
-            .lock()
-            .unwrap()
-            .insert(id.to_owned(), handle.clone());
+        self.cache().locked().insert(id.to_owned(), handle.clone());
         Ok(handle)
     }
 
@@ -273,7 +271,7 @@ impl Library {
                 name: name_of(&b.osis),
                 short_name: books::short_name(&b.osis).to_owned(),
                 chapters: b.last_verse.len() as u32 - 1,
-                verses: b.last_verse[1..].to_vec(),
+                verses: b.last_verse.get(1..).unwrap_or_default().to_vec(),
                 testament: match v11n.testament(b.chapter_starts.get(1).copied().unwrap_or(0)) {
                     Testament::Old => BookTestament::Ot,
                     Testament::New => BookTestament::Nt,
@@ -343,8 +341,8 @@ impl Library {
         let previous = if chapter > 1 {
             Some(Place::chapter(book, chapter - 1))
         } else {
-            list[..at]
-                .iter()
+            list.iter()
+                .take(at)
                 .rev()
                 .find(|(_, t)| *t)
                 .map(|(o, _)| Place::chapter(o, v11n.last_chapter(o)))
@@ -352,8 +350,8 @@ impl Library {
         let next = if chapter < v11n.last_chapter(book) {
             Some(Place::chapter(book, chapter + 1))
         } else {
-            list[at + 1..]
-                .iter()
+            list.iter()
+                .skip(at + 1)
                 .find(|(_, t)| *t)
                 .map(|(o, _)| Place::chapter(o, 1))
         };
@@ -485,15 +483,18 @@ fn not_a_reference(v11n: &Versification, text: &str) -> Error {
         .char_indices()
         .filter(|(i, c)| {
             c.is_ascii_digit()
-                && text[..*i]
-                    .chars()
-                    .last()
-                    .map_or(true, |p| p.is_whitespace() || p == '.')
+                && text
+                    .get(..*i)
+                    .and_then(|before| before.chars().last())
+                    .is_none_or(|p| p.is_whitespace() || p == '.')
         })
         .map(|(i, _)| i)
         .collect();
     for i in starts {
-        let name = text[..i].trim_end_matches(['.', ' ']);
+        let Some((name, rest)) = text.split_at_checked(i) else {
+            continue;
+        };
+        let name = name.trim_end_matches(['.', ' ']);
         if !name.chars().any(char::is_alphabetic) {
             continue;
         }
@@ -503,7 +504,6 @@ fn not_a_reference(v11n: &Versification, text: &str) -> Error {
         if !v11n.contains_book(book) {
             break;
         }
-        let rest = &text[i..];
         let mut nums = rest
             .split(|c: char| !c.is_ascii_digit())
             .filter(|s| !s.is_empty())

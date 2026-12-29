@@ -1,6 +1,8 @@
 //! The builds: one worker thread that indexes one Bible at a time, and what the rest of the app
 //! asks about them. The worker opens its own copy of a module, so reading goes on meanwhile.
 
+use crate::cleanup;
+use crate::sync::{self, Locked};
 use std::collections::{HashMap, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -52,7 +54,7 @@ struct Shared {
 
 impl Shared {
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap()
+        self.state.locked()
     }
 
     fn infos(&self) -> Result<Vec<ModuleInfo>> {
@@ -114,7 +116,7 @@ impl Shared {
                 }
                 state.listener.clone()
             };
-            if done == total || !last.is_some_and(|t| t.elapsed() < PROGRESS_EVERY) {
+            if done == total || last.is_none_or(|t| t.elapsed() >= PROGRESS_EVERY) {
                 last = Some(Instant::now());
                 if let Some(l) = listener {
                     l(IndexEvent::Progress {
@@ -151,7 +153,7 @@ impl Shared {
                         });
                         break (module, cancel);
                     }
-                    state = self.wake.wait(state).unwrap();
+                    state = sync::wait(&self.wake, state);
                 }
             };
             // a panic must not take the thread, and the waiting callers, with it
@@ -181,7 +183,7 @@ fn keep_only(folder: &Path, keep: &Path) {
     };
     for entry in entries.flatten() {
         if entry.path() != keep {
-            let _ = std::fs::remove_dir_all(entry.path());
+            cleanup::report("remove a folder", std::fs::remove_dir_all(entry.path()));
         }
     }
 }
@@ -261,7 +263,7 @@ impl Search {
                 let name = folder.file_name().to_string_lossy().into_owned();
                 if !bibles.contains(&name) {
                     self.cancel(&name);
-                    let _ = std::fs::remove_dir_all(folder.path());
+                    cleanup::report("remove a folder", std::fs::remove_dir_all(folder.path()));
                 }
             }
         }
@@ -294,7 +296,7 @@ impl Search {
         state.queue.retain(|m| m != module);
         while let Some(job) = state.building.as_ref().filter(|j| j.module == module) {
             job.cancel.store(true, Ordering::Relaxed);
-            state = self.shared.wake.wait(state).unwrap();
+            state = sync::wait(&self.shared.wake, state);
         }
     }
 
@@ -366,7 +368,7 @@ impl Drop for Search {
         }
         self.shared.wake.notify_all();
         if let Some(w) = self.worker.take() {
-            let _ = w.join();
+            drop(w.join()); // a worker that panicked has already been reported
         }
     }
 }

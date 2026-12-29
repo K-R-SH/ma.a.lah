@@ -15,6 +15,17 @@
 //! The Java golden programs are then run on the fixtures (tools/golden/README.md) to record what
 //! JSword reads from them. The real module root is needed only to rebuild the trimmed copies.
 
+#![allow(
+    clippy::chunks_exact_to_as_chunks,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::let_underscore_must_use,
+    clippy::panic,
+    clippy::string_slice,
+    clippy::unwrap_used,
+    reason = "a developer tool that writes test fixtures; stopping on the first fault is right"
+)]
+
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression as Level};
 use jsword_rs::module::{discover, supported};
 use jsword_rs::storage::FsStorage;

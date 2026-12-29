@@ -108,6 +108,8 @@ impl TokenStream for FoldStream<'_> {
 
 #[cfg(test)]
 mod tests {
+    #![expect(clippy::string_slice, reason = "a test may panic")]
+
     use super::*;
 
     fn words(t: &str) -> Vec<String> {

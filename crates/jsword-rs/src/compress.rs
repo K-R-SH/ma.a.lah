@@ -54,6 +54,10 @@ const MAX_STORE_LENGTH: usize = 18;
 const THRESHOLD: usize = 3;
 
 /// Port of JSword's `LZSS.uncompress`. Stops quietly at the end of the input, as JSword does.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "every index into the ring is masked by RING_WRAP, which is inside it"
+)]
 fn lzss_uncompress(input: &[u8], expected: usize) -> Vec<u8> {
     let mut out = Vec::with_capacity(expected);
     let mut ring = [b' '; RING_SIZE + MAX_STORE_LENGTH - 1];
@@ -78,10 +82,10 @@ fn lzss_uncompress(input: &[u8], expected: usize) -> Vec<u8> {
             ring[r] = c;
             r = (r + 1) & RING_WRAP;
         } else {
-            if i + 2 > input.len() {
+            let Some(&[c0, c1]) = input.get(i..).and_then(<[u8]>::first_chunk) else {
                 break;
-            }
-            let (c0, c1) = (input[i] as usize, input[i + 1] as usize);
+            };
+            let (c0, c1) = (usize::from(c0), usize::from(c1));
             i += 2;
             let pos = c0 | ((c1 & 0xF0) << 4);
             let len = (c1 & 0x0F) + THRESHOLD;

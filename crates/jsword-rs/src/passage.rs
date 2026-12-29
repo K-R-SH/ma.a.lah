@@ -180,8 +180,7 @@ impl Passage {
         same_system(self, other)?;
         let mut out = Passage::empty(self.v11n);
         let (mut i, mut j) = (0, 0);
-        while i < self.ranges.len() && j < other.ranges.len() {
-            let (a, b) = (self.ranges[i], other.ranges[j]);
+        while let (Some(&a), Some(&b)) = (self.ranges.get(i), other.ranges.get(j)) {
             let (s, e) = (a.0.max(b.0), a.1.min(b.1));
             if s <= e {
                 out.ranges.push((s, e));

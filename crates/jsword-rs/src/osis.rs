@@ -370,7 +370,7 @@ fn take(attrs: &mut Attrs, name: &str) -> Option<String> {
 /// Take a number attribute; a value that is not a number stays in `attrs`.
 fn take_num(attrs: &mut Attrs, name: &str) -> Option<u32> {
     let i = attrs.iter().position(|(k, _)| k == name)?;
-    let n = attrs[i].1.trim().parse::<u32>().ok()?;
+    let n = attrs.get(i)?.1.trim().parse::<u32>().ok()?;
     attrs.remove(i);
     Some(n)
 }
@@ -716,15 +716,16 @@ pub fn structure(nodes: &[Node]) -> String {
 }
 
 fn write_structure(n: &Node, out: &mut String) {
-    use std::fmt::Write;
     match n {
         Node::Text { text } => {
-            let _ = write!(out, "T{}", text.encode_utf16().count());
+            out.push('T');
+            out.push_str(&text.encode_utf16().count().to_string());
         }
         _ => {
             let mut names = n.attr_names();
             names.sort_unstable();
-            let _ = write!(out, "{}[{}]", n.tag(), names.join(","));
+            out.push_str(n.tag());
+            out.push_str(&["[", &names.join(","), "]"].concat());
             if !n.children().is_empty() {
                 out.push('(');
                 for c in n.children() {

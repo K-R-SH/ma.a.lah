@@ -1,6 +1,12 @@
 //! Parallel reading on the fixture modules: ASV and FxEnglish (KJV numbering), OSHB (Hebrew
 //! numbering, right to left), SynLzss (plain text, which the app cannot show yet).
 
+#![allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::collections::BTreeSet;

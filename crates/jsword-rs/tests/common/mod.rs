@@ -9,6 +9,10 @@
 //!   (complete) modules and compare with the results in `tests/golden`. This is the full run
 //!   against the real modules, done on a developer's machine.
 
+#![allow(
+    clippy::allow_attributes_without_reason,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
 // Each test file uses some of these helpers, not all.
 #![allow(dead_code)]
 

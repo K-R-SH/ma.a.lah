@@ -1,5 +1,10 @@
 //! Scenarios from the `passages` and `verse-keys` specs.
 
+#![allow(
+    clippy::assertions_on_result_states,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 use jsword_rs::versification::Versification;
 use jsword_rs::{Passage, VerseKey};
 

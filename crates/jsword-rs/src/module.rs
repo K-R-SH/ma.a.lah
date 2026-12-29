@@ -66,7 +66,7 @@ pub fn discover(storage: &dyn Storage) -> Result<Vec<ModuleInfo>> {
             path: path.clone(),
             source: e,
         })?;
-        let internal = &name[..name.len() - ".conf".len()];
+        let internal = name.strip_suffix(".conf").unwrap_or(&name);
         out.push(ModuleInfo {
             conf_path: path,
             conf: Conf::parse(internal, &bytes),

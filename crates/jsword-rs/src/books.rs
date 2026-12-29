@@ -152,6 +152,10 @@ pub fn normalize(s: &str) -> String {
 }
 
 /// The table's own copy of an OSIS id, so positions can hold `&'static str`.
+#[expect(
+    clippy::expect_used,
+    reason = "an id the caller has already found in the table"
+)]
 pub fn static_osis(osis: &str) -> &'static str {
     BOOKS
         .iter()
@@ -224,7 +228,16 @@ fn names() -> &'static Names {
     static N: OnceLock<Names> = OnceLock::new();
     N.get_or_init(|| {
         let props = parse_properties(NAMES);
-        let idx = |o: &str| BOOKS.iter().position(|(b, _)| *b == o).unwrap();
+        #[expect(
+            clippy::expect_used,
+            reason = "only asked for the books of the table itself"
+        )]
+        let idx = |o: &str| {
+            BOOKS
+                .iter()
+                .position(|(b, _)| *b == o)
+                .expect("book in the table")
+        };
         let (intro_ot, intro_nt) = (idx("Intro.OT"), idx("Intro.NT"));
         let (matt, rev, gen, mal) = (idx("Matt"), idx("Rev"), idx("Gen"), idx("Mal"));
         let _ = (intro_ot, intro_nt);
@@ -234,8 +247,7 @@ fn names() -> &'static Names {
         order.extend(rev + 1..BOOKS.len());
         let mut ordered = Vec::new();
         let mut by_osis = HashMap::new();
-        for bi in &order {
-            let osis = BOOKS[*bi].0;
+        for &(osis, _) in order.iter().filter_map(|&bi| BOOKS.get(bi)) {
             let full = props
                 .get(&format!("{osis}.Full"))
                 .cloned()
@@ -275,12 +287,14 @@ fn names() -> &'static Names {
         };
         let mut groups: Vec<[HashMap<String, usize>; 3]> =
             vec![Default::default(), Default::default(), Default::default()];
-        for (n, bi) in order.iter().enumerate() {
-            let g = &mut groups[group_of(*bi)];
-            g[0].insert(ordered[n].norm_long.clone(), n);
-            g[1].insert(ordered[n].norm_short.clone(), n);
-            for a in ordered[n].alt.clone() {
-                g[2].insert(a, n);
+        for (n, (&bi, name)) in order.iter().zip(&ordered).enumerate() {
+            let Some([full, short, alt]) = groups.get_mut(group_of(bi)) else {
+                continue;
+            };
+            full.insert(name.norm_long.clone(), n);
+            short.insert(name.norm_short.clone(), n);
+            for a in &name.alt {
+                alt.insert(a.clone(), n);
             }
         }
         Names {
@@ -309,8 +323,8 @@ fn lookup(find: &str, fuzzy: bool) -> Option<&'static str> {
     // NT, OT, then the rest; within each, full, short, alternate names
     for g in &n.groups {
         for table in g {
-            if let Some(i) = table.get(&m) {
-                return Some(n.ordered[*i].osis);
+            if let Some(book) = table.get(&m).and_then(|&i| n.ordered.get(i)) {
+                return Some(book.osis);
             }
         }
     }
@@ -336,16 +350,16 @@ pub fn preferred_name(osis: &str) -> &'static str {
     let n = names();
     n.by_osis
         .get(osis)
-        .map(|i| n.ordered[*i].long.as_str())
-        .unwrap_or("")
+        .and_then(|&i| n.ordered.get(i))
+        .map_or("", |b| b.long.as_str())
 }
 
 pub fn short_name(osis: &str) -> &'static str {
     let n = names();
     n.by_osis
         .get(osis)
-        .map(|i| n.ordered[*i].short.as_str())
-        .unwrap_or("")
+        .and_then(|&i| n.ordered.get(i))
+        .map_or("", |b| b.short.as_str())
 }
 
 #[cfg(test)]

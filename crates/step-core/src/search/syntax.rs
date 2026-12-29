@@ -50,13 +50,15 @@ pub(crate) fn fits(parts: &[String], word: &str) -> bool {
     else {
         return false;
     };
-    middle.iter().all(|part| match rest.find(part.as_str()) {
-        Some(at) => {
-            rest = &rest[at + part.len()..];
-            true
-        }
-        None => false,
-    })
+    middle
+        .iter()
+        .all(|part| match rest.split_once(part.as_str()) {
+            Some((_, after)) => {
+                rest = after;
+                true
+            }
+            None => false,
+        })
 }
 
 /// What was typed between two spaces, or between quotes.

@@ -1,6 +1,15 @@
 //! Search over the fixture Bibles: the builds, the queries, and every answer against a plain scan
 //! of the same verse texts with a second, independent word splitter.
 
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::indexing_slicing,
+    clippy::let_underscore_must_use,
+    clippy::unicode_not_nfc,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::collections::BTreeSet;

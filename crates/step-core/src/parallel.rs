@@ -118,6 +118,10 @@ fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<(Vec<u32>, Vec<Block
 }
 
 /// The base version's cells: one verse each.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "the cells are one for each verse up to the last"
+)]
 fn base_cells(h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
     let v11n = h.v11n();
     let last = v11n.last_verse(book, chapter);
@@ -192,6 +196,10 @@ fn groups(targets: &[Vec<u32>]) -> Vec<Group> {
 }
 
 /// The cells of a version other than the base.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "the groups are made from the rows the cells are made for"
+)]
 fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
     let (vb, vt) = (base.v11n(), h.v11n());
     let rows = vb.last_verse(book, chapter) as usize + 1;
@@ -288,7 +296,10 @@ impl Library {
                 format!("Choose from one to {MAX_VERSIONS} versions."),
             ));
         }
-        let base = self.handle(&modules[0])?;
+        let Some((first, others)) = modules.split_first() else {
+            return Err(Error::new(ErrorCode::Module, "Choose a version."));
+        };
+        let base = self.handle(first)?;
         check_place(&base, book, chapter)?;
 
         let mut panes = vec![ParallelPane {
@@ -300,7 +311,7 @@ impl Library {
             empty: false,
         }];
         let mut parts = vec![base_cells(&base, book, chapter)?];
-        for id in &modules[1..] {
+        for id in others {
             let outcome = self.handle(id).and_then(|h| {
                 if !h.v11n().contains_book(book) {
                     return Err(no_such_book(&h, book));
@@ -322,7 +333,8 @@ impl Library {
                 Err(e) => {
                     let h = self.handle(id).ok();
                     panes.push(failed(h.as_deref(), id, e.message));
-                    parts.push(PaneCells::empty(parts[0].cells.len()));
+                    let rows = parts.first().map_or(0, |p| p.cells.len());
+                    parts.push(PaneCells::empty(rows));
                 }
             }
         }
@@ -348,6 +360,10 @@ impl Library {
 }
 
 /// Put the panes' cells into rows, with each pane's extra verses where they belong.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "every pane has the same rows, and row numbers stay below that count"
+)]
 fn assemble(parts: &[PaneCells]) -> Vec<ParallelRow> {
     let rows = parts[0].cells.len();
     // Where each extra verse goes: before the first row whose verse, in that pane's numbering,

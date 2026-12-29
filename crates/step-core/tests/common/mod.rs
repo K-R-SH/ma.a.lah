@@ -1,4 +1,11 @@
 #![allow(dead_code)]
+#![allow(
+    clippy::allow_attributes_without_reason,
+    clippy::panic,
+    clippy::unwrap_in_result,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
 
 use std::collections::HashMap;
 use std::fs;

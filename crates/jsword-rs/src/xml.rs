@@ -82,7 +82,7 @@ impl<'a> Parser<'a> {
     }
 
     fn rest(&self) -> &'a str {
-        &self.src[self.pos..]
+        self.src.get(self.pos..).unwrap_or_default()
     }
 
     fn peek(&self) -> Option<char> {
@@ -114,7 +114,7 @@ impl<'a> Parser<'a> {
             }
         }
         self.pos += end;
-        Some(&rest[..end])
+        rest.get(..end)
     }
 
     /// Decode the reference after an `&` (which `pos` is on). Returns the text to add.
@@ -124,7 +124,7 @@ impl<'a> Parser<'a> {
         debug_assert!(rest.starts_with('&'));
         // Bytes, as the twelfth one may be inside a character.
         if let Some(semi) = rest.bytes().take(12).position(|b| b == b';') {
-            let body = &rest[1..semi];
+            let body = rest.get(1..semi).unwrap_or_default();
             let decoded = match body {
                 "lt" => Some('<'),
                 "gt" => Some('>'),
@@ -187,7 +187,7 @@ impl<'a> Parser<'a> {
                     } else if c == '\r' {
                         // XML turns CRLF and a lone CR into LF.
                         out.push('\n');
-                        if rest[1..].starts_with('\n') {
+                        if rest.starts_with("\r\n") {
                             self.pos += 1;
                         }
                     } else {
@@ -226,7 +226,7 @@ impl<'a> Parser<'a> {
                             self.pos += 1;
                         }
                         '\t' | '\n' | '\r' => {
-                            if c == '\r' && self.rest()[1..].starts_with('\n') {
+                            if self.rest().starts_with("\r\n") {
                                 self.pos += 1;
                             }
                             out.push(' ');
@@ -250,10 +250,7 @@ impl<'a> Parser<'a> {
             _ => {
                 self.warn(at, "attribute value without quotes");
                 while let Some(c) = self.peek() {
-                    if c.is_whitespace()
-                        || c == '>'
-                        || (c == '/' && self.rest()[1..].starts_with('>'))
-                    {
+                    if c.is_whitespace() || c == '>' || self.rest().starts_with("/>") {
                         break;
                     }
                     out.push(c);
@@ -313,7 +310,9 @@ impl<'a> Parser<'a> {
                 }
                 None => {
                     // Something we cannot read as an attribute: skip one character.
-                    let c = self.peek().unwrap();
+                    let Some(c) = self.peek() else {
+                        return (attrs, false);
+                    };
                     self.warn(at, format!("unexpected '{c}' in the tag <{name}>"));
                     self.pos += c.len_utf8();
                 }
@@ -321,7 +320,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    #[allow(
+    #[expect(
         clippy::too_many_lines,
         reason = "one pass over the input, as in JSword's SAX handler; splitting it would hide the state it shares"
     )]
@@ -357,9 +356,10 @@ impl<'a> Parser<'a> {
         }
 
         fn close(stack: &mut Vec<(Element, usize)>, roots: &mut Vec<Xml>) {
-            let (e, _) = stack.pop().unwrap();
-            let mut no_barrier = false;
-            add(stack, roots, Xml::Element(e), &mut no_barrier);
+            if let Some((e, _)) = stack.pop() {
+                let mut no_barrier = false;
+                add(stack, roots, Xml::Element(e), &mut no_barrier);
+            }
         }
 
         while self.pos < self.src.len() {
@@ -385,9 +385,9 @@ impl<'a> Parser<'a> {
                     }
                 }
             } else if let Some(after) = rest.strip_prefix("<![CDATA[") {
-                match after.find("]]>") {
-                    Some(i) => {
-                        let t = &after[..i];
+                match after.split_once("]]>") {
+                    Some((t, _)) => {
+                        let i = t.len();
                         barrier = true;
                         add(
                             &mut stack,
@@ -404,7 +404,7 @@ impl<'a> Parser<'a> {
                         add(
                             &mut stack,
                             &mut roots,
-                            Xml::Text(rest[9..].to_string()),
+                            Xml::Text(after.to_string()),
                             &mut barrier,
                         );
                         self.pos = self.src.len();
@@ -443,7 +443,9 @@ impl<'a> Parser<'a> {
                         match stack.iter().rposition(|(e, _)| e.name == name) {
                             Some(i) => {
                                 while stack.len() > i + 1 {
-                                    let (e, started) = stack.last().unwrap();
+                                    let Some((e, started)) = stack.last() else {
+                                        break;
+                                    };
                                     let msg =
                                         format!("element <{}> is closed by </{name}>", e.name);
                                     let started = *started;

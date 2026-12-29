@@ -102,7 +102,7 @@ impl Folder {
         };
         let parts: Vec<&str> = path.split('/').collect();
         let own = parts.len() >= 4
-            && parts[0] == "modules"
+            && parts.first() == Some(&"modules")
             && parts.iter().all(|p| !matches!(*p, "" | "." | ".."));
         own.then(|| Folder {
             path: path.to_ascii_lowercase(),
@@ -113,7 +113,10 @@ impl Folder {
     /// Whether one of the two would take in files of the other.
     pub(crate) fn overlaps(&self, other: &Folder) -> bool {
         let inside = |a: &Folder, b: &Folder| {
-            a.whole && b.path.starts_with(&a.path) && b.path[a.path.len()..].starts_with('/')
+            a.whole
+                && b.path
+                    .strip_prefix(&a.path)
+                    .is_some_and(|rest| rest.starts_with('/'))
         };
         inside(self, other)
             || inside(other, self)
@@ -164,7 +167,7 @@ pub fn module_files(root: &Path, conf_path: &str, conf: &Conf) -> Result<ModuleF
                     if recurse {
                         stack.push(child);
                     }
-                } else if only_prefix.map_or(true, |p| name.starts_with(&format!("{p}."))) {
+                } else if only_prefix.is_none_or(|p| name.starts_with(&format!("{p}."))) {
                     out.insert(child);
                 }
             }

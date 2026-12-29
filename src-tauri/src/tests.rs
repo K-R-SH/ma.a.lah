@@ -1,6 +1,13 @@
 //! The contract with the UI: command names, JSON shapes and error codes, called the way the
 //! webview calls them (through Tauri's mock runtime, no window needed).
 
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::let_underscore_must_use,
+    clippy::unwrap_in_result,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;

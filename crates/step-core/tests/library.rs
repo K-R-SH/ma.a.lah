@@ -1,3 +1,9 @@
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::sync::Arc;

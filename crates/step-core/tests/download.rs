@@ -1,3 +1,10 @@
+#![allow(
+    clippy::let_underscore_must_use,
+    clippy::unwrap_in_result,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::io::Read;

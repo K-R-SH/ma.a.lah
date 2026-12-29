@@ -1,5 +1,10 @@
 //! Discovery and configuration parity with Java JSword (tools/golden/ConfGolden.java).
 
+#![allow(
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use jsword_rs::module::{discover, supported};

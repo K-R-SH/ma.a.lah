@@ -459,18 +459,19 @@ fn java_lines(s: &str) -> Vec<&str> {
     let b = s.as_bytes();
     let mut start = 0;
     let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'\n' || b[i] == b'\r' {
-            out.push(&s[start..i]);
-            if b[i] == b'\r' && i + 1 < b.len() && b[i + 1] == b'\n' {
+    while let Some(&c) = b.get(i) {
+        if c == b'\n' || c == b'\r' {
+            // A line break is one byte, so both ends are between characters.
+            out.push(s.get(start..i).unwrap_or_default());
+            if c == b'\r' && b.get(i + 1) == Some(&b'\n') {
                 i += 1;
             }
             start = i + 1;
         }
         i += 1;
     }
-    if start < b.len() {
-        out.push(&s[start..]);
+    if let Some(last) = s.get(start..).filter(|rest| !rest.is_empty()) {
+        out.push(last);
     }
     out
 }
@@ -484,12 +485,12 @@ fn split_key_value(line: &str) -> Option<(&str, &str)> {
     let key_end = line
         .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
         .unwrap_or(line.len());
-    if key_end == 0 {
+    let (key, rest) = line.split_at_checked(key_end)?;
+    if key.is_empty() {
         return None;
     }
-    let rest = line[key_end..].trim_start_matches(is_java_space);
-    let rest = rest.strip_prefix('=')?;
-    Some((&line[..key_end], rest.trim_start_matches(is_java_space)))
+    let rest = rest.trim_start_matches(is_java_space).strip_prefix('=')?;
+    Some((key, rest.trim_start_matches(is_java_space)))
 }
 
 fn valid_version(v: &str) -> bool {
@@ -498,7 +499,7 @@ fn valid_version(v: &str) -> bool {
     let mut i = 0;
     let digits = |i: &mut usize| -> bool {
         let s = *i;
-        while *i < chars.len() && chars[*i].is_ascii_digit() {
+        while chars.get(*i).is_some_and(char::is_ascii_digit) {
             *i += 1;
         }
         *i > s
@@ -524,7 +525,7 @@ fn all_digits(s: &str, n: usize) -> bool {
 
 fn valid_sword_date(v: &str) -> bool {
     let p: Vec<&str> = v.split('-').collect();
-    p.len() == 3 && all_digits(p[0], 4) && all_digits(p[1], 2) && all_digits(p[2], 2)
+    matches!(p.as_slice(), [y, m, d] if all_digits(y, 4) && all_digits(m, 2) && all_digits(d, 2))
 }
 
 fn valid_copyright_date(v: &str) -> bool {
@@ -532,12 +533,14 @@ fn valid_copyright_date(v: &str) -> bool {
     let b = v.as_bytes();
     let mut i = 0;
     let ws = |i: &mut usize| {
-        while *i < b.len() && is_java_space(b[*i] as char) {
+        while b.get(*i).is_some_and(|&c| is_java_space(c as char)) {
             *i += 1;
         }
     };
     let year = |i: &mut usize| -> bool {
-        if *i + 4 <= b.len() && b[*i..*i + 4].iter().all(u8::is_ascii_digit) {
+        if b.get(*i..*i + 4)
+            .is_some_and(|y| y.iter().all(u8::is_ascii_digit))
+        {
             *i += 4;
             true
         } else {
@@ -551,7 +554,7 @@ fn valid_copyright_date(v: &str) -> bool {
         }
         let save = *i;
         ws(i);
-        if *i < b.len() && b[*i] == b'-' {
+        if b.get(*i) == Some(&b'-') {
             *i += 1;
             ws(i);
             if year(i) {
@@ -567,7 +570,7 @@ fn valid_copyright_date(v: &str) -> bool {
     loop {
         let save = i;
         ws(&mut i);
-        if i < b.len() && b[i] == b',' {
+        if b.get(i) == Some(&b',') {
             i += 1;
             ws(&mut i);
             if item(&mut i) {
@@ -627,8 +630,8 @@ impl Conf {
     fn load_initials(&mut self, r: &mut Reader<'_>) {
         let mut initials: Option<String> = None;
         while let Some(line) = r.advance() {
-            if line.starts_with('[') && line.ends_with(']') && line.len() >= 2 {
-                initials = Some(line[1..line.len() - 1].to_string());
+            if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+                initials = Some(name.to_string());
                 break;
             }
         }
@@ -680,19 +683,15 @@ impl Conf {
             let mut value = buf;
             if let Some(s) = spec {
                 if s.name == "History" {
-                    let pos = key.find('_');
                     // Java: key.substring(pos + 1) + ' ' + value; indexOf == -1 gives the whole key.
-                    let prefix = match pos {
-                        Some(p) => &key[p + 1..],
-                        None => key,
-                    };
+                    let prefix = key.split_once('_').map_or(key, |(_, rest)| rest);
                     value = format!("{prefix} {value}");
                 }
             }
             match spec {
                 None => {
                     // an extra (type null) entry may repeat, so its values are a list
-                    self.extras.get_mut(key).unwrap().push(value);
+                    self.extras.entry(key.to_string()).or_default().push(value);
                 }
                 Some(s) if target_known => self.add_value(s, value),
                 Some(_) => {}
@@ -764,13 +763,11 @@ impl Conf {
         }
         let mut msg = None;
         {
-            let entry = self.known.get_mut(spec.name).unwrap();
+            let entry = self.known.entry(spec.name).or_default();
             if spec.repeat {
-                if entry.values.is_none() {
-                    entry.values = Some(Vec::new());
-                }
+                let values = entry.values.get_or_insert_with(Vec::new);
                 if allowed(&v) {
-                    entry.values.as_mut().unwrap().push(v);
+                    values.push(v);
                 } else {
                     msg = Some(format!(
                         "ignoring unknown config value for {}: {v}",
@@ -789,7 +786,7 @@ impl Conf {
                     msg = Some(format!(
                         "configured versification {v} is unknown, using default KJV"
                     ));
-                    entry.value = Some(spec.default.unwrap().to_string());
+                    entry.value = spec.default.map(str::to_string);
                     self.unknown_versification = Some(v);
                 }
             } else if !allowed(&v) {
@@ -1018,8 +1015,8 @@ impl Reader<'_> {
         if let Some(l) = self.readahead.take() {
             return Some(l);
         }
-        while self.pos < self.lines.len() {
-            let t = jtrim(self.lines[self.pos]);
+        while let Some(line) = self.lines.get(self.pos) {
+            let t = jtrim(line);
             self.pos += 1;
             if !t.is_empty() && !t.starts_with('#') {
                 return Some(t.to_string());

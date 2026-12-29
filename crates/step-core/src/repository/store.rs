@@ -103,7 +103,7 @@ fn address(text: &str) -> Result<String> {
     let text = text.trim();
     let uri: ureq::http::Uri = text
         .parse()
-        .map_err(|_| invalid(format!("\"{text}\" is not a web address.")))?;
+        .map_err(|_not_a_uri| invalid(format!("\"{text}\" is not a web address.")))?;
     if uri.scheme_str() != Some("https") {
         return Err(invalid(
             "Only addresses that start with https:// can be used.",
@@ -216,7 +216,8 @@ impl Store {
     /// Save, then apply. On failure the list stays as it was.
     fn save(&mut self, mut next: Stored) -> Result<()> {
         next.version = FILE_VERSION;
-        let text = serde_json::to_string_pretty(&next).expect("the repository list serialises");
+        let text = serde_json::to_string_pretty(&next)
+            .map_err(|e| Error::io("write the repository list", e.into()))?;
         let tmp = self.path.with_extension("json.tmp");
         std::fs::write(&tmp, text).map_err(|e| Error::io("write the repository list", e))?;
         std::fs::rename(&tmp, &self.path).map_err(|e| Error::io("save the repository list", e))?;

@@ -3,6 +3,11 @@
 //! For every module the Java run recorded each entry's reference, length and SHA-256. The golden file keeps a
 //! roll-up hash over all of them plus a sample; this test reads the same module with Rust and compares both.
 
+#![allow(
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use jsword_rs::module::{discover, supported};
