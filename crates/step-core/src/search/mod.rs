@@ -6,6 +6,7 @@
 mod index;
 mod query;
 mod service;
+mod stem;
 mod syntax;
 mod text;
 mod tokens;
@@ -14,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub use service::Search;
+pub(crate) use stem::language as stemmer_language;
 pub use text::{verse_text, VerseText};
 pub use tokens::{fold, tokens, Word};
 
@@ -62,6 +64,9 @@ pub struct SearchQuery {
     pub scope: Scope,
     #[serde(default)]
     pub sort: SortOrder,
+    /// Plain words in Words mode also match their other forms, where the language has a stemmer.
+    #[serde(default)]
+    pub forms: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

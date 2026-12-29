@@ -12,9 +12,9 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 2.3 Screen messages, help page text, fake back end
 
 ## 3. Other word forms
-- [ ] 3.1 Stemmer feature, `stem` field, index version bump; `cargo deny`
-- [ ] 3.2 Per-Bible setting, switch on the screen, removal clears it
-- [ ] 3.3 Measure index size and build time on the full BSB
+- [x] 3.1 Stemmer feature, `stem` field, index version bump; `cargo deny`
+- [x] 3.2 Per-Bible setting, switch on the screen, removal clears it
+- [x] 3.3 Measure index size and build time on the full BSB
 
 ## 4. Several Bibles
 - [ ] 4.1 `modules` in the query, merge by KJVA verse, skipped and building notes; tests with KJV-numbered and MT-numbered fixtures

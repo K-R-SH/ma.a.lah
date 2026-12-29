@@ -28,7 +28,7 @@ tar = { version = "0.4", default-features = false }
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # Search: the index (ADR 0004), and Unicode word boundaries and mark folding for its tokenizer.
 # 0.25 is the version the spikes tested; 0.27 asks for Rust 1.88, and the workspace declares 1.80.
-tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression"] }
+tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression", "stemmer"] }
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 
