@@ -25,6 +25,7 @@ fn is_folded_mark(c: char) -> bool {
 }
 
 /// A word as the index holds it.
+#[must_use]
 pub fn fold(word: &str) -> String {
     word.to_lowercase()
         .nfd()
@@ -43,6 +44,7 @@ pub struct Word {
 }
 
 /// The words of a text, in order.
+#[must_use]
 pub fn tokens(text: &str) -> Vec<Word> {
     let mut out = Vec::new();
     let mut base = 0;
@@ -108,6 +110,8 @@ impl TokenStream for FoldStream<'_> {
 
 #[cfg(test)]
 mod tests {
+    #![expect(clippy::string_slice, reason = "a test may panic")]
+
     use super::*;
 
     fn words(t: &str) -> Vec<String> {

@@ -14,6 +14,8 @@ mod fetch;
 mod store;
 pub(crate) mod version;
 
+use crate::cleanup;
+use crate::sync::Locked;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -68,7 +70,7 @@ struct Running<'a>(&'a Repositories);
 
 impl Drop for Running<'_> {
     fn drop(&mut self) {
-        *self.0.running.lock().unwrap() = None;
+        *self.0.running.locked() = None;
     }
 }
 
@@ -76,7 +78,7 @@ impl Repositories {
     pub fn open(config_dir: &Path, data_dir: &Path, fetch: Arc<dyn Fetch>) -> Result<Repositories> {
         // What a download left behind when the app stopped.
         let downloads = data_dir.join("downloads");
-        let _ = std::fs::remove_dir_all(&downloads);
+        cleanup::report("remove a folder", std::fs::remove_dir_all(&downloads));
         Ok(Repositories {
             store: Mutex::new(store::Store::open(config_dir)?),
             cache: data_dir.join("repositories"),
@@ -89,29 +91,26 @@ impl Repositories {
     }
 
     pub fn list(&self) -> RepositoryList {
-        self.store.lock().unwrap().list()
+        self.store.locked().list()
     }
 
     /// The user has read the notice: requests may be sent from now on.
     pub fn accept_notice(&self) -> Result<()> {
-        self.store.lock().unwrap().accept_notice()
+        self.store.locked().accept_notice()
     }
 
     pub fn add(&self, name: &str, catalog_url: &str, package_url: &str) -> Result<Repository> {
-        self.store
-            .lock()
-            .unwrap()
-            .add(name, catalog_url, package_url)
+        self.store.locked().add(name, catalog_url, package_url)
     }
 
     pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<()> {
-        self.store.lock().unwrap().set_enabled(id, enabled)
+        self.store.locked().set_enabled(id, enabled)
     }
 
     /// Remove a repository the user added, with its saved list. Its modules stay installed.
     pub fn remove(&self, id: &str) -> Result<()> {
-        self.store.lock().unwrap().remove(id)?;
-        let _writing = self.writing.lock().unwrap();
+        self.store.locked().remove(id)?;
+        let _writing = self.writing.locked();
         match std::fs::remove_dir_all(self.cache.join(id)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
                 Err(Error::io("delete the saved module list", e))
@@ -123,7 +122,7 @@ impl Repositories {
     /// The modules a repository offers. The saved list is used unless `refresh` is set or there
     /// is none. A refresh that fails leaves the saved list and says why in `refresh_error`.
     pub fn catalog(&self, library: &Library, id: &str, refresh: bool) -> Result<Catalog> {
-        let repository = self.store.lock().unwrap().get(id)?;
+        let repository = self.store.locked().get(id)?;
         let file = self.cache.join(&repository.id).join(CATALOG_FILE);
         let saved = read_saved(&file);
         let mut refresh_error = None;
@@ -168,24 +167,22 @@ impl Repositories {
             }
             let origin = self
                 .store
-                .lock()
-                .unwrap()
+                .locked()
                 .origin(&entry.id)
                 .filter(|o| all.iter().any(|r| &r.id == o));
-            let may = match origin {
-                Some(origin) => origin == repository,
-                None => {
-                    let ahead = ahead.get_or_insert_with(|| {
-                        all.iter()
-                            .filter(|r| r.enabled)
-                            .take_while(|r| r.id != repository)
-                            .filter_map(|r| read_saved(&self.saved_list(&r.id)))
-                            .flat_map(|(modules, _)| modules)
-                            .map(|m| m.id().to_ascii_lowercase())
-                            .collect()
-                    });
-                    !ahead.contains(&entry.id.to_ascii_lowercase())
-                }
+            let may = if let Some(origin) = origin {
+                origin == repository
+            } else {
+                let ahead = ahead.get_or_insert_with(|| {
+                    all.iter()
+                        .filter(|r| r.enabled)
+                        .take_while(|r| r.id != repository)
+                        .filter_map(|r| read_saved(&self.saved_list(&r.id)))
+                        .flat_map(|(modules, _)| modules)
+                        .map(|m| m.id().to_ascii_lowercase())
+                        .collect()
+                });
+                !ahead.contains(&entry.id.to_ascii_lowercase())
             };
             if !may {
                 entry.state = CatalogState::Installed;
@@ -208,7 +205,7 @@ impl Repositories {
     ) -> Result<()> {
         let cancel = Arc::new(AtomicBool::new(false));
         let _running = {
-            let mut running = self.running.lock().unwrap();
+            let mut running = self.running.locked();
             if running.is_some() {
                 return Err(Error::new(ErrorCode::Busy, "Another download is running."));
             }
@@ -218,7 +215,7 @@ impl Repositories {
         if !self.list().notice_accepted {
             return Err(notice_required());
         }
-        let from = self.store.lock().unwrap().get(repository)?;
+        let from = self.store.locked().get(repository)?;
         if !from.enabled {
             return Err(Error::new(
                 ErrorCode::InvalidRepository,
@@ -266,22 +263,22 @@ impl Repositories {
                     module: module.to_owned(),
                     received,
                     total,
-                })
+                });
             },
         )?;
-        library.install_downloaded(module, &part.0, &|| match cancel.load(Ordering::Relaxed) {
-            true => Err(download::cancelled()),
-            false => Ok(()),
+        library.install_downloaded(module, &part.0, &|| {
+            if cancel.load(Ordering::Relaxed) {
+                Err(download::cancelled())
+            } else {
+                Ok(())
+            }
         })?;
-        self.store
-            .lock()
-            .unwrap()
-            .set_origin(module, Some(&from.id))
+        self.store.locked().set_origin(module, Some(&from.id))
     }
 
     /// Stop the running download. Once its files are going into the library it is not stopped.
     pub fn cancel_download(&self) {
-        if let Some(cancel) = self.running.lock().unwrap().as_ref() {
+        if let Some(cancel) = self.running.locked().as_ref() {
             cancel.store(true, Ordering::Relaxed);
         }
     }
@@ -289,7 +286,9 @@ impl Repositories {
     /// The user removed a module: where it came from no longer matters.
     pub(crate) fn forget_origin(&self, module: &str) {
         // If this cannot be saved, the record stays; it only chooses where an update comes from.
-        let _ = self.store.lock().unwrap().set_origin(module, None);
+        if let Err(e) = self.store.locked().set_origin(module, None) {
+            eprintln!("could not forget where {module} came from: {e}");
+        }
     }
 
     /// Fetch a list, check all of it, and only then save it over the old one.
@@ -317,11 +316,12 @@ impl Repositories {
                 )
             })?;
         let modules = catalog::parse(&bytes, limits)?;
-        let _writing = self.writing.lock().unwrap();
+        let _writing = self.writing.locked();
         // It may have been removed while the list was on its way.
-        self.store.lock().unwrap().get(&repository.id)?;
+        self.store.locked().get(&repository.id)?;
         let tmp = file.with_extension("gz.tmp");
-        std::fs::create_dir_all(file.parent().expect("the list is in a folder"))
+        file.parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
             .and_then(|()| std::fs::write(&tmp, &bytes))
             .and_then(|()| std::fs::rename(&tmp, file))
             .map_err(|e| Error::io("save the module list", e))?;

@@ -22,7 +22,7 @@ pub trait Fetch: Send + Sync {
 const CONNECT: Duration = Duration::from_secs(15);
 const ANSWER: Duration = Duration::from_secs(30);
 /// For the whole body, so a connection that stops sending does not hang for ever.
-const BODY: Duration = Duration::from_secs(30 * 60);
+const BODY: Duration = Duration::from_mins(30);
 
 /// HTTPS only, redirects included, verified with the system's certificate store.
 pub struct HttpFetch {
@@ -30,9 +30,11 @@ pub struct HttpFetch {
 }
 
 impl HttpFetch {
+    #[must_use]
     pub fn new() -> HttpFetch {
         // rustls asks the process for its cryptography. An error means it was already chosen.
-        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        // an error means a provider is already installed
+        drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
         let tls = TlsConfig::builder()
             .root_certs(RootCerts::PlatformVerifier)
             .build();

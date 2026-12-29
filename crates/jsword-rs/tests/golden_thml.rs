@@ -1,12 +1,17 @@
-//! ThML commentaries against Java JSword (tools/golden/ThmlDump.java).
+//! `ThML` commentaries against Java `JSword` (tools/golden/ThmlDump.java).
 //!
-//! For every entry the golden holds the `osisRef` of each reference JSword's ThML filter makes, in
+//! For every entry the golden holds the `osisRef` of each reference `JSword`'s `ThML` filter makes, in
 //! order, and a hash of the entry's text. CI compares the TSK fixture. To compare a complete module,
 //! set `JSWORD_RS_MODULES` to it and `JSWORD_RS_THML` to the `<module>.thml.jsonl` that `ThmlDump`
 //! wrote from it: the test prints every entry that differs.
 //!
-//! An entry JSword could not read as XML is skipped: it removes the tags to recover, references
+//! An entry `JSword` could not read as XML is skipped: it removes the tags to recover, references
 //! included, while the Rust parser keeps them.
+
+#![allow(
+    clippy::format_collect,
+    reason = "test code: the sizes are small and known, and style matters less here"
+)]
 
 mod common;
 

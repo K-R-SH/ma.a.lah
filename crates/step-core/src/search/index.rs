@@ -1,6 +1,7 @@
 //! One Bible's index on disk: `<indexes>/<module>/<digest>-v<N>/`. A directory is finished when it
 //! holds `built.json`, which is written last; it is built under `.tmp` and renamed into place.
 
+use crate::cleanup;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -57,7 +58,7 @@ pub struct Meta {
 }
 
 pub(crate) fn dir_name(digest: &str) -> String {
-    format!("{}-v{VERSION}", &digest[..digest.len().min(16)])
+    format!("{}-v{VERSION}", digest.get(..16).unwrap_or(digest))
 }
 
 /// The finished index in `dir`, if there is one.
@@ -109,7 +110,7 @@ pub(crate) fn build(
     std::fs::create_dir_all(&tmp).map_err(|e| io("create the index folder", e))?;
     let done = write(module, &tmp, digest, cancel, progress);
     if !matches!(done, Ok(Built::Done)) {
-        let _ = std::fs::remove_dir_all(&tmp);
+        cleanup::report("remove a folder", std::fs::remove_dir_all(&tmp));
         return done;
     }
     if target.exists() {

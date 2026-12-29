@@ -1,9 +1,9 @@
 //! Versification systems: the numbering of books, chapters and verses.
 //!
 //! The tables come from `data/versifications.json`, written by `tools/golden/V11nDump.java`
-//! from Java JSword, so every system matches the reference exactly.
+//! from Java `JSword`, so every system matches the reference exactly.
 //!
-//! Ordinals follow JSword: ordinal 0 is the Bible introduction, 1 the Old Testament
+//! Ordinals follow `JSword`: ordinal 0 is the Bible introduction, 1 the Old Testament
 //! introduction, then each book has a slot for its introduction (chapter 0), and each
 //! chapter has a slot for verse 0 (the chapter heading) followed by its verses. The New
 //! Testament introduction follows the Old Testament.
@@ -128,12 +128,19 @@ impl Versification {
         }
     }
 
-    /// Look up a system by its JSword name (`KJV`, `MT`, `NRSV`, ...).
+    /// Look up a system by its `JSword` name (`KJV`, `MT`, `NRSV`, ...).
+    #[must_use]
     pub fn by_name(name: &str) -> Option<&'static Versification> {
         all().iter().find(|v| v.name == name)
     }
 
     /// The default system, `KJV`.
+    ///
+    /// # Panics
+    ///
+    /// Never in a build whose tests pass: `KJV` is part of the data built into the crate.
+    #[expect(clippy::expect_used, reason = "built into the crate")]
+    #[must_use]
     pub fn kjv() -> &'static Versification {
         Self::by_name("KJV").expect("KJV is built in")
     }
@@ -142,45 +149,56 @@ impl Versification {
         all().iter().map(|v| v.name.as_str())
     }
 
+    #[must_use]
     pub fn max_ordinal(&self) -> u32 {
         self.nt_max_ordinal
     }
 
+    #[must_use]
     pub fn max_ot_ordinal(&self) -> u32 {
         self.ot_max_ordinal
     }
 
     /// Index of a book in `books`, by OSIS id.
+    #[must_use]
     pub fn book_index(&self, osis: &str) -> Option<usize> {
         self.index.get(osis).copied()
     }
 
+    fn book(&self, osis: &str) -> Option<&BookEntry> {
+        self.book_index(osis).and_then(|i| self.books.get(i))
+    }
+
+    #[must_use]
     pub fn contains_book(&self, osis: &str) -> bool {
         self.index.contains_key(osis)
     }
 
     /// Number of the last chapter (0 if the book is not in this system).
+    #[must_use]
     pub fn last_chapter(&self, osis: &str) -> u32 {
-        self.book_index(osis)
-            .map(|i| self.books[i].last_verse.len() as u32 - 1)
-            .unwrap_or(0)
+        self.book(osis).map_or(0, |b| {
+            u32::try_from(b.last_verse.len().saturating_sub(1)).unwrap_or(u32::MAX)
+        })
     }
 
     /// Last verse of a chapter (0 if the book or chapter does not exist).
+    #[must_use]
     pub fn last_verse(&self, osis: &str, chapter: u32) -> u32 {
-        self.book_index(osis)
-            .and_then(|i| self.books[i].last_verse.get(chapter as usize).copied())
+        self.book(osis)
+            .and_then(|b| b.last_verse.get(chapter as usize).copied())
             .unwrap_or(0)
     }
 
-    /// Ordinal of (book, chapter, verse). Out of range gives 0, as JSword does for a bad chapter.
+    /// Ordinal of (book, chapter, verse). Out of range gives 0, as `JSword` does for a bad chapter.
+    #[must_use]
     pub fn ordinal(&self, osis: &str, chapter: u32, verse: u32) -> u32 {
-        self.book_index(osis)
-            .and_then(|i| self.books[i].chapter_starts.get(chapter as usize))
-            .map(|s| s + verse)
-            .unwrap_or(0)
+        self.book(osis)
+            .and_then(|b| b.chapter_starts.get(chapter as usize))
+            .map_or(0, |s| s + verse)
     }
 
+    #[must_use]
     pub fn testament(&self, ordinal: u32) -> Testament {
         if ordinal > self.ot_max_ordinal {
             Testament::New
@@ -189,8 +207,9 @@ impl Versification {
         }
     }
 
-    /// Position inside its testament's index file. New Testament ordinals start at 1: JSword keeps
+    /// Position inside its testament's index file. New Testament ordinals start at 1: `JSword` keeps
     /// an extra leading record in the New Testament files (testament introduction).
+    #[must_use]
     pub fn testament_ordinal(&self, ordinal: u32) -> u32 {
         let nt = self.ot_max_ordinal + 1;
         if ordinal >= nt {
@@ -201,6 +220,7 @@ impl Versification {
     }
 
     /// Inverse of [`Versification::testament_ordinal`], clamped to the system's range.
+    #[must_use]
     pub fn ordinal_from_testament(&self, testament: Testament, testament_ordinal: u32) -> u32 {
         match testament {
             Testament::New => (self.ot_max_ordinal + testament_ordinal).min(self.nt_max_ordinal),
@@ -209,6 +229,7 @@ impl Versification {
     }
 
     /// Count of ordinals in a testament (`None` is both).
+    #[must_use]
     pub fn count(&self, testament: Option<Testament>) -> u32 {
         let total = self.nt_max_ordinal + 1;
         match testament {
@@ -218,42 +239,45 @@ impl Versification {
         }
     }
 
-    /// Book, chapter and verse of an ordinal (clamped into range, as JSword does).
+    /// Book, chapter and verse of an ordinal (clamped into range, as `JSword` does).
+    #[must_use]
     pub fn decode_ordinal(&self, ordinal: u32) -> (&str, u32, u32) {
         let ord = ordinal.min(self.nt_max_ordinal);
         // the book is the last one whose first ordinal is <= ord
         let bi = match self
             .books
-            .binary_search_by(|b| b.chapter_starts[0].cmp(&ord))
+            .binary_search_by(|b| b.chapter_starts.first().cmp(&Some(&ord)))
         {
             Ok(i) => i,
-            Err(i) => i - 1,
+            Err(i) => i.saturating_sub(1),
         };
-        let b = &self.books[bi];
+        let Some(b) = self.books.get(bi) else {
+            return ("", 0, 0);
+        };
         let ci = match b.chapter_starts.binary_search(&ord) {
             Ok(i) => i,
-            Err(i) => i - 1,
+            Err(i) => i.saturating_sub(1),
         };
-        let verse = if ci == 0 {
-            0
-        } else {
-            ord - b.chapter_starts[ci]
+        let verse = match b.chapter_starts.get(ci) {
+            Some(start) if ci > 0 => ord - start,
+            _ => 0,
         };
-        (&b.osis, ci as u32, verse)
+        (&b.osis, u32::try_from(ci).unwrap_or(u32::MAX), verse)
     }
 
     /// Whether the reference exists in this system.
+    #[must_use]
     pub fn is_valid(&self, osis: &str, chapter: u32, verse: u32) -> bool {
-        match self.book_index(osis) {
-            None => false,
-            Some(i) => match self.books[i].last_verse.get(chapter as usize) {
-                None => false,
-                Some(&lv) => verse <= lv,
-            },
-        }
+        self.book(osis)
+            .and_then(|b| b.last_verse.get(chapter as usize))
+            .is_some_and(|&last| verse <= last)
     }
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the data is built into the crate, and tests read it"
+)]
 fn all() -> &'static Vec<Versification> {
     static ALL: OnceLock<Vec<Versification>> = OnceLock::new();
     ALL.get_or_init(|| {

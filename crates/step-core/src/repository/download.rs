@@ -4,6 +4,7 @@
 //! returns at once and leaves that thread to end by its time limit; the part file is deleted by
 //! whoever last holds it.
 
+use crate::cleanup;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -40,7 +41,7 @@ pub(super) struct Part(pub PathBuf);
 
 impl Drop for Part {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        cleanup::report("remove a file", fs::remove_file(&self.0));
     }
 }
 
@@ -74,7 +75,7 @@ pub(super) fn fetch_to(
     std::thread::spawn(move || {
         let ended = read(&*fetch, &url, to, &stop, max_bytes, &tell);
         // Nobody listens after a cancel: the message is dropped, and the file with it.
-        let _ = tell.send(Message::Ended(ended));
+        drop(tell.send(Message::Ended(ended))); // nobody left to tell
     });
     loop {
         if cancel.load(Ordering::Relaxed) {
@@ -111,7 +112,7 @@ fn read(
     let mut body = response.body;
     let mut buf = vec![0u8; 64 * 1024];
     let (mut received, mut told) = (0u64, 0u64);
-    let _ = tell.send(Message::Progress(0, total));
+    drop(tell.send(Message::Progress(0, total))); // nobody left to tell
     loop {
         let n = body.read(&mut buf).map_err(failed)?;
         if cancel.load(Ordering::Relaxed) {
@@ -124,17 +125,17 @@ fn read(
         if received > max_bytes {
             return Err(too_large());
         }
-        file.write_all(&buf[..n])
+        file.write_all(buf.get(..n).unwrap_or_default())
             .map_err(|e| Error::io("write the download file", e))?;
         if received - told >= STEP {
             told = received;
-            let _ = tell.send(Message::Progress(received, total));
+            drop(tell.send(Message::Progress(received, total))); // nobody left to tell
         }
     }
     if total.is_some_and(|t| t != received) {
         return Err(failed("the connection was lost"));
     }
-    let _ = tell.send(Message::Progress(received, total));
+    drop(tell.send(Message::Progress(received, total))); // nobody left to tell
     Ok(part)
 }
 
