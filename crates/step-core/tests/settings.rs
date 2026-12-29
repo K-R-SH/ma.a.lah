@@ -19,6 +19,7 @@ fn change_survives_a_restart() {
             theme: Theme::Dark,
             study_marks: true,
             version_reference: true,
+            word_forms: Vec::new(),
             ..store.get()
         })
         .unwrap();
