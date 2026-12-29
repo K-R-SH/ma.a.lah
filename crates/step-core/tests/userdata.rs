@@ -337,3 +337,42 @@ fn recent_places_are_newest_first_without_repeats_in_the_open_numbering() {
         "Ps"
     );
 }
+
+#[test]
+fn a_reference_search_reads_each_item_in_its_own_numbering_too() {
+    let e = env();
+    let mut hebrew = note("Ps", 51, 3, "made in a Hebrew Bible");
+    hebrew.module = "OSHB".into();
+    let hebrew = e.save(hebrew);
+    // By the reference it was made on, and by the verse it stands for in KJV numbering.
+    assert_eq!(e.find("Ps 51:3"), std::slice::from_ref(&hebrew.id));
+    assert_eq!(e.find("Ps 51:1"), [hebrew.id]);
+}
+
+#[test]
+fn a_verse_keeps_one_highlight_across_numberings() {
+    // ASV Ps 51:1 is also where the Hebrew title, OSHB Ps 51:1, stands.
+    let e = env();
+    e.save(item(ItemKind::Highlight, "Ps", 51, 1));
+    let mut title = item(ItemKind::Highlight, "Ps", 51, 1);
+    title.module = "OSHB".into();
+    let title = e.save(title);
+    assert_eq!(
+        e.all().into_iter().map(|i| i.id).collect::<Vec<_>>(),
+        [title.id]
+    );
+}
+
+#[test]
+fn a_file_sqlite_calls_unsupported_is_set_aside() {
+    let e = env();
+    e.save(note("John", 3, 16, "kept"));
+    let path = e.tmp.path().join("data/user.db");
+    let mut bytes = std::fs::read(&path).unwrap();
+    // The schema format number, at offset 44 of the header: 1 to 4 are known.
+    bytes[47] = 9;
+    std::fs::write(&path, &bytes).unwrap();
+    let again = open(e.tmp.path());
+    assert!(again.userdata.notice().is_some());
+    assert_eq!(again.userdata.list(&ItemFilter::default()).unwrap(), []);
+}

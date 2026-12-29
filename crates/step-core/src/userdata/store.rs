@@ -88,6 +88,25 @@ pub(super) fn now() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
+/// Whether an item is on a passage named as `query`, read in KJVA or in the item's own
+/// numbering: the reference a list shows for it is its own.
+fn on_passage(item: &Item, query: &str) -> bool {
+    let holds = |v11n: &'static Versification, verses: &[(&str, u32, u32)]| {
+        Passage::parse(v11n, query).is_ok_and(|p| {
+            verses
+                .iter()
+                .any(|&(b, c, v)| p.contains_ordinal(v11n.ordinal(b, c, v)))
+        })
+    };
+    holds(kjva(), &item_in(item, kjva()))
+        || Versification::by_name(&item.v11n).is_some_and(|own| {
+            let verses: Vec<_> = (item.verse..=item.end_verse)
+                .map(|v| (item.book.as_str(), item.chapter, v))
+                .collect();
+            holds(own, &verses)
+        })
+}
+
 /// The words of a text as a search compares them.
 fn folded(text: &str) -> String {
     let words: Vec<String> = tokens(text).into_iter().map(|w| w.folded).collect();
@@ -103,8 +122,14 @@ enum Failure {
 impl From<rusqlite::Error> for Failure {
     fn from(e: rusqlite::Error) -> Failure {
         use rusqlite::ErrorCode as Sql;
+        // A damaged header can get this answer, which has no code of its own.
+        let unsupported = matches!(
+            &e,
+            rusqlite::Error::SqliteFailure(_, Some(m)) if m.contains("unsupported file format")
+        );
         match e.sqlite_error_code() {
             Some(Sql::DatabaseCorrupt | Sql::NotADatabase) => Failure::Damaged,
+            _ if unsupported => Failure::Damaged,
             _ => Failure::Other(db_err(e)),
         }
     }
@@ -254,11 +279,17 @@ fn marks_on(
             range.map(|r| r.1)
         ],
     )?;
-    let here = (item.book.as_str(), item.chapter, item.verse);
-    same.retain(|other| {
-        item_in(other, v11n)
+    // Either mark's verse, read in the other's numbering, can be the one they share: a Hebrew
+    // psalm title stands on verse 1 of an English Bible, which is verse 3 in Hebrew.
+    let stands_on = |one: &Item, numbering, other: &Item| {
+        item_in(one, numbering)
             .iter()
-            .any(|&(b, c, v)| (b, c, v) == here)
+            .any(|&(b, c, v)| (b, c, v) == (other.book.as_str(), other.chapter, other.verse))
+    };
+    same.retain(|other| {
+        stands_on(other, v11n, item)
+            || Versification::by_name(&other.v11n)
+                .is_some_and(|theirs| stands_on(item, theirs, other))
     });
     Ok(same)
 }
@@ -436,21 +467,17 @@ impl UserData {
         let db = guard.as_ref().map_err(Clone::clone)?;
         let kind = filter.kind.map(ItemKind::as_str);
         let words = folded(&filter.query);
-        let passage = Passage::parse(kjva(), filter.query.trim()).ok();
         let mut items = select(
             db,
             "WHERE ?1 IS NULL OR kind = ?1 ORDER BY updated DESC, created DESC, id",
             [kind],
         )
         .map_err(db_err)?;
-        if !filter.query.trim().is_empty() {
+        let query = filter.query.trim();
+        if !query.is_empty() {
             items.retain(|item| {
                 (!words.is_empty() && folded(&item.text).contains(&words))
-                    || passage.as_ref().is_some_and(|p| {
-                        item_in(item, kjva())
-                            .iter()
-                            .any(|&(b, c, v)| p.contains_ordinal(kjva().ordinal(b, c, v)))
-                    })
+                    || on_passage(item, query)
             });
         }
         Ok(items)
