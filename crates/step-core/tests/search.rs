@@ -58,6 +58,7 @@ fn query(module: &str, mode: SearchMode, text: &str, scope: Scope) -> SearchQuer
         text: text.to_owned(),
         scope,
         sort: SortOrder::Bible,
+        forms: false,
     }
 }
 
@@ -610,6 +611,48 @@ fn words_mode_syntax_equals_a_scan() {
         search(&core, "ASV", SearchMode::Phrase, "faith OR hope").total,
         0
     );
+}
+
+#[test]
+fn other_word_forms_match_only_where_asked_and_known() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    ready(&core, "ASV");
+    ready(&core, "Tisch");
+    let run = |module, mode, text, forms| {
+        let q = SearchQuery {
+            forms,
+            ..query(module, mode, text, Scope::All)
+        };
+        core.search.search(&core.library, &q, 0, u32::MAX).unwrap()
+    };
+    let marked = |r: &SearchResults| -> BTreeSet<String> {
+        r.hits
+            .iter()
+            .flat_map(|h| &h.text)
+            .filter(|p| p.marked)
+            .map(|p| p.text.to_lowercase())
+            .collect()
+    };
+    let words = SearchMode::Words;
+    let exact = run("ASV", words, "love", false);
+    let forms = run("ASV", words, "love", true);
+    assert_eq!(marked(&exact), ["love".to_owned()].into());
+    assert!(forms.total > exact.total);
+    assert!(marked(&forms).contains("loved"), "{:?}", marked(&forms));
+    assert!(places(&exact).iter().all(|p| places(&forms).contains(p)));
+    // What is quoted, or searched as a phrase, stays exact.
+    for (mode, text) in [(words, "\"love\""), (SearchMode::Phrase, "love")] {
+        assert_eq!(run("ASV", mode, text, true).total, exact.total, "{text}");
+    }
+    let without = run("ASV", words, "God -love", true);
+    assert!(without
+        .hits
+        .iter()
+        .all(|h| !places(&forms).contains(&name(&h.place))));
+    // Ancient Greek has no stemmer: asking for forms changes nothing.
+    let greek = |forms| places(&run("Tisch", words, "λογος", forms));
+    assert_eq!(greek(true), greek(false));
 }
 
 #[test]

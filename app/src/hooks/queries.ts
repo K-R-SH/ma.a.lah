@@ -84,6 +84,8 @@ export function useRemoveModule() {
     mutationFn: (id: string) => api.removeModule(id),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.modules });
+      // A removed Bible leaves the list of those searched with other word forms.
+      qc.invalidateQueries({ queryKey: keys.settings });
       // Nothing read from the removed module, or the place that names it, may be shown again.
       for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["books"]])
         qc.removeQueries({ queryKey });

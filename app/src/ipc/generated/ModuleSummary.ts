@@ -21,7 +21,11 @@ required: boolean,
 /**
  * The module declares a cipher key and none was given, so it cannot be read yet.
  */
-needsKey: boolean, canRemove: boolean, 
+needsKey: boolean, 
+/**
+ * A Bible in a language whose other word forms can be searched.
+ */
+stemmable: boolean, canRemove: boolean, 
 /**
  * Set exactly when `canRemove` is false.
  */

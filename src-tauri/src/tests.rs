@@ -159,12 +159,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "wordForms": []})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "wordForms": []}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -177,7 +177,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "wordForms": []}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");

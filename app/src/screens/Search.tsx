@@ -5,13 +5,20 @@ import { EmptyState } from "@/components/ds/EmptyState";
 import { Progress } from "@/components/ds/Progress";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { Select } from "@/components/ds/Select";
+import { Switch } from "@/components/ds/Switch";
 import { formatPlace } from "@/components/reader/NavigateDialog";
 import { QueryField, RangeField } from "@/components/search/Controls";
 import { Headword, indexNote, Matches, SearchIn } from "@/components/search/Panels";
 import { Results } from "@/components/search/Results";
 import { useBringBack, useForget, useRemember } from "@/hooks/lastSearch";
 import { PHONE, useMediaQuery } from "@/hooks/media";
-import { useBooks, useModules, useReadingState } from "@/hooks/queries";
+import {
+  useBooks,
+  useModules,
+  useReadingState,
+  useSettings,
+  useUpdateSettings,
+} from "@/hooks/queries";
 import {
   PAGE,
   useFollowIndexes,
@@ -61,8 +68,10 @@ type Statuses = Map<string, IndexStatus | undefined>;
 export function Search() {
   const modules = useModules();
   const reading = useReadingState();
+  // Which Bibles match other forms is part of what is asked, so nothing is searched before.
+  const settings = useSettings();
   const returning = useBringBack();
-  if (returning || modules.isPending || reading.isPending)
+  if (returning || modules.isPending || reading.isPending || settings.isPending)
     return (
       <Frame>
         <p className="text-muted" role="status">
@@ -132,12 +141,12 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
     const relevance = next.sort === "relevance" ? next.sort : undefined;
     setParams(searchPath({ ...next, sort: relevance }).split("?")[1] ?? "");
   };
-  const turn = (to: number) =>
+  const turn = (to: number, how?: { replace: boolean }) =>
     setParams((now) => {
       const next = new URLSearchParams(now);
       next.set("page", String(to));
       return next;
-    });
+    }, how);
   return { q, mode, scope, sort, bible, page, text, setText, go, turn };
 }
 
@@ -145,6 +154,7 @@ type Address = ReturnType<typeof useAddress>;
 
 /** The results of what the address says, with what to keep on the screen while it is refused. */
 function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean) {
+  const forms = !!useSettings().data?.wordForms.includes(bible.id);
   const query: SearchQuery | null = q.trim()
     ? {
         module: bible.id,
@@ -153,6 +163,7 @@ function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean
         scope: parseScope(scope),
         // A number is in a verse or it is not: there is no better match to put first.
         sort: mode === "strongs" ? "bible" : sort,
+        forms: mode === "words" && bible.stemmable && forms,
       }
     : null;
   const search = useSearch(query, page);
@@ -243,6 +254,10 @@ function SearchScreen({
         }}
       />
       <Toolbar address={address} bibles={bibles} statuses={statuses} phone={phone} />
+      {mode === "words" && bible.stemmable ? (
+        // The switch is not in the address, so going to the first page is no step for Back.
+        <WordForms module={bible.id} onChange={() => turn(1, { replace: true })} />
+      ) : null}
       <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0" ref={results}>
           {/* Always on the page, so that a new count is read out. */}
@@ -385,6 +400,28 @@ function Toolbar({
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Whether plain words also find their other forms in this Bible; remembered for each. */
+function WordForms({ module, onChange }: { module: string; onChange: () => void }) {
+  const chosen = useSettings().data?.wordForms ?? [];
+  const { update, error } = useUpdateSettings();
+  const label = "Other forms of a word";
+  return (
+    <div className="mt-3 flex items-center gap-2">
+      <Switch
+        label={label}
+        checked={chosen.includes(module)}
+        onChange={(on) => {
+          const others = chosen.filter((id) => id !== module);
+          update({ wordForms: on ? [...others, module] : others });
+          onChange();
+        }}
+      />
+      <span aria-hidden="true">{label}</span>
+      {error ? <span role="alert">{error.message}</span> : null}
+    </div>
   );
 }
 
