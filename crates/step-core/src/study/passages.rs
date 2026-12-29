@@ -52,8 +52,11 @@ fn rows() -> &'static [Row] {
     ROWS.get_or_init(|| parse(include_str!("../../data/passage-tables.json")))
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the file is part of the build, and the tests read every row"
+)]
 fn parse(json: &str) -> Vec<Row> {
-    // The file is part of the build, and the tests read every row of it.
     let file: File = serde_json::from_str(json).expect("the passage tables are valid");
     let quotations = file.quotations.into_iter().map(|(new, old)| Row {
         table: PassageTable::UsedHere,
@@ -85,6 +88,10 @@ fn parse(json: &str) -> Vec<Row> {
 }
 
 /// Ranges such as `Gen.10.2-10.29`, separated by spaces; a verse of `$` ends its chapter.
+#[expect(
+    clippy::expect_used,
+    reason = "the file is part of the build, and the tests read every row"
+)]
 fn passage(text: &str) -> Passage {
     let kjv = Versification::kjv();
     let mut out = Passage::empty(kjv);
@@ -227,6 +234,6 @@ mod tests {
 
     #[test]
     fn a_verse_no_table_names_has_no_rows() {
-        assert!(look("KJV", "3John.1.1").is_empty());
+        assert_eq!(look("KJV", "3John.1.1"), []);
     }
 }
