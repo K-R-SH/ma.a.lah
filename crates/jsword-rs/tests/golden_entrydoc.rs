@@ -1,11 +1,17 @@
-//! Dictionary entries as document trees against Java JSword (tools/golden/OsisDump.java).
+//! Dictionary entries as document trees against Java `JSword` (tools/golden/OsisDump.java).
 //!
 //! Java reads each entry with the filter of the module's `SourceType`. For the plain-text filter the
 //! golden holds the structure (text run lengths and line breaks), and the Rust tree must give the same
-//! string. The OSIS filter JSword uses for TEI keeps only the text and drops the markup, so for those
+//! string. The OSIS filter `JSword` uses for TEI keeps only the text and drops the markup, so for those
 //! modules the golden holds the text, and the Rust tree, which keeps the TEI elements, must carry the
 //! same text once the elements are left out. The filter also pads each element with a space, so that
 //! text is compared without space, tab and newline.
+
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::format_collect,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
 
 mod common;
 
@@ -95,7 +101,7 @@ fn module_reads_entries_by_source_type() {
     assert!(osis::plain_text(&doc.nodes).contains("DICTIONARIES OF HEBREW AND GREEK WORDS"));
     // Strong's keys are read in any form, and a plain-text entry has no markup nodes but breaks.
     let heb = open("StrongsHebrew").read_entry_doc("H776").unwrap();
-    assert!(heb.warnings.is_empty());
+    assert_eq!(heb.warnings, Vec::<jsword_rs::xml::Warning>::new());
     assert!(osis::plain_text(&heb.nodes).contains("'erets"));
     // A source type with no parser here is refused, not guessed.
     let err = open("SynDict").read_entry_doc("Aaron").unwrap_err();

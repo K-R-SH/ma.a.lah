@@ -1,4 +1,4 @@
-//! HTML's named entities and their characters: those JSword's `XMLUtil` lists, then the
+//! HTML's named entities and their characters: those `JSword`'s `XMLUtil` lists, then the
 //! punctuation and letters it turns into a space.
 
 pub(crate) const ENTITIES: &[(&str, char)] = &[

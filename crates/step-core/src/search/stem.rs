@@ -61,7 +61,7 @@ impl Stemming {
     pub fn stems(&self, text: &str) -> String {
         tokens(text)
             .iter()
-            .map(|w| self.stem(&text[w.start..w.end]))
+            .filter_map(|w| Some(self.stem(text.get(w.start..w.end)?)))
             .collect::<Vec<_>>()
             .join(" ")
     }

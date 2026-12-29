@@ -1,6 +1,16 @@
 //! Search over the fixture Bibles: the builds, the queries, and every answer against a plain scan
 //! of the same verse texts with a second, independent word splitter.
 
+#![allow(
+    clippy::assertions_on_result_states,
+    clippy::indexing_slicing,
+    clippy::items_after_statements,
+    clippy::let_underscore_must_use,
+    clippy::unicode_not_nfc,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::collections::BTreeSet;
@@ -239,7 +249,7 @@ fn strongs_queries_equal_a_scan_of_the_tagged_words() {
             let got = search(&core, module, SearchMode::Strongs, q);
             assert_eq!(places(&got), want, "{module} {q}");
             assert!(got.hits.iter().all(|h| h.text.iter().any(|p| p.marked)));
-            assert!(got.strongs_matches.is_empty());
+            assert_eq!(got.strongs_matches, Vec::<step_core::StrongsMatch>::new());
         }
     }
 }
@@ -261,7 +271,7 @@ fn a_search_without_an_index_builds_one_and_says_so() {
     });
     let first = search(&core, "ASV", SearchMode::Words, "light");
     assert_eq!(first.state, SearchState::Building);
-    assert!(first.hits.is_empty());
+    assert_eq!(first.hits, Vec::<step_core::Hit>::new());
     let mut progressed = false;
     loop {
         match receive.recv_timeout(Duration::from_secs(120)).unwrap() {
@@ -668,7 +678,7 @@ fn matches_by_number_and_counts() {
     );
 }
 
-/// Where our answer and Java JSword's differ: module, kind, query, the verses only we find.
+/// Where our answer and Java `JSword`'s differ: module, kind, query, the verses only we find.
 /// Each has its reason in `crates/jsword-rs/tests/golden/CHANGES.md`. We never find fewer.
 const EXTRA: &[(&str, &str, &str, &[&str])] = &[
     // JSword finds a number only as the module spells it (ASV H7225, OSHB H0430).

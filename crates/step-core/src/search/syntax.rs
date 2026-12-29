@@ -53,13 +53,15 @@ pub(crate) fn fits(parts: &[String], word: &str) -> bool {
     else {
         return false;
     };
-    middle.iter().all(|part| match rest.find(part.as_str()) {
-        Some(at) => {
-            rest = &rest[at + part.len()..];
-            true
-        }
-        None => false,
-    })
+    middle
+        .iter()
+        .all(|part| match rest.split_once(part.as_str()) {
+            Some((_, after)) => {
+                rest = after;
+                true
+            }
+            None => false,
+        })
 }
 
 /// What was typed between two spaces, or between quotes.
@@ -129,7 +131,11 @@ fn items(typed: &Typed, stemming: Option<&Stemming>) -> Result<Vec<Item>> {
         // Quoted words stay exact.
         let stemming = stemming.filter(|_| !typed.quoted);
         let words = tokens(&typed.text).into_iter().map(|w| match stemming {
-            Some(s) => Item::Form(w.folded, s.stem(&typed.text[w.start..w.end])),
+            Some(s) => {
+                let as_typed = typed.text.get(w.start..w.end).unwrap_or(&w.folded);
+                let stem = s.stem(as_typed);
+                Item::Form(w.folded, stem)
+            }
             None => Item::Word(w.folded),
         });
         return Ok(words.collect());
@@ -310,7 +316,7 @@ mod tests {
                 need(&[word("or")])
             ]
         );
-        assert!(read(" ,; - \"\" AND ").is_empty());
+        assert_eq!(read(" ,; - \"\" AND "), []);
     }
 
     #[test]

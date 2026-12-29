@@ -178,7 +178,7 @@ impl Sought {
             words
                 .windows(sought.len())
                 .filter(|run| run.iter().map(|w| &w.folded).eq(sought.iter()))
-                .map(|run| run[0].start..run[run.len() - 1].end)
+                .filter_map(|run| Some(run.first()?.start..run.last()?.end))
                 .collect()
         };
         let held = |sought: &[Item]| -> Vec<Range<usize>> {
@@ -189,7 +189,7 @@ impl Sought {
                         .zip(sought)
                         .all(|(w, item)| is(item, &w.folded, || None))
                 })
-                .map(|run| run[0].start..run[run.len() - 1].end)
+                .filter_map(|run| Some(run.first()?.start..run.last()?.end))
                 .collect()
         };
         match self {
@@ -203,7 +203,7 @@ impl Sought {
                         one => words
                             .iter()
                             .filter(|w| {
-                                let stem = || Some(stemming?.stem(&verse.text[w.start..w.end]));
+                                let stem = || Some(stemming?.stem(verse.text.get(w.start..w.end)?));
                                 is(one, &w.folded, stem)
                             })
                             .map(range)
@@ -231,7 +231,7 @@ impl Sought {
 /// The query for a pattern. One that does not compile is the fault of what was typed, not of the
 /// index: many `*` or a very long word beside one can make it too large.
 fn compiled(pattern: &str, field: Field) -> Result<RegexQuery> {
-    RegexQuery::from_pattern(pattern, field).map_err(|_| {
+    RegexQuery::from_pattern(pattern, field).map_err(|_too_large| {
         Error::new(
             ErrorCode::BadQuery,
             "That * search is too large. Use fewer * or shorter words.",
@@ -298,7 +298,7 @@ fn pieces(verse: &VerseText, marks: &[Range<usize>]) -> Vec<Marked> {
     let mut push = |range: Range<usize>, marked: bool| {
         if !range.is_empty() {
             out.push(Marked {
-                text: text[range].to_owned(),
+                text: text.get(range).unwrap_or_default().to_owned(),
                 marked,
             });
         }
@@ -335,29 +335,36 @@ fn window(text: &str, first: usize) -> (usize, usize) {
         return (0, text.len());
     }
     let back = |from: usize, chars: usize| {
-        text[..from]
+        text.get(..from)
+            .unwrap_or_default()
             .char_indices()
             .rev()
             .nth(chars.saturating_sub(1))
             .map_or(0, |(i, _)| i)
     };
     let ahead = |from: usize, chars: usize| {
-        text[from..]
+        text.get(from..)
+            .unwrap_or_default()
             .char_indices()
             .nth(chars)
             .map_or(text.len(), |(i, _)| from + i)
     };
     let mut start = back(first, LEAD);
     if start > 0 {
-        start = text[start..first]
-            .char_indices()
-            .find(|(_, c)| c.is_whitespace())
-            .map_or(first, |(i, c)| start + i + c.len_utf8());
+        start = text
+            .get(start..first)
+            .and_then(|lead| {
+                lead.char_indices()
+                    .find(|(_, c)| c.is_whitespace())
+                    .map(|(i, c)| start + i + c.len_utf8())
+            })
+            .unwrap_or(first);
     }
     let mut end = ahead(start, LONGEST);
     if end < text.len() {
-        end = text[first..end]
-            .rfind(char::is_whitespace)
+        end = text
+            .get(first..end)
+            .and_then(|tail| tail.rfind(char::is_whitespace))
             .map_or(end, |i| first + i);
     }
     (start, end.max(start))
@@ -401,8 +408,8 @@ fn ranked(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
     let found = searcher
         .search(query, &TopDocs::with_limit(all).order_by_score())
         .map_err(failed)?;
-    let (scores, addresses): (Vec<_>, Vec<_>) = found.into_iter().unzip();
-    let mut scored: Vec<_> = scores
+    let (weights, addresses): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+    let mut scored: Vec<_> = weights
         .into_iter()
         .zip(ordinals(&searcher, addresses)?)
         .collect();
@@ -688,7 +695,7 @@ fn count_carried(
         .filter(|(r, _)| marks.iter().any(|m| m.start < r.end && r.start < m.end))
         .flat_map(|(_, numbers)| numbers.iter().map(|n| n.entry()))
         .collect();
-    here.sort_by_key(|n| n.to_string());
+    here.sort_by_key(std::string::ToString::to_string);
     here.dedup();
     for n in here {
         *carried.entry(n).or_default() += 1;
@@ -732,7 +739,7 @@ mod tests {
             );
             let first = text.find("lumiere").unwrap();
             let (from, to) = window(&text, first);
-            assert!(text[from..to].contains("lumiere"));
+            assert!(text.get(from..to).unwrap().contains("lumiere"));
         }
     }
 
@@ -763,7 +770,7 @@ mod tests {
         let marked: Vec<_> = sought
             .marks(&verse, Some(&french))
             .into_iter()
-            .map(|r| &verse.text[r])
+            .filter_map(|r| verse.text.get(r))
             .collect();
         assert_eq!(marked, ["lumière"]);
     }
