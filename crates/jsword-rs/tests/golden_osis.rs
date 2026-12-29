@@ -1,12 +1,21 @@
-//! OSIS structure parity with Java JSword (tools/golden/OsisDump.java).
+//! OSIS structure parity with Java `JSword` (tools/golden/OsisDump.java).
 //!
 //! For every verse of the OSIS Bible modules, Java's normalised OSIS (what `OSISFilter` returns) was
 //! walked into a structure string: element names, sorted attribute names, text lengths. The golden file
 //! holds a roll-up hash over all verses that parsed as plain XML, and a sample with the full string.
 //! Here the same walk is made over the typed tree from `osis::parse`.
 //!
-//! Verses JSword could not parse as XML (it strips tags to recover) are listed by reference. The Rust parser
+//! Verses `JSword` could not parse as XML (it strips tags to recover) are listed by reference. The Rust parser
 //! repairs them differently, keeping their structure, so for those the test only checks that Rust warns.
+
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::format_collect,
+    clippy::items_after_statements,
+    clippy::many_single_char_names,
+    clippy::needless_for_each,
+    reason = "test code: the sizes are small and known, and style matters less here"
+)]
 
 mod common;
 
@@ -184,7 +193,7 @@ fn module_reads_a_verse_as_a_document() {
         ("SynNRSV", "SynNRSV", ("John", 1, 12))
     };
     let doc = open(words_in).read_verse_doc("John", 1, 1).unwrap();
-    assert!(doc.warnings.is_empty());
+    assert_eq!(doc.warnings, Vec::<jsword_rs::xml::Warning>::new());
     let (words, strongs, morphs) = osis::word_counts(&doc.nodes);
     assert!(
         words >= 4 && strongs == words && morphs == words,

@@ -57,10 +57,14 @@ pub struct Sense {
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Stored {
-    Break(#[allow(dead_code)] u8),
+    Break(#[expect(dead_code, reason = "the number only marks a line break")] u8),
     Plain(String),
     Styled(String, String),
-    Ref(#[allow(dead_code)] String, String, String),
+    Ref(
+        #[expect(dead_code, reason = "the kind of run, told apart by its length")] String,
+        String,
+        String,
+    ),
 }
 
 impl Stored {
@@ -99,6 +103,10 @@ struct Table {
     meanings: Vec<Vec<Stored>>,
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the data is built into the app, and the tests read both files"
+)]
 fn unpack(bytes: &[u8]) -> Table {
     let mut text = Vec::new();
     flate2::read::GzDecoder::new(bytes)

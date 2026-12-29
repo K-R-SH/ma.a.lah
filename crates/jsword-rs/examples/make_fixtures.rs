@@ -7,13 +7,28 @@
 //!   own configuration is kept, and the data files are written again with the same driver, block
 //!   type and compression;
 //! * synthetic modules with invented text, for formats and versification systems that no
-//!   redistributable module covers (NRSV, LZSS, 4-byte indexes, RawText in Windows-1252, a
+//!   redistributable module covers (NRSV, LZSS, 4-byte indexes, `RawText` in Windows-1252, a
 //!   dictionary with link entries).
 //!
 //! Usage: `cargo run -p jsword-rs --example make_fixtures -- <real-module-root> <fixtures-root>`
 //!
 //! The Java golden programs are then run on the fixtures (tools/golden/README.md) to record what
-//! JSword reads from them. The real module root is needed only to rebuild the trimmed copies.
+//! `JSword` reads from them. The real module root is needed only to rebuild the trimmed copies.
+
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::chunks_exact_to_as_chunks,
+    clippy::expect_used,
+    clippy::format_push_string,
+    clippy::indexing_slicing,
+    clippy::items_after_statements,
+    clippy::let_underscore_must_use,
+    clippy::many_single_char_names,
+    clippy::panic,
+    clippy::string_slice,
+    clippy::unwrap_used,
+    reason = "a developer tool that writes test fixtures; stopping on the first fault is right"
+)]
 
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression as Level};
 use jsword_rs::module::{discover, supported};
@@ -50,7 +65,10 @@ fn le32(v: &mut Vec<u8>, n: u32) {
 }
 
 fn le16(v: &mut Vec<u8>, n: u32) {
-    assert!(n <= u16::MAX as u32, "value {n} does not fit in two bytes");
+    assert!(
+        u16::try_from(n).is_ok(),
+        "value {n} does not fit in two bytes"
+    );
     v.extend_from_slice(&(n as u16).to_le_bytes());
 }
 
@@ -224,7 +242,7 @@ fn write_zverse(
     }
 }
 
-/// RawText, RawCom (2-byte sizes) and RawCom4 (4-byte sizes).
+/// `RawText`, `RawCom` (2-byte sizes) and `RawCom4` (4-byte sizes).
 fn write_raw(out: &Out, dir: &str, v: &Versification, e: &Entries, datasize: usize) {
     for (t, name, list) in testaments(v, e) {
         let width = 4 + datasize;
@@ -278,7 +296,7 @@ fn u32_at(d: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(d[at..at + 4].try_into().unwrap())
 }
 
-/// Records of a real RawLD module: the whole `.dat` record of each index entry.
+/// Records of a real `RawLD` module: the whole `.dat` record of each index entry.
 fn read_rawld(root: &Path, prefix: &str) -> Vec<Vec<u8>> {
     let idx = std::fs::read(root.join(format!("{prefix}.idx"))).unwrap();
     let dat = std::fs::read(root.join(format!("{prefix}.dat"))).unwrap();
@@ -619,7 +637,7 @@ fn osis_words(
             out = format!(
                 "<lg><l>{}</l><l level=\"2\">second line</l></lg>",
                 out.trim_end()
-            )
+            );
         }
         _ => {}
     }

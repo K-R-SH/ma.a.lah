@@ -1,4 +1,4 @@
-//! Reference parsing and printing parity with Java JSword (tools/golden/KeyCorpus.java).
+//! Reference parsing and printing parity with Java `JSword` (tools/golden/KeyCorpus.java).
 //!
 //! Each line of `tests/golden/refs.tsv`: versification, reference text, the ranges Java parsed (ordinal pairs, or
 //! ERROR), `getName()` and `getOsisRef()`. No module is needed, so this test always runs.
