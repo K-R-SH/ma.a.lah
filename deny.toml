@@ -8,11 +8,7 @@ all-features = false
 # A crate pulled from the registry after a bad release.
 yanked = "deny"
 # Add an advisory id here only with a reason and a date to look at it again.
-ignore = [
-  # 2026-12-28: false alarm. zbus 5.19.1 (in Cargo.lock) has the fix backported (see its changelog),
-  # but the advisory database still lists only 6.9.0 and later as patched.
-  { id = "RUSTSEC-2026-0724", reason = "fixed in zbus 5.19.1, not yet listed by the advisory database" },
-]
+ignore = []
 
 [licenses]
 # Licences of the dependencies the app ships. The repository itself is MIT-0 and jsword-rs is
