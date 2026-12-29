@@ -61,6 +61,14 @@ function withMarks(marks: Mark[], children: ReactNode, redLetters: boolean, id: 
         return <sup key={k}>{inner}</sup>;
       case "sub":
         return <sub key={k}>{inner}</sub>;
+      // The differences view: a word the first version does not have, or says differently.
+      case "differs":
+      case "reworded":
+        return (
+          <ins key={k} className={`ml-${mark}`}>
+            {inner}
+          </ins>
+        );
       default:
         return inner;
     }
@@ -211,9 +219,14 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
         </Fragment>
       );
     }
-    // A word this version lacks, drawn by the differences view.
+    // A word of the first version that this one lacks, where it would stand.
     case "removed":
-      return null;
+      w.spaced = false;
+      return (
+        <del key={key(w, "d")} className="ml-removed">
+          {node.text}
+        </del>
+      );
     case "break":
       w.spaced = true;
       return <br key={key(w, "b")} />;

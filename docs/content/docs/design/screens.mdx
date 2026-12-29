@@ -33,6 +33,7 @@ The screens show the finished app, so some parts land later than others. This ta
 | Reader | Text styles board | M2a |
 | Parallel | Up to six versions side by side, in a resizable split (desktop) | M2a |
 | Parallel | The phone layout: a version toggle, two versions, the second under the first | M4 |
+| Parallel | The View menu: interleaved view and Show differences (wide windows) | M3 |
 | Navigate | Typed reference and the book, chapter and verse pickers | M2a |
 | Search | Words and Phrase search, result list, index building in the background | M2b |
 | Search | Strong's number search and the "Matches by Strong's number" panel | M2b |
@@ -60,6 +61,8 @@ The screens show the finished app, so some parts land later than others. This ta
 **Built in M3 (sort and book groups):** the scope menu has the whole Bible, the testaments, seven groups of books (a group the Bible has no text in cannot be chosen) and "Book or range". A Sort menu orders the results by Bible order, which is the default, or by relevance; a Strong's search has no Sort menu. On a phone the Sort menu wraps to a second row.
 
 **Built in M3 (search syntax):** in Words mode, quoted words stand together, `OR` takes either word, `-word` leaves a word out and `*` stands for any letters. A query that cannot be read shows a warning that names the problem and keeps the previous results.
+
+**Built in M3 (view modes):** with versions side by side, a **View** menu in the top bar lays them out as columns ("Normal") or **Interleaved**: each verse in the first version and then in the others, one line each with its version's name, however narrow the window. Verses that a version merges are read as one group, and headings are the first version's. **Show differences** marks the other versions of the first version's language against it: an added word is underlined, a missing one is struck through where it would stand, and a word that says the same Strong's number differently gets a fainter dotted line. A version in another language says it is not compared. With one version both choices are dimmed and say why. The layout is in the address (`&view=interleaved&diff=1`) and is remembered. The **Version reference** setting adds chapter and verse to each interleaved line. The boards have nothing for the menu, the marks or the interleaved view on a desktop; the interlinear view is not built yet.
 
 **Built in M3 (other word forms):** in Words mode, a Bible in a language with a stemmer has an "Other forms of a word" switch below the controls, off until turned on and remembered for that Bible. With it, `love` also finds `loved`; quoted words, `*`, Phrase and Strong's stay exact.
 

@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
+import { Interleaved } from "@/components/reader/Interleaved";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
 import { NoText } from "@/components/reader/NoText";
 import { MIN_PANE_PX, ParallelGrid } from "@/components/reader/ParallelGrid";
@@ -18,7 +19,7 @@ import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { ParallelChapter, Place } from "@/ipc/types";
-import { parseVerseParam, readPath } from "@/lib/place";
+import { type Look, parseLook, parseVerseParam, readPath, sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
 /** The most versions side by side. */
@@ -27,8 +28,8 @@ const MAX_PANES = 6;
 type Dialog = "go" | "manage" | { pane: number } | null;
 
 /** Where the versions go: the first one is in the path and the others after it. */
-const pathOf = (versions: readonly string[], place: Place) =>
-  readPath(versions[0] ?? "", place, versions.slice(1));
+const pathOf = (versions: readonly string[], place: Place, look: Look) =>
+  readPath(versions[0] ?? "", place, versions.slice(1), look);
 
 /** The versions on show that have text here, when none of them has word data in it. */
 function untagged(data: ParallelChapter, count: number): string[] {
@@ -40,6 +41,13 @@ function untagged(data: ParallelChapter, count: number): string[] {
     return blocks.length > 0 ? [{ module: pane.module, tagged: hasWordData(blocks) }] : [];
   });
   return panes.some((p) => p.tagged) ? [] : panes.map((p) => p.module);
+}
+
+/** Why differences cannot be shown, or `null` when some version can be compared. */
+function noComparison(data: ParallelChapter | undefined): string | null {
+  const [first, ...others] = data?.panes ?? [];
+  if (!first || others.some((p) => sameLanguage(first.language, p.language))) return null;
+  return `No other version is in the language of ${first.module}`;
 }
 
 /** How many panes fit, and what stops another from being added (`null` when nothing does). */
@@ -90,10 +98,20 @@ export function Parallel({
   const versions = useMemo(() => [module, ...also], [module, also]);
   const box = useRef<HTMLDivElement>(null);
   const width = useElementWidth(box);
-  const fit = Math.min(MAX_PANES, Math.max(1, Math.floor(width / MIN_PANE_PX)));
+  const viewParam = search.get("view");
+  const diffParam = search.get("diff");
+  const look = useMemo(
+    () => parseLook(new URLSearchParams({ view: viewParam ?? "", diff: diffParam ?? "" })),
+    [viewParam, diffParam],
+  );
+  const stacked = look.view === "interleaved";
+  // Stacked line by line, every version fits; side by side, the window's width decides.
+  const fit = stacked
+    ? MAX_PANES
+    : Math.min(MAX_PANES, Math.max(1, Math.floor(width / MIN_PANE_PX)));
   const count = Math.min(fit, versions.length);
 
-  const query = useParallel(versions, book, chapterNo);
+  const query = useParallel(versions, book, chapterNo, look.differences);
   const data = query.data;
   const books = useBooks(module);
   const settings = useSettings();
@@ -102,14 +120,14 @@ export function Parallel({
   const [dialog, setDialog] = useState<Dialog>(null);
 
   const opened = !!data && data.panes[0]?.empty === false;
-  useRememberPlace(module, place, opened, also);
+  useRememberPlace(module, place, opened, also, false, look);
   const { top, faded } = useShowVerse(!!data, range, `${versions.join(",")}/${book}/${chapterNo}`);
   const go = useMemo(
     () => (to: Place) => {
       setDialog(null);
-      navigate(pathOf(versions, to));
+      navigate(pathOf(versions, to, look));
     },
-    [navigate, versions],
+    [navigate, versions, look],
   );
   useTurnPages(data, dialog === null, go);
   const nameOf = (osis: string) =>
@@ -118,7 +136,7 @@ export function Parallel({
 
   const show = (next: readonly string[], to: Place = place) => {
     setDialog(null);
-    navigate(pathOf(next, to));
+    navigate(pathOf(next, to, look));
   };
   const replace = (index: number, id: string, to: Place) =>
     show(
@@ -150,6 +168,13 @@ export function Parallel({
           go={go}
           onGoTo={() => setDialog("go")}
           noWordData={data ? noWordDataMessage(untagged(data, count)) : undefined}
+          view={{
+            value: look,
+            noInterleaved: null,
+            noDifferences: noComparison(data),
+            // The place stays, and Back does not step through the layouts.
+            onChange: (next) => navigate(pathOf(versions, place, next), { replace: true }),
+          }}
           layout={{
             parallel: true,
             unavailable: null,
@@ -163,7 +188,7 @@ export function Parallel({
           // Five and six panes need more than the usual page; fewer keep their lines short.
           className={cn(
             "mx-auto w-full scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9",
-            versions.length >= 5 ? "max-w-[1920px]" : "max-w-[1680px]",
+            stacked ? "max-w-[832px]" : versions.length >= 5 ? "max-w-[1920px]" : "max-w-[1680px]",
           )}
         >
           <div ref={box}>
@@ -194,12 +219,24 @@ export function Parallel({
                 />
               }
             >
-              {data && settings.data ? (
+              {data && settings.data && stacked ? (
+                <Interleaved
+                  data={data}
+                  settings={settings.data}
+                  differences={look.differences}
+                  marked={range}
+                  faded={faded}
+                  onPane={(index) => setDialog({ pane: index })}
+                  add={{ reason: addReason, onClick: () => setDialog("manage") }}
+                  words={study.words}
+                />
+              ) : data && settings.data ? (
                 <ParallelGrid
                   key={count}
                   data={data}
                   count={count}
                   settings={settings.data}
+                  differences={look.differences}
                   marked={range}
                   faded={faded}
                   onPane={(index) => setDialog({ pane: index })}

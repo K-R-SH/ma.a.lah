@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
+import type { Look } from "@/lib/place";
 
 const MAX_VERSIONS = 6;
 
@@ -19,6 +20,8 @@ export function useRememberPlace(
   also: readonly string[],
   /** Where Parallel is not offered (a phone): leave the remembered choice of Parallel as it is. */
   keepParallel = false,
+  /** The layout of the versions on show; it is kept as it was while none are side by side. */
+  look?: Look,
 ) {
   const reading = useReadingState().data;
   const remember = useRememberReading();
@@ -37,7 +40,11 @@ export function useRememberPlace(
       ? compared.filter((m) => m !== module)
       : compared.slice(1);
     const modules = [module, ...partners.slice(0, MAX_VERSIONS - 1)];
+    const view = shown && look ? look.view : reading.view;
+    const differences = shown && look ? look.differences : reading.differences;
     if (
+      reading.view === view &&
+      reading.differences === differences &&
       reading.parallel === parallel &&
       samePlace(reading.place, place) &&
       reading.modules.length === modules.length &&
@@ -45,8 +52,8 @@ export function useRememberPlace(
       reading.compared.join() === compared.join()
     )
       return;
-    remember({ ...reading, modules, compared, parallel, place });
-  }, [opened, reading, module, place, remember, also, keepParallel]);
+    remember({ modules, compared, parallel, place, view, differences });
+  }, [opened, reading, module, place, remember, also, keepParallel, look]);
 }
 
 /** A place the page was scrolled to, and the chapter it belongs to. */

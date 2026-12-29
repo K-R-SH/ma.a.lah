@@ -4,12 +4,19 @@ import { Icon } from "@/components/ds/Icon";
 import { InfoPopover } from "@/components/ds/InfoPopover";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import type { Highlight } from "@/components/reader/highlight";
-import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
+import {
+  CellBody,
+  isMarked,
+  NotCompared,
+  paneNote,
+  ScriptureBox,
+} from "@/components/reader/ParallelCell";
 import { type PickedWord, useWordKeys } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
 import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter } from "@/ipc/types";
+import { sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
 /** The narrowest a pane may be, in pixels. */
@@ -65,6 +72,7 @@ export function ParallelGrid({
   data,
   count,
   settings,
+  differences = false,
   marked,
   faded,
   onPane,
@@ -74,6 +82,8 @@ export function ParallelGrid({
   data: ParallelChapter;
   count: number;
   settings: ViewOptions["settings"];
+  /** The marks of the differences view are on. */
+  differences?: boolean;
   marked: { from: number; to: number } | null;
   faded: boolean;
   onPane: (index: number) => void;
@@ -188,6 +198,9 @@ export function ParallelGrid({
             <span className="truncate text-muted" style={{ fontSize: 13 }}>
               {pane.description}
             </span>
+            {differences && !sameLanguage(panes[0]?.language ?? "", pane.language) ? (
+              <NotCompared />
+            ) : null}
             {p === count - 1 ? (
               <span className="ml-auto flex shrink-0 items-center">
                 <Button

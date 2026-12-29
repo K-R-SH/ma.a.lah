@@ -21,8 +21,8 @@ export const keys = {
   books: (module: string) => ["books", module] as const,
   chapter: (module: string, book: string, chapter: number) =>
     ["chapter", module, book, chapter] as const,
-  parallel: (modules: readonly string[], book: string, chapter: number) =>
-    ["parallel", modules.join("+"), book, chapter] as const,
+  parallel: (modules: readonly string[], book: string, chapter: number, differences: boolean) =>
+    ["parallel", modules.join("+"), book, chapter, differences] as const,
   /** Everything the word study read from lexicons and morphology tables. */
   study: ["study"] as const,
   lexicon: (strongs: string) => ["study", "lexicon", strongs] as const,
@@ -196,12 +196,21 @@ export function useMorphology(codes: readonly string[]) {
 }
 
 /** One chapter in several versions, with the first version giving the rows. */
-export function useParallel(modules: readonly string[], book: string, chapter: number) {
+export function useParallel(
+  modules: readonly string[],
+  book: string,
+  chapter: number,
+  differences: boolean,
+) {
   const api = useApi();
+  const queryKey = keys.parallel(modules, book, chapter, differences);
   return useQuery({
-    queryKey: keys.parallel(modules, book, chapter),
-    queryFn: () => api.getParallel([...modules], book, chapter),
+    queryKey,
+    queryFn: () => api.getParallel([...modules], book, chapter, differences),
     staleTime: 60_000,
+    // Turning the marks on or off keeps the text on the page until the marked text arrives.
+    placeholderData: (previous, query) =>
+      query?.queryKey.slice(0, 4).join() === queryKey.slice(0, 4).join() ? previous : undefined,
   });
 }
 

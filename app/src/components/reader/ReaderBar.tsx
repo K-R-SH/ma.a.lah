@@ -3,6 +3,7 @@ import { Button, IconButton } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { toaster } from "@/components/ds/Toaster";
+import { type ViewChoice, ViewMenu } from "@/components/reader/ViewMenu";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
 import { useRail } from "@/hooks/rail";
 import type { Place } from "@/ipc/types";
@@ -19,7 +20,10 @@ export function ReaderBar({
   onVersion,
   layout,
   noWordData,
+  view,
 }: {
+  /** The View menu (wide windows). Left out where Parallel is not offered. */
+  view?: ViewChoice | undefined;
   title: string;
   module: string;
   previous: Place | null;
@@ -112,6 +116,11 @@ export function ReaderBar({
                 },
               ]}
             />
+          </span>
+        ) : null}
+        {view ? (
+          <span className="hidden sm:contents">
+            <ViewMenu {...view} />
           </span>
         ) : null}
         {settings ? (

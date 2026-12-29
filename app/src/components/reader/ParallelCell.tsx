@@ -103,3 +103,12 @@ export function ScriptureBox({
     </Scripture>
   );
 }
+
+/** Beside the name of a version whose differences are not marked. */
+export function NotCompared() {
+  return (
+    <span className="shrink-0 text-muted" style={{ fontSize: 13 }}>
+      Not compared: other language
+    </span>
+  );
+}
