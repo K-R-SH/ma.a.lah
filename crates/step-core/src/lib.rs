@@ -93,9 +93,14 @@ impl StepCore {
         let repositories = Arc::new(Repositories::open(&dirs.config, &dirs.data, fetch)?);
         let follow = search.clone();
         let origins = repositories.clone();
+        let kept = settings.clone();
         library.on_change(move |change| match change {
             Change::Removing(module) => follow.cancel(module),
-            Change::Removed(module) => origins.forget_origin(module),
+            Change::Removed(module) => {
+                origins.forget_origin(module);
+                // a settings file that cannot be written is reported where settings are saved
+                drop(kept.forget_word_forms(module));
+            }
             // a library that cannot be read is reported where it is read
             Change::Done => drop(follow.sync()),
         });

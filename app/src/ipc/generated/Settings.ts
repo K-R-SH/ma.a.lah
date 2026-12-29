@@ -20,4 +20,8 @@ greekLexicon: string,
 /**
  * The same for Hebrew numbers.
  */
-hebrewLexicon: string, };
+hebrewLexicon: string, 
+/**
+ * The Bibles whose search also matches other forms of a word.
+ */
+wordForms: Array<string>, };
