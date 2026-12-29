@@ -54,7 +54,7 @@ impl<R: Runtime> Host for TauriHost<R> {
     }
 
     fn download_progress(&self, progress: &DownloadProgress) {
-        let _ = self.0.emit("download-progress", progress);
+        drop(self.0.emit("download-progress", progress)); // no window left to tell
     }
 
     fn pick(&self, kind: SourceKind) -> Option<PathBuf> {
@@ -200,7 +200,7 @@ async fn download_module(
     blocking(move || {
         core.repositories
             .download(&core.library, &repository, &id, |p| {
-                host.download_progress(&p)
+                host.download_progress(&p);
             })
     })
     .await

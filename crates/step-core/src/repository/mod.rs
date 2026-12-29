@@ -142,7 +142,7 @@ impl Repositories {
 
     /// The modules of a repository's saved list, with no request. `None` if it has none.
     pub fn saved_catalog(&self, library: &Library, id: &str) -> Result<Option<Catalog>> {
-        let repository = self.store.lock().unwrap().get(id)?;
+        let repository = self.store.locked().get(id)?;
         read_saved(&self.saved_list(&repository.id))
             .map(|(modules, at)| self.describe(library, repository, &modules, at, None))
             .transpose()
