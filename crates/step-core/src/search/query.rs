@@ -112,7 +112,9 @@ impl Sought {
         let item = |item: &Item| -> Result<Box<dyn Query>> {
             Ok(match item {
                 Item::Word(w) => term(f.text, w),
-                Item::Form(_, stem) => term(f.stem, stem),
+                // The word as typed as well: a stemmer can take it apart differently once its
+                // accents are left off, as in French `lumière` and `lumiere`.
+                Item::Form(word, stem) => either(vec![term(f.text, word), term(f.stem, stem)]),
                 Item::Wild(parts) => Box::new(compiled(&pattern(parts), f.text)?),
                 Item::Phrase(held) => {
                     let words: Vec<String> = held
@@ -240,7 +242,7 @@ fn compiled(pattern: &str, field: Field) -> Result<RegexQuery> {
 /// Whether a folded word is the one an item of one word asks for.
 fn is(item: &Item, word: &str, stem: impl Fn() -> Option<String>) -> bool {
     match item {
-        Item::Form(_, sought) => stem().is_some_and(|s| s == *sought),
+        Item::Form(typed, sought) => typed == word || stem().is_some_and(|s| s == *sought),
         Item::Word(sought) => sought == word,
         Item::Wild(parts) => syntax::fits(parts, word),
         Item::Phrase(_) => false,
@@ -348,8 +350,9 @@ fn window(text: &str, first: usize) -> (usize, usize) {
     let mut start = back(first, LEAD);
     if start > 0 {
         start = text[start..first]
-            .find(char::is_whitespace)
-            .map_or(first, |i| start + i + 1);
+            .char_indices()
+            .find(|(_, c)| c.is_whitespace())
+            .map_or(first, |(i, c)| start + i + c.len_utf8());
     }
     let mut end = ahead(start, LONGEST);
     if end < text.len() {
@@ -709,4 +712,59 @@ fn top_matches(library: &Library, carried: HashMap<StrongsNumber, u32>) -> Vec<S
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use tantivy::collector::Count;
+    use tantivy::doc;
+
+    use super::*;
+
+    #[test]
+    fn a_long_verse_with_a_no_break_space_can_be_cut() {
+        for space in ['\u{a0}', '\u{202f}'] {
+            let text = format!(
+                "{}a{space}{}lumiere {}",
+                "word ".repeat(100),
+                "b".repeat(78),
+                "word ".repeat(100)
+            );
+            let first = text.find("lumiere").unwrap();
+            let (from, to) = window(&text, first);
+            assert!(text[from..to].contains("lumiere"));
+        }
+    }
+
+    #[test]
+    fn a_word_typed_without_its_accents_is_still_found_with_other_forms() {
+        let french = Stemming::for_language("fr").unwrap();
+        // The stemmer takes the two spellings apart differently.
+        assert_ne!(french.stem("lumière"), french.stem("lumiere"));
+        let verse = "La lumière fut.";
+        let (schema, f) = index::schema();
+        let index = Index::create_in_ram(schema);
+        index::register(&index);
+        let mut writer = index.writer_with_num_threads(1, 30_000_000).unwrap();
+        writer
+            .add_document(doc!(f.text => verse, f.stem => french.stems(verse)))
+            .unwrap();
+        writer.commit().unwrap();
+        let searcher = index.reader().unwrap().searcher();
+        let sought = Sought::read(SearchMode::Words, "lumiere", Some(&french))
+            .unwrap()
+            .unwrap();
+        let (needed, _) = sought.queries(f).unwrap();
+        assert_eq!(searcher.search(&*needed, &Count).unwrap(), 1);
+        let verse = VerseText {
+            text: verse.to_owned(),
+            tagged: Vec::new(),
+        };
+        let marked: Vec<_> = sought
+            .marks(&verse, Some(&french))
+            .into_iter()
+            .map(|r| &verse.text[r])
+            .collect();
+        assert_eq!(marked, ["lumière"]);
+    }
 }

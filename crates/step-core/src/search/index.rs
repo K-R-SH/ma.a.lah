@@ -37,7 +37,7 @@ pub(crate) struct Fields {
     pub stem: Field,
 }
 
-fn schema() -> (Schema, Fields) {
+pub(super) fn schema() -> (Schema, Fields) {
     let mut b = Schema::builder();
     let ord = b.add_u64_field("ord", FAST | STORED);
     let text = b.add_text_field(
@@ -94,7 +94,7 @@ pub(crate) fn failed(e: impl std::fmt::Display) -> Error {
     )
 }
 
-fn register(index: &Index) {
+pub(super) fn register(index: &Index) {
     index.tokenizers().register(
         TOKENIZER,
         TextAnalyzer::builder(FoldTokenizer::default()).build(),

@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "@/App";
 import type { Api } from "@/ipc/api";
 import { ApiProvider } from "@/ipc/context";
 
-export function renderApp(api: Api, route = "/read") {
+/** `beside` goes inside the router, for a test that needs the browser's own controls. */
+export function renderApp(api: Api, route = "/read", beside?: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -14,6 +16,7 @@ export function renderApp(api: Api, route = "/read") {
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[route]}>
           <App />
+          {beside}
         </MemoryRouter>
       </QueryClientProvider>
     </ApiProvider>,

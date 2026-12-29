@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useNavigate } from "react-router-dom";
 import { IpcError } from "@/ipc/api";
 import { createFakeApi } from "@/ipc/fake";
 import { violations } from "@/test/axe";
@@ -31,6 +32,16 @@ const open = (query: string, options: Parameters<typeof createFakeApi>[0] = {}) 
   renderApp(api, `/search${query}`);
   return api;
 };
+
+/** The browser's Back, which the app has no control for. */
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      History back
+    </button>
+  );
+}
 
 describe("Search", () => {
   it("is opened from the navigation and searches what is typed with the keyboard", async () => {
@@ -123,6 +134,18 @@ describe("Search", () => {
     await user.click(screen.getByRole("button", { name: "Phrase" }));
     await waitFor(() => expect(api.state.searches.at(-1)?.forms).toBe(false));
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("goes back to the search before, not to the same one, after the switch", async () => {
+    const user = userEvent.setup();
+    renderApp(createFakeApi(), "/search?q=born", <Back />);
+    await count(/3 verses contain “born”/);
+    await user.clear(await field());
+    await user.type(await field(), "born again{Enter}");
+    await count(/2 verses/);
+    await user.click(screen.getByRole("switch", { name: "Other forms of a word" }));
+    await user.click(screen.getByRole("button", { name: "History back" }));
+    await count(/3 verses contain “born”/);
   });
 
   it("names what it cannot read, and keeps the results", async () => {

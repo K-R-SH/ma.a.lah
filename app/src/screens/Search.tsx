@@ -141,12 +141,12 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
     const relevance = next.sort === "relevance" ? next.sort : undefined;
     setParams(searchPath({ ...next, sort: relevance }).split("?")[1] ?? "");
   };
-  const turn = (to: number) =>
+  const turn = (to: number, how?: { replace: boolean }) =>
     setParams((now) => {
       const next = new URLSearchParams(now);
       next.set("page", String(to));
       return next;
-    });
+    }, how);
   return { q, mode, scope, sort, bible, page, text, setText, go, turn };
 }
 
@@ -255,7 +255,8 @@ function SearchScreen({
       />
       <Toolbar address={address} bibles={bibles} statuses={statuses} phone={phone} />
       {mode === "words" && bible.stemmable ? (
-        <WordForms module={bible.id} onChange={() => turn(1)} />
+        // The switch is not in the address, so going to the first page is no step for Back.
+        <WordForms module={bible.id} onChange={() => turn(1, { replace: true })} />
       ) : null}
       <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0" ref={results}>
