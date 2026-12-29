@@ -47,6 +47,10 @@ struct Table {
     verses: HashMap<String, String>,
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the data is built into the app, and the tests read it"
+)]
 fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
     TABLE.get_or_init(|| {
@@ -257,7 +261,7 @@ mod tests {
                 .into_iter()
                 .filter_map(|m| match m {
                     crate::Morphology::Unknown { code, .. } => Some(code),
-                    _ => None,
+                    crate::Morphology::Expanded { .. } => None,
                 })
                 .collect();
             assert!(unknown.is_empty(), "{} unknown: {unknown:?}", unknown.len());
