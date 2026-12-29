@@ -203,7 +203,7 @@ pub(crate) fn source_from_tei(doc: &Document) -> Source {
     out
 }
 
-/// The Chinese notes in StrongsGreek pronunciations, in the words Strong's dictionary uses, a
+/// The Chinese notes in `StrongsGreek` pronunciations, in the words Strong's dictionary uses, a
 /// longer note before any it contains. A note that begins with a comma is set off by one.
 const CHINESE_NOTES: &[(&str, &str)] = &[
     ("在有气号之前用", ", and (before an aspirate)"),
@@ -254,7 +254,7 @@ fn is_cjk(c: char) -> bool {
     ('\u{3400}'..='\u{9fff}').contains(&c)
 }
 
-/// Some StrongsGreek entries give several forms, explained in Chinese in the pronunciation
+/// Some `StrongsGreek` entries give several forms, explained in Chinese in the pronunciation
 /// (`ek 或 母音前用 ex ex`), and repeat the further forms at the start of the definition
 /// (`or ex ex a primary preposition`). Say the note in English and drop the repeat.
 fn tidy_alternatives(s: &mut Source) {
@@ -350,8 +350,8 @@ fn drop_repeated_forms(body: &mut String, pron: &mut String, forms: &[Vec<String
         pron.push_str(&said);
         at = next;
     }
-    if at > 0 {
-        *body = words[at..].join(" ");
+    if let Some(rest) = words.get(at..).filter(|_| at > 0) {
+        *body = rest.join(" ");
     }
 }
 
@@ -365,15 +365,19 @@ pub(crate) fn source_from_plain(doc: &Document) -> Source {
     let mut lines: Vec<String> = vec![String::new()];
     for n in &doc.nodes {
         match n {
-            Node::Text { text } => lines.last_mut().unwrap().push_str(text),
+            Node::Text { text } => {
+                if let Some(line) = lines.last_mut() {
+                    line.push_str(text);
+                }
+            }
             _ => lines.push(String::new()),
         }
     }
-    let first = lines.iter().position(|l| !l.trim().is_empty());
-    let Some(first) = first else {
+    let first = lines.iter().enumerate().find(|(_, l)| !l.trim().is_empty());
+    let Some((first, header)) = first else {
         return Source::default();
     };
-    let header = lines[first].trim();
+    let header = header.trim();
     let starts_with_number = header.chars().next().is_some_and(|c| c.is_ascii_digit());
     if !starts_with_number {
         return Source {
@@ -395,7 +399,7 @@ pub(crate) fn source_from_plain(doc: &Document) -> Source {
                 [] => (None, None),
                 [t] => (Some(*t), None),
                 [t, p] => (Some(*t), Some(*p)),
-                [.., p] => (Some(words[0]), Some(*p)),
+                [first, .., p] => (Some(*first), Some(*p)),
             }
         }
     };
@@ -403,7 +407,7 @@ pub(crate) fn source_from_plain(doc: &Document) -> Source {
         headword: None,
         transliteration: translit.map(str::to_owned),
         pronunciation: pron.map(str::to_owned),
-        body: collapse(&lines[first + 1..].join(" ")),
+        body: collapse(&lines.get(first + 1..).unwrap_or_default().join(" ")),
     }
 }
 
@@ -415,21 +419,21 @@ fn numbers_in(text: &str) -> Vec<(usize, usize, u32)> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
-    while i < bytes.len() {
-        if !bytes[i].is_ascii_digit() {
+    while let Some(byte) = bytes.get(i) {
+        if !byte.is_ascii_digit() {
             i += 1;
             continue;
         }
         let start = i;
-        while i < bytes.len() && bytes[i].is_ascii_digit() {
+        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
             i += 1;
         }
-        let before = text[..start].chars().next_back();
-        let after = text[i..].chars().next();
+        let before = text.get(..start).and_then(|t| t.chars().next_back());
+        let after = text.get(i..).and_then(|t| t.chars().next());
         let alone =
             !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric);
         if alone && i - start <= 6 {
-            if let Ok(n) = text[start..i].parse::<u32>() {
+            if let Some(Ok(n)) = text.get(start..i).map(str::parse::<u32>) {
                 if n > 0 {
                     out.push((start, i, n));
                 }
@@ -467,10 +471,13 @@ pub(crate) fn split_body(
     let mut head = body.trim();
     let mut see_lines: Vec<(StrongsLanguage, &str)> = Vec::new();
     while let Some(at) = head.rfind("see ") {
-        match parse_see(&head[at..]) {
-            Some(l) if at == 0 || head[..at].ends_with(' ') => {
+        let Some((rest, line)) = head.split_at_checked(at) else {
+            break;
+        };
+        match parse_see(line) {
+            Some(l) if at == 0 || rest.ends_with(' ') => {
                 see_lines.push(l);
-                head = head[..at].trim_end();
+                head = rest.trim_end();
             }
             _ => break,
         }
@@ -494,8 +501,8 @@ pub(crate) fn split_body(
     }
 
     // 2. the renderings
-    let (before, renderings) = match head.find(":--") {
-        Some(at) => (&head[..at], nonempty(head[at + 3..].trim().to_owned())),
+    let (before, renderings) = match head.split_once(":--") {
+        Some((before, after)) => (before, nonempty(after.trim().to_owned())),
         None => (head, None),
     };
     let had_marker = head.contains(":--");
@@ -508,8 +515,8 @@ pub(crate) fn split_body(
     // 3. the etymology clause
     let mut etymology = Vec::new();
     let mut meaning = before.trim();
-    if let Some(semi) = before.find(';') {
-        let clause = before[..semi].trim();
+    if let Some((clause, rest)) = before.split_once(';') {
+        let clause = clause.trim();
         if !numbers_in(clause).is_empty() {
             let language = match own {
                 StrongsLanguage::Greek if contains_word(clause, "Hebrew") => {
@@ -519,7 +526,7 @@ pub(crate) fn split_body(
                 other => other,
             };
             etymology = link_numbers(clause, language, has);
-            meaning = before[semi + 1..].trim();
+            meaning = rest.trim();
         }
     }
     Split {
@@ -554,25 +561,29 @@ fn link_numbers(
     };
     for (start, end, n) in numbers_in(text) {
         let number = StrongsNumber::new(language, n);
-        push_text(&mut out, &text[at..start]);
+        push_text(&mut out, text.get(at..start).unwrap_or_default());
         if has(number) {
             out.push(Piece::Link {
-                text: text[start..end].to_owned(),
+                text: text.get(start..end).unwrap_or_default().to_owned(),
                 number: number.to_string(),
             });
         } else {
-            push_text(&mut out, &text[start..end]);
+            push_text(&mut out, text.get(start..end).unwrap_or_default());
         }
         at = end;
     }
-    push_text(&mut out, &text[at..]);
+    push_text(&mut out, text.get(at..).unwrap_or_default());
     out
 }
 
 // ---------------------------------------------------------------------------------------------
 // Hebrew headwords
 
-/// StrongsHebrew has no headword in Hebrew letters; these are the Open Scriptures Hebrew Lexicon's.
+#[expect(
+    clippy::expect_used,
+    reason = "the table is built into the crate, and tests read it"
+)]
+/// `StrongsHebrew` has no headword in Hebrew letters; these are the Open Scriptures Hebrew Lexicon's.
 fn hebrew_headword(number: u32) -> Option<&'static str> {
     #[derive(Deserialize)]
     struct Headwords {
@@ -666,8 +677,8 @@ impl Library {
             .collect();
         ids.sort();
         let mut ids: Vec<String> = ids.into_iter().map(|(_, id)| id).collect();
-        if ids.len() > 1 {
-            ids[1..].sort_by_key(|id| id != strongs_id(language));
+        if let Some(others) = ids.get_mut(1..) {
+            others.sort_by_key(|id| id != strongs_id(language));
         }
         Ok(ids)
     }
@@ -836,6 +847,10 @@ impl Library {
     }
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the table is built into the crate, and tests read it"
+)]
 /// Whether the Hebrew Bible has the number as a verb (`data/morphology-verbs.json`).
 fn is_hebrew_verb(number: u32) -> bool {
     #[derive(serde::Deserialize)]
@@ -852,6 +867,10 @@ fn is_hebrew_verb(number: u32) -> bool {
         .contains(&number)
 }
 
+#[expect(
+    clippy::expect_used,
+    reason = "the table is built into the crate, and tests read it"
+)]
 /// The related numbers of `G25` (`data/related-strongs.json`).
 fn related_numbers(number: &str) -> Vec<String> {
     #[derive(serde::Deserialize)]
@@ -883,7 +902,7 @@ mod tests {
     #[test]
     fn related_numbers_are_those_step_lists() {
         assert_eq!(related_numbers("G25"), ["G26", "G27"]);
-        assert!(related_numbers("G2532").is_empty());
+        assert_eq!(related_numbers("G2532"), Vec::<String>::new());
     }
 
     /// STEP flags a sense such as "wife of Peter" as a stop word, not Peter (G4074) or `father` (H1).
@@ -952,7 +971,7 @@ mod tests {
             StrongsLanguage::Hebrew,
             &all,
         );
-        assert!(s.etymology.is_empty());
+        assert_eq!(s.etymology, []);
         assert_eq!(
             s.meaning,
             vec![Piece::text(
@@ -1008,13 +1027,13 @@ mod tests {
         );
         assert!(s.etymology.is_empty(), "{:?}", s.etymology);
         let s = split_body("from 25a; text", StrongsLanguage::Greek, &all);
-        assert!(s.etymology.is_empty());
+        assert_eq!(s.etymology, []);
     }
 
     #[test]
     fn see_lines_in_the_middle_stay_text() {
         let s = split_body("see GREEK for 25 more text", StrongsLanguage::Greek, &all);
-        assert!(s.see.is_empty());
+        assert_eq!(s.see, []);
         assert_eq!(s.text(), "see GREEK for 25 more text");
         // two lines at the end, in order
         let s = split_body(

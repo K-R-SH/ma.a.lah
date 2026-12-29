@@ -1,5 +1,8 @@
 //! The module library: what is installed, what comes with the app, what may be removed.
 
+use crate::cleanup;
+use crate::count::count;
+use crate::sync::Locked;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -35,6 +38,10 @@ pub struct RemoveBlock {
     pub message: String,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate fact the UI shows"
+)]
 /// One row of the Library screen.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -143,7 +150,7 @@ impl Library {
     /// Be told before a removal, and after each install, import and removal, however it ended.
     /// Set once.
     pub fn on_change(&self, told: impl Fn(Change<'_>) + Send + Sync + 'static) {
-        let _ = self.changed.set(Box::new(told));
+        drop(self.changed.set(Box::new(told))); // told once, when the core opens
     }
 
     fn tell(&self, change: Change<'_>) {
@@ -162,7 +169,7 @@ impl Library {
 
     /// Forget the opened modules, so the next read opens them again.
     fn forget_opened(&self) {
-        self.opened.lock().unwrap().clear();
+        self.opened.locked().clear();
     }
 
     pub(crate) fn bundled_manifest(&self) -> Option<Manifest> {
@@ -230,7 +237,7 @@ impl Library {
     /// Remove a module and its files. The rules are enforced here, not in the UI. An included
     /// module that is removed is recorded so it is not installed again at the next start.
     pub fn remove(&self, id: &str) -> Result<()> {
-        let _changing = self.changing.lock().unwrap();
+        let _changing = self.changing.locked();
         let _forget = Forget::new(self);
         replace::recover(&self.root);
         let infos = self.discover()?;
@@ -309,7 +316,7 @@ impl Library {
         mut progress: impl FnMut(ImportProgress),
         mut before_each_file: impl FnMut(usize) -> std::io::Result<()>,
     ) -> Result<ImportReport> {
-        let _changing = self.changing.lock().unwrap();
+        let _changing = self.changing.locked();
         let _forget = Forget::new(self);
         let installed = discover(&FsStorage::new(&self.root)).map_err(|e| {
             Error::new(
@@ -339,14 +346,14 @@ impl Library {
         zip: &Path,
         go_on: &dyn Fn() -> Result<()>,
     ) -> Result<()> {
-        let _changing = self.changing.lock().unwrap();
+        let _changing = self.changing.locked();
         go_on()?;
         let _forget = Forget::new(self);
         replace::recover(&self.root);
         let staging = self.root.join(".staging");
-        let _ = std::fs::remove_dir_all(&staging);
+        cleanup::report("remove a folder", std::fs::remove_dir_all(&staging));
         let result = self.install_staged(id, zip, &staging.join("download"), go_on);
-        let _ = std::fs::remove_dir_all(&staging);
+        cleanup::report("remove a folder", std::fs::remove_dir_all(&staging));
         result
     }
 
@@ -445,23 +452,20 @@ impl Library {
             ));
         }
         go_on()?;
-        match old_files {
-            Some(old_files) => {
-                self.tell(Change::Removing(id));
-                replace::replace(&self.root, id, &old_files, root, &files)
-            }
-            None => {
-                let accepted = import::Accepted {
-                    id: id.to_owned(),
-                    files,
-                };
-                import::commit(
-                    &self.root,
-                    &[(root.as_path(), &accepted)],
-                    &mut |_| {},
-                    &mut |_| Ok(()),
-                )
-            }
+        if let Some(old_files) = old_files {
+            self.tell(Change::Removing(id));
+            replace::replace(&self.root, id, &old_files, root, &files)
+        } else {
+            let accepted = import::Accepted {
+                id: id.to_owned(),
+                files,
+            };
+            import::commit(
+                &self.root,
+                &[(root.as_path(), &accepted)],
+                &mut |_| {},
+                &mut |_| Ok(()),
+            )
         }
     }
 
@@ -473,7 +477,7 @@ impl Library {
         &self,
         mut progress: impl FnMut(InstallProgress),
     ) -> Result<Vec<String>> {
-        let _changing = self.changing.lock().unwrap();
+        let _changing = self.changing.locked();
         let _forget = Forget::new(self);
         self.set_status(InstallStatus {
             running: true,
@@ -498,11 +502,11 @@ impl Library {
 
     /// The state of the installation, for a window that opened after it started.
     pub fn install_status(&self) -> InstallStatus {
-        self.status.lock().unwrap().clone()
+        self.status.locked().clone()
     }
 
     fn set_status(&self, status: InstallStatus) {
-        *self.status.lock().unwrap() = status;
+        *self.status.locked() = status;
     }
 
     fn install_bundled_locked(
@@ -522,7 +526,7 @@ impl Library {
             .collect();
 
         let staging = self.root.join(".staging");
-        let _ = std::fs::remove_dir_all(&staging);
+        cleanup::report("remove a folder", std::fs::remove_dir_all(&staging));
         let source = FsStorage::new(dir);
         let source_infos = discover(&source).map_err(|e| {
             Error::new(
@@ -536,8 +540,8 @@ impl Library {
         for (i, m) in todo.iter().enumerate() {
             progress(InstallProgress {
                 module: m.id.clone(),
-                index: i as u32 + 1,
-                total: todo.len() as u32,
+                index: count(i) + 1,
+                total: count(todo.len()),
             });
             match self.install_one(dir, &source_infos, m, &staging) {
                 Ok(()) => done.push(m.id.clone()),
@@ -546,7 +550,7 @@ impl Library {
                 }
             }
         }
-        let _ = std::fs::remove_dir_all(&staging);
+        cleanup::report("remove a folder", std::fs::remove_dir_all(&staging));
         match first_error {
             Some(e) => Err(e),
             None => Ok(done),

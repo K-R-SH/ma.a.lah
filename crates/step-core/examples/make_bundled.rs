@@ -10,6 +10,13 @@
 //! an earlier run in `<out folder>` are removed first.
 //! Mark a module `:required` when the app cannot work without it (the Strong's lexicons).
 
+#![allow(
+    clippy::indexing_slicing,
+    clippy::let_underscore_must_use,
+    clippy::unwrap_used,
+    reason = "a developer tool that writes test fixtures; stopping on the first fault is right"
+)]
+
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
