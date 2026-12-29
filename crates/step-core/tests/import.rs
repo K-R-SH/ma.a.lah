@@ -1,3 +1,9 @@
+#![allow(
+    clippy::case_sensitive_file_extension_comparisons,
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
 mod common;
 
 use std::fs;
@@ -73,7 +79,7 @@ fn zip_with_one_module() {
     let zip = env.zip("asv.zip", asv_zip(""));
     let report = env.lib.import(&zip, |_| {}).unwrap();
     assert_eq!(report.imported, ["ASV"]);
-    assert!(report.skipped.is_empty());
+    assert_eq!(report.skipped, Vec::<step_core::Skipped>::new());
     assert_eq!(env.ids(), ["ASV"]);
     // Only the module's files came in, not the README, and nothing is left in staging.
     assert_eq!(env.files(), {
@@ -81,7 +87,7 @@ fn zip_with_one_module() {
         f.sort();
         f
     });
-    assert!(env.stray().is_empty());
+    assert_eq!(env.stray(), Vec::<String>::new());
 }
 
 #[test]
@@ -160,7 +166,7 @@ fn only_skipped_modules_is_not_an_error() {
     copy_modules(&env.root, &["ASV"]);
     let zip = env.zip("asv.zip", asv_zip(""));
     let report = env.lib.import(&zip, |_| {}).unwrap();
-    assert!(report.imported.is_empty());
+    assert_eq!(report.imported, Vec::<String>::new());
     assert_eq!(report.skipped[0].reason, SkipReason::AlreadyInstalled);
 }
 
@@ -174,10 +180,10 @@ fn unsupported_module_is_skipped() {
             .finish(),
     );
     let report = env.lib.import(&zip, |_| {}).unwrap();
-    assert!(report.imported.is_empty());
+    assert_eq!(report.imported, Vec::<String>::new());
     assert_eq!(report.skipped[0].id, "Junk");
     assert_eq!(report.skipped[0].reason, SkipReason::Unsupported);
-    assert!(env.files().is_empty());
+    assert_eq!(env.files(), Vec::<String>::new());
 }
 
 #[test]
@@ -205,7 +211,7 @@ fn files_that_would_replace_existing_ones_are_a_conflict() {
             .finish(),
     );
     let report = env.lib.import(&zip, |_| {}).unwrap();
-    assert!(report.imported.is_empty());
+    assert_eq!(report.imported, Vec::<String>::new());
     assert_eq!(report.skipped[0].reason, SkipReason::Conflict);
     assert_eq!(env.ids(), ["ASV"]);
 }
@@ -244,7 +250,7 @@ fn ordinary_module_does_not_need_a_key() {
 fn assert_unchanged_failure(env: &Env, source: &Path, code: ErrorCode, before: &[String]) {
     let e = env.lib.import(source, |_| {}).unwrap_err();
     assert_eq!(e.code, code, "{}", e.message);
-    assert!(!e.message.is_empty());
+    assert_ne!(e.message, "");
     assert_eq!(env.files(), before);
     assert!(env.stray().is_empty(), "{:?}", env.stray());
 }
@@ -276,8 +282,8 @@ fn damaged_entry_leaves_no_partial_module() {
         matches!(e.code, ErrorCode::BadArchive | ErrorCode::Module),
         "{e:?}"
     );
-    assert!(env.files().is_empty());
-    assert!(env.stray().is_empty());
+    assert_eq!(env.files(), Vec::<String>::new());
+    assert_eq!(env.stray(), Vec::<String>::new());
 }
 
 #[test]
@@ -355,8 +361,8 @@ fn archive_over_the_limits_changes_nothing() {
     let tight = |limits: Limits| {
         let e = env.lib.import_for_test(&zip, limits).unwrap_err();
         assert_eq!(e.code, ErrorCode::TooLarge, "{}", e.message);
-        assert!(env.files().is_empty());
-        assert!(env.stray().is_empty());
+        assert_eq!(env.files(), Vec::<String>::new());
+        assert_eq!(env.stray(), Vec::<String>::new());
     };
     tight(Limits {
         entries: 2,

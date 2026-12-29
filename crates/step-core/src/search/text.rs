@@ -19,6 +19,7 @@ pub struct VerseText {
     pub tagged: Vec<(Range<usize>, Vec<StrongsNumber>)>,
 }
 
+#[must_use]
 pub fn verse_text(doc: &Document) -> VerseText {
     let mut out = VerseText::default();
     walk(&doc.nodes, &mut out);
@@ -87,6 +88,8 @@ fn walk(nodes: &[Node], out: &mut VerseText) {
 
 #[cfg(test)]
 mod tests {
+    #![expect(clippy::string_slice, reason = "a test may panic")]
+
     use super::*;
     use jsword_rs::osis::parse;
 
