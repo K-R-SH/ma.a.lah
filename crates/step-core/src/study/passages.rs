@@ -28,7 +28,9 @@ pub struct RelatedPassages {
     pub table: PassageTable,
     /// The name of the event or list; quotations have none.
     pub title: Option<String>,
-    /// The row's passages that do not hold the verse, in the verse's numbering.
+    /// The row's other passages, in the verse's numbering. One in a book that numbering does not
+    /// have, as Matthew for a Hebrew Bible, stays in KJV numbering:
+    /// [`Passage::versification`] says which.
     pub passages: Vec<Passage>,
 }
 
@@ -126,6 +128,20 @@ fn passage(text: &str) -> Passage {
     out
 }
 
+/// The ranges of a passage that do not hold the verse.
+fn without(passage: &Passage, holds: impl Fn(&Passage) -> bool) -> Passage {
+    let v11n = passage.versification();
+    let mut out = Passage::empty(v11n);
+    for &(from, to) in passage.ranges() {
+        let mut range = Passage::empty(v11n);
+        range.add_range(from, to);
+        if !holds(&range) {
+            out.add_range(from, to);
+        }
+    }
+    out
+}
+
 /// The rows that name a verse, looked up from either side.
 pub fn related_passages(key: &VerseKey) -> Result<Vec<RelatedPassages>> {
     let v11n = key.versification();
@@ -148,10 +164,27 @@ pub fn related_passages(key: &VerseKey) -> Result<Vec<RelatedPassages>> {
             table => table,
         };
         let mut passages = Vec::new();
-        for other in row.passages.iter().filter(|p| !holds(p)) {
-            let mapped = map_passage(other, v11n)?;
-            if !mapped.is_empty() {
-                passages.push(mapped);
+        for cell in &row.passages {
+            let other = match table {
+                // Of a quotation, only the other side: the rest of the verse's own side does
+                // not use it.
+                PassageTable::UsedHere | PassageTable::UsedInNew if holds(cell) => continue,
+                PassageTable::UsedHere | PassageTable::UsedInNew => cell.clone(),
+                // Elsewhere one cell can hold two accounts, such as Luke and Acts.
+                PassageTable::OldTestamentParallel | PassageTable::GospelHarmony => {
+                    without(cell, holds)
+                }
+            };
+            if other.is_empty() {
+                continue;
+            }
+            if other.verses().any(|v| v11n.contains_book(v.book())) {
+                let mapped = map_passage(&other, v11n)?;
+                if !mapped.is_empty() {
+                    passages.push(mapped);
+                }
+            } else {
+                passages.push(other);
             }
         }
         let related = RelatedPassages {
@@ -230,6 +263,34 @@ mod tests {
             refs(&vulg).iter().any(|r| r.contains("Ps.50.6")),
             "{vulg:?}"
         );
+    }
+
+    #[test]
+    fn a_cell_with_two_accounts_lists_the_one_without_the_verse() {
+        let lists = |verse: &str, passage: &str| {
+            let found = look("KJV", verse);
+            assert!(
+                found.iter().any(|r| r.2.iter().any(|p| p == passage)),
+                "{verse}: {found:?}"
+            );
+        };
+        lists("Acts.1.9", "Luke.24.50-Luke.24.53");
+        lists("Luke.24.51", "Acts.1.3-Acts.1.11");
+        lists("Jer.39.4", "Jer.52.4-Jer.52.11");
+        lists("Isa.37.1", "2Chr.32.20");
+    }
+
+    #[test]
+    fn a_hebrew_bible_keeps_new_testament_passages_in_kjv_numbering() {
+        let v11n = Versification::by_name("MT").expect("known");
+        let key = VerseKey::parse(v11n, "Isa.7.14").expect("a verse");
+        let rows = related_passages(&key).expect("looked up");
+        let used = rows
+            .iter()
+            .find(|r| r.table == PassageTable::UsedInNew)
+            .expect("Matthew quotes it");
+        assert_eq!(used.passages[0].osis_ref(), "Matt.1.23");
+        assert_eq!(used.passages[0].versification().name, "KJV");
     }
 
     #[test]
