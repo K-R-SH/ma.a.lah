@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { type Highlight, isCommon, litNumbers } from "@/components/reader/highlight";
 import { WordPanel } from "@/components/reader/WordPanel";
 import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
 import { useRelatedNumbers } from "@/hooks/queries";
+import { useApi } from "@/ipc/context";
 import type { Place } from "@/ipc/types";
 
 /** Under this width the word study is one column, as on a phone; from it, two. */
@@ -28,8 +29,14 @@ export interface Carried {
 export function useWordStudy(studyMarks: boolean) {
   // A new chapter is a new screen: it starts with nothing open, unless a verse link brought the
   // panel with it.
-  const carried = (useLocation().state as Carried | null)?.study;
+  const { pathname, search, state } = useLocation();
+  const carried = (state as Carried | null)?.study;
+  const navigate = useNavigate();
   const [picked, setPicked] = useState<Picked | null>(carried ?? null);
+  // Taken once: left in the history, Back would open a panel the person has since closed.
+  useEffect(() => {
+    if (carried) navigate({ pathname, search }, { replace: true, state: null });
+  }, [carried, navigate, pathname, search]);
   // Without Study marks the words are not marked, so nothing is left open for them.
   const current = studyMarks ? picked : null;
   useEffect(() => {
@@ -58,7 +65,8 @@ export function useWordStudy(studyMarks: boolean) {
         ? {
             study: {
               ...current,
-              byKeyboard: false,
+              // The link that was pressed goes with this screen: the focus goes to the panel.
+              byKeyboard: true,
               from: current.from ?? title,
               // No word of the next passage is the tapped one.
               word: { ...current.word, key: "" },
@@ -102,20 +110,34 @@ function placeOf(target: string): Place {
 
 /**
  * The panel for the chosen word, if there is one. It goes last in the column of the text, which
- * it sticks to the bottom of. `title` names the passage (`John 3`).
+ * it sticks to the bottom of. `title` names the passage (`John 3`), `module` the version whose
+ * numbering a verse link is shown in.
  */
 export function WordStudyPanel({
   study,
   title,
+  module,
   onVerse,
 }: {
   study: ReturnType<typeof useWordStudy>;
   title: string;
+  module: string;
   /** Show a verse a lexicon entry names. */
   onVerse: (place: Place, carried: Carried | undefined) => void;
 }) {
   const stacked = useMediaQuery(STACKED);
+  const api = useApi();
   if (!study.word) return null;
+  const open = async (target: string) => {
+    const kjv = placeOf(target);
+    // A version without the book says so itself once it is asked to show it.
+    const place = await api.placeFromKjv(module, kjv).catch(() => kjv);
+    onVerse(place, study.carry(title));
+    // Asked for again, the verse on show is already where the screen was taken to.
+    requestAnimationFrame(() =>
+      document.getElementById(`v${place.verse}`)?.scrollIntoView?.({ block: "center" }),
+    );
+  };
   return (
     <WordPanel
       word={study.word}
@@ -124,7 +146,7 @@ export function WordStudyPanel({
       title={study.from ?? title}
       stacked={stacked}
       byKeyboard={study.byKeyboard}
-      onVerse={(target) => onVerse(placeOf(target), study.carry(title))}
+      onVerse={open}
       onClose={study.words.onClose}
     />
   );

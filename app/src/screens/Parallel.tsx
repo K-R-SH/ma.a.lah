@@ -210,7 +210,7 @@ export function Parallel({
             </Body>
           </div>
         </div>
-        <WordStudyPanel study={study} title={title} onVerse={go} />
+        <WordStudyPanel study={study} title={title} module={module} onVerse={go} />
       </div>
 
       <Dialogs

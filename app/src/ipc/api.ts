@@ -52,6 +52,8 @@ export interface Api {
   resolveReference(module: string, text: string): Promise<Place>;
   /** The same place in another version, through the verse mapping. */
   convertPlace(from: string, to: string, place: Place): Promise<Place>;
+  /** A place in the KJV's numbering, as a lexicon names verses, in a version's own. */
+  placeFromKjv(module: string, place: Place): Promise<Place>;
   /**
    * The lexicon entry of a Strong's number (`G26`, `H0430`) from `source`, which is `step` or a
    * lexicon module's id; without it, from the installed lexicon. Fails when no entry or no lexicon.

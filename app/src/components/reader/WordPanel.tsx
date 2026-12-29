@@ -489,7 +489,9 @@ function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: str
     installed
       ? `${entry?.senses ? "Meaning" : "Lexicon"}: ${installed}, installed in Library.`
       : null,
-    entry?.headwordSource ? `Hebrew headword: ${entry.headwordSource}.` : null,
+    entry?.headwordSource
+      ? `${entry.number.startsWith("H") ? "Hebrew headword" : "Headword"}: ${entry.headwordSource}.`
+      : null,
     morph ? `Morphology: ${morph}.` : null,
   ].filter(Boolean);
   if (parts.length === 0) return null;
