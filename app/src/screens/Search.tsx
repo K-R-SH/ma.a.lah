@@ -7,13 +7,15 @@ import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { Select } from "@/components/ds/Select";
 import { Switch } from "@/components/ds/Switch";
 import { formatPlace } from "@/components/reader/NavigateDialog";
+import { BibleMenu, BiblePicker, SearchIn } from "@/components/search/Bibles";
 import { QueryField, RangeField } from "@/components/search/Controls";
-import { Headword, indexNote, Matches, SearchIn } from "@/components/search/Panels";
+import { Headword, Matches } from "@/components/search/Panels";
 import { Results } from "@/components/search/Results";
 import { useBringBack, useForget, useRemember } from "@/hooks/lastSearch";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import {
   useBooks,
+  useBooksOf,
   useModules,
   useReadingState,
   useSettings,
@@ -54,9 +56,6 @@ const MATCH_BASIS = 100;
 
 /** Under this width the side column goes above the results. */
 const NARROW = "(max-width: 991.98px)";
-/** Languages whose verses read from the right. */
-const RIGHT_TO_LEFT = ["ar", "arc", "fa", "he", "hbo", "heb", "syr", "ur"];
-
 const PLACEHOLDER: Record<SearchMode, string> = {
   words: "Words to find",
   phrase: "Words in this order",
@@ -100,7 +99,9 @@ export function Search() {
         </EmptyState>
       </Frame>
     );
-  return <SearchScreen bibles={bibles} reading={reading.data?.modules[0]} />;
+  // The versions side by side in Parallel, or else the one being read.
+  const { modules: shown = [], parallel = false } = reading.data ?? {};
+  return <SearchScreen bibles={bibles} reading={parallel ? shown : shown.slice(0, 1)} />;
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -114,8 +115,13 @@ function Frame({ children }: { children: ReactNode }) {
 
 type Change = { q?: string; mode?: SearchMode; in?: string; scope?: string; sort?: SortOrder };
 
+/** The installed Bibles among `ids`, each once, in that order. */
+function installed(bibles: ModuleSummary[], ids: string[]): ModuleSummary[] {
+  return [...new Set(ids)].flatMap((id) => bibles.find((b) => b.id === id) ?? []);
+}
+
 /** What the address says is searched, and how to change it. */
-function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
+function useAddress(bibles: ModuleSummary[], reading: string[]) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const asked = parseMode(params.get("mode"));
@@ -125,18 +131,19 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
     asked === "words" && q.trim() && typedNumbers(q).length === numbers ? "strongs" : asked;
   const scope = params.get("scope") ?? "";
   const sort = parseSort(params.get("sort"));
-  const wanted = params.get("in");
-  const bible =
-    bibles.find((b) => b.id === wanted) ??
-    bibles.find((b) => b.id === reading) ??
-    (bibles[0] as ModuleSummary);
+  let chosen = installed(bibles, params.get("in")?.split(",") ?? []);
+  if (chosen.length === 0) chosen = installed(bibles, reading);
+  if (chosen.length === 0) chosen = bibles.slice(0, 1);
+  // The first stands for them where one Bible is needed: a typed reference, a range.
+  const [bible = bibles[0] as ModuleSummary] = chosen;
+  const ids = chosen.map((b) => b.id);
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
   /** The address with some of it changed; every search is a step that Back undoes. */
   const go = (change: Change) => {
     // The mode asked for, not the one a typed number stands for: the next words are words.
-    const next = { q: text.trim(), mode: asked, in: bible.id, scope, sort, ...change };
+    const next = { q: text.trim(), mode: asked, in: ids.join(","), scope, sort, ...change };
     // Without a page: a changed search starts at its first one.
     const relevance = next.sort === "relevance" ? next.sort : undefined;
     setParams(searchPath({ ...next, sort: relevance }).split("?")[1] ?? "");
@@ -147,23 +154,25 @@ function useAddress(bibles: ModuleSummary[], reading: string | undefined) {
       next.set("page", String(to));
       return next;
     }, how);
-  return { q, mode, scope, sort, bible, page, text, setText, go, turn };
+  return { q, mode, scope, sort, bible, chosen, ids, page, text, setText, go, turn };
 }
 
 type Address = ReturnType<typeof useAddress>;
 
 /** The results of what the address says, with what to keep on the screen while it is refused. */
-function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean) {
-  const forms = !!useSettings().data?.wordForms.includes(bible.id);
+function useFound({ q, mode, scope, sort, chosen, ids, page }: Address, phone: boolean) {
+  const wordForms = useSettings().data?.wordForms ?? [];
+  const stemmable = chosen.filter((b) => b.stemmable).map((b) => b.id);
   const query: SearchQuery | null = q.trim()
     ? {
-        module: bible.id,
+        modules: ids,
         mode,
         text: q,
         scope: parseScope(scope),
-        // A number is in a verse or it is not: there is no better match to put first.
-        sort: mode === "strongs" ? "bible" : sort,
-        forms: mode === "words" && bible.stemmable && forms,
+        // A number is in a verse or it is not: there is no better match to put first. Nor can
+        // the scores of different indexes be compared.
+        sort: mode === "strongs" || ids.length > 1 ? "bible" : sort,
+        forms: mode === "words" && stemmable.some((id) => wordForms.includes(id)),
       }
     : null;
   const search = useSearch(query, page);
@@ -173,10 +182,10 @@ function useFound({ q, mode, scope, sort, bible, page }: Address, phone: boolean
   const now =
     ready && query
       ? {
-          bible,
+          bibles: chosen,
           first: ready,
           hits: ready.hits,
-          line: countLine(ready, query, bible, scope, phone),
+          line: countLine(ready, query, chosen, scope, phone),
         }
       : null;
   // What was found last stays on the screen when the next text cannot be searched.
@@ -198,13 +207,13 @@ function SearchScreen({
   reading,
 }: {
   bibles: ModuleSummary[];
-  /** The version being read, which is searched unless the address names another. */
-  reading: string | undefined;
+  /** The versions open, which are searched unless the address names others. */
+  reading: string[];
 }) {
   const phone = useMediaQuery(PHONE);
   const narrow = useMediaQuery(NARROW);
   const address = useAddress(bibles, reading);
-  const { mode, bible, page, text, setText, go, turn } = address;
+  const { mode, bible, chosen, ids, page, text, setText, go, turn } = address;
   useFollowIndexes();
   const statuses = useIndexStatuses(bibles.map((b) => b.id));
   const found = useFound(address, phone);
@@ -218,7 +227,8 @@ function SearchScreen({
   const submit = () => {
     if (!text.trim()) forget();
     go({});
-    if (found.error?.code === "index_failed") void api.ensureIndex(bible.id).then(found.retry);
+    if (found.error?.code === "index_failed")
+      void Promise.all(ids.map((id) => api.ensureIndex(id))).then(found.retry);
   };
   const results = useRef<HTMLDivElement>(null);
   const turnTo = (to: number) => {
@@ -254,9 +264,9 @@ function SearchScreen({
         }}
       />
       <Toolbar address={address} bibles={bibles} statuses={statuses} phone={phone} />
-      {mode === "words" && bible.stemmable ? (
+      {mode === "words" ? (
         // The switch is not in the address, so going to the first page is no step for Back.
-        <WordForms module={bible.id} onChange={() => turn(1, { replace: true })} />
+        <WordForms bibles={chosen} onChange={() => turn(1, { replace: true })} />
       ) : null}
       <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0" ref={results}>
@@ -271,6 +281,7 @@ function SearchScreen({
           ))}
           {reference ? <GoTo bible={bible} place={reference} phone={phone} /> : null}
           {narrow && matches ? <div className="mb-4">{matches}</div> : null}
+          {ready ? <Partly results={ready} /> : null}
           <Notice
             address={address}
             found={found}
@@ -281,8 +292,7 @@ function SearchScreen({
           {found.shown && found.shown.hits.length > 0 ? (
             <Results
               hits={found.shown.hits}
-              bible={found.shown.bible}
-              rtl={RIGHT_TO_LEFT.includes(found.shown.bible.language)}
+              bibles={found.shown.bibles}
               pages={
                 found.shown.first.total > PAGE
                   ? { total: found.shown.first.total, page, onChange: turnTo, compact: phone }
@@ -296,9 +306,9 @@ function SearchScreen({
             {matches}
             <SearchIn
               bibles={bibles}
-              chosen={bible.id}
+              chosen={ids}
               statuses={statuses}
-              onChoose={(id) => go({ in: id })}
+              onChoose={(next) => go({ in: next.join(",") })}
             />
           </aside>
         )}
@@ -309,7 +319,7 @@ function SearchScreen({
 
 /** The kind of search, the Bible and the part of it. */
 function Toolbar({
-  address: { mode, scope, sort, bible, go },
+  address: { mode, scope, sort, bible, chosen, ids, go },
   bibles,
   statuses,
   phone,
@@ -323,10 +333,16 @@ function Toolbar({
   const [rangeOpen, setRangeOpen] = useState(false);
   const named = scope === "ot" || scope === "nt" || BOOK_GROUPS.some((g) => g.range === scope);
   const inAddress = scope === "" ? "all" : named ? scope : "range";
-  const books = useBooks(bible.id).data;
-  /** True when the Bible has no text in any book of the group. */
+  const books = useBooksOf(ids);
+  /** True when no chosen Bible has text in any book of the group. */
   const lacks = (range: string) =>
-    !!books && !books.some((b) => b.hasText && inGroup(range, b.osis));
+    books.every((list) => !!list && !list.some((b) => b.hasText && inGroup(range, b.osis)));
+  const bibleChoice = {
+    bibles,
+    chosen: ids,
+    statuses,
+    onChoose: (next: string[]) => go({ in: next.join(",") }),
+  };
   const choice = rangeOpen ? "range" : inAddress;
   // Once the address holds a range it says so itself; until then the field must not go away.
   useEffect(() => {
@@ -346,16 +362,7 @@ function Toolbar({
             { value: "strongs", label: phone ? "Strong's" : "Strong's number" },
           ]}
         />
-        <Select
-          label="Bible to search"
-          chip={phone}
-          value={bible.id}
-          onChange={(id) => go({ in: id })}
-          options={bibles.map((b) => {
-            const note = indexNote(statuses.get(b.id));
-            return { value: b.id, label: `In: ${b.id}${note ? ` · ${note.toLowerCase()}` : ""}` };
-          })}
-        />
+        {phone ? <BiblePicker {...bibleChoice} /> : <BibleMenu {...bibleChoice} />}
         <Select
           label="Part of the Bible"
           chip={phone}
@@ -381,7 +388,8 @@ function Toolbar({
           <Select
             label="Order of the results"
             chip={phone}
-            value={sort}
+            value={chosen.length > 1 ? "bible" : sort}
+            disabled={chosen.length > 1}
             onChange={(value) => go({ sort: parseSort(value) })}
             options={[
               { value: "bible", label: "Sort: Bible order" },
@@ -390,6 +398,9 @@ function Toolbar({
           />
         )}
       </div>
+      {chosen.length > 1 && mode !== "strongs" ? (
+        <p className="muted mt-2 text-[13px]">Sorting by relevance needs one Bible.</p>
+      ) : null}
       {choice === "range" ? (
         <div className="mt-3">
           <RangeField
@@ -403,19 +414,21 @@ function Toolbar({
   );
 }
 
-/** Whether plain words also find their other forms in this Bible; remembered for each. */
-function WordForms({ module, onChange }: { module: string; onChange: () => void }) {
+/** Whether plain words also find their other forms; remembered for each Bible that can. */
+function WordForms({ bibles, onChange }: { bibles: ModuleSummary[]; onChange: () => void }) {
   const chosen = useSettings().data?.wordForms ?? [];
   const { update, error } = useUpdateSettings();
+  const modules = bibles.filter((b) => b.stemmable).map((b) => b.id);
+  if (modules.length === 0) return null;
   const label = "Other forms of a word";
   return (
     <div className="mt-3 flex items-center gap-2">
       <Switch
         label={label}
-        checked={chosen.includes(module)}
+        checked={modules.some((id) => chosen.includes(id))}
         onChange={(on) => {
-          const others = chosen.filter((id) => id !== module);
-          update({ wordForms: on ? [...others, module] : others });
+          const others = chosen.filter((id) => !modules.includes(id));
+          update({ wordForms: on ? [...others, ...modules] : others });
           onChange();
         }}
       />
@@ -448,7 +461,7 @@ function GoTo({ bible, place, phone }: { bible: ModuleSummary; place: Place; pho
 
 /** What is said in place of results, or above them. */
 function Notice({
-  address: { scope, bible },
+  address: { scope, bible, chosen },
   found: { query, first, error, ready },
   statuses,
   bibles,
@@ -461,20 +474,10 @@ function Notice({
   /** A reference is offered above, which is answer enough when no verse holds the words. */
   offered: boolean;
 }) {
-  // A range that cannot be searched is explained under its field.
-  if (error) {
-    if (error.code !== "invalid_scope") return <Problem error={error} />;
-    // A range that cannot be searched is explained under its field, which a group does not have.
-    const group = BOOK_GROUPS.find((g) => g.range === scope);
-    return group ? (
-      <EmptyState icon="search" title={`${bible.id} has no text in ${group.within}`}>
-        Choose another part of the Bible, or another Bible.
-      </EmptyState>
-    ) : null;
-  }
+  if (error) return <Refused error={error} scope={scope} chosen={chosen} />;
   if (!query)
     return (
-      <EmptyState icon="search" title={`Search ${bible.description}`}>
+      <EmptyState icon="search" title={`Search ${named(chosen, bible.description)}`}>
         Type words, a phrase or a Strong's number such as G509, then press Enter.
       </EmptyState>
     );
@@ -484,16 +487,12 @@ function Notice({
         Searching…
       </p>
     );
-  if (first.state === "building") return <Building bible={bible} results={first} />;
+  if (first.state === "building") return <Building results={first} />;
   if (!ready) return null;
-  if (query.mode === "strongs" && !ready.hasStrongsData) {
-    const other = bibles.find((b) => statuses.get(b.id)?.hasStrongsData);
+  if (query.mode === "strongs" && !ready.hasStrongsData)
     return (
-      <Banner tone="warn" title={`${bible.id} has no Strong's data`}>
-        A search by number needs a Bible that has it{other ? `, such as ${other.id}` : ""}.
-      </Banner>
+      <NoNumbers chosen={chosen} other={bibles.find((b) => statuses.get(b.id)?.hasStrongsData)} />
     );
-  }
   if (ready.scopeNote)
     return (
       <EmptyState icon="search" title={ready.scopeNote}>
@@ -503,9 +502,57 @@ function Notice({
   if (ready.total > 0 || offered) return null;
   return (
     <EmptyState icon="search" title="Nothing found">
-      No verse of {theName(bible.description)}
+      No verse of {chosen.length > 1 ? "the chosen Bibles" : theName(bible.description)}
       {where(scope)} {sought(query, false)}.
     </EmptyState>
+  );
+}
+
+/** `3 Bibles`, or the one Bible's name. */
+function named(chosen: ModuleSummary[], only: string): string {
+  return chosen.length > 1 ? `${chosen.length} Bibles` : only;
+}
+
+/** Why nothing was searched. */
+function Refused({
+  error,
+  scope,
+  chosen,
+}: {
+  error: { code: string; message: string };
+  scope: string;
+  chosen: ModuleSummary[];
+}) {
+  if (error.code !== "invalid_scope") return <Problem error={error} />;
+  // A range that cannot be searched is explained under its field, which a group does not have.
+  const group = BOOK_GROUPS.find((g) => g.range === scope);
+  if (!group) return null;
+  const who =
+    chosen.length > 1 ? "The chosen Bibles have" : `${chosen.map((b) => b.id).join("")} has`;
+  return (
+    <EmptyState icon="search" title={`${who} no text in ${group.within}`}>
+      Choose another part of the Bible, or another Bible.
+    </EmptyState>
+  );
+}
+
+/** A number search where no chosen Bible has Strong's data. */
+function NoNumbers({
+  chosen,
+  other,
+}: {
+  chosen: ModuleSummary[];
+  /** An installed Bible that has the data. */
+  other: ModuleSummary | undefined;
+}) {
+  const who =
+    chosen.length > 1
+      ? "None of the chosen Bibles has"
+      : `${chosen.map((b) => b.id).join("")} has no`;
+  return (
+    <Banner tone="warn" title={`${who} Strong's data`}>
+      A search by number needs a Bible that has it{other ? `, such as ${other.id}` : ""}.
+    </Banner>
   );
 }
 
@@ -550,16 +597,17 @@ function phoneSought(query: SearchQuery, plural: boolean): string {
 function countLine(
   results: SearchResults,
   query: SearchQuery,
-  bible: ModuleSummary,
+  bibles: ModuleSummary[],
   scope: string,
   phone: boolean,
 ): string {
   if (results.total === 0) return "";
   const many = results.total !== 1;
   const count = `${results.total.toLocaleString("en")} ${many ? "verses" : "verse"}`;
-  const rest = phone
-    ? phoneSought(query, many)
-    : `${sought(query, many)}${where(scope)} in ${theName(bible.description)}`;
+  // Several Bibles are not named: each row says which it is from.
+  const [only, ...more] = bibles;
+  const within = only && more.length === 0 ? ` in ${theName(only.description)}` : "";
+  const rest = phone ? phoneSought(query, many) : `${sought(query, many)}${where(scope)}${within}`;
   return `${count}|${rest}`;
 }
 
@@ -573,13 +621,40 @@ function CountLine({ line }: { line: string }) {
   );
 }
 
-function Building({ bible, results }: { bible: ModuleSummary; results: SearchResults }) {
-  const { done, total } = results.progress ?? { done: 0, total: 0 };
+/** How far the index of each Bible still being built is. */
+function Building({ results }: { results: SearchResults }) {
   return (
-    <Progress
-      label={`Building the search index for the ${bible.id}…`}
-      {...(total > 0 ? { value: (done / total) * 100 } : {})}
-    />
+    <div className="mb-3 flex flex-col gap-2">
+      {results.building.map(({ module, progress: { done, total } }) => (
+        <Progress
+          key={module}
+          label={`Building the search index for the ${module}…`}
+          {...(total > 0 ? { value: (done / total) * 100 } : {})}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Which of the chosen Bibles the results leave out, and why. */
+function Partly({ results: { building, skipped } }: { results: SearchResults }) {
+  return (
+    <>
+      {building.length > 0 ? (
+        <Banner
+          title={`Still indexing ${building.map((b) => b.module).join(", ")}`}
+          className="mb-3"
+        >
+          {building.length > 1 ? "Their verses are" : "Its verses are"} added when the index is
+          ready.
+        </Banner>
+      ) : null}
+      {skipped.length > 0 ? (
+        <Banner title={`Not searched: ${skipped.map((s) => s.module).join(", ")}`} className="mb-3">
+          {skipped.map((s) => s.reason).join(" ")}
+        </Banner>
+      ) : null}
+    </>
   );
 }
 

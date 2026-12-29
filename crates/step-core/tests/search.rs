@@ -53,7 +53,7 @@ fn ready(core: &StepCore, module: &str) {
 
 fn query(module: &str, mode: SearchMode, text: &str, scope: Scope) -> SearchQuery {
     SearchQuery {
-        module: module.to_owned(),
+        modules: vec![module.to_owned()],
         mode,
         text: text.to_owned(),
         scope,
@@ -121,7 +121,7 @@ fn reference_words(s: &str) -> Vec<String> {
 }
 
 fn places(r: &SearchResults) -> Vec<String> {
-    r.hits.iter().map(|h| name(&h.place)).collect()
+    r.hits.iter().map(|h| name(&h.key)).collect()
 }
 
 fn name(p: &Place) -> String {
@@ -207,9 +207,9 @@ fn every_phrase_and_words_query_equals_a_scan_and_marks_every_hit() {
                 assert_eq!(got.total as usize, want.len());
                 for hit in &got.hits {
                     assert!(
-                        hit.text.iter().any(|p| p.marked),
+                        hit.texts[0].text.iter().any(|p| p.marked),
                         "{module} {q} {} has no mark",
-                        name(&hit.place)
+                        name(&hit.key)
                     );
                 }
             }
@@ -248,7 +248,10 @@ fn strongs_queries_equal_a_scan_of_the_tagged_words() {
                 .collect();
             let got = search(&core, module, SearchMode::Strongs, q);
             assert_eq!(places(&got), want, "{module} {q}");
-            assert!(got.hits.iter().all(|h| h.text.iter().any(|p| p.marked)));
+            assert!(got
+                .hits
+                .iter()
+                .all(|h| h.texts[0].text.iter().any(|p| p.marked)));
             assert_eq!(got.strongs_matches, Vec::<step_core::StrongsMatch>::new());
         }
     }
@@ -386,7 +389,7 @@ fn scopes_pages_and_messages() {
     let new = run("ASV", words, "God", Scope::NewTestament, 0, 10_000).unwrap();
     assert_eq!(all.total, old.total + new.total);
     let john = run("ASV", words, "God", range("John"), 0, 10_000).unwrap();
-    assert!(!john.hits.is_empty() && john.hits.iter().all(|h| h.place.book == "John"));
+    assert!(!john.hits.is_empty() && john.hits.iter().all(|h| h.key.book == "John"));
     let page = run("ASV", words, "God", Scope::All, 5, 5).unwrap();
     assert_eq!(page.total, all.total);
     assert_eq!(places(&page), places(&all)[5..10]);
@@ -443,7 +446,7 @@ fn relevance_puts_the_best_match_first() {
     assert_eq!(sorted(&best), sorted(&bible));
     assert_eq!(best.strongs_matches, bible.strongs_matches);
     // The first verse says the word more often than the last.
-    let says = |h: &step_core::Hit| h.text.iter().filter(|m| m.marked).count();
+    let says = |h: &step_core::Hit| h.texts[0].text.iter().filter(|m| m.marked).count();
     assert!(says(&best.hits[0]) > says(best.hits.last().unwrap()));
 
     let page = run("ASV", words, "God", Scope::All, SortOrder::Relevance, 5, 5);
@@ -452,7 +455,7 @@ fn relevance_puts_the_best_match_first() {
         text: "John".to_owned(),
     };
     let john = run("ASV", words, "God", john, SortOrder::Relevance, 0, u32::MAX);
-    assert!(!john.hits.is_empty() && john.hits.iter().all(|h| h.place.book == "John"));
+    assert!(!john.hits.is_empty() && john.hits.iter().all(|h| h.key.book == "John"));
     // A Strong's search stays in Bible order.
     let number = |sort| run("Tisch", SearchMode::Strongs, "G26", Scope::All, sort, 0, 20);
     assert_eq!(
@@ -473,7 +476,7 @@ fn a_list_of_books_is_those_books_in_a_hebrew_bible() {
         };
         let q = query("OSHB", SearchMode::Words, "יהוה", scope);
         let r = core.search.search(&core.library, &q, 0, u32::MAX).unwrap();
-        r.hits.into_iter().map(|h| h.place.book).collect()
+        r.hits.into_iter().map(|h| h.key.book).collect()
     };
     // The fixture has chapters of Genesis, Psalms, Isaiah, Joel and Malachi.
     assert_eq!(found("Job;Ps;Prov;Eccl;Song"), ["Ps".to_owned()].into());
@@ -577,7 +580,9 @@ fn words_mode_syntax_equals_a_scan() {
         };
         assert_eq!(sorted(places(&ranked)), sorted(want), "{q} by relevance");
         assert!(
-            got.hits.iter().all(|h| h.text.iter().any(|p| p.marked)),
+            got.hits
+                .iter()
+                .all(|h| h.texts[0].text.iter().any(|p| p.marked)),
             "{q}"
         );
     }
@@ -585,7 +590,7 @@ fn words_mode_syntax_equals_a_scan() {
         search(&core, "ASV", SearchMode::Words, q)
             .hits
             .into_iter()
-            .flat_map(|h| h.text)
+            .flat_map(|h| h.texts[0].text.clone())
             .filter(|p| p.marked)
             .map(|p| p.text.to_lowercase())
             .collect()
@@ -629,7 +634,7 @@ fn other_word_forms_match_only_where_asked_and_known() {
     let marked = |r: &SearchResults| -> BTreeSet<String> {
         r.hits
             .iter()
-            .flat_map(|h| &h.text)
+            .flat_map(|h| &h.texts[0].text)
             .filter(|p| p.marked)
             .map(|p| p.text.to_lowercase())
             .collect()
@@ -649,7 +654,7 @@ fn other_word_forms_match_only_where_asked_and_known() {
     assert!(without
         .hits
         .iter()
-        .all(|h| !places(&forms).contains(&name(&h.place))));
+        .all(|h| !places(&forms).contains(&name(&h.key))));
     // Ancient Greek has no stemmer: asking for forms changes nothing.
     let greek = |forms| places(&run("Tisch", words, "λογος", forms));
     assert_eq!(greek(true), greek(false));
@@ -832,4 +837,120 @@ fn a_build_that_fails_is_reported_until_asked_to_try_again() {
     fs::remove_file(blocker).unwrap();
     core.search.ensure_index("ASV", true).unwrap();
     ready(&core, "ASV");
+}
+
+/// A query over several Bibles.
+fn several(modules: &[&str], mode: SearchMode, text: &str, scope: Scope) -> SearchQuery {
+    SearchQuery {
+        modules: modules.iter().map(|m| (*m).to_owned()).collect(),
+        ..query("", mode, text, scope)
+    }
+}
+
+fn run(core: &StepCore, q: &SearchQuery) -> SearchResults {
+    core.search.search(&core.library, q, 0, u32::MAX).unwrap()
+}
+
+fn modules_of(hit: &step_core::Hit) -> Vec<&str> {
+    hit.texts.iter().map(|t| t.module.as_str()).collect()
+}
+
+/// The fixtures hold a KJV-numbered Bible (ASV) and a Hebrew-numbered one (OSHB): Malachi 4:2
+/// of the one is Malachi 3:20 of the other.
+#[test]
+fn several_bibles_give_one_row_a_verse() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    for module in BIBLES {
+        ready(&core, module);
+    }
+    let words = SearchMode::Words;
+    let asv = search(&core, "ASV", words, "God");
+    // A number both have: Elohim in the Hebrew, and in the ASV's tagging.
+    let q = several(&["ASV", "OSHB"], SearchMode::Strongs, "H430", Scope::All);
+    let both = run(&core, &q);
+    let one = |m| search(&core, m, SearchMode::Strongs, "H430").total;
+    assert!(both.total < one("ASV") + one("OSHB"), "verses are joined");
+    assert!(both.total >= one("ASV").max(one("OSHB")));
+    assert!(both.hits.iter().any(|h| modules_of(h) == ["ASV", "OSHB"]));
+    let keys = places(&both);
+    assert_eq!(keys.iter().collect::<BTreeSet<_>>().len(), keys.len());
+    assert!(both.skipped.is_empty() && both.building.is_empty());
+    // Pages are of rows.
+    let page = core.search.search(&core.library, &q, 25, 25).unwrap();
+    assert_eq!(page.total, both.total);
+    assert_eq!(
+        places(&page),
+        keys.iter().skip(25).take(25).cloned().collect::<Vec<_>>()
+    );
+
+    // Each text keeps its own Bible's reference. The sun of righteousness is Malachi 4:2 in the
+    // one and 3:20 in the other.
+    let malachi = Scope::Range { text: "Mal".into() };
+    let sun = run(
+        &core,
+        &several(&["ASV", "OSHB"], words, "sun OR שמש", malachi),
+    );
+    let sun = sun
+        .hits
+        .iter()
+        .find(|h| name(&h.key) == "Mal.4.2")
+        .expect("the sun of righteousness");
+    let own: Vec<String> = sun.texts.iter().map(|t| name(&t.place)).collect();
+    assert_eq!(own, ["Mal.4.2", "Mal.3.20"]);
+
+    // A verse matches when one Bible's text has all the words: none are put together.
+    let split = run(
+        &core,
+        &several(&["ASV", "OSHB"], words, "God אלהים", Scope::All),
+    );
+    assert_eq!(split.total, 0);
+    // The order of the choosing does not change the rows, and a Bible chosen twice counts once.
+    let twice = run(&core, &several(&["ASV", "ASV"], words, "God", Scope::All));
+    assert_eq!((twice.total, places(&twice)), (asv.total, places(&asv)));
+}
+
+#[test]
+fn a_bible_that_cannot_answer_is_named_and_the_others_do() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    ready(&core, "ASV");
+    // OSHB has no New Testament: skipped, not an error.
+    ready(&core, "OSHB");
+    let nt = run(
+        &core,
+        &several(
+            &["ASV", "OSHB"],
+            SearchMode::Words,
+            "God",
+            Scope::NewTestament,
+        ),
+    );
+    assert!(nt.total > 0 && nt.scope_note.is_none());
+    assert_eq!(nt.skipped.len(), 1);
+    assert_eq!(nt.skipped[0].module, "OSHB");
+    let john = Scope::Range {
+        text: "John".into(),
+    };
+    let typed = run(
+        &core,
+        &several(&["ASV", "OSHB"], SearchMode::Words, "God", john),
+    );
+    assert!(typed.total > 0 && typed.skipped[0].module == "OSHB");
+    // No chosen Bible can read the range: the error is told.
+    let none = Scope::Range {
+        text: "nowhere".into(),
+    };
+    let q = several(&["ASV", "OSHB"], SearchMode::Words, "God", none);
+    let e = core.search.search(&core.library, &q, 0, 25).unwrap_err();
+    assert_eq!(e.code, ErrorCode::InvalidScope);
+    // A Bible still being indexed is named, and the others' verses are shown.
+    let soon = run(
+        &core,
+        &several(&["ASV", "Tisch"], SearchMode::Words, "God", Scope::All),
+    );
+    assert_eq!(soon.state, SearchState::Ready);
+    assert!(soon.total > 0);
+    let named: Vec<&str> = soon.building.iter().map(|b| b.module.as_str()).collect();
+    assert_eq!(named, ["Tisch"]);
 }

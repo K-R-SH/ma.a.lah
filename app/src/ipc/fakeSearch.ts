@@ -3,7 +3,16 @@
  * The real thing is step-core's index; this only has to behave like it at the screen.
  */
 import { type Api, IpcError } from "./api";
-import type { IndexEvent, Marked, Place, SearchQuery, SearchResults, StrongsMatch } from "./types";
+import type {
+  BuildingBible,
+  IndexEvent,
+  Marked,
+  Place,
+  SearchQuery,
+  SearchResults,
+  SkippedBible,
+  StrongsMatch,
+} from "./types";
 
 interface FakeWord {
   text: string;
@@ -226,7 +235,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       );
     return `${book}${m?.[2] ?? ""}`;
   };
-  const allowed = (query: SearchQuery): ((p: Place) => boolean) => {
+  const allowed = (query: SearchQuery, module: string): ((p: Place) => boolean) => {
     const { scope } = query;
     if (scope.kind === "old_testament") return (p) => OT.includes(p.book);
     if (scope.kind === "new_testament") return (p) => !OT.includes(p.book);
@@ -236,38 +245,57 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       const books = scope.text.split(";");
       return (p) => books.includes(p.book);
     }
-    const [name = "", chapters] = readRange(query.module, scope.text).split(" ");
+    const [name = "", chapters] = readRange(module, scope.text).split(" ");
     const [from, to = from] = (chapters ?? "").split("-").map(Number);
     return (p) =>
       p.book === OSIS[name] && (!from || (p.chapter >= from && p.chapter <= (to ?? from)));
   };
 
+  /** The chosen Bibles that can be searched, with what is told of the others. */
+  const gather = (query: SearchQuery) => {
+    const modules = [...new Set(query.modules)];
+    const several = modules.length > 1;
+    const building: BuildingBible[] = [];
+    const skipped: SkippedBible[] = [];
+    let searched: string[] = [];
+    for (const module of modules) {
+      const failure = failed.get(module);
+      if (failure) {
+        if (!several) throw new IpcError("index_failed", failure);
+        skipped.push({ module, reason: failure });
+      } else if (unindexed.has(module)) {
+        building.push({ module, progress: { done: 30, total: 120 } });
+      } else searched.push(module);
+    }
+    const withNumbers = searched.filter(hasStrongs);
+    if (query.mode === "strongs" && several && withNumbers.length > 0) {
+      for (const module of searched.filter((m) => !hasStrongs(m)))
+        skipped.push({ module, reason: `${module} has no Strong's data.` });
+      searched = withNumbers;
+    }
+    return { searched, building, skipped };
+  };
+
   const api = {
     async search(query: SearchQuery, offset: number, limit: number): Promise<SearchResults> {
-      known(query.module);
+      for (const module of query.modules) known(module);
       searches.push(query);
       if (query.mode === "strongs") checkNumbers(query.text);
       if (query.mode === "words") readSyntax(query.text);
-      const inScope = allowed(query);
+      // The fake's Bibles all have the same verses, so a row has the text of each one searched.
+      const inScope = allowed(query, query.modules[0] ?? "");
+      const { searched, building, skipped } = gather(query);
+      const strongs = searched.some(hasStrongs);
       const empty = {
+        state: searched.length === 0 && building.length > 0 ? "building" : "ready",
+        building,
+        skipped,
         total: 0,
         hits: [],
-        hasStrongsData: hasStrongs(query.module),
+        hasStrongsData: strongs,
         strongsMatches: [],
-      };
-      const failure = failed.get(query.module);
-      if (failure) {
-        throw new IpcError("index_failed", failure);
-      }
-      if (unindexed.has(query.module))
-        return {
-          ...empty,
-          state: "building",
-          hasStrongsData: false,
-          progress: { done: 30, total: 120 },
-        };
-      if (query.mode === "strongs" && !hasStrongs(query.module))
-        return { ...empty, state: "ready" };
+      } satisfies SearchResults;
+      if (searched.length === 0 || (query.mode === "strongs" && !strongs)) return empty;
       const found = FAKE_VERSES.filter((v) => inScope(v.place)).flatMap((v) => {
         const at = marks(v, query);
         return at.length > 0 ? [{ v, at }] : [];
@@ -278,17 +306,17 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
         query.sort === "relevance" && query.mode !== "strongs"
           ? [...found].sort((a, b) => share(b) - share(a))
           : found;
-      const page = listed.slice(offset, offset + limit);
-      const strongsMatches =
-        query.mode !== "strongs" && hasStrongs(query.module) ? matched(found.slice(0, 100)) : [];
       return {
         ...empty,
-        state: "ready",
         total: found.length,
-        strongsMatches,
-        hits: page.map(({ v, at }) => ({
-          place: v.place,
-          text: pieces(v, at, query.mode === "phrase"),
+        strongsMatches: query.mode !== "strongs" && strongs ? matched(found.slice(0, 100)) : [],
+        hits: listed.slice(offset, offset + limit).map(({ v, at }) => ({
+          key: v.place,
+          texts: searched.map((module) => ({
+            module,
+            place: v.place,
+            text: pieces(v, at, query.mode === "phrase"),
+          })),
         })),
       };
     },

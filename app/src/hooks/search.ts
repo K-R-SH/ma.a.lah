@@ -23,7 +23,7 @@ export function useSearch(query: SearchQuery | null, page: number) {
       JSON.stringify(last?.queryKey[2]) === JSON.stringify(query) ? previous : undefined,
     // Not after a failed build, which stays failed until the person asks to try again.
     refetchInterval: (q) =>
-      !q.state.error && q.state.data?.state === "building" ? BUILDING_MS : false,
+      !q.state.error && q.state.data && q.state.data.building.length > 0 ? BUILDING_MS : false,
     staleTime: 60_000,
     retry: false,
   });

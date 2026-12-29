@@ -99,6 +99,7 @@ const SCREENS = [
   { name: "Search, nothing typed", hash: "#/search" },
   { name: "Search, results", hash: "#/search?q=born+again&mode=phrase" },
   { name: "Search, a number", hash: "#/search?q=G509&mode=strongs" },
+  { name: "Search, several Bibles", hash: "#/search?q=born&in=BSB,KJV" },
   { name: "Search, nothing found", hash: "#/search?q=zebra" },
   { name: "Search, pages", hash: "#/search?q=light&page=3", wait: ".ml-pages" },
   { name: "Search, a reference", hash: "#/search?q=John+3%3A3", wait: "text=Go to John 3:3" },
