@@ -29,6 +29,7 @@ export const defaultSettings: Settings = {
   studyMarks: false,
   greekLexicon: "step",
   hebrewLexicon: "step",
+  wordForms: [],
 };
 
 const bible = (id: string, description: string, included: boolean): ModuleSummary => ({
@@ -41,6 +42,7 @@ const bible = (id: string, description: string, included: boolean): ModuleSummar
   included,
   required: false,
   needsKey: false,
+  stemmable: true,
   canRemove: true,
   removeBlock: null,
 });
@@ -55,6 +57,7 @@ const lexicon = (id: string, description: string, language: string): ModuleSumma
   included: true,
   required: true,
   needsKey: false,
+  stemmable: false,
   canRemove: false,
   removeBlock: { code: "required_module", message: "Required by the app" },
 });

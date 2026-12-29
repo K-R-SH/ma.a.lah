@@ -32,7 +32,9 @@ Tantivy: `BooleanQuery` (Must, MustNot, Should), `PhraseQuery` for quotes, `Rege
 
 ## Other word forms
 
-A second indexed field, `stem`, holds each word run through the stemmer for the Bible's language (Arabic, Danish, Dutch, English, Finnish, French, German, modern Greek, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish, Tamil, Turkish). Ancient Greek (`grc`) and Hebrew are not stemmed. When the switch is on for a Bible, plain words in Words mode query `stem`; quotes, `*`, Phrase mode and Strong's stay exact. The field is always built where the language is supported, so the switch acts at once. The setting is a list of module ids in `Settings`, and a removed module leaves the list. The control is hidden when no chosen Bible can be stemmed.
+A second indexed field, `stem`, holds each word run through the stemmer for the Bible's language (Arabic, Danish, Dutch, English, Finnish, French, German, modern Greek, Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish, Tamil, Turkish). Ancient Greek (`grc`) and Hebrew are not stemmed. When the switch is on for a Bible, plain words in Words mode query `stem` and the word as typed (a stemmer can treat an accented word differently once the accents are left off); quotes, `*`, Phrase mode and Strong's stay exact. The field is always built where the language is supported, so the switch acts at once. The setting is a list of module ids in `Settings`, and a removed module leaves the list. The control is hidden when no chosen Bible can be stemmed.
+
+As built: the screen puts the Bible's choice in the query (`forms`), and `ModuleSummary.stemmable` says whether the switch is shown, so it appears before any index exists. Words that stand together (a hyphenated word beside `OR` or `-`) stay exact. On the full BSB the stems take the index from 2.55 MB and 1.9 s to 3.53 MB and 2.6 s.
 
 ## Several Bibles
 
@@ -71,7 +73,7 @@ The M3 item "search suggestions" has no owner. It does **not** fit here. STEP's 
 ## Commands and types
 
 ```
-SearchQuery   { modules: Vec<String>, mode: words|phrase|strongs, text, scope, sort: bible|relevance }
+SearchQuery   { modules: Vec<String>, mode: words|phrase|strongs, text, scope, sort: bible|relevance, forms: bool }
 SearchResults { state, building: Vec<{module, progress}>, total, hits: Vec<Hit>,
                 skipped: Vec<{module, reason}>, strongsMatches, stemmable: Vec<String> }
 Hit           { key: Place, texts: Vec<{module, place, text: Vec<Marked>}> }
