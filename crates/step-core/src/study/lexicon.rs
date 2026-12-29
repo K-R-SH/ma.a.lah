@@ -198,9 +198,36 @@ pub(crate) fn source_from_tei(doc: &Document) -> Source {
     let mut out = Source::default();
     let mut def = None;
     go(&doc.nodes, &mut out, &mut def);
+    if let Some((word, rest)) = foreign_entry(&doc.nodes).filter(|_| out.headword.is_none()) {
+        // Dodson has the word, then its grammar, then the definition: all of it is shown.
+        out.headword = nonempty(word);
+        def = Some(rest);
+    }
     out.body = def.unwrap_or_else(|| collapse(&osis::plain_text(&doc.nodes)));
     tidy_alternatives(&mut out);
     out
+}
+
+/// The word of an entry that opens with it in a `foreign` element, and the text after it.
+fn foreign_entry(nodes: &[Node]) -> Option<(String, String)> {
+    let inner = match nodes {
+        [Node::Entry(e)] => e.children.as_slice(),
+        other => other,
+    };
+    let (first, rest) = inner.split_first()?;
+    match first {
+        Node::Unknown(u) if u.tag == "foreign" => {
+            let rest: Vec<String> = rest
+                .iter()
+                .map(|n| osis::plain_text(std::slice::from_ref(n)))
+                .collect();
+            Some((
+                collapse(&osis::plain_text(&u.children)),
+                collapse(&rest.join(" ")),
+            ))
+        }
+        _ => None,
+    }
 }
 
 /// The Chinese notes in `StrongsGreek` pronunciations, in the words Strong's dictionary uses, a
@@ -810,7 +837,14 @@ impl Library {
             *found
                 .borrow_mut()
                 .entry((n.language, n.number))
-                .or_insert_with(|| self.entry_of(n).ok().flatten().is_some())
+                .or_insert_with(|| match only {
+                    // a chosen lexicon is read alone, so a link must lead to its own entry
+                    Some(id) if n.language == number.language => self
+                        .opened_module(id)
+                        .and_then(|h| source_in(&h, n))
+                        .is_ok_and(|source| source.is_some()),
+                    _ => self.entry_of(n).ok().flatten().is_some(),
+                })
         };
         // The cutting rules are written for Strong's own entries. In another lexicon's they would
         // take a verse number for a Strong's number, so its entry is shown whole.
@@ -826,16 +860,30 @@ impl Library {
             StrongsLanguage::Hebrew if source.headword.is_none() => hebrew_headword(number.number),
             _ => None,
         };
+        let mut headword = source.headword;
+        let mut transliteration = source.transliteration;
+        let mut headword_source = None;
+        if headword.is_none() {
+            if let Some(word) = added {
+                headword = Some(word.to_owned());
+                headword_source = Some(HEADWORD_SOURCE.to_owned());
+            } else if let Some(sense) = step_lexicon::senses(number).into_iter().next() {
+                // a Greek lexicon filed under the word, as Abbott-Smith is, gives none
+                headword = nonempty(sense.headword);
+                transliteration = transliteration.or_else(|| nonempty(sense.transliteration));
+                headword_source = Some(STEP_LEXICON_NAME.to_owned());
+            }
+        }
         Ok(LexiconEntry {
             module: h.id().to_owned(),
             module_name: h.description.clone(),
             number: number.to_string(),
-            headword: source.headword.or_else(|| added.map(str::to_owned)),
-            headword_source: added.map(|_| HEADWORD_SOURCE.to_owned()),
+            headword,
+            headword_source,
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
             related: related_numbers(&number.to_string()),
-            transliteration: source.transliteration,
+            transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
             meaning: split.meaning,
