@@ -17,6 +17,9 @@ export const chapterKey = ({ module, book, chapter }: ChapterRef) => `${module} 
 
 /** Everything read about the user's own marks; saving or deleting reads it again. */
 export const MARKS_KEY = ["marks"] as const;
+/** The lists of the Notes screen, and one item being read. */
+export const ITEMS_KEY = ["items"] as const;
+export const ITEM_KEY = ["item"] as const;
 
 /** Made outside the hook, so that the map stays the same one until the marks change. */
 const byChapter = (results: { data?: [string, VerseMarks[]] | undefined }[]): Marks =>

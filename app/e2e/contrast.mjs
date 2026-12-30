@@ -57,6 +57,18 @@ const SCREENS = [
     wait: "[aria-label='Remove highlight']",
   },
   {
+    name: "Notes, with a note open",
+    hash: "#/notes",
+    act: async (page) => {
+      await page.getByRole("button", { name: "New note" }).click();
+      await page.getByRole("textbox", { name: "Reference" }).fill("John 3:3");
+      await page.keyboard.press("Enter");
+      await page.getByRole("textbox", { name: "Your note" }).fill("Born again");
+      await page.getByRole("button", { name: "Save" }).click();
+    },
+    wait: ".notes__list li",
+  },
+  {
     name: "Go to passage",
     hash: "#/read/BSB/John/3?v=16",
     act: (page) => page.getByRole("button", { name: /Go to a passage/ }).click(),
