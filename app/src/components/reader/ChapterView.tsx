@@ -383,9 +383,25 @@ function blockNode(block: Block, w: Walk): ReactNode {
 }
 
 /** Draw blocks of a chapter. Pure: the same chapter and options draw the same page. */
-export function Blocks({ blocks, opts }: { blocks: Block[]; opts: ViewOptions }) {
+export function Blocks({
+  blocks,
+  opts,
+  skip,
+}: {
+  blocks: Block[];
+  opts: ViewOptions;
+  /** Blocks not to draw here. Their words are still counted, so the others keep their keys. */
+  skip?: (block: Block) => boolean;
+}) {
   const w: Walk = { opts, verse: 0, seq: 0, words: 0, spaced: true };
-  return <>{blocks.map((b) => blockNode(b, w))}</>;
+  return (
+    <>
+      {blocks.map((b) => {
+        const drawn = blockNode(b, w);
+        return skip?.(b) ? null : drawn;
+      })}
+    </>
+  );
 }
 
 /** What the text does when a word is chosen: pick it, or close what it opened. */

@@ -55,13 +55,15 @@ const isHeading = (b: Block) => b.type === "heading" && !b.canonical;
 
 /** What one version says in one group. */
 function lineOf(rows: ParallelRow[], pane: number) {
-  const cells = rows.flatMap((r) => {
+  // Each cell keeps the row it starts at: its words are named as they are side by side.
+  const cells = rows.flatMap((r, row) => {
     const cell = r.cells[pane];
-    return cell?.kind === "text" ? [cell] : [];
+    return cell?.kind === "text" ? [{ ...cell, row }] : [];
   });
   return {
     reference: joinReferences(cells.map((c) => c.reference)),
     blocks: cells.flatMap((c) => c.blocks),
+    cells,
   };
 }
 
@@ -210,15 +212,19 @@ export function Interleaved({
                             : pane.module}
                         </span>
                       </span>
-                      <Blocks
-                        blocks={blocks}
-                        opts={options(text, pane, `p${p}r${start}v`, {
-                          selected: words.selected,
-                          highlight: words.highlight,
-                          group: pane.module,
-                          scope: `${pane.module}/${key}`,
-                        })}
-                      />
+                      {line.cells.map((cell) => (
+                        <Blocks
+                          key={cell.row}
+                          blocks={cell.blocks}
+                          skip={isHeading}
+                          opts={options(text, pane, `p${p}r${start + cell.row}v`, {
+                            selected: words.selected,
+                            highlight: words.highlight,
+                            group: pane.module,
+                            scope: `${pane.module}/${keys[start + cell.row]}`,
+                          })}
+                        />
+                      ))}
                     </div>
                   );
                 })}
