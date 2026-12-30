@@ -18,7 +18,7 @@ import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
-import type { ParallelChapter, Place } from "@/ipc/types";
+import type { ParallelChapter, Place, Settings } from "@/ipc/types";
 import { canCompare, type Look, parseLook, parseVerseParam, readPath } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +48,33 @@ function noComparison(data: ParallelChapter | undefined): string | null {
   const first = data?.panes[0];
   if (!data || !first || canCompare(data.panes)) return null;
   return `No other version is in the language of ${first.module}`;
+}
+
+/** The marks of the differences view are lines too: Study marks' own can give way to them. */
+function linesHidden(
+  look: Look,
+  settings: Settings | undefined,
+  data: ParallelChapter | undefined,
+) {
+  return (
+    look.differences &&
+    !!settings?.studyMarks &&
+    settings.differencesHideStudy &&
+    !!data &&
+    canCompare(data.panes)
+  );
+}
+
+/** The View menu's "Hide Study lines", offered while Study marks are on. */
+function studyLinesChoice(
+  settings: Settings | undefined,
+  update: (change: Partial<Settings>) => void,
+) {
+  if (!settings?.studyMarks) return undefined;
+  return {
+    hidden: settings.differencesHideStudy,
+    onChange: (differencesHideStudy: boolean) => update({ differencesHideStudy }),
+  };
 }
 
 /** How many panes fit, and what stops another from being added (`null` when nothing does). */
@@ -155,13 +182,7 @@ export function Parallel({
     }
   };
 
-  // The marks of the differences view are lines too: Study marks' own can give way to them.
-  const linesHidden =
-    look.differences &&
-    !!settings.data?.studyMarks &&
-    settings.data.differencesHideStudy &&
-    !!data &&
-    canCompare(data.panes);
+  const hidden = linesHidden(look, settings.data, data);
 
   const installed = (modules.data ?? []).filter((m) => m.kind === "bible").map((m) => m.id);
   const { room, why, addReason } = paneLimits(fit, versions, installed);
@@ -177,7 +198,7 @@ export function Parallel({
           go={go}
           onGoTo={() => setDialog("go")}
           noWordData={
-            linesHidden
+            hidden
               ? "Study lines are hidden while differences are shown"
               : data
                 ? noWordDataMessage(untagged(data, count))
@@ -187,12 +208,7 @@ export function Parallel({
             value: look,
             noInterleaved: null,
             noDifferences: noComparison(data),
-            studyLines: settings.data?.studyMarks
-              ? {
-                  hidden: settings.data.differencesHideStudy,
-                  onChange: (differencesHideStudy) => update({ differencesHideStudy }),
-                }
-              : undefined,
+            studyLines: studyLinesChoice(settings.data, update),
             // The place stays, and Back does not step through the layouts.
             onChange: (next) => navigate(pathOf(versions, place, next), { replace: true }),
           }}

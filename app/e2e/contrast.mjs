@@ -29,6 +29,13 @@ async function openWord(page) {
   await page.getByText("ἄνωθεν").first().waitFor();
 }
 
+/** Accept the notice and wait for what the repositories offer. */
+async function getLists(page) {
+  await page.getByRole("button", { name: "Get the lists" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("American Standard Version").waitFor();
+}
+
 /** Each screen: where to go, and what to do to show the state to check. */
 const SCREENS = [
   { name: "Reader", hash: "#/read/BSB/John/3?v=2" },
@@ -115,6 +122,28 @@ const SCREENS = [
   },
   { name: "Search, not a number", hash: "#/search?q=509&mode=strongs", wait: ".ml-banner" },
   { name: "Library", hash: "#/library" },
+  {
+    name: "Library, before connecting",
+    hash: "#/library",
+    act: (page) => page.getByRole("button", { name: "Get the lists" }).click(),
+    wait: "[role=dialog]",
+  },
+  { name: "Library, available", hash: "#/library", act: getLists },
+  {
+    name: "Library, update",
+    hash: "#/library",
+    act: async (page) => {
+      await getLists(page);
+      await page.getByRole("button", { name: "Update King James Version" }).click();
+    },
+    wait: "[role=dialog]",
+  },
+  {
+    name: "Library, add repository",
+    hash: "#/library",
+    act: (page) => page.getByRole("button", { name: "Add repository" }).click(),
+    wait: "[role=dialog]",
+  },
   {
     name: "Library, toast",
     hash: "#/library",

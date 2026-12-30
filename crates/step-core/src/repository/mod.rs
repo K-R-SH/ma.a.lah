@@ -137,6 +137,26 @@ impl Repositories {
                 }
             },
         };
+        self.describe(library, repository, &modules, fetched_at, refresh_error)
+    }
+
+    /// The modules of a repository's saved list, with no request. `None` if it has none.
+    pub fn saved_catalog(&self, library: &Library, id: &str) -> Result<Option<Catalog>> {
+        let repository = self.store.locked().get(id)?;
+        read_saved(&self.saved_list(&repository.id))
+            .map(|(modules, at)| self.describe(library, repository, &modules, at, None))
+            .transpose()
+    }
+
+    /// What a list offers this library.
+    fn describe(
+        &self,
+        library: &Library,
+        repository: Repository,
+        modules: &[jsword_rs::module::ModuleInfo],
+        fetched_at: u64,
+        refresh_error: Option<Error>,
+    ) -> Result<Catalog> {
         let installed: BTreeMap<String, (String, String)> = library
             .discover()?
             .iter()
@@ -146,8 +166,13 @@ impl Repositories {
                 (id.to_ascii_lowercase(), (id, version.to_owned()))
             })
             .collect();
-        let mut entries = catalog::entries(&modules, &installed);
+        let mut entries = catalog::entries(modules, &installed);
         self.keep_updates_from(&repository.id, &mut entries);
+        for entry in &mut entries {
+            if entry.state != CatalogState::UpdateAvailable {
+                entry.installed_version = None;
+            }
+        }
         Ok(Catalog {
             repository: repository.id,
             entries,

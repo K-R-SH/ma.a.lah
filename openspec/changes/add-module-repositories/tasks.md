@@ -21,9 +21,9 @@ Three pull requests, in order. Nothing starts until the plan is reviewed.
 
 ## 3. PR C: shell and screen
 
-- [ ] 3.1 Commands, `download-progress` event, types, `fakeRepositories.ts`
-- [ ] 3.2 Library: available list with filters, download and cancel, update button, repositories card, first-use notice, add-repository form
-- [ ] 3.3 Component tests; keyboard and 360 px checks
-- [ ] 3.4 Compare with the mockup and list the differences for the owner
-- [ ] 3.5 Help text, `screens.mdx` and the milestones page
+- [x] 3.1 Commands, `download-progress` event, types, `fakeRepositories.ts`
+- [x] 3.2 Library: available list with filters, download and cancel, update button, repositories card, first-use notice, add-repository form
+- [x] 3.3 Component tests; keyboard and 360 px checks
+- [x] 3.4 Compare with the mockup and list the differences for the owner
+- [x] 3.5 Help text, `screens.mdx` and the milestones page
 - [ ] 3.6 Real download from each default repository on a desktop build
