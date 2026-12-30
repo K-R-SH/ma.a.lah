@@ -49,6 +49,7 @@ export type { Piece } from "./generated/Piece";
 export type { Place } from "./generated/Place";
 export type { Progress } from "./generated/Progress";
 export type { ReadingState } from "./generated/ReadingState";
+export type { ReadingView } from "./generated/ReadingView";
 export type { RemoveBlock } from "./generated/RemoveBlock";
 export type { Repository } from "./generated/Repository";
 export type { RepositoryList } from "./generated/RepositoryList";

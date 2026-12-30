@@ -17,7 +17,7 @@ import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { Place } from "@/ipc/types";
-import { parseVerseParam, parseWithParam, readPath } from "@/lib/place";
+import { PLAIN_LOOK, parseVerseParam, parseWithParam, readPath } from "@/lib/place";
 import { Parallel } from "@/screens/Parallel";
 
 /** No other versions beside the one being read. */
@@ -60,8 +60,13 @@ function RestorePlace() {
     );
   // Parallel comes back as it was left, when there are still two versions to show.
   const also = state.data.parallel && !phone ? others : [];
+  const look = { view: state.data.view, differences: state.data.differences };
   return (
-    <Navigate replace state={{ resume: true }} to={readPath(module, state.data.place, also)} />
+    <Navigate
+      replace
+      state={{ resume: true }}
+      to={readPath(module, state.data.place, also, look)}
+    />
   );
 }
 
@@ -159,6 +164,16 @@ function ChapterScreen({
           go={go}
           onGoTo={() => setDialog("go")}
           onVersion={() => setDialog("version")}
+          view={
+            phone
+              ? undefined
+              : {
+                  value: PLAIN_LOOK,
+                  noInterleaved: "Needs another version",
+                  noDifferences: "Needs another version",
+                  onChange: () => {},
+                }
+          }
           noWordData={
             data && !data.empty && !hasWordData(data.blocks)
               ? noWordDataMessage([module])
@@ -167,7 +182,16 @@ function ChapterScreen({
           layout={{
             parallel: false,
             unavailable: start.length === 0 ? "Install another Bible to compare" : null,
-            onChange: (parallel) => parallel && navigate(readPath(module, place, start)),
+            onChange: (parallel) =>
+              parallel &&
+              navigate(
+                readPath(
+                  module,
+                  place,
+                  start,
+                  reading ? { view: reading.view, differences: reading.differences } : PLAIN_LOOK,
+                ),
+              ),
           }}
         />
         <div

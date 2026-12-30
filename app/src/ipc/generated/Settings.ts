@@ -26,6 +26,10 @@ hebrewLexicon: string,
  */
 versionReference: boolean, 
 /**
+ * While differences are shown, leave out the lines of Study marks.
+ */
+differencesHideStudy: boolean, 
+/**
  * The Bibles whose search also matches other forms of a word.
  */
 wordForms: Array<string>, };
