@@ -10,6 +10,15 @@ export type Cell = { "kind": "empty" } | { "kind": "covered" } | { "kind": "text
  */
 verses: Array<number>, 
 /**
+ * The OSIS id of the book the verses are in.
+ */
+book: string, 
+/**
+ * The chapter of each verse, as numbered in that version: one for each of `verses`. A
+ * cell of a version that numbers differently can reach into the next chapter.
+ */
+chapters: Array<number>, 
+/**
  * Book, chapter and verses in that version's numbering (`John 3:16`, `Psalms 51:1-2`).
  */
 reference: string, 

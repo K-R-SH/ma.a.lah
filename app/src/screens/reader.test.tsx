@@ -78,7 +78,7 @@ describe("Reader: the text", () => {
     const { container } = renderApp(createFakeApi(), "/read/BSB/John/3");
     await heading("John 3");
     expect(container.querySelector(".ml-rl")?.textContent).toMatch(/Unless one is born again/);
-    expect(screen.getAllByRole("img", { name: /^Verse \d+$/ }).length).toBeGreaterThan(2);
+    expect(screen.getAllByRole("button", { name: /^Verse \d+$/ }).length).toBeGreaterThan(2);
     expect(
       screen.getByRole("heading", { level: 2, name: "Jesus and Nicodemus" }),
     ).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("Reader: the text", () => {
     );
     await heading("John 3");
     expect(container.querySelector(".ml-rl")).toBeNull();
-    expect(screen.queryByRole("img", { name: /^Verse/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Verse/ })).toBeNull();
     expect(container.querySelector("#v3")).not.toBeNull();
   });
 

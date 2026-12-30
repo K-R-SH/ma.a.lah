@@ -23,6 +23,10 @@
   --grammar-participle: #8a5a00;
   --grammar-pronoun: #9c2f78;
   --phrase-highlight: #fbe7a9;
+  --hl-yellow: #fbe7a9;
+  --hl-green: #dcecc0;
+  --hl-blue: #d3e5f6;
+  --hl-pink: #f7dbe6;
   --success: #1f6f5b;
   --warning: #8a5a00;
   --danger: #b3261e;
@@ -93,6 +97,10 @@
   --grammar-participle: #f3c75a;
   --grammar-pronoun: #f08fc8;
   --phrase-highlight: #4d3a14;
+  --hl-yellow: #4d3a14;
+  --hl-green: #33441c;
+  --hl-blue: #1f3a52;
+  --hl-pink: #4d2438;
   --success: #6fd0b0;
   --warning: #f3c75a;
   --danger: #ff8a7a;

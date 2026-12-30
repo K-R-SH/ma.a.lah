@@ -16,7 +16,7 @@ Two PRs, the second after the first has merged. No code is written before the pl
 ## 2. Views (PR B)
 - [x] 2.1 View menu, address parameters and the remembered choice
 - [x] 2.2 Interleaved view, version chips and Add version outside the column grid
-- [ ] 2.2a Verse numbers of interleaved groups open `VerseMenu`, when it is merged
+- [x] 2.2a Verse numbers of interleaved groups open `VerseMenu`, when it is merged
 - [x] 2.3 Show differences in columns and interleaved, with its dimmed state and the other-language note
 - [x] 2.4 Version reference in Settings and on the interleaved lines
 - [x] 2.5 Tests: word study, `?v=`, right-to-left beside left-to-right, a missing book, keyboard and axe checks

@@ -38,6 +38,11 @@ pub enum Cell {
     Text {
         /// The verse numbers the cell shows, in that version's numbering.
         verses: Vec<u32>,
+        /// The OSIS id of the book the verses are in.
+        book: String,
+        /// The chapter of each verse, as numbered in that version: one for each of `verses`. A
+        /// cell of a version that numbers differently can reach into the next chapter.
+        chapters: Vec<u32>,
         /// Book, chapter and verses in that version's numbering (`John 3:16`, `Psalms 51:1-2`).
         reference: String,
         /// How many rows the cell covers, this one included.
@@ -132,7 +137,26 @@ fn reference_of(v11n: &Versification, ordinals: &[u32]) -> String {
 }
 
 /// The verse numbers a cell shows, its reference, and its text.
-type Shown = (Vec<u32>, String, Vec<Block>);
+struct Shown {
+    verses: Vec<u32>,
+    book: String,
+    chapters: Vec<u32>,
+    reference: String,
+    blocks: Vec<Block>,
+}
+
+impl Shown {
+    fn into_cell(self, span: u32) -> Cell {
+        Cell::Text {
+            verses: self.verses,
+            book: self.book,
+            chapters: self.chapters,
+            reference: self.reference,
+            span,
+            blocks: self.blocks,
+        }
+    }
+}
 
 /// The verse numbers, reference and blocks of some verses of a version, `None` when they hold no
 /// text.
@@ -157,7 +181,14 @@ fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<Shown>> {
             .copied()
             .find(|&o| v11n.decode_ordinal(o).2 == verse)
     });
-    Ok((!blocks.is_empty()).then(|| (verses, reference_of(v11n, ordinals), blocks)))
+    let book = ordinals.first().map_or("", |&o| v11n.decode_ordinal(o).0);
+    Ok((!blocks.is_empty()).then(|| Shown {
+        verses,
+        book: book.to_owned(),
+        chapters: ordinals.iter().map(|&o| v11n.decode_ordinal(o).1).collect(),
+        reference: reference_of(v11n, ordinals),
+        blocks,
+    }))
 }
 
 /// The base version's cells: one verse each.
@@ -172,13 +203,8 @@ fn base_cells(h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
     for verse in 0..=last {
         let ordinal = v11n.ordinal(book, chapter, verse);
         out.anchors[verse as usize] = Some(ordinal);
-        if let Some((verses, reference, blocks)) = blocks_of(h, &[ordinal])? {
-            out.cells[verse as usize] = Cell::Text {
-                verses,
-                reference,
-                span: 1,
-                blocks,
-            };
+        if let Some(shown) = blocks_of(h, &[ordinal])? {
+            out.cells[verse as usize] = shown.into_cell(1);
         }
     }
     Ok(out)
@@ -264,15 +290,10 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
         let mut ordinals = g.ordinals;
         ordinals.sort_unstable();
         ordinals.dedup();
-        let Some((verses, reference, blocks)) = blocks_of(h, &ordinals)? else {
+        let Some(shown) = blocks_of(h, &ordinals)? else {
             continue;
         };
-        out.cells[g.start] = Cell::Text {
-            verses,
-            reference,
-            span: count(g.end - g.start + 1),
-            blocks,
-        };
+        out.cells[g.start] = shown.into_cell(count(g.end - g.start + 1));
         for cell in &mut out.cells[g.start + 1..=g.end] {
             *cell = Cell::Covered;
         }
@@ -298,16 +319,8 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
             {
                 continue;
             }
-            if let Some((verses, reference, blocks)) = blocks_of(h, &[ordinal])? {
-                out.extras.push((
-                    ordinal,
-                    Cell::Text {
-                        verses,
-                        reference,
-                        span: 1,
-                        blocks,
-                    },
-                ));
+            if let Some(shown) = blocks_of(h, &[ordinal])? {
+                out.extras.push((ordinal, shown.into_cell(1)));
             }
         }
     }
@@ -516,6 +529,8 @@ mod tests {
     fn text(verses: &[u32], span: u32) -> Cell {
         Cell::Text {
             verses: verses.to_vec(),
+            book: String::new(),
+            chapters: vec![1; verses.len()],
             reference: String::new(),
             span,
             blocks: vec![Block::Paragraph { children: vec![] }],
@@ -525,6 +540,8 @@ mod tests {
     fn said(verses: &[u32], span: u32, text: &str) -> Cell {
         Cell::Text {
             verses: verses.to_vec(),
+            book: String::new(),
+            chapters: vec![1; verses.len()],
             reference: String::new(),
             span,
             blocks: jsword_blocks(text),

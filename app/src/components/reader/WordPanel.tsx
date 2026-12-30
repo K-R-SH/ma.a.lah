@@ -2,7 +2,7 @@ import { Tabs } from "@ark-ui/react/tabs";
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
-import { IconButton } from "@/components/ds/Button";
+import { Button, IconButton } from "@/components/ds/Button";
 import { ExternalLink } from "@/components/ds/ExternalLink";
 import { Icon } from "@/components/ds/Icon";
 import { Dock } from "@/components/reader/Dock";
@@ -590,7 +590,9 @@ function Head({
   viewing,
   pos,
   searchable,
+  onAddNote,
 }: {
+  onAddNote: () => void;
   word: PickedWord;
   title: string;
   stacked: boolean;
@@ -644,16 +646,23 @@ function Head({
         ) : null}
         {pos ? <span className="ml-chip ml-chip--muted">{pos}</span> : null}
       </div>
-      {viewing && searchable ? (
-        <Link
-          to={searchPath({ q: shortNumber(viewing), mode: "strongs", in: word.group })}
-          className="ml-btn ml-btn--primary"
-          style={{ marginTop: 10 }}
-        >
-          <Icon name="search" size={18} />
-          Search {shortNumber(viewing)}
-        </Link>
-      ) : null}
+      <div className="flex flex-wrap gap-2" style={{ marginTop: 10 }}>
+        {viewing && searchable ? (
+          <Link
+            to={searchPath({ q: shortNumber(viewing), mode: "strongs", in: word.group })}
+            className="ml-btn ml-btn--primary"
+          >
+            <Icon name="search" size={18} />
+            Search {shortNumber(viewing)}
+          </Link>
+        ) : null}
+        {/* A word of a heading is in no verse. */}
+        {word.verse > 0 ? (
+          <Button icon="note" onClick={onAddNote}>
+            Add note
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -664,8 +673,10 @@ function Content({
   stacked,
   viewing,
   onView,
+  onAddNote,
   onVerse,
 }: {
+  onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
   word: PickedWord;
   title: string;
@@ -711,6 +722,7 @@ function Content({
         viewing={viewing}
         pos={partOfSpeech(morph.data)}
         searchable={count.data?.state === "ready"}
+        onAddNote={() => onAddNote(word)}
       />
 
       <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
@@ -797,7 +809,10 @@ export function WordPanel({
   onVerse,
   notice,
   onClose,
+  onAddNote,
 }: {
+  /** Write a note on the verse the word was tapped in. */
+  onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
   /** What to tell the person about the last thing they pressed. */
   notice: string | null;
@@ -847,6 +862,7 @@ export function WordPanel({
           stacked={stacked}
           viewing={viewing}
           onView={onView}
+          onAddNote={onAddNote}
           onVerse={onVerse}
         />
       </Numbers>

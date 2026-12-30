@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ds/Toaster";
+import { NoteProvider } from "@/components/reader/verseStudy";
 import { Shell } from "@/components/shell/Shell";
 import { useSettings } from "@/hooks/queries";
 import { useApplySettings } from "@/hooks/theme";
@@ -14,17 +15,19 @@ export function App() {
   return (
     <>
       <Toaster />
-      <Routes>
-        <Route element={<Shell />}>
-          <Route path="/read/:module?/:book?/:chapter?" element={<Reader />} />
-          <Route path="/search" element={<Search />} />
-          <Route path="/library" element={<Library />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/help" element={<Help />} />
-          {/* Notes are not built yet; their address goes back to Read. */}
-          <Route path="*" element={<Navigate to="/read" replace />} />
-        </Route>
-      </Routes>
+      <NoteProvider>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="/read/:module?/:book?/:chapter?" element={<Reader />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/library" element={<Library />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/help" element={<Help />} />
+            {/* Notes are not built yet; their address goes back to Read. */}
+            <Route path="*" element={<Navigate to="/read" replace />} />
+          </Route>
+        </Routes>
+      </NoteProvider>
     </>
   );
 }

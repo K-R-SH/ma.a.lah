@@ -117,9 +117,11 @@ function placeOf(target: string): Place {
 export function WordStudyPanel({
   study,
   title,
+  onAddNote,
   module,
   onVerse,
 }: {
+  onAddNote: (word: PickedWord) => void;
   study: ReturnType<typeof useWordStudy>;
   title: string;
   module: string;
@@ -168,6 +170,7 @@ export function WordStudyPanel({
       onVerse={open}
       notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
+      onAddNote={onAddNote}
     />
   );
 }

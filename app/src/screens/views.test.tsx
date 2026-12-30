@@ -17,6 +17,8 @@ const plain = (text: string): Inline => ({ type: "text", text, marks: [] });
 const cell = (verses: number[], children: Inline[], span = 1): Cell => ({
   kind: "text",
   verses,
+  book: "John",
+  chapters: verses.map(() => 3),
   reference: `John 3:${verses.join("-")}`,
   span,
   blocks: [{ type: "paragraph", children }],
