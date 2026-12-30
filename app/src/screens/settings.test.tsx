@@ -109,6 +109,7 @@ describe("Help", () => {
       "Comparing versions",
       "Searching",
       "Adding a Bible",
+      "Downloading and updating",
       "Settings",
       "About and licences",
     ]);
