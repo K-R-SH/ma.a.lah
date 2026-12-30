@@ -55,11 +55,12 @@ export function QueryField({
 
 /** The "Book or range" field, with how what is typed reads. Enter searches there. */
 export function RangeField({
-  module,
+  modules,
   value,
   onApply,
 }: {
-  module: string;
+  /** The Bibles searched: a range needs only one of them. */
+  modules: string[];
   /** The range being searched. */
   value: string;
   onApply: (text: string) => void;
@@ -73,7 +74,7 @@ export function RangeField({
     const timer = setTimeout(() => setAsked(text.trim()), TYPING_MS);
     return () => clearTimeout(timer);
   }, [text]);
-  const read = useReadRange(module, asked);
+  const read = useReadRange(modules, asked);
   const error = asked && read.isError ? toIpcError(read.error).message : null;
   const reads = asked === text.trim() ? read.data : undefined;
   return (

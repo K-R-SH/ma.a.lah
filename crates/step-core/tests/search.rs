@@ -954,3 +954,16 @@ fn a_bible_that_cannot_answer_is_named_and_the_others_do() {
     let named: Vec<&str> = soon.building.iter().map(|b| b.module.as_str()).collect();
     assert_eq!(named, ["Tisch"]);
 }
+
+/// Whether there is Strong's data is a matter of the chosen Bibles, not of those that had a part
+/// to search.
+#[test]
+fn a_testament_a_bible_lacks_does_not_say_it_has_no_numbers() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["Tisch"]);
+    ready(&core, "Tisch");
+    let q = query("Tisch", SearchMode::Strongs, "G26", Scope::OldTestament);
+    let none = run(&core, &q);
+    assert!(none.scope_note.is_some(), "{none:?}");
+    assert!(none.has_strongs_data);
+}

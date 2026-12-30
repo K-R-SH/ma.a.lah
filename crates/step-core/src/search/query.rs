@@ -597,10 +597,7 @@ fn skip_without_numbers(
     bibles: &mut Vec<Searched<'_>>,
     results: &mut SearchResults,
 ) {
-    if mode != SearchMode::Strongs
-        || modules.len() < 2
-        || !bibles.iter().any(|b| b.has_strongs_data)
-    {
+    if mode != SearchMode::Strongs || modules.len() < 2 || !results.has_strongs_data {
         return;
     }
     bibles.retain(|b| {
@@ -693,7 +690,6 @@ impl Search {
             return Ok(results);
         }
         skip_without_numbers(query.mode, &modules, &mut bibles, &mut results);
-        results.has_strongs_data = bibles.iter().any(|b| b.has_strongs_data);
 
         // One Bible keeps its own order, or the best match first; several are joined by verse.
         let several = modules.len() > 1;
@@ -743,7 +739,13 @@ impl Search {
         let mut refused: Option<Error> = None;
         let mut lacking: Option<String> = None;
         for &module in modules {
-            match self.one(library, query, module) {
+            let one = self.one(library, query, module);
+            // Told of every chosen Bible: one with no part to search still has its numbers.
+            results.has_strongs_data |= matches!(
+                self.finished(module),
+                Ok(Some((_, meta))) if meta.words_with_strongs > 0
+            );
+            match one {
                 Ok(One::Searched(bible)) => bibles.push(Searched { module, ..*bible }),
                 Ok(One::Building(progress)) => results.building.push(BuildingBible {
                     module: module.to_owned(),

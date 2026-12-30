@@ -212,6 +212,8 @@ export interface FakeSearchOptions {
   unindexed?: string[];
   /** Bibles without Strong's numbers. */
   noStrongs?: string[];
+  /** Bibles without the Old Testament, to read a typed range in. */
+  noOldTestament?: string[];
 }
 
 export function createFakeSearch(options: FakeSearchOptions, isBible: (id: string) => boolean) {
@@ -233,6 +235,8 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
         "invalid_scope",
         `"${text}" is not a book or passage. ${module} has the Old and New Testaments.`,
       );
+    if (options.noOldTestament?.includes(module) && OT.includes(OSIS[book] ?? ""))
+      throw new IpcError("invalid_scope", `${module} has no text for "${text}".`);
     return `${book}${m?.[2] ?? ""}`;
   };
   const allowed = (query: SearchQuery, module: string): ((p: Place) => boolean) => {
@@ -285,7 +289,10 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       // The fake's Bibles all have the same verses, so a row has the text of each one searched.
       const inScope = allowed(query, query.modules[0] ?? "");
       const { searched, building, skipped } = gather(query);
-      const strongs = searched.some(hasStrongs);
+      // As the app: told of every chosen Bible with an index.
+      const strongs = query.modules.some(
+        (m) => !unindexed.has(m) && !failed.has(m) && hasStrongs(m),
+      );
       const empty = {
         state: searched.length === 0 && building.length > 0 ? "building" : "ready",
         building,

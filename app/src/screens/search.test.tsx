@@ -422,6 +422,35 @@ describe("Search in several Bibles", () => {
     await count(/2 verses contain G509/);
   });
 
+  it("does not say none has Strong's data while the one with it is indexed", async () => {
+    const api = open("?q=G509&mode=strongs&in=BSB,KJV", { unindexed: ["BSB"], noStrongs: ["KJV"] });
+    expect(await screen.findByText("Still indexing BSB")).toBeInTheDocument();
+    expect(screen.queryByText(/chosen Bibles has Strong's data/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+    act(() => api.finishIndex("BSB"));
+    await count(/2 verses contain G509/);
+  });
+
+  it("tries a Bible's failed index again on Enter while the others answer", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=born&in=BSB,KJV", { unindexed: ["KJV"] });
+    await count(/3 verses/);
+    act(() => api.finishIndex("KJV", "The disk is full."));
+    expect(await screen.findByText("Not searched: KJV")).toBeInTheDocument();
+    await user.type(await field(), "{Enter}");
+    await waitFor(() => expect(screen.queryByText("Not searched: KJV")).not.toBeInTheDocument());
+  });
+
+  it("reads a typed range in whichever chosen Bible has it", async () => {
+    const user = userEvent.setup();
+    open("?q=born&in=BSB,KJV", { noOldTestament: ["BSB"] });
+    await count(/3 verses/);
+    await pick(user, "Part of the Bible", "Book or range…");
+    await waitFor(() => expect(menu("Part of the Bible")).toHaveFocus());
+    await user.type(screen.getByRole("textbox", { name: "Book or range" }), "gen");
+    expect(await screen.findByText("Genesis", {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
   it("chooses them in a sheet on a phone", async () => {
     const user = userEvent.setup();
     mockColorScheme(false, true);

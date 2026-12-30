@@ -227,8 +227,11 @@ function SearchScreen({
   const submit = () => {
     if (!text.trim()) forget();
     go({});
-    if (found.error?.code === "index_failed")
-      void Promise.all(ids.map((id) => api.ensureIndex(id))).then(found.retry);
+    // With several Bibles a failed one is only left out. Asking for a Bible that has its index
+    // does nothing.
+    const left =
+      found.error?.code === "index_failed" ? ids : (ready?.skipped.map((s) => s.module) ?? []);
+    if (left.length > 0) void Promise.all(left.map((id) => api.ensureIndex(id))).then(found.retry);
   };
   const results = useRef<HTMLDivElement>(null);
   const turnTo = (to: number) => {
@@ -319,7 +322,7 @@ function SearchScreen({
 
 /** The kind of search, the Bible and the part of it. */
 function Toolbar({
-  address: { mode, scope, sort, bible, chosen, ids, go },
+  address: { mode, scope, sort, chosen, ids, go },
   bibles,
   statuses,
   phone,
@@ -404,7 +407,7 @@ function Toolbar({
       {choice === "range" ? (
         <div className="mt-3">
           <RangeField
-            module={bible.id}
+            modules={ids}
             value={inAddress === "range" ? scope : ""}
             onApply={(typed) => go({ scope: typed })}
           />
@@ -490,7 +493,8 @@ function Notice({
   if (first.state === "building") return <Building results={first} />;
   if (!ready) return null;
   if (query.mode === "strongs" && !ready.hasStrongsData)
-    return (
+    // A Bible still being indexed may be the one with the numbers.
+    return ready.building.length > 0 ? null : (
       <NoNumbers chosen={chosen} other={bibles.find((b) => statuses.get(b.id)?.hasStrongsData)} />
     );
   if (ready.scopeNote)

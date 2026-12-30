@@ -51,15 +51,26 @@ fn key(from: &'static Versification, bible: usize, ordinal: u32) -> Key {
             own: 0,
         },
         None => Key {
-            at: if to.is_valid(book, chapter, verse) {
-                to.ordinal(book, chapter, verse)
-            } else {
-                u32::MAX
-            },
+            at: nearest(to, book, chapter, verse),
             alone: bible + 1,
             own: ordinal,
         },
     }
+}
+
+/// The verse of `v11n` at or just before the reference, so that a verse it does not have stays
+/// with its book. Last of all when it lacks the book.
+fn nearest(v11n: &Versification, book: &str, chapter: u32, verse: u32) -> u32 {
+    let last = v11n.last_chapter(book);
+    if last == 0 {
+        return u32::MAX;
+    }
+    let (chapter, verse) = if chapter > last {
+        (last, v11n.last_verse(book, last))
+    } else {
+        (chapter, verse.min(v11n.last_verse(book, chapter)))
+    };
+    v11n.ordinal(book, chapter, verse)
 }
 
 /// One row of the results.
@@ -120,5 +131,16 @@ mod tests {
         let rows = rows([(0, kjv, &english[..]), (1, mt, &hebrew[..])]);
         assert_eq!(rows.len(), 1, "{rows:?}");
         assert_eq!(rows[0].found.len(), 3);
+    }
+
+    #[test]
+    fn a_verse_the_mapping_cannot_place_stays_with_its_book() {
+        let (kjv, synodal) = (v11n("KJV"), v11n("Synodal"));
+        let english = [kjv.ordinal("Josh", 24, 33), kjv.ordinal("Judg", 1, 1)];
+        // The Synodal text has one verse more at the end of Joshua.
+        let russian = [synodal.ordinal("Josh", 24, 34)];
+        let rows = rows([(0, kjv, &english[..]), (1, synodal, &russian[..])]);
+        let order: Vec<usize> = rows.iter().map(|r| r.found[0].bible).collect();
+        assert_eq!(order, [0, 1, 0], "{rows:?}");
     }
 }
