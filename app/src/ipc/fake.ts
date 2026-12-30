@@ -1,4 +1,5 @@
 import { type Api, IpcError } from "./api";
+import { createFakeRepositories, type FakeRepositoryOptions } from "./fakeRepositories";
 import { createFakeSearch, type FakeSearchOptions } from "./fakeSearch";
 import { createFakeUserData } from "./fakeUserData";
 import type {
@@ -296,7 +297,7 @@ export interface FakeImport {
   progress?: ImportProgress[];
 }
 
-export interface FakeOptions extends FakeSearchOptions {
+export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions {
   settings?: Partial<Settings>;
   modules?: ModuleSummary[];
   /** Milliseconds each call takes, to see loading states in the browser. */
@@ -442,6 +443,7 @@ function fakeMorph(code: string): Morphology {
 export function createFakeApi(options: FakeOptions = {}): Api & {
   saved: Settings[];
   finishIndex: (module: string, error?: string) => void;
+  repositories: ReturnType<typeof createFakeRepositories>["state"];
   state: {
     settings: Settings;
     modules: ModuleSummary[];
@@ -480,6 +482,22 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     state.modules.some((m) => m.id === id && m.kind === "bible"),
   );
   state.searches = search.searches;
+  const repositories = createFakeRepositories(options, {
+    modules: () => state.modules,
+    add: (id, description, kind) => {
+      const downloaded = {
+        included: false,
+        required: false,
+        canRemove: true,
+        removeBlock: null,
+      };
+      const like =
+        kind === "bible"
+          ? bible(id, description, false)
+          : { ...lexicon(id, description, "en"), ...downloaded };
+      state.modules = withRules([...state.modules.filter((m) => m.id !== id), like]);
+    },
+  });
   const lacks = (module: string, book: string) =>
     options.bookless?.[module]?.includes(book) ?? false;
   const booksOf = (module: string): FakeBook[] => {
@@ -517,6 +535,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     saved,
     state,
     ...search.api,
+    ...repositories.api,
+    repositories: repositories.state,
     ...createFakeUserData(),
     finishIndex: search.finishIndex,
     async getSettings() {

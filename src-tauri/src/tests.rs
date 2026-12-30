@@ -85,6 +85,7 @@ impl Host for TestHost {
     fn import_progress(&self, progress: &ImportProgress) {
         self.progress.lock().unwrap().push(*progress);
     }
+    fn download_progress(&self, _: &DownloadProgress) {}
     fn pick_backup(&self, _save: bool) -> Option<PathBuf> {
         self.backup.lock().unwrap().clone()
     }
@@ -636,6 +637,47 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
         (&json!("ready"), &json!("nt"))
     );
     assert!(count["count"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn repository_commands_keep_the_notice_and_name_their_arguments() {
+    let h = harness(&["ASV"], None);
+    let list = invoke(&h, "list_repositories", json!({})).unwrap();
+    assert_eq!(list["noticeAccepted"], json!(false));
+    assert_eq!(list["repositories"][0]["id"], json!("crosswire"));
+
+    let added = invoke(
+        &h,
+        "add_repository",
+        json!({"name": "Mine", "catalogUrl": "https://example.org/raw", "packageUrl": "https://example.org/zip"}),
+    )
+    .unwrap();
+    let id = added["id"].clone();
+    invoke(
+        &h,
+        "set_repository_enabled",
+        json!({"id": id, "enabled": false}),
+    )
+    .unwrap();
+    invoke(&h, "remove_repository", json!({"id": id})).unwrap();
+
+    // Nothing is sent: there is no saved list, and a request needs the notice first.
+    let none = invoke(&h, "get_saved_catalog", json!({"repository": "crosswire"})).unwrap();
+    assert_eq!(none, Value::Null);
+    let e = invoke(
+        &h,
+        "get_catalog",
+        json!({"repository": "crosswire", "refresh": true}),
+    );
+    assert_eq!(e.unwrap_err()["code"], json!("notice_required"));
+    let e = invoke(
+        &h,
+        "download_module",
+        json!({"repository": "crosswire", "id": "KJV"}),
+    );
+    assert_eq!(e.unwrap_err()["code"], json!("notice_required"));
+    invoke(&h, "cancel_download", json!({})).unwrap();
+    invoke(&h, "accept_network_notice", json!({})).unwrap();
 }
 
 #[test]

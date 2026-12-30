@@ -63,6 +63,8 @@ pub struct CatalogEntry {
     pub size_bytes: Option<u64>,
     pub licence: Option<String>,
     pub state: CatalogState,
+    /// The version on this device, when an update is offered.
+    pub installed_version: Option<String>,
 }
 
 fn bad(why: impl std::fmt::Display) -> Error {
@@ -171,6 +173,10 @@ pub(super) fn entries(
                     .and_then(|s| s.trim().parse().ok()),
                 licence: m.conf.get("DistributionLicense").map(str::to_owned),
                 version,
+                installed_version: installed
+                    .get(&id.to_ascii_lowercase())
+                    .filter(|_| state == CatalogState::UpdateAvailable)
+                    .map(|(_, v)| v.clone()),
                 state,
                 id,
             }
