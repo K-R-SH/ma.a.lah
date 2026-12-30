@@ -505,12 +505,16 @@ button.ml-group-number {
   border: 0;
   background: transparent;
   padding: 6px 8px;
-  margin: -6px -8px;
+  margin: -6px 0;
   border-radius: 2px;
   color: var(--brand);
   font: inherit;
   letter-spacing: inherit;
   cursor: pointer;
+}
+/* The first lines up with the text below it. */
+button.ml-group-number:first-child {
+  margin-inline-start: -8px;
 }
 button.ml-group-number[aria-expanded="true"] {
   background: var(--brand);

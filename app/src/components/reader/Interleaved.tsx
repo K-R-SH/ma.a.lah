@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { Button } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { InfoPopover } from "@/components/ds/InfoPopover";
@@ -55,28 +55,36 @@ export function joinReferences(references: string[]): string {
 const isHeading = (b: Block) => b.type === "heading" && !b.canonical;
 
 /**
- * The number over a group, which opens the verse menu for the first version's verse (the first of
- * them in a merged group).
+ * The numbers over a group. Each of the first version's verses opens its own verse menu, so that a
+ * mark on any verse of a merged group can be changed here.
  */
-function GroupNumber({ label, cell }: { label: string; cell: TextCell | undefined }) {
-  const at = cell?.verses.findIndex((v) => v > 0) ?? -1;
-  if (!cell || at < 0) return label;
-  return (
-    <button
-      type="button"
-      className="ml-group-number"
-      aria-haspopup="menu"
-      aria-expanded={false}
-      aria-label={`Verse ${label}`}
-      // Which number holds the tab stop is kept on the page (see useWordKeys).
-      tabIndex={-1}
-      data-verse={cell.verses[at]}
-      data-book={cell.book}
-      data-chapter={cell.chapters[at]}
-    >
-      {label}
-    </button>
+function GroupNumbers({ label, cells }: { label: string; cells: TextCell[] }) {
+  const verses = cells.flatMap((cell) =>
+    cell.verses.flatMap((verse, i) =>
+      // Verse 0 is a title: it has no menu.
+      verse > 0 ? [{ book: cell.book, chapter: cell.chapters[i], verse }] : [],
+    ),
   );
+  if (verses.length === 0) return label;
+  return verses.map(({ book, chapter, verse }, i) => (
+    <Fragment key={`${chapter}:${verse}`}>
+      {i > 0 ? (verses.length === 2 ? "–" : ", ") : null}
+      <button
+        type="button"
+        className="ml-group-number"
+        aria-haspopup="menu"
+        aria-expanded={false}
+        aria-label={`Verse ${verse}`}
+        // Which number holds the tab stop is kept on the page (see useWordKeys).
+        tabIndex={-1}
+        data-verse={verse}
+        data-book={book}
+        data-chapter={chapter}
+      >
+        {verse}
+      </button>
+    </Fragment>
+  ));
 }
 
 /** What one version says in one group. */
@@ -206,11 +214,9 @@ export function Interleaved({
                   <span key={verse} id={`v${verse}`} />
                 ))}
                 {label && settings.verseNumbers ? (
-                  <h2 className="label mb-2" data-group={panes[0]?.module}>
-                    <GroupNumber
-                      label={label}
-                      cell={first.cells.find((c) => c.verses.some(Boolean))}
-                    />
+                  // Named by the label: its buttons would make it "Verse 3–Verse 4".
+                  <h2 className="label mb-2" data-group={panes[0]?.module} aria-label={label}>
+                    <GroupNumbers label={label} cells={first.cells} />
                   </h2>
                 ) : null}
                 {/* Headings are those of the first version. */}
