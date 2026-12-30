@@ -43,8 +43,8 @@ export const tauriApi: Api = {
     listen<ImportProgress>("import-progress", (e) => listener(e.payload)),
   listBooks: (module) => call<BookInfo[]>("list_books", { module }),
   getChapter: (module, book, chapter) => call<Chapter>("get_chapter", { module, book, chapter }),
-  getParallel: (modules, book, chapter) =>
-    call<ParallelChapter>("get_parallel", { modules, book, chapter }),
+  getParallel: (modules, book, chapter, differences) =>
+    call<ParallelChapter>("get_parallel", { modules, book, chapter, differences }),
   resolveReference: (module, text) => call<Place>("resolve_reference", { module, text }),
   convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
   getLexiconEntry: (strongs) => call<LexiconEntry>("get_lexicon_entry", { strongs }),

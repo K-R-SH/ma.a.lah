@@ -27,6 +27,7 @@ export const defaultSettings: Settings = {
   redLetters: true,
   verseNumbers: true,
   studyMarks: false,
+  versionReference: false,
   wordForms: [],
 };
 
@@ -464,6 +465,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       compared: [],
       parallel: false,
       place: null,
+      view: "normal",
+      differences: false,
       ...options.reading,
     } as ReadingState,
     chaptersAsked: [] as string[],
@@ -500,6 +503,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       compared: r.compared.filter((m, i) => bibles.includes(m) && r.compared.indexOf(m) === i),
       parallel: r.parallel && modules.length > 1,
       place: r.place ?? { book: "John", chapter: 1 },
+      view: r.view,
+      differences: r.differences,
     };
   };
   const importListeners = new Set<(p: ImportProgress) => void>();
@@ -638,6 +643,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
               : {
                   kind: "text",
                   verses: [i + 1],
+                  reference: `${b.name} ${chapter}:${i + 1}`,
                   span: 1,
                   blocks: fakeParallelBlocks(pane.module, b, chapter, i + 1),
                 },

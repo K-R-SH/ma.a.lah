@@ -31,6 +31,7 @@ const opened = async (name: string) => {
 const text = (module: string, verse: number): Cell => ({
   kind: "text",
   verses: [verse],
+  reference: `John 3:${verse}`,
   span: 1,
   blocks: [
     {

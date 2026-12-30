@@ -27,6 +27,10 @@ pub enum Theme {
 /// What the Settings screen shows and changes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a switch of its own on the Settings screen"
+)]
 pub struct Settings {
     pub theme: Theme,
     /// Pixels, 14 to 28.
@@ -35,6 +39,8 @@ pub struct Settings {
     pub verse_numbers: bool,
     /// A 2px line below each word that has Strong's data. Off means clean text.
     pub study_marks: bool,
+    /// Lines of the interleaved view name their version and full reference.
+    pub version_reference: bool,
     /// The Bibles whose search also matches other forms of a word.
     pub word_forms: Vec<String>,
 }
@@ -47,6 +53,7 @@ impl Default for Settings {
             red_letters: true,
             verse_numbers: true,
             study_marks: false,
+            version_reference: false,
             word_forms: Vec::new(),
         }
     }
@@ -122,6 +129,7 @@ impl Stored {
                 red_letters: flag("redLetters", d.red_letters),
                 verse_numbers: flag("verseNumbers", d.verse_numbers),
                 study_marks: flag("studyMarks", d.study_marks),
+                version_reference: flag("versionReference", d.version_reference),
                 word_forms: ids("wordForms"),
             },
             removed_bundled: ids("removedBundled"),

@@ -10,7 +10,7 @@ use crate::sync::Locked;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
 use crate::error::{Error, Result};
@@ -21,6 +21,27 @@ const FILE_NAME: &str = "reading.json";
 const FILE_VERSION: u32 = 1;
 /// The Bible opened on a first start, when it is installed.
 const DEFAULT_BIBLE: &str = "BSB";
+
+/// How the versions are laid out.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ReadingView {
+    /// The text as it is, in columns when there are several versions.
+    #[default]
+    Normal,
+    /// Each verse, then that verse in each version.
+    Interleaved,
+}
+
+/// A view this version does not know (the file of a later one) reads as the normal view.
+impl<'de> Deserialize<'de> for ReadingView {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<ReadingView, D::Error> {
+        Ok(match serde_json::Value::deserialize(d)?.as_str() {
+            Some("interleaved") => ReadingView::Interleaved,
+            _ => ReadingView::Normal,
+        })
+    }
+}
 
 /// What the Reader remembers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -34,6 +55,10 @@ pub struct ReadingState {
     pub parallel: bool,
     /// The place, in the numbering of the first version. `None` means "the start of John".
     pub place: Option<Place>,
+    /// Interleaved needs at least two versions.
+    pub view: ReadingView,
+    /// Mark where the other versions differ from the first.
+    pub differences: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -130,6 +155,8 @@ impl Library {
                         compared,
                         parallel: false,
                         place: state.place,
+                        view: state.view,
+                        differences: state.differences,
                     })
                 }
             }
@@ -161,6 +188,8 @@ impl Library {
             compared,
             parallel,
             place: Some(place),
+            view: state.view,
+            differences: state.differences,
         })
     }
 }

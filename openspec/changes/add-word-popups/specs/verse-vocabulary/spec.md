@@ -17,15 +17,30 @@ In a Bible with Strong's numbers, choosing a verse number SHALL list each distin
 
 #### Scenario: Untagged Bible
 - **WHEN** the Bible has no Strong's numbers
-- **THEN** its verse numbers offer no word list
+- **THEN** its verse numbers offer no word list, and related verses by meaning only
 
 ### Requirement: Verses related by vocabulary
 The app SHALL list up to 50 other verses of the same Bible that share the verse's numbers found in fewer than 200 verses, most relevant first.
 
 #### Scenario: Related verses
-- **WHEN** the user chooses "Related verses" for a verse
+- **WHEN** the user chooses "Vocabulary" among a verse's related verses
 - **THEN** the results are listed under a heading naming the verse, without the verse itself
 
 #### Scenario: Only common words
 - **WHEN** every number of the verse is in 200 or more verses
 - **THEN** the screen says there is nothing to compare by
+
+### Requirement: Verses related by meaning
+The app SHALL offer, before the vocabulary list, the verses that the built-in similarity list gives for a verse, in Bible order, without the verse itself.
+
+#### Scenario: Meaning
+- **WHEN** the user chooses "Related verses" for John 3:16
+- **THEN** the "Meaning" list is shown, with verses such as John 3:17 and 1 John 4:9, and "Vocabulary" can be chosen
+
+#### Scenario: Other numbering
+- **WHEN** the Bible numbers verses differently from the list
+- **THEN** the verse asked about and the verses shown are those of the Bible's own numbering
+
+#### Scenario: Verse not in the list
+- **WHEN** the list has nothing for a verse
+- **THEN** the screen says so and still offers "Vocabulary"
