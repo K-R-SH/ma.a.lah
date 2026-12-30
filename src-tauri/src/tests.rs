@@ -642,6 +642,20 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_scope");
+    let subjects = invoke(
+        &h,
+        "search_subjects",
+        json!({"modules": ["ASV"], "text": "adam creation", "scope": {"kind": "all"}}),
+    )
+    .unwrap();
+    let id = subjects["topics"][0]["entries"][0]["id"].clone();
+    let verses = invoke(
+        &h,
+        "get_subject_verses",
+        json!({"modules": ["ASV"], "id": id, "scope": {"kind": "all"}, "offset": 0, "limit": 5}),
+    )
+    .unwrap();
+    assert_eq!(verses["state"], "ready");
     let count = invoke(
         &h,
         "count_strongs",

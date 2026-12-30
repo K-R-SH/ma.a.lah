@@ -22,9 +22,9 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 4.3 Screen, address, fake back end, measure a common word over many Bibles
 
 ## 5. Subject search, core
-- [ ] 5.1 `tools/subjects/build.py`, data file, third-party notice
-- [ ] 5.2 Topic matching and reference mapping; `heading` field; tests
-- [ ] 5.3 `search_subjects` and `get_subject_verses`
+- [x] 5.1 `tools/subjects/build.py`, data file, third-party notice
+- [x] 5.2 Topic matching and reference mapping; `heading` field; tests
+- [x] 5.3 `search_subjects` and `get_subject_verses`
 
 ## 6. Subject search, screen
 - [ ] 6.1 Board for the Subject tab, approved

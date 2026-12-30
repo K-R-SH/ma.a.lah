@@ -14,13 +14,13 @@ use tantivy::tokenizer::{TextAnalyzer, WhitespaceTokenizer};
 use tantivy::{doc, Index, TantivyDocument};
 
 use super::stem::Stemming;
-use super::text::verse_text;
-use super::tokens::FoldTokenizer;
+use super::text::{headings, verse_text};
+use super::tokens::{tokens, FoldTokenizer};
 use crate::error::{Error, ErrorCode, Result};
 use crate::reading::read_err;
 
 /// Bumped when the schema, the tokenizer or [`verse_text`] changes, so old indexes are rebuilt.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const TOKENIZER: &str = "fold";
 /// The stems arrive already cut into words.
 const STEMS: &str = "stems";
@@ -36,6 +36,10 @@ pub(crate) struct Fields {
     pub strongs: Field,
     /// The stems of the words; empty where the language has no stemmer.
     pub stem: Field,
+    /// The headings of the verse as written, which no other mode searches.
+    pub heading: Field,
+    /// The words of those headings, as [`heading_terms`] gives them.
+    pub heading_terms: Field,
 }
 
 pub(super) fn schema() -> (Schema, Fields) {
@@ -58,13 +62,35 @@ pub(super) fn schema() -> (Schema, Fields) {
                 .set_index_option(IndexRecordOption::WithFreqs),
         ),
     );
+    let heading = b.add_text_field("heading", STORED);
+    let heading_terms = b.add_text_field(
+        "heading_terms",
+        TextOptions::default().set_indexing_options(
+            TextFieldIndexing::default()
+                .set_tokenizer(STEMS)
+                .set_index_option(IndexRecordOption::Basic),
+        ),
+    );
     let fields = Fields {
         ord,
         text,
         strongs,
         stem,
+        heading,
+        heading_terms,
     };
     (b.build(), fields)
+}
+
+/// The words a heading is found by: stems where the language has a stemmer.
+pub(crate) fn heading_terms(heading: &str, stemming: Option<&Stemming>) -> Vec<String> {
+    tokens(heading)
+        .into_iter()
+        .filter_map(|w| match stemming {
+            Some(stemming) => Some(stemming.stem(heading.get(w.start..w.end)?)),
+            None => Some(w.folded),
+        })
+        .collect()
 }
 
 /// What is known of a finished index without opening it.
@@ -195,6 +221,11 @@ fn write(
         let mut document = doc!(f.ord => u64::from(ordinal), f.text => verse.text.as_str());
         if let Some(stemming) = &stemming {
             document.add_text(f.stem, stemming.stems(&verse.text));
+        }
+        for heading in headings(&parsed) {
+            let terms = heading_terms(&heading, stemming.as_ref()).join(" ");
+            document.add_text(f.heading_terms, terms);
+            document.add_text(f.heading, heading);
         }
         for (_, numbers) in &verse.tagged {
             meta.words_with_strongs += 1;

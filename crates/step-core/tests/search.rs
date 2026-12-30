@@ -26,7 +26,7 @@ use jsword_rs::sword::Module;
 use step_core::search::{fold, verse_text, VerseText};
 use step_core::{
     CountScope, Dirs, ErrorCode, IndexEvent, IndexState, Place, Scope, SearchMode, SearchQuery,
-    SearchResults, SearchState, SortOrder, StepCore,
+    SearchResults, SearchState, SortOrder, StepCore, SubjectResults,
 };
 
 const BIBLES: [&str; 3] = ["ASV", "OSHB", "Tisch"];
@@ -966,4 +966,134 @@ fn a_testament_a_bible_lacks_does_not_say_it_has_no_numbers() {
     let none = run(&core, &q);
     assert!(none.scope_note.is_some(), "{none:?}");
     assert!(none.has_strongs_data);
+}
+
+fn subjects(core: &StepCore, modules: &[&str], text: &str, scope: &Scope) -> SubjectResults {
+    let modules: Vec<String> = modules.iter().map(|m| (*m).to_owned()).collect();
+    core.search
+        .search_subjects(&core.library, &modules, text, scope)
+        .unwrap()
+}
+
+#[test]
+fn a_subject_gives_its_topics_subheadings_and_verses() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &BIBLES);
+    for module in BIBLES {
+        ready(&core, module);
+    }
+    let all = Scope::All;
+    // A topic name lists its subheadings, as far as the Bible has their verses.
+    let found = subjects(&core, &["ASV"], "malachi", &all);
+    let topic = found
+        .topics
+        .iter()
+        .find(|t| t.name == "MALACHI")
+        .expect("Malachi");
+    assert!(topic
+        .entries
+        .iter()
+        .all(|e| e.verses > 0 || !e.see.is_empty()));
+    // A word that is only in a subheading finds its topic, in any of its forms.
+    let found = subjects(&core, &["ASV"], "adam creations", &all);
+    let adam = found
+        .topics
+        .iter()
+        .find(|t| t.name == "ADAM")
+        .expect("Adam");
+    assert!(adam
+        .entries
+        .iter()
+        .any(|e| e.title.ends_with("Creation of")));
+    let none = subjects(&core, &["ASV"], "zzzz", &all);
+    assert!(none.topics.is_empty() && none.headings.is_empty());
+    assert_eq!(
+        subjects(&core, &["ASV"], " ", &all),
+        SubjectResults::default()
+    );
+
+    // Its verses, with the text of each Bible that has them.
+    let creation = subjects(&core, &["ASV", "OSHB"], "malachi", &all);
+    let entry = &creation
+        .topics
+        .iter()
+        .find(|t| t.name == "MALACHI")
+        .expect("Malachi")
+        .entries;
+    let with_verses = entry.iter().find(|e| e.verses > 0).expect("a subheading");
+    let modules = vec!["ASV".to_owned(), "OSHB".to_owned()];
+    let verses = core
+        .search
+        .subject_verses(&core.library, &modules, with_verses.id, &all, 0, 1000)
+        .unwrap();
+    assert!(verses.total > 0);
+    assert_eq!(verses.total as usize, verses.hits.len());
+    for hit in &verses.hits {
+        assert!(hit.texts.iter().all(|t| t.text.iter().all(|m| !m.marked)));
+    }
+    let unknown = core
+        .search
+        .subject_verses(&core.library, &modules, u32::MAX, &all, 0, 25)
+        .unwrap_err();
+    assert_eq!(unknown.code, ErrorCode::NoSuchEntry);
+}
+
+#[test]
+fn a_new_testament_has_no_subheading_of_old_testament_verses_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["Tisch", "FxEnglish"]);
+    // Not waited for: the topics need no index.
+    let has = |module, text| {
+        !subjects(&core, &[module], text, &Scope::All)
+            .topics
+            .is_empty()
+    };
+    assert!(has("Tisch", "nathanael"));
+    // Every verse about the making of Adam that the fixture has is in the Old Testament.
+    assert!(has("FxEnglish", "adam creation") && !has("Tisch", "adam creation"));
+    let lacking = subjects(&core, &["Tisch"], "adam", &Scope::OldTestament);
+    assert!(lacking.topics.is_empty() && lacking.scope_note.is_some());
+    let both = subjects(&core, &["Tisch", "FxEnglish"], "adam", &Scope::OldTestament);
+    assert!(!both.topics.is_empty() && both.scope_note.is_none());
+    assert_eq!(both.skipped[0].module, "Tisch");
+}
+
+#[test]
+fn headings_of_the_chosen_bibles_are_found_with_their_verse() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["FxEnglish", "ASV"]);
+    let both = ["FxEnglish", "ASV"];
+    // The topics are told while the headings are still to be indexed.
+    let soon = subjects(&core, &both, "inheritance", &Scope::All);
+    assert_ne!(soon.topics.len(), 0);
+    for module in both {
+        ready(&core, module);
+    }
+    let headed = |text: &str, scope: &Scope| -> Vec<(String, String)> {
+        let found = subjects(&core, &both, text, scope);
+        assert!(found.building.is_empty() && found.skipped.is_empty());
+        found
+            .headings
+            .into_iter()
+            .flat_map(|b| {
+                assert_eq!(b.module, "FxEnglish", "the ASV fixture has none");
+                b.headings
+            })
+            .map(|h| (name(&h.place), h.text))
+            .collect()
+    };
+    let asher = [("Josh.19.24".to_owned(), "Asher’s Inheritance".to_owned())];
+    assert_eq!(headed("asher inheritances", &Scope::All), asher);
+    assert!(headed("inheritance", &Scope::All).len() > 1);
+    assert_eq!(headed("inheritance", &Scope::NewTestament).len(), 0);
+    // The lists of parallel passages under a heading are references, not headings.
+    assert_eq!(headed("Ezekiel", &Scope::All).len(), 0);
+    // A heading is no part of the verse for the other searches.
+    let words = search(
+        &core,
+        "FxEnglish",
+        SearchMode::Phrase,
+        "Asher’s Inheritance",
+    );
+    assert_eq!(words.total, 0);
 }
