@@ -29,6 +29,8 @@ export const defaultSettings: Settings = {
   redLetters: true,
   verseNumbers: true,
   studyMarks: false,
+  greekLexicon: "step",
+  hebrewLexicon: "step",
   versionReference: false,
   wordForms: [],
 };

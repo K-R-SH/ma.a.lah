@@ -26,4 +26,4 @@ Three pull requests, in order. Nothing starts until the plan is reviewed.
 - [x] 3.3 Component tests; keyboard and 360 px checks
 - [x] 3.4 Compare with the mockup and list the differences for the owner
 - [x] 3.5 Help text, `screens.mdx` and the milestones page
-- [ ] 3.6 Real download from each default repository on a desktop build
+- [x] 3.6 Real download from each default repository on a desktop build (Linux debug build, 2026-12-30; cancel and update not tried against the servers)

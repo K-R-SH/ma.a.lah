@@ -20,6 +20,7 @@ use jsword_rs::osis::{self, Document, Node};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::step_lexicon::{self, Sense, STEP_LEXICON, STEP_LEXICON_NAME};
 use super::strongs::{StrongsLanguage, StrongsNumber};
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::{kind_of, Library, ModuleKind};
@@ -50,6 +51,15 @@ impl Piece {
             Piece::Text { text } | Piece::Link { text, .. } => text,
         }
     }
+}
+
+/// A lexicon the word panel can show a language's numbers from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct LexiconSource {
+    /// `step`, or a lexicon module's id.
+    pub id: String,
+    pub name: String,
 }
 
 /// A Strong's number's lexicon entry, ready to draw.
@@ -92,6 +102,15 @@ pub struct LexiconEntry {
     pub renderings: Option<String>,
     /// The `see GREEK for 25` lines at the end of the entry, as one run of pieces.
     pub see: Vec<Piece>,
+    /// STEP's senses of the number. Empty for a lexicon module's entry.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<Sense>>")]
+    pub senses: Vec<Sense>,
+    /// The lexicon `etymology`, `meaning`, `renderings` and `see` are from, when it is not
+    /// `module_name`: STEP's Hebrew entries have no meaning of their own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub meaning_source: Option<String>,
 }
 
 /// What the source entry holds before it is cut.
@@ -179,9 +198,36 @@ pub(crate) fn source_from_tei(doc: &Document) -> Source {
     let mut out = Source::default();
     let mut def = None;
     go(&doc.nodes, &mut out, &mut def);
+    if let Some((word, rest)) = foreign_entry(&doc.nodes).filter(|_| out.headword.is_none()) {
+        // Dodson has the word, then its grammar, then the definition: all of it is shown.
+        out.headword = nonempty(word);
+        def = Some(rest);
+    }
     out.body = def.unwrap_or_else(|| collapse(&osis::plain_text(&doc.nodes)));
     tidy_alternatives(&mut out);
     out
+}
+
+/// The word of an entry that opens with it in a `foreign` element, and the text after it.
+fn foreign_entry(nodes: &[Node]) -> Option<(String, String)> {
+    let inner = match nodes {
+        [Node::Entry(e)] => e.children.as_slice(),
+        other => other,
+    };
+    let (first, rest) = inner.split_first()?;
+    match first {
+        Node::Unknown(u) if u.tag == "foreign" => {
+            let rest: Vec<String> = rest
+                .iter()
+                .map(|n| osis::plain_text(std::slice::from_ref(n)))
+                .collect();
+            Some((
+                collapse(&osis::plain_text(&u.children)),
+                collapse(&rest.join(" ")),
+            ))
+        }
+        _ => None,
+    }
 }
 
 /// The Chinese notes in `StrongsGreek` pronunciations, in the words Strong's dictionary uses, a
@@ -602,9 +648,21 @@ fn strongs_id(language: StrongsLanguage) -> &'static str {
 }
 
 /// The entry of a number in one lexicon, `None` when it has none. A placeholder (tense codes such
-/// as G5707 hold `@@@@5707`) and a bare link to another key are no entry either.
+/// as G5707 hold `@@@@5707`) is no entry. An entry that only links to another key (Abbott-Smith
+/// files its entries under the word) is read from there; a link there is not followed.
 fn source_in(h: &Handle, number: StrongsNumber) -> Result<Option<Source>> {
-    let doc = match h.module.read_entry_doc(&number.lexicon_key()) {
+    let Some(source) = source_at(h, &number.lexicon_key())? else {
+        return Ok(None);
+    };
+    let source = match source.body.strip_prefix("@LINK") {
+        Some(key) => source_at(h, key.trim())?,
+        None => Some(source),
+    };
+    Ok(source.filter(|s| !s.body.starts_with("@@@@") && !s.body.starts_with("@LINK")))
+}
+
+fn source_at(h: &Handle, key: &str) -> Result<Option<Source>> {
+    let doc = match h.module.read_entry_doc(key) {
         Ok(doc) => doc,
         Err(jsword_rs::error::Error::KeyNotFound { .. }) => return Ok(None),
         Err(e) => return Err(read_err(h.id(), e)),
@@ -619,8 +677,7 @@ fn source_in(h: &Handle, number: StrongsNumber) -> Result<Option<Source>> {
     } else {
         source_from_plain(&doc)
     };
-    let empty = source.body.starts_with("@@@@") || source.body.starts_with("@LINK");
-    Ok((!empty).then_some(source))
+    Ok(Some(source))
 }
 
 impl Library {
@@ -670,9 +727,28 @@ impl Library {
         failed.map_or(Ok(None), Err)
     }
 
-    /// The lexicon entry of a Strong's number (`G509`, `H07225`), from the installed lexicon of its
-    /// language, or from another that has it.
-    pub fn get_lexicon_entry(&self, strongs: &str) -> Result<LexiconEntry> {
+    /// The lexicons the word panel offers for a language: STEP's, then the installed ones.
+    pub fn list_lexicons(&self, language: StrongsLanguage) -> Result<Vec<LexiconSource>> {
+        let mut out = vec![LexiconSource {
+            id: STEP_LEXICON.to_owned(),
+            name: STEP_LEXICON_NAME.to_owned(),
+        }];
+        for id in self.lexicons_for(language)? {
+            let name = self
+                .opened_module(&id)
+                .map_or_else(|_| id.clone(), |h| h.description.clone());
+            out.push(LexiconSource { id, name });
+        }
+        Ok(out)
+    }
+
+    /// The lexicon entry of a Strong's number (`G509`, `H07225`).
+    ///
+    /// With no `source`, from the installed lexicon of its language, or from another that has it.
+    /// `step` is STEP's lexicon; a module id is that module alone, and STEP's when the module is
+    /// not installed for the language. A chosen lexicon that lacks the number is an error: another
+    /// is never read in its place.
+    pub fn get_lexicon_entry(&self, strongs: &str, source: Option<&str>) -> Result<LexiconEntry> {
         let Some(number) = StrongsNumber::parse(strongs) else {
             return Err(Error::new(
                 ErrorCode::NoSuchEntry,
@@ -680,6 +756,59 @@ impl Library {
             ));
         };
         let number = number.entry();
+        match source {
+            None => self.module_entry(number, None),
+            Some(id) if self.lexicons_for(number.language)?.iter().any(|i| i == id) => {
+                self.module_entry(number, Some(id))
+            }
+            Some(_) => self.step_entry(number),
+        }
+    }
+
+    /// STEP's entry. Where it has no meaning (Hebrew), the installed lexicon's is added and named.
+    fn step_entry(&self, number: StrongsNumber) -> Result<LexiconEntry> {
+        let senses = step_lexicon::senses(number);
+        let Some(first) = senses.first() else {
+            return Err(Error::new(
+                ErrorCode::NoSuchEntry,
+                format!("{STEP_LEXICON_NAME} has no entry for {number}."),
+            ));
+        };
+        let own = senses.iter().any(|s| !s.meaning.is_empty());
+        // without a lexicon that has the number, the entry is shown without a meaning
+        let other = (!own)
+            .then(|| self.module_entry(number, None).ok())
+            .flatten();
+        let mut entry = LexiconEntry {
+            module: STEP_LEXICON.to_owned(),
+            module_name: STEP_LEXICON_NAME.to_owned(),
+            number: number.to_string(),
+            headword: nonempty(first.headword.clone()),
+            headword_source: None,
+            hebrew_verb: number.language == StrongsLanguage::Hebrew
+                && is_hebrew_verb(number.number),
+            related: related_numbers(&number.to_string()),
+            transliteration: nonempty(first.transliteration.clone()),
+            pronunciation: None,
+            etymology: Vec::new(),
+            meaning: Vec::new(),
+            renderings: None,
+            see: Vec::new(),
+            meaning_source: None,
+            senses,
+        };
+        if let Some(other) = other {
+            entry.etymology = other.etymology;
+            entry.meaning = other.meaning;
+            entry.renderings = other.renderings;
+            entry.see = other.see;
+            entry.meaning_source = Some(other.module_name);
+        }
+        Ok(entry)
+    }
+
+    /// The entry from a lexicon module: from `only`, or else from the first that has it.
+    fn module_entry(&self, number: StrongsNumber, only: Option<&str>) -> Result<LexiconEntry> {
         let Some(first) = self.lexicons_for(number.language)?.into_iter().next() else {
             return Err(Error::new(
                 ErrorCode::NoLexicon,
@@ -689,10 +818,17 @@ impl Library {
                 ),
             ));
         };
-        let Some((h, source)) = self.entry_of(number)? else {
+        let read = match only {
+            Some(id) => {
+                let h = self.opened_module(id)?;
+                source_in(&h, number)?.map(|source| (h, source))
+            }
+            None => self.entry_of(number)?,
+        };
+        let Some((h, source)) = read else {
             return Err(Error::new(
                 ErrorCode::NoSuchEntry,
-                format!("{first} has no entry for {number}."),
+                format!("{} has no entry for {number}.", only.unwrap_or(&first)),
             ));
         };
         // each number an entry mentions is looked for once
@@ -701,28 +837,60 @@ impl Library {
             *found
                 .borrow_mut()
                 .entry((n.language, n.number))
-                .or_insert_with(|| self.entry_of(n).ok().flatten().is_some())
+                .or_insert_with(|| match only {
+                    // a chosen lexicon is read alone, so a link must lead to its own entry
+                    Some(id) if n.language == number.language => self
+                        .opened_module(id)
+                        .and_then(|h| source_in(&h, n))
+                        .is_ok_and(|source| source.is_some()),
+                    _ => self.entry_of(n).ok().flatten().is_some(),
+                })
         };
-        let split = split_body(&source.body, number.language, &has);
+        // The cutting rules are written for Strong's own entries. In another lexicon's they would
+        // take a verse number for a Strong's number, so its entry is shown whole.
+        let split = if h.id() == strongs_id(number.language) {
+            split_body(&source.body, number.language, &has)
+        } else {
+            Split {
+                meaning: vec![Piece::text(&source.body)],
+                ..Split::default()
+            }
+        };
         let added = match number.language {
             StrongsLanguage::Hebrew if source.headword.is_none() => hebrew_headword(number.number),
             _ => None,
         };
+        let mut headword = source.headword;
+        let mut transliteration = source.transliteration;
+        let mut headword_source = None;
+        if headword.is_none() {
+            if let Some(word) = added {
+                headword = Some(word.to_owned());
+                headword_source = Some(HEADWORD_SOURCE.to_owned());
+            } else if let Some(sense) = step_lexicon::senses(number).into_iter().next() {
+                // a Greek lexicon filed under the word, as Abbott-Smith is, gives none
+                headword = nonempty(sense.headword);
+                transliteration = transliteration.or_else(|| nonempty(sense.transliteration));
+                headword_source = Some(STEP_LEXICON_NAME.to_owned());
+            }
+        }
         Ok(LexiconEntry {
             module: h.id().to_owned(),
             module_name: h.description.clone(),
             number: number.to_string(),
-            headword: source.headword.or_else(|| added.map(str::to_owned)),
-            headword_source: added.map(|_| HEADWORD_SOURCE.to_owned()),
+            headword,
+            headword_source,
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
             related: related_numbers(&number.to_string()),
-            transliteration: source.transliteration,
+            transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
             meaning: split.meaning,
             renderings: split.renderings,
             see: split.see,
+            senses: Vec::new(),
+            meaning_source: None,
         })
     }
 }

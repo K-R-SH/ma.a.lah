@@ -6,6 +6,7 @@
 | `crates/jsword-rs`, including its `data/` folder | LGPL-2.1-or-later | [crates/jsword-rs/LICENSE](crates/jsword-rs/LICENSE), [NOTICE](crates/jsword-rs/NOTICE) |
 | Anything copied from STEP | BSD-3-Clause | below |
 | `crates/step-core/data/morphology-greek.json` and `morphology-hebrew.json` (STEP Bible's morphology tables, reformatted) | CC BY 4.0 | [below](#stepbible-data) |
+| `crates/step-core/data/lexicon-greek.json.gz` and `lexicon-hebrew.json.gz` (STEP Bible's brief lexicons, reformatted) | CC BY 4.0 | [below](#stepbible-lexicons) |
 | `crates/step-core/data/morphology-oshm.json` (Open Scriptures Hebrew Morphology, reformatted) | CC BY 4.0 | [below](#open-scriptures-hebrew-morphology) |
 
 ## jsword-rs
@@ -59,6 +60,16 @@ STEP's copyright notice and licence:
 The tables that explain morphology codes in the word panel are made from TEGMC, "Translators Expansion of Greek Morphology Codes" (`crates/step-core/data/morphology-greek.json`), and TEHMC, "Translators Expansion of Hebrew Morphology Codes" (`morphology-hebrew.json`), both published in [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data). The data is by [STEP Bible](https://www.stepbible.org) (Tyndale House, Cambridge) and is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://github.com/STEPBible/STEPBible-Data>.
 
 **Changes.** `tools/morphology/build.py` turns the source text file into JSON. It keeps the code, the labelled fields, the one-line summary and the sentence of each full morphology code, and leaves out the example sentences, the text after the last record and the double quotes that enclose some sentences, and it collapses white space. Fields that TEHMC writes inside another field (`Stem=Qal (hence Action=Simple; Voice=Active)`) are written as fields of their own. The words STEP writes in capitals to stress them are shown in bold and in lower case by the app. Nothing else is edited. STEP asks that its files are not reposted, so the raw file is not in this repository: the script reads a checkout of STEPBible-Data.
+
+## STEPBible lexicons
+
+`crates/step-core/data/lexicon-greek.json.gz` and `lexicon-hebrew.json.gz` are made from TBESG and TBESH, "Translators Brief lexicon of Extended Strongs" for Greek and Hebrew, published in [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data). The data is by [STEP Bible](https://www.stepbible.org), based on work at Tyndale House, Cambridge, and is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://github.com/STEPBible/STEPBible-Data>.
+
+The Greek definitions STEP marks (AS) are from G. Abbott-Smith, *A Manual Greek Lexicon of the New Testament* (public domain), corrected and adapted by Tyndale House scholars. Those marked (ML) are from the *Middle Liddell* lexicon, from the [Perseus Digital Library](http://www.perseus.tufts.edu), Tufts University.
+
+TBESH's Hebrew definitions are Abridged BDB by Online Bible (© Larry Pierce), and the file says that permission must be gained from Online Bible before they are used in a project. **They are not included.**
+
+**Changes.** `tools/lexicon/step_lexicon.py` turns the source files into JSON. For each number it keeps the extended number, gloss, word, transliteration, part of speech and, for Greek, the definition, with its markup turned into runs of text, bold, italic, line breaks and verse references. Markup with no counterpart is dropped and its text kept, and the `__` that STEP writes before a numbered sense is removed. The Hebrew prefix and suffix entries are left out. Nothing is reworded. STEP asks that its files are not reposted, so the raw files are not in this repository.
 
 ## Open Scriptures Hebrew Morphology
 

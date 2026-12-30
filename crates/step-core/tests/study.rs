@@ -15,7 +15,7 @@ use std::sync::Arc;
 use jsword_rs::module::{discover, supported};
 use jsword_rs::storage::FsStorage;
 use jsword_rs::sword::Module;
-use step_core::{ErrorCode, Library, Piece, SettingsStore};
+use step_core::{ErrorCode, Library, Piece, Run, SettingsStore, StrongsLanguage, STEP_LEXICON};
 
 /// Whether the tests read the complete modules. Their lexicons have entries the fixtures leave out,
 /// so a few numbers that stay plain text with the fixtures are links there.
@@ -68,7 +68,7 @@ fn pieces_text(p: &[Piece]) -> String {
 #[test]
 fn greek_entry_is_cut_into_its_parts() {
     let e = env();
-    let entry = e.lib.get_lexicon_entry("G25").unwrap();
+    let entry = e.lib.get_lexicon_entry("G25", None).unwrap();
     assert_eq!(entry.number, "G25");
     assert_eq!(entry.module, "StrongsGreek");
     assert_eq!(entry.headword.as_deref(), Some("ἀγαπάω"));
@@ -95,7 +95,7 @@ fn greek_entry_is_cut_into_its_parts() {
 fn numbers_with_an_entry_are_links() {
     let e = env();
     // 26 comes from 25, which the fixture has
-    let entry = e.lib.get_lexicon_entry("G26").unwrap();
+    let entry = e.lib.get_lexicon_entry("G26", None).unwrap();
     assert_eq!(
         entry.etymology,
         vec![
@@ -117,20 +117,20 @@ fn numbers_with_an_entry_are_links() {
 #[test]
 fn every_form_of_a_number_reads_the_same_entry() {
     let e = env();
-    let a = e.lib.get_lexicon_entry("G26").unwrap();
+    let a = e.lib.get_lexicon_entry("G26", None).unwrap();
     for s in ["g0026", "G00026", "strong:G26", " G26 "] {
-        assert_eq!(e.lib.get_lexicon_entry(s).unwrap(), a, "{s}");
+        assert_eq!(e.lib.get_lexicon_entry(s, None).unwrap(), a, "{s}");
     }
-    let h = e.lib.get_lexicon_entry("H776").unwrap();
-    assert_eq!(e.lib.get_lexicon_entry("H0776").unwrap(), h);
+    let h = e.lib.get_lexicon_entry("H776", None).unwrap();
+    assert_eq!(e.lib.get_lexicon_entry("H0776", None).unwrap(), h);
     // an extended letter is kept out of the lookup
-    assert_eq!(e.lib.get_lexicon_entry("H776a").unwrap(), h);
+    assert_eq!(e.lib.get_lexicon_entry("H776a", None).unwrap(), h);
 }
 
 #[test]
 fn hebrew_entry_gets_its_headword_from_open_scriptures() {
     let e = env();
-    let h = e.lib.get_lexicon_entry("H776").unwrap();
+    let h = e.lib.get_lexicon_entry("H776", None).unwrap();
     assert_eq!(h.module, "StrongsHebrew");
     assert_eq!(h.headword.as_deref(), Some("אֶרֶץ"));
     assert!(h
@@ -148,9 +148,9 @@ fn hebrew_entry_gets_its_headword_from_open_scriptures() {
         .unwrap()
         .starts_with("X common, country"));
     // a Hebrew entry links to a Hebrew entry
-    let t = e.lib.get_lexicon_entry("H3068").unwrap();
+    let t = e.lib.get_lexicon_entry("H3068", None).unwrap();
     assert_eq!(has_link(&t.etymology), complete());
-    let t = e.lib.get_lexicon_entry("H430").unwrap();
+    let t = e.lib.get_lexicon_entry("H430", None).unwrap();
     assert_ne!(t.see, Vec::<step_core::Piece>::new());
 }
 
@@ -158,7 +158,7 @@ fn hebrew_entry_gets_its_headword_from_open_scriptures() {
 fn a_greek_entry_that_comes_from_hebrew_links_to_hebrew() {
     // Entry 2 is "of Hebrew origin (175)"; the Hebrew lexicon of the fixtures lacks 175
     let e = env();
-    let a = e.lib.get_lexicon_entry("G2").unwrap();
+    let a = e.lib.get_lexicon_entry("G2", None).unwrap();
     assert_eq!(pieces_text(&a.etymology), "of Hebrew origin (175)");
     assert_eq!(has_link(&a.etymology), complete());
 }
@@ -166,25 +166,25 @@ fn a_greek_entry_that_comes_from_hebrew_links_to_hebrew() {
 #[test]
 fn errors_say_what_is_missing() {
     let e = env();
-    let err = e.lib.get_lexicon_entry("G9999").unwrap_err();
+    let err = e.lib.get_lexicon_entry("G9999", None).unwrap_err();
     assert_eq!(err.code, ErrorCode::NoSuchEntry);
     for junk in ["", "twenty", "G0", "X5"] {
         assert_eq!(
-            e.lib.get_lexicon_entry(junk).unwrap_err().code,
+            e.lib.get_lexicon_entry(junk, None).unwrap_err().code,
             ErrorCode::NoSuchEntry,
             "{junk}"
         );
     }
     // only a Greek lexicon installed: a Hebrew number has no lexicon
     let (_t, lib) = env_with(&["StrongsGreek", "ASV"]);
-    let err = lib.get_lexicon_entry("H776").unwrap_err();
+    let err = lib.get_lexicon_entry("H776", None).unwrap_err();
     assert_eq!(err.code, ErrorCode::NoLexicon);
     assert!(err.message.contains("Hebrew"), "{}", err.message);
-    assert!(lib.get_lexicon_entry("G25").is_ok());
+    assert!(lib.get_lexicon_entry("G25", None).is_ok());
     // none at all
     let (_t, lib) = env_with(&["ASV"]);
     assert_eq!(
-        lib.get_lexicon_entry("G25").unwrap_err().code,
+        lib.get_lexicon_entry("G25", None).unwrap_err().code,
         ErrorCode::NoLexicon
     );
 }
@@ -197,7 +197,7 @@ fn a_number_the_first_lexicon_lacks_is_read_from_strongs() {
     let mut text = std::fs::read_to_string(&conf).unwrap();
     text.push_str("\nFeature=GreekDef\n");
     std::fs::write(&conf, text).unwrap();
-    let entry = lib.get_lexicon_entry("G25").unwrap();
+    let entry = lib.get_lexicon_entry("G25", None).unwrap();
     assert_eq!(entry.module, "StrongsGreek");
 }
 
@@ -205,10 +205,10 @@ fn a_number_the_first_lexicon_lacks_is_read_from_strongs() {
 fn a_greek_number_never_reads_the_hebrew_lexicon() {
     let (_t, lib) = env_with(&["StrongsHebrew"]);
     assert_eq!(
-        lib.get_lexicon_entry("G25").unwrap_err().code,
+        lib.get_lexicon_entry("G25", None).unwrap_err().code,
         ErrorCode::NoLexicon
     );
-    assert!(lib.get_lexicon_entry("H776").is_ok());
+    assert!(lib.get_lexicon_entry("H776", None).is_ok());
 }
 
 #[test]
@@ -274,7 +274,7 @@ fn every_entry_put_back_together_is_the_source_text() {
                 continue;
             }
             let raw = module.read_entry(&key).unwrap();
-            let entry = match e.lib.get_lexicon_entry(&format!("{letter}{n}")) {
+            let entry = match e.lib.get_lexicon_entry(&format!("{letter}{n}"), None) {
                 Ok(entry) => entry,
                 // tense numbers hold only a placeholder, and are reported as having no entry
                 Err(err) if err.code == ErrorCode::NoSuchEntry && raw.contains("@@@@") => continue,
@@ -297,7 +297,12 @@ fn every_entry_put_back_together_is_the_source_text() {
                     .clone()
                     .filter(|_| entry.headword_source.is_none())
                     .unwrap_or_default(),
-                entry.transliteration.clone().unwrap_or_default(),
+                entry
+                    .transliteration
+                    .clone()
+                    // one that came with a borrowed headword is not the lexicon's either
+                    .filter(|t| entry.headword_source.is_none() || raw.contains(t.as_str()))
+                    .unwrap_or_default(),
                 entry.pronunciation.clone().unwrap_or_default(),
             ];
             let split_text = [
@@ -543,12 +548,12 @@ fn the_table_explains_nearly_every_code_of_the_greek_bibles() {
 #[test]
 fn a_lookup_is_fast() {
     let e = env();
-    e.lib.get_lexicon_entry("G26").unwrap();
+    e.lib.get_lexicon_entry("G26", None).unwrap();
     let start = std::time::Instant::now();
     let rounds = 40;
     for i in 0..rounds {
         let number = if i % 2 == 0 { "G26" } else { "H776" };
-        e.lib.get_lexicon_entry(number).unwrap();
+        e.lib.get_lexicon_entry(number, None).unwrap();
     }
     let each = start.elapsed() / rounds;
     eprintln!("a lookup takes {each:?}");
@@ -558,4 +563,230 @@ fn a_lookup_is_fast() {
         50
     };
     assert!(each.as_millis() < limit, "{each:?}");
+}
+
+#[test]
+fn step_gives_a_gloss_and_a_definition_with_verse_links() {
+    let e = env();
+    let entry = e.lib.get_lexicon_entry("G26", Some(STEP_LEXICON)).unwrap();
+    assert_eq!(entry.module, "step");
+    // STEP writes the accent as U+1F71, which is kept as it is
+    assert_eq!(
+        entry.headword.as_deref(),
+        Some("\u{1f00}\u{3b3}\u{1f71}\u{3c0}\u{3b7}")
+    );
+    assert_eq!(entry.transliteration.as_deref(), Some("agapē"));
+    assert_eq!(entry.senses.len(), 1);
+    assert_eq!(entry.senses[0].gloss, "love");
+    assert_eq!(entry.senses[0].number, "G26");
+    assert!(entry.senses[0].meaning.iter().any(|r| matches!(
+        r,
+        Run::Ref { target, .. } if target == "John.13.35"
+    )));
+    assert!(entry.meaning.is_empty() && entry.meaning_source.is_none());
+}
+
+#[test]
+fn step_lists_every_person_who_shares_a_number() {
+    let e = env();
+    let entry = e
+        .lib
+        .get_lexicon_entry("G2424", Some(STEP_LEXICON))
+        .unwrap();
+    let numbers: Vec<_> = entry.senses.iter().map(|s| s.number.as_str()).collect();
+    assert_eq!(numbers, ["G2424G", "G2424H", "G2424I", "G2424J", "G2424K"]);
+    assert_eq!(entry.senses[0].gloss, "Jesus");
+    assert_eq!(entry.senses[2].gloss, "Joshua");
+}
+
+#[test]
+fn a_hebrew_step_entry_takes_its_meaning_from_strongs() {
+    let e = env();
+    let entry = e.lib.get_lexicon_entry("H430", Some(STEP_LEXICON)).unwrap();
+    assert_eq!(entry.senses[0].gloss, "God");
+    assert!(entry.senses.iter().all(|s| s.meaning.is_empty()));
+    assert_ne!(entry.meaning, Vec::<step_core::Piece>::new());
+    assert!(entry.meaning_source.is_some());
+
+    // with no Hebrew lexicon installed the entry is still shown, without a meaning
+    let (_t, lib) = env_with(&["ASV"]);
+    let entry = lib.get_lexicon_entry("H2896", Some(STEP_LEXICON)).unwrap();
+    assert_eq!(entry.senses[0].gloss, "pleasant");
+    assert!(entry.meaning.is_empty() && entry.meaning_source.is_none());
+}
+
+#[test]
+fn a_chosen_lexicon_is_read_alone_and_a_removed_one_is_step() {
+    let e = env();
+    let entry = e
+        .lib
+        .get_lexicon_entry("G25", Some("StrongsGreek"))
+        .unwrap();
+    assert_eq!(entry.module, "StrongsGreek");
+    assert_eq!(entry.senses, Vec::<step_core::Sense>::new());
+    let gone = e
+        .lib
+        .get_lexicon_entry("G25", Some("NotInstalled"))
+        .unwrap();
+    assert_eq!(gone.module, "step");
+    assert_eq!(
+        e.lib
+            .get_lexicon_entry("G99999", Some(STEP_LEXICON))
+            .unwrap_err()
+            .code,
+        ErrorCode::NoSuchEntry
+    );
+}
+
+#[test]
+fn step_is_listed_first_among_the_lexicons_of_a_language() {
+    let e = env();
+    let ids: Vec<_> = e
+        .lib
+        .list_lexicons(StrongsLanguage::Greek)
+        .unwrap()
+        .into_iter()
+        .map(|l| l.id)
+        .collect();
+    assert_eq!(ids[0], "step");
+    assert!(ids.contains(&"StrongsGreek".to_owned()), "{ids:?}");
+    assert!(!ids.contains(&"StrongsHebrew".to_owned()), "{ids:?}");
+}
+
+/// A lexicon that files its entries under the word, with the number pointing there, as
+/// Abbott-Smith does.
+#[test]
+fn a_linked_entry_is_read_from_the_word_and_shown_whole() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("data/modules");
+    let dir = root.join("modules/lexdict/rawld/linked");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(root.join("mods.d")).unwrap();
+    std::fs::write(
+        root.join("mods.d/linked.conf"),
+        "[Linked]\nDescription=Linked\nModDrv=RawLD\nEncoding=UTF-8\nFeature=GreekDef\n\
+         DataPath=./modules/lexdict/rawld/linked/d\n",
+    )
+    .unwrap();
+    let (mut idx, mut dat) = (Vec::new(), Vec::new());
+    for (key, text) in [
+        ("AGAPE", "love; see Jn 13:35, 25 times"),
+        // the empty line keeps the reader of the module from following the link itself
+        ("G0025", "\n@LINK AGAPE"),
+    ] {
+        let record = format!("{key}\n{text}\n");
+        idx.extend_from_slice(&u32::try_from(dat.len()).unwrap().to_le_bytes());
+        idx.extend_from_slice(&u16::try_from(record.len()).unwrap().to_le_bytes());
+        dat.extend_from_slice(record.as_bytes());
+    }
+    std::fs::write(dir.join("d.idx"), idx).unwrap();
+    std::fs::write(dir.join("d.dat"), dat).unwrap();
+    let settings = Arc::new(SettingsStore::open(&tmp.path().join("config")).unwrap());
+    let lib = Library::new(root, None, settings);
+
+    let entry = lib.get_lexicon_entry("G25", Some("Linked")).unwrap();
+    assert!(entry.etymology.is_empty() && !has_link(&entry.meaning));
+    assert_eq!(pieces_text(&entry.meaning), "love; see Jn 13:35, 25 times");
+}
+
+/// Every verse STEP's definitions link to is one the KJV has, and no two senses of a number share
+/// theirs.
+#[test]
+fn step_definitions_link_only_to_real_verses_and_number_their_senses_apart() {
+    let e = env();
+    let kjv = jsword_rs::versification::Versification::kjv();
+    for number in ["G5613", "H2148", "G846", "G2316", "G25"] {
+        let entry = e.lib.get_lexicon_entry(number, Some(STEP_LEXICON)).unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for sense in &entry.senses {
+            assert!(seen.insert(&sense.number), "{} twice", sense.number);
+            for run in &sense.meaning {
+                if let step_core::Run::Ref { target, .. } = run {
+                    let mut parts = target.split('.');
+                    let book = parts.next().unwrap();
+                    let chapter = parts.next().unwrap().parse().unwrap();
+                    let verse = parts.next().unwrap().parse().unwrap();
+                    jsword_rs::reference::VerseKey::new(kjv, book, chapter, verse).unwrap();
+                }
+            }
+        }
+    }
+}
+
+/// A module to make: its id, whether it is TEI, and its entries.
+type Made<'a> = (&'a str, bool, &'a [(&'a str, &'a str)]);
+
+/// A library of small lexicon modules made for one test.
+fn lexicons(made: &[Made<'_>]) -> (tempfile::TempDir, Library) {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("data/modules");
+    std::fs::create_dir_all(root.join("mods.d")).unwrap();
+    for (id, tei, entries) in made {
+        let lower = id.to_lowercase();
+        let dir = root.join("modules/lexdict/rawld").join(&lower);
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = if *tei { "SourceType=TEI\n" } else { "" };
+        std::fs::write(
+            root.join("mods.d").join(format!("{lower}.conf")),
+            format!(
+                "[{id}]\nDescription={id}\nModDrv=RawLD\nEncoding=UTF-8\nFeature=GreekDef\n{source}\
+                 DataPath=./modules/lexdict/rawld/{lower}/d\n"
+            ),
+        )
+        .unwrap();
+        let (mut idx, mut dat) = (Vec::new(), Vec::new());
+        // an earlier key, as in a whole lexicon: the reader takes the keys' form from the file
+        for (key, text) in [("G0001", "alpha")].iter().chain(*entries) {
+            let record = format!("{key}\n{text}\n");
+            idx.extend_from_slice(&u32::try_from(dat.len()).unwrap().to_le_bytes());
+            idx.extend_from_slice(&u16::try_from(record.len()).unwrap().to_le_bytes());
+            dat.extend_from_slice(record.as_bytes());
+        }
+        std::fs::write(dir.join("d.idx"), idx).unwrap();
+        std::fs::write(dir.join("d.dat"), dat).unwrap();
+    }
+    let settings = Arc::new(SettingsStore::open(&tmp.path().join("config")).unwrap());
+    let lib = Library::new(root, None, settings);
+    (tmp, lib)
+}
+
+/// Dodson gives the word, its grammar and the definition: all of them are shown.
+#[test]
+fn a_dodson_entry_is_shown_whole() {
+    let entry = "<entryFree n=\"G0022\"><foreign xml:lang=\"grc\">ἄγαμος, οῦ</foreign><lb/>n.f.\
+                 <lb/><def>unmarried</def></entryFree>";
+    let (_t, lib) = lexicons(&[("Dodson", true, &[("G0022", entry)])]);
+    let entry = lib.get_lexicon_entry("G22", Some("Dodson")).unwrap();
+    assert_eq!(entry.headword.as_deref(), Some("ἄγαμος, οῦ"));
+    let [step_core::Piece::Text { text }] = entry.meaning.as_slice() else {
+        panic!("{:?}", entry.meaning);
+    };
+    assert_eq!(text, "n.f. unmarried");
+}
+
+/// Strong's picked: a number only another lexicon has is not a link, as it would open nothing.
+#[test]
+fn a_chosen_lexicon_links_only_to_its_own_entries() {
+    let (_t, lib) = lexicons(&[
+        (
+            "StrongsGreek",
+            false,
+            &[("G0025", "compare 26; love")] as &[_],
+        ),
+        ("Other", false, &[("G0026", "love")]),
+    ]);
+    let entry = lib.get_lexicon_entry("G25", Some("StrongsGreek")).unwrap();
+    assert!(
+        !format!("{:?}", entry.etymology).contains("Link"),
+        "{entry:?}"
+    );
+    // with none picked, the other lexicon is asked for what Strong's lacks, so the link stands
+    let entry = lib.get_lexicon_entry("G25", None).unwrap();
+    assert!(
+        format!("{:?}", entry.etymology).contains("Link"),
+        "{entry:?}"
+    );
+    let entry = lib.get_lexicon_entry("G26", Some("Other")).unwrap();
+    // a lexicon that is not Strong's and gives no headword gets STEP's
+    assert!(entry.headword.is_some() && entry.headword_source.is_some());
 }
