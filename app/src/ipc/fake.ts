@@ -33,6 +33,7 @@ export const defaultSettings: Settings = {
   greekLexicon: "step",
   hebrewLexicon: "step",
   versionReference: false,
+  differencesHideStudy: true,
   wordForms: [],
 };
 
@@ -321,7 +322,12 @@ export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions {
    * Parallel chapters to use instead of the invented, level ones: return `undefined` to fall back.
    * For the shapes that need real numbering (a cell that spans rows, an extra verse).
    */
-  parallel?: (modules: string[], book: string, chapter: number) => ParallelChapter | undefined;
+  parallel?: (
+    modules: string[],
+    book: string,
+    chapter: number,
+    differences: boolean,
+  ) => ParallelChapter | undefined;
 }
 
 // ------------------------------------------------------------------------------------ study
@@ -662,13 +668,13 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         ...options.chapters?.[`${module}/${book}/${chapter}`],
       };
     },
-    async getParallel(modules, book, chapter) {
+    async getParallel(modules, book, chapter, differences = false) {
       await wait();
       state.parallelAsked.push(`${modules.join("+")}/${book}/${chapter}`);
       const first = modules[0];
       if (first === undefined || modules.length > 6)
         throw new IpcError("module", "Choose from one to 6 versions.");
-      const given = options.parallel?.(modules, book, chapter);
+      const given = options.parallel?.(modules, book, chapter, differences);
       if (given) return given;
       const b = bookIn(first, book);
       if (lacks(first, book))

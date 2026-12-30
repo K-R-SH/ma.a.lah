@@ -23,7 +23,7 @@ export function useSearch(query: SearchQuery | null, page: number) {
       JSON.stringify(last?.queryKey[2]) === JSON.stringify(query) ? previous : undefined,
     // Not after a failed build, which stays failed until the person asks to try again.
     refetchInterval: (q) =>
-      !q.state.error && q.state.data?.state === "building" ? BUILDING_MS : false,
+      !q.state.error && q.state.data && q.state.data.building.length > 0 ? BUILDING_MS : false,
     staleTime: 60_000,
     retry: false,
   });
@@ -79,13 +79,23 @@ export function useCountStrongs(module: string, number: string | null) {
   });
 }
 
-/** How a typed range reads in a Bible. */
-export function useReadRange(module: string, text: string) {
+/** How a typed range reads in the first of the Bibles that has it, or why none does. */
+export function useReadRange(modules: string[], text: string) {
   const api = useApi();
   return useQuery({
-    queryKey: keys.range(module, text),
-    queryFn: () => api.readSearchRange(module, text),
-    enabled: !!module && !!text,
+    queryKey: keys.range(modules.join(), text),
+    queryFn: async () => {
+      let refused: unknown;
+      for (const module of modules) {
+        try {
+          return await api.readSearchRange(module, text);
+        } catch (error) {
+          refused ??= error;
+        }
+      }
+      throw refused;
+    },
+    enabled: modules.length > 0 && !!text,
     staleTime: 60_000,
     retry: false,
   });

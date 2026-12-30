@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
+use std::sync::Arc;
 
 use jsword_rs::passage::Passage;
 use jsword_rs::versification::{Testament, Versification};
@@ -13,15 +14,17 @@ use tantivy::query::{
 use tantivy::schema::{Field, IndexRecordOption};
 use tantivy::{DocAddress, Index, Searcher, Term};
 
-use super::index::{self, failed, Fields};
+use super::index::{self, failed, Fields, Meta};
+use super::merge::{self, Found, Row};
 use super::stem::Stemming;
 use super::syntax::{self, Clause, Item};
 use super::text::{verse_text, VerseText};
 use super::tokens::{tokens, Word};
 use super::{
-    CountScope, Hit, Marked, Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState,
-    SortOrder, StrongsCount, StrongsMatch,
+    BuildingBible, CountScope, Hit, HitText, Marked, Progress, Scope, Search, SearchMode,
+    SearchQuery, SearchResults, SearchState, SkippedBible, SortOrder, StrongsCount, StrongsMatch,
 };
+use crate::count::count;
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
 use crate::reading::{read_err, Handle, Place};
@@ -524,6 +527,135 @@ fn place(v11n: &Versification, ordinal: u32) -> Place {
     }
 }
 
+/// What searching one Bible came to.
+enum One<'a> {
+    Searched(Box<Searched<'a>>),
+    Building(Progress),
+    /// The Bible lacks the testament.
+    Nothing(String),
+}
+
+/// A Bible that was searched.
+struct Searched<'a> {
+    module: &'a str,
+    h: Arc<Handle>,
+    has_strongs_data: bool,
+    /// What was looked for, as this Bible reads it. `None` when there was nothing.
+    sought: Option<Sought>,
+    stemming: Option<Stemming>,
+    /// The ordinals found, in order.
+    found: Vec<u32>,
+    /// The same, best first, when that order was asked for.
+    best: Option<Vec<u32>>,
+}
+
+impl Searched<'_> {
+    fn nothing<'a>(h: Arc<Handle>, meta: &Meta) -> Searched<'a> {
+        Searched {
+            module: "",
+            h,
+            has_strongs_data: meta.words_with_strongs > 0,
+            sought: None,
+            stemming: None,
+            found: Vec::new(),
+            best: None,
+        }
+    }
+
+    /// A verse's text, and the stretches of it that matched.
+    fn read(&self, ordinal: u32) -> Result<(VerseText, Vec<Range<usize>>)> {
+        let doc = self
+            .h
+            .module
+            .read_ordinal_doc(ordinal)
+            .map_err(|e| read_err(self.h.id(), e))?;
+        let verse = verse_text(&doc);
+        let marks = self
+            .sought
+            .as_ref()
+            .map(|s| s.marks(&verse, self.stemming.as_ref()))
+            .unwrap_or_default();
+        Ok((verse, marks))
+    }
+}
+
+/// The verses of one Bible as rows, in the order given.
+fn alone<'a>(ordinals: impl Iterator<Item = &'a u32>) -> Vec<Row> {
+    ordinals
+        .map(|&ordinal| Row {
+            at: None,
+            found: vec![Found { bible: 0, ordinal }],
+        })
+        .collect()
+}
+
+/// A number is in no verse of a Bible without Strong's data: such a Bible is named, not listed as
+/// if it had no match. When none has the data, the answer says so for them all instead.
+fn skip_without_numbers(
+    mode: SearchMode,
+    modules: &[&str],
+    bibles: &mut Vec<Searched<'_>>,
+    results: &mut SearchResults,
+) {
+    if mode != SearchMode::Strongs || modules.len() < 2 || !results.has_strongs_data {
+        return;
+    }
+    bibles.retain(|b| {
+        if !b.has_strongs_data {
+            results.skipped.push(SkippedBible {
+                module: b.module.to_owned(),
+                reason: format!("{} has no Strong's data.", b.module),
+            });
+        }
+        b.has_strongs_data
+    });
+}
+
+/// The row of one verse, with the text of each Bible that matched there.
+fn hit(bibles: &[Searched<'_>], row: &Row) -> Result<Hit> {
+    let mut texts = Vec::new();
+    for found in &row.found {
+        let Some(bible) = bibles.get(found.bible) else {
+            continue;
+        };
+        let (verse, marks) = bible.read(found.ordinal)?;
+        let own = place(bible.h.v11n(), found.ordinal);
+        texts.push(HitText {
+            module: bible.module.to_owned(),
+            place: own,
+            text: pieces(&verse, &marks),
+        });
+    }
+    let key = match row.at {
+        Some(at) => place(merge::joined(), at),
+        None => texts
+            .first()
+            .map(|t| t.place.clone())
+            .ok_or_else(|| failed("a row without a verse"))?,
+    };
+    Ok(Hit { key, texts })
+}
+
+/// For each row, the numbers on the words that matched in any of its Bibles, counted once.
+fn carried_in(bibles: &[Searched<'_>], rows: &[Row]) -> Result<HashMap<StrongsNumber, u32>> {
+    let mut carried = HashMap::new();
+    for row in rows {
+        let mut here = Vec::new();
+        for found in &row.found {
+            if let Some(bible) = bibles.get(found.bible) {
+                let (verse, marks) = bible.read(found.ordinal)?;
+                here.extend(numbers_at(&verse, &marks));
+            }
+        }
+        here.sort_by_key(std::string::ToString::to_string);
+        here.dedup();
+        for n in here {
+            *carried.entry(n).or_default() += 1;
+        }
+    }
+    Ok(carried)
+}
+
 impl Search {
     /// How a typed scope reads (`mt 5-7` is `Matthew 5-7`), or why it cannot be searched.
     pub fn read_scope(&self, library: &Library, module: &str, text: &str) -> Result<String> {
@@ -531,8 +663,12 @@ impl Search {
         Ok(passage(&h, text.trim())?.name())
     }
 
-    /// Search one Bible. Never waits for a build: a Bible without an index is queued at the head
-    /// and the answer says so, with progress. An index that cannot be read is built again.
+    /// Search the chosen Bibles, each on its own index, and join what they have verse by verse.
+    /// Never waits for a build: a Bible without an index is queued at the head and named in the
+    /// answer. An index that cannot be read is built again.
+    ///
+    /// With one Bible what cannot be searched is an error, or a note on an empty answer; with
+    /// several, that Bible is skipped with the reason, as long as another can be searched.
     pub fn search(
         &self,
         library: &Library,
@@ -540,23 +676,131 @@ impl Search {
         offset: u32,
         limit: u32,
     ) -> Result<SearchResults> {
-        let h = library.handle(&query.module)?;
-        // Read before the index is looked for, so that a bad query is refused at once.
-        Sought::read(query.mode, &query.text, None)?;
+        let mut modules: Vec<&str> = Vec::new();
+        for m in &query.modules {
+            if !modules.contains(&m.as_str()) {
+                modules.push(m);
+            }
+        }
+        // Read before an index is looked for, so that a bad query is refused at once.
+        let asked_for_something = Sought::read(query.mode, &query.text, None)?.is_some();
+        let mut results = SearchResults::empty();
+        let mut bibles = self.gather(library, query, &modules, &mut results)?;
+        if !asked_for_something {
+            return Ok(results);
+        }
+        skip_without_numbers(query.mode, &modules, &mut bibles, &mut results);
+
+        // One Bible keeps its own order, or the best match first; several are joined by verse.
+        let several = modules.len() > 1;
+        let rows = if several {
+            merge::rows(
+                bibles
+                    .iter()
+                    .enumerate()
+                    .map(|(i, b)| (i, b.h.v11n(), b.found.as_slice())),
+            )
+        } else {
+            alone(
+                bibles
+                    .iter()
+                    .flat_map(|b| b.best.as_ref().unwrap_or(&b.found)),
+            )
+        };
+        results.total = count(rows.len());
+        for row in rows.iter().skip(offset as usize).take(limit as usize) {
+            results.hits.push(hit(&bibles, row)?);
+        }
+        // Counted over the same first verses on every page, so the matches do not change with it.
+        if query.mode != SearchMode::Strongs {
+            // Not the best first: the same verses whatever the order.
+            let first = if several {
+                rows.into_iter().take(MATCH_BASIS).collect()
+            } else {
+                alone(bibles.iter().flat_map(|b| b.found.iter().take(MATCH_BASIS)))
+            };
+            results.strongs_matches = top_matches(library, carried_in(&bibles, &first)?);
+        }
+        Ok(results)
+    }
+
+    /// The verses each chosen Bible has, with what is skipped or still being built told in
+    /// `results`.
+    fn gather<'a>(
+        &self,
+        library: &Library,
+        query: &SearchQuery,
+        modules: &[&'a str],
+        results: &mut SearchResults,
+    ) -> Result<Vec<Searched<'a>>> {
+        let several = modules.len() > 1;
+        let mut bibles = Vec::new();
+        // Why nothing could be searched, when no Bible can be: an error, or a lacking testament.
+        let mut refused: Option<Error> = None;
+        let mut lacking: Option<String> = None;
+        for &module in modules {
+            let one = self.one(library, query, module);
+            // Told of every chosen Bible: one with no part to search still has its numbers.
+            results.has_strongs_data |= matches!(
+                self.finished(module),
+                Ok(Some((_, meta))) if meta.words_with_strongs > 0
+            );
+            match one {
+                Ok(One::Searched(bible)) => bibles.push(Searched { module, ..*bible }),
+                Ok(One::Building(progress)) => results.building.push(BuildingBible {
+                    module: module.to_owned(),
+                    progress,
+                }),
+                Ok(One::Nothing(why)) => {
+                    if several {
+                        results.skipped.push(SkippedBible {
+                            module: module.to_owned(),
+                            reason: why.clone(),
+                        });
+                    }
+                    lacking.get_or_insert(why);
+                }
+                Err(e)
+                    if several
+                        && matches!(e.code, ErrorCode::InvalidScope | ErrorCode::IndexFailed) =>
+                {
+                    results.skipped.push(SkippedBible {
+                        module: module.to_owned(),
+                        reason: e.message.clone(),
+                    });
+                    refused.get_or_insert(e);
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        if bibles.is_empty() {
+            if !results.building.is_empty() {
+                results.state = SearchState::Building;
+            } else if let Some(e) = refused {
+                return Err(e);
+            } else {
+                results.scope_note = lacking;
+            }
+        }
+        Ok(bibles)
+    }
+
+    /// One Bible's part of a search.
+    fn one<'a>(&self, library: &Library, query: &SearchQuery, module: &str) -> Result<One<'a>> {
+        let h = library.handle(module)?;
         let allowed = allowed(&h, &query.scope)?;
-        let Some((dir, meta)) = self.finished(&query.module)? else {
+        let building = || {
+            self.progress(module)
+                .unwrap_or(Progress { done: 0, total: 0 })
+        };
+        let Some((dir, meta)) = self.finished(module)? else {
             // Not queued again: the end of that build would ask again, and so on without end.
             // `ensure_index` tries again when the person asks for it.
-            if let Some(e) = self.failure(&query.module) {
+            if let Some(e) = self.failure(module) {
                 return Err(e);
             }
-            self.ensure_index(&query.module, true)?;
-            return Ok(SearchResults::building(self.progress(&query.module)));
-        };
-        let mut results = SearchResults {
-            state: SearchState::Ready,
-            has_strongs_data: meta.words_with_strongs > 0,
-            ..SearchResults::building(None)
+            self.ensure_index(module, true)?;
+            return Ok(One::Building(building()));
         };
         // Only a Bible whose index holds stems can match other forms.
         let stemming = meta
@@ -564,16 +808,15 @@ impl Search {
             .as_deref()
             .filter(|_| query.forms)
             .and_then(Stemming::for_language);
-        let sought = Sought::read(query.mode, &query.text, stemming.as_ref())?;
-        if let Allowed::Nothing(why) = &allowed {
-            results.scope_note = Some(why.clone());
-            return Ok(results);
+        if let Allowed::Nothing(why) = allowed {
+            return Ok(One::Nothing(why));
         }
-        let Some(sought) = sought else {
-            return Ok(results);
+        let Some(sought) = Sought::read(query.mode, &query.text, stemming.as_ref())? else {
+            return Ok(One::Searched(Box::new(Searched::nothing(h, &meta))));
         };
-        let by_relevance =
-            query.sort == SortOrder::Relevance && !matches!(sought, Sought::Strongs(_));
+        let by_relevance = query.modules.len() == 1
+            && query.sort == SortOrder::Relevance
+            && !matches!(sought, Sought::Strongs(_));
         let found = index::open(&dir).and_then(|(index, fields)| {
             let (asked, left_out) = sought.queries(fields)?;
             let mut found = matching(&index, asked.as_ref())?;
@@ -589,46 +832,25 @@ impl Search {
             }
             Ok((found, best))
         });
-        let (found, best) = match found {
+        let (mut found, mut best) = match found {
             Ok(f) => f,
             Err(e) if e.code == ErrorCode::BadQuery => return Err(e),
             Err(_) => {
-                self.rebuild(&query.module)?;
-                return Ok(SearchResults::building(self.progress(&query.module)));
+                self.rebuild(module)?;
+                return Ok(One::Building(building()));
             }
         };
-        let found: Vec<u32> = found.into_iter().filter(|&o| allowed.holds(o)).collect();
-        results.total = u32::try_from(found.len()).unwrap_or(u32::MAX);
-        let listed: Vec<u32> = match best {
-            Some(best) => best.into_iter().filter(|&o| allowed.holds(o)).collect(),
-            None => found.clone(),
-        };
-        let read = |ordinal: u32| -> Result<_> {
-            let doc = h
-                .module
-                .read_ordinal_doc(ordinal)
-                .map_err(|e| read_err(h.id(), e))?;
-            let verse = verse_text(&doc);
-            let marks = sought.marks(&verse, stemming.as_ref());
-            Ok((verse, marks))
-        };
-        for &ordinal in listed.iter().skip(offset as usize).take(limit as usize) {
-            let (verse, marks) = read(ordinal)?;
-            results.hits.push(Hit {
-                place: place(h.v11n(), ordinal),
-                text: pieces(&verse, &marks),
-            });
+        found.retain(|&o| allowed.holds(o));
+        if let Some(best) = &mut best {
+            best.retain(|&o| allowed.holds(o));
         }
-        // Counted over the same first verses on every page, so the matches do not change with it.
-        if !matches!(sought, Sought::Strongs(_)) {
-            let mut carried: HashMap<StrongsNumber, u32> = HashMap::new();
-            for &ordinal in found.iter().take(MATCH_BASIS) {
-                let (verse, marks) = read(ordinal)?;
-                count_carried(&verse, &marks, &mut carried);
-            }
-            results.strongs_matches = top_matches(library, carried);
-        }
-        Ok(results)
+        Ok(One::Searched(Box::new(Searched {
+            sought: Some(sought),
+            stemming,
+            found,
+            best,
+            ..Searched::nothing(h, &meta)
+        })))
     }
 
     /// How many verses of a Bible carry a number, and in which testament. Queues the index when
@@ -683,23 +905,16 @@ impl Search {
     }
 }
 
-/// Count, once for this verse, each number on a tagged word that a match touches.
-fn count_carried(
-    verse: &VerseText,
-    marks: &[Range<usize>],
-    carried: &mut HashMap<StrongsNumber, u32>,
-) {
-    let mut here: Vec<StrongsNumber> = verse
+/// The numbers on the tagged words that a match touches.
+fn numbers_at<'a>(
+    verse: &'a VerseText,
+    marks: &'a [Range<usize>],
+) -> impl Iterator<Item = StrongsNumber> + 'a {
+    verse
         .tagged
         .iter()
         .filter(|(r, _)| marks.iter().any(|m| m.start < r.end && r.start < m.end))
         .flat_map(|(_, numbers)| numbers.iter().map(|n| n.entry()))
-        .collect();
-    here.sort_by_key(std::string::ToString::to_string);
-    here.dedup();
-    for n in here {
-        *carried.entry(n).or_default() += 1;
-    }
 }
 
 /// The three numbers carried in the most verses, with the lexicon's words for them.

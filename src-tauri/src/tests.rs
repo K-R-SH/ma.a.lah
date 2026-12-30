@@ -164,12 +164,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "wordForms": []})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": []})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "wordForms": []}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": []}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -182,7 +182,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "wordForms": []}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": []}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");
@@ -615,7 +615,7 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
         json!({"kind": "done", "module": "ASV"})
     );
 
-    let query = json!({"module": "ASV", "mode": "phrase", "text": "God so loved", "scope": {"kind": "range", "text": "John"}});
+    let query = json!({"modules": ["ASV"], "mode": "phrase", "text": "God so loved", "scope": {"kind": "range", "text": "John"}});
     let found = invoke(
         &h,
         "search",
@@ -625,7 +625,7 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
     assert_eq!(found["state"], "ready");
     assert_eq!(found["total"], 1);
     assert_eq!(found["hasStrongsData"], true);
-    assert_eq!(found["hits"][0]["place"]["verse"], 16);
+    assert_eq!(found["hits"][0]["key"]["verse"], 16);
     assert_eq!(
         invoke(
             &h,

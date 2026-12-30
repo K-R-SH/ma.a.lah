@@ -92,6 +92,15 @@ const SCREENS = [
   // Side by side is for wide windows; on a phone the address opens the Reader (design: M4).
   { name: "Parallel", hash: "#/read/BSB/John/3?with=KJV&v=2" },
   {
+    name: "Interleaved, View menu",
+    hash: "#/read/BSB/John/3?with=KJV&view=interleaved&diff=1",
+    act: async (page) => {
+      await page.getByRole("button", { name: /^View:/ }).click();
+      await page.getByRole("menu").waitFor();
+    },
+    wide: true,
+  },
+  {
     name: "Parallel with Study marks",
     hash: "#/read/BSB/John/3?with=KJV",
     act: (page) => page.getByRole("button", { name: "Study marks" }).click(),
@@ -106,6 +115,7 @@ const SCREENS = [
   { name: "Search, nothing typed", hash: "#/search" },
   { name: "Search, results", hash: "#/search?q=born+again&mode=phrase" },
   { name: "Search, a number", hash: "#/search?q=G509&mode=strongs" },
+  { name: "Search, several Bibles", hash: "#/search?q=born&in=BSB,KJV" },
   { name: "Search, nothing found", hash: "#/search?q=zebra" },
   { name: "Search, pages", hash: "#/search?q=light&page=3", wait: ".ml-pages" },
   { name: "Search, a reference", hash: "#/search?q=John+3%3A3", wait: "text=Go to John 3:3" },

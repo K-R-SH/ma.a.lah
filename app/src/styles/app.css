@@ -350,6 +350,30 @@ a.ml-btn--primary:hover {
   opacity: 0.45;
 }
 
+/* The differences view. The line sits lower and is heavier than the one of Study marks, so a
+   word can have both. */
+.ml-differs {
+  color: var(--ink);
+  text-decoration: underline solid var(--accent) 2.5px;
+  text-underline-offset: 7px;
+  text-decoration-skip-ink: none;
+}
+.ml-reworded {
+  text-decoration: underline dotted var(--ink-muted) 2px;
+  text-underline-offset: 7px;
+  text-decoration-skip-ink: none;
+}
+.ml-removed {
+  color: var(--ink-muted);
+  text-decoration: line-through 1px;
+}
+.ml-menu__item[data-highlighted] {
+  background: var(--brand-tint);
+}
+.ml-menu__item[data-dimmed] > span:first-child {
+  opacity: 0.65;
+}
+
 /* A module's row holds chips and up to two buttons: on a phone they go under its name. */
 @media (max-width: 639.98px) {
   .module-row {
