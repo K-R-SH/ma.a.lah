@@ -64,7 +64,14 @@ function marks(v: FakeVerse, query: SearchQuery): number[] {
   }
   if (query.mode === "words") {
     const clauses = readSyntax(query.text);
-    const at = (item: FakeItem) => folded.flatMap((_, i) => (starts(folded, item, i) ? [i] : []));
+    // A rough stemmer, for single plain words.
+    const root = (w: string) => w.replace(/(eth|ing|ed|es|s|d|e)$/u, "");
+    const at = (item: FakeItem) =>
+      folded.flatMap((w, i) => {
+        const [only = "", ...more] = item;
+        const form = query.forms && more.length === 0 && !only.includes("*");
+        return (form ? root(w) === root(only) : starts(folded, item, i)) ? [i] : [];
+      });
     const met = clauses.every((c) => c.any.some((item) => at(item).length > 0) !== c.excluded);
     if (!met) return [];
     const marked = clauses

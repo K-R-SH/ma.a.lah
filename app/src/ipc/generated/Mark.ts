@@ -3,4 +3,4 @@
 /**
  * How a piece of text is set apart.
  */
-export type Mark = "jesus" | "italic" | "bold" | "small_caps" | "divine_name" | "added" | "sup" | "sub";
+export type Mark = "jesus" | "italic" | "bold" | "small_caps" | "divine_name" | "added" | "sup" | "sub" | "differs" | "reworded";

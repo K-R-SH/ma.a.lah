@@ -12,4 +12,12 @@ textSize: number, redLetters: boolean, verseNumbers: boolean,
 /**
  * A 2px line below each word that has Strong's data. Off means clean text.
  */
-studyMarks: boolean, };
+studyMarks: boolean, 
+/**
+ * Lines of the interleaved view name their version and full reference.
+ */
+versionReference: boolean, 
+/**
+ * The Bibles whose search also matches other forms of a word.
+ */
+wordForms: Array<string>, };

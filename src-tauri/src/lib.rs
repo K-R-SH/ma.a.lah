@@ -162,8 +162,12 @@ async fn get_parallel(
     modules: Vec<String>,
     book: String,
     chapter: u32,
+    differences: Option<bool>,
 ) -> Result<ParallelChapter, Error> {
-    state.core.library.parallel(&modules, &book, chapter)
+    state
+        .core
+        .library
+        .parallel(&modules, &book, chapter, differences.unwrap_or(false))
 }
 
 /// Turn what the user typed (`Jn 3:16`) into a place of this version.

@@ -10,6 +10,7 @@
 
 pub mod bundled;
 mod cleanup;
+mod compare;
 mod count;
 pub mod error;
 pub mod import;
@@ -33,7 +34,7 @@ pub use library::{
 };
 pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
-pub use reading_state::{ReadingState, ReadingStore};
+pub use reading_state::{ReadingState, ReadingStore, ReadingView};
 pub use repository::{
     Catalog, CatalogEntry, CatalogState, DownloadProgress, Fetch, HttpFetch, Repositories,
     Repository, RepositoryList,
@@ -98,9 +99,14 @@ impl StepCore {
         let repositories = Arc::new(Repositories::open(&dirs.config, &dirs.data, fetch)?);
         let follow = search.clone();
         let origins = repositories.clone();
+        let kept = settings.clone();
         library.on_change(move |change| match change {
             Change::Removing(module) => follow.cancel(module),
-            Change::Removed(module) => origins.forget_origin(module),
+            Change::Removed(module) => {
+                origins.forget_origin(module);
+                // a settings file that cannot be written is reported where settings are saved
+                drop(kept.forget_word_forms(module));
+            }
             // a library that cannot be read is reported where it is read
             Change::Done => drop(follow.sync()),
         });

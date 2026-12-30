@@ -163,12 +163,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "versionReference": false, "wordForms": []})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "versionReference": false, "wordForms": []}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -181,7 +181,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "versionReference": false, "wordForms": []}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");
@@ -442,6 +442,15 @@ fn versions_side_by_side_come_as_rows_of_cells() {
     // The Hebrew verse 1 holds the English title and verse 1, so it spans two rows.
     assert_eq!(p["rows"][0]["cells"][1]["span"], 2);
     assert_eq!(p["rows"][1]["cells"][1]["kind"], "covered");
+    assert_eq!(p["rows"][1]["cells"][0]["reference"], "Psalms 23:1");
+    // Differences are asked for with one more argument; another language is left alone.
+    let marked = invoke(
+        &h,
+        "get_parallel",
+        json!({"modules": ["ASV", "OSHB"], "book": "Ps", "chapter": 23, "differences": true}),
+    )
+    .unwrap();
+    assert_eq!(marked["rows"], p["rows"]);
     let err = invoke(
         &h,
         "get_parallel",

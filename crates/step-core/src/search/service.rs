@@ -126,7 +126,8 @@ impl Shared {
                 }
             }
         };
-        let built = index::build(&opened, &target, &digest, cancel, &mut report)
+        let language = info.conf.get("Lang").unwrap_or("en");
+        let built = index::build(&opened, &target, &digest, language, cancel, &mut report)
             .map_err(|e| index::failed(e.message.trim_end_matches('.')))?;
         if let Built::Done = built {
             keep_only(&self.indexes.join(module), &target);
