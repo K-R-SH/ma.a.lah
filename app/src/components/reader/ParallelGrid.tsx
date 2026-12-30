@@ -4,13 +4,20 @@ import { Icon } from "@/components/ds/Icon";
 import { InfoPopover } from "@/components/ds/InfoPopover";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import type { Highlight } from "@/components/reader/highlight";
-import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
+import {
+  CellBody,
+  isMarked,
+  NotCompared,
+  paneNote,
+  ScriptureBox,
+} from "@/components/reader/ParallelCell";
 import type { Marks } from "@/components/reader/verses";
 import { type PickedWord, useWordKeys, type VerseRef } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
 import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
-import type { ParallelChapter } from "@/ipc/types";
+import type { ParallelChapter, Settings } from "@/ipc/types";
+import { canCompare, sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
 const NO_MARKS: Marks = new Map();
@@ -68,6 +75,7 @@ export function ParallelGrid({
   data,
   count,
   settings,
+  differences = false,
   marked,
   faded,
   onPane,
@@ -79,7 +87,9 @@ export function ParallelGrid({
   marks?: Marks;
   data: ParallelChapter;
   count: number;
-  settings: ViewOptions["settings"];
+  settings: ViewOptions["settings"] & Pick<Settings, "differencesHideStudy">;
+  /** The marks of the differences view are on. */
+  differences?: boolean;
   marked: { from: number; to: number } | null;
   faded: boolean;
   onPane: (index: number) => void;
@@ -195,6 +205,9 @@ export function ParallelGrid({
             <span className="truncate text-muted" style={{ fontSize: 13 }}>
               {pane.description}
             </span>
+            {differences && !sameLanguage(panes[0]?.language ?? "", pane.language) ? (
+              <NotCompared />
+            ) : null}
             {p === count - 1 ? (
               <span className="ml-auto flex shrink-0 items-center">
                 <Button
@@ -223,6 +236,7 @@ export function ParallelGrid({
       >
         <ScriptureBox
           settings={settings}
+          plain={differences && settings.differencesHideStudy && canCompare(data.panes)}
           className="grid"
           style={{ gridTemplateColumns: template }}
         >

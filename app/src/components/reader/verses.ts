@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import { useApi } from "@/ipc/context";
-import type { Block, Inline, VerseMarks } from "@/ipc/types";
+import type { Block, Cell, Inline, VerseMarks } from "@/ipc/types";
 
 /** A chapter as its version numbers it. */
 export interface ChapterRef {
@@ -73,6 +73,14 @@ export function titleInVerse(blocks: readonly Block[], i: number): boolean {
   if (block?.type !== "heading" || !block.canonical) return false;
   const next = blocks.slice(i + 1).find((b) => b.type !== "heading");
   return !next || !startsWithVerse(next);
+}
+
+export type TextCell = Extract<Cell, { kind: "text" }>;
+
+/** The marks for the text of one Parallel cell, whose verses can reach into a second chapter. */
+export function versesOfCell(marks: Marks, module: string, cell: TextCell) {
+  const chapters = new Map(cell.verses.map((v, i) => [v, cell.chapters[i] ?? 0]));
+  return versesOf(marks, module, cell.book, (v) => chapters.get(v) ?? 0);
 }
 
 /** The text of one verse as plain words, to quote it: without notes and section headings. */

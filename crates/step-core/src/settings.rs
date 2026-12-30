@@ -46,6 +46,8 @@ pub struct Settings {
     pub hebrew_lexicon: String,
     /// Lines of the interleaved view name their version and full reference.
     pub version_reference: bool,
+    /// While differences are shown, leave out the lines of Study marks.
+    pub differences_hide_study: bool,
     /// The Bibles whose search also matches other forms of a word.
     pub word_forms: Vec<String>,
 }
@@ -61,6 +63,7 @@ impl Default for Settings {
             greek_lexicon: STEP_LEXICON.to_owned(),
             hebrew_lexicon: STEP_LEXICON.to_owned(),
             version_reference: false,
+            differences_hide_study: true,
             word_forms: Vec::new(),
         }
     }
@@ -145,6 +148,7 @@ impl Stored {
                 greek_lexicon: text("greekLexicon", d.greek_lexicon),
                 hebrew_lexicon: text("hebrewLexicon", d.hebrew_lexicon),
                 version_reference: flag("versionReference", d.version_reference),
+                differences_hide_study: flag("differencesHideStudy", d.differences_hide_study),
                 word_forms: ids("wordForms"),
             },
             removed_bundled: ids("removedBundled"),

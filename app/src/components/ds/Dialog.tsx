@@ -12,6 +12,7 @@ export function Dialog({
   sheet,
   returnTo,
   focusRef,
+  bottom,
 }: {
   /** What takes the focus on opening, instead of the dialog itself. */
   focusRef?: RefObject<HTMLElement | null>;
@@ -25,6 +26,8 @@ export function Dialog({
   wide?: boolean;
   /** Fill the window, as a phone does: the body is a column that the content divides itself. */
   sheet?: boolean;
+  /** Rise from the foot of the window, over the page: a phone's short list to choose from. */
+  bottom?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Taken while rendering: a field with autoFocus has taken the focus by the time effects run.
@@ -48,7 +51,7 @@ export function Dialog({
       finalFocusEl={() => returnTo ?? opener.current}
     >
       <ArkDialog.Positioner
-        className="ml-overlay"
+        className={bottom ? "ml-overlay ml-overlay--sheet" : "ml-overlay"}
         // Inline: the design system's own rule for the overlay would win over utility classes.
         // The pointer is off for the page behind a modal dialog, and must stay on here.
         style={{
@@ -61,7 +64,7 @@ export function Dialog({
         }}
       >
         <ArkDialog.Content
-          className="ml-dialog"
+          className={bottom ? "ml-sheet" : "ml-dialog"}
           style={
             sheet
               ? { width: "100%", maxHeight: "none", borderRadius: 0, border: 0 }
@@ -71,6 +74,7 @@ export function Dialog({
           }
           ref={ref}
         >
+          {bottom ? <span aria-hidden="true" className="ml-sheet__grab" /> : null}
           <div
             className="ml-dialog__head"
             style={

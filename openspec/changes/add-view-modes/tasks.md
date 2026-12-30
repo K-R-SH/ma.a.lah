@@ -14,11 +14,12 @@ Two PRs, the second after the first has merged. No code is written before the pl
 - [x] 1.5 Measure Psalm 119 in six versions with differences on; put the time in the PR
 
 ## 2. Views (PR B)
-- [ ] 2.1 View menu, address parameters and the remembered choice
-- [ ] 2.2 Interleaved view, version chips and Add version outside the column grid
-- [ ] 2.2a Verse numbers of interleaved groups open `VerseMenu`, when it is merged
-- [ ] 2.3 Show differences in columns and interleaved, with its dimmed state and the other-language note
-- [ ] 2.4 Version reference in Settings and on the interleaved lines
-- [ ] 2.5 Tests: word study, `?v=`, right-to-left beside left-to-right, a missing book, keyboard and axe checks
-- [ ] 2.6 Screenshots at 1360 px and 700 px, light and dark, compared with the mockup; check the underline against Study marks
-- [ ] 2.7 Update the screens, milestones and inventory pages; add the boards
+- [x] 2.1 View menu, address parameters and the remembered choice
+- [x] 2.2 Interleaved view, version chips and Add version outside the column grid
+- [x] 2.2a Verse numbers of interleaved groups open `VerseMenu`, when it is merged
+- [x] 2.3 Show differences in columns and interleaved, with its dimmed state and the other-language note
+- [x] 2.4 Version reference in Settings and on the interleaved lines
+- [x] 2.5 Tests: word study, `?v=`, right-to-left beside left-to-right, a missing book, keyboard and axe checks
+- [x] 2.6 Screenshots at 1360 px and 700 px, light and dark, compared with the mockup; check the underline against Study marks
+- [x] 2.7 Update the screens, milestones and inventory pages
+- [ ] 2.7a Add the boards

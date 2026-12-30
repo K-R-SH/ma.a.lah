@@ -1,7 +1,7 @@
 import { type CSSProperties, memo, type ReactNode } from "react";
 import { Scripture } from "@/components/ds/Scripture";
 import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
-import { type Marks, versesOf } from "@/components/reader/verses";
+import { type Marks, versesOfCell } from "@/components/reader/verses";
 import type { WordStudy } from "@/components/reader/words";
 import type { Cell, ParallelPane, ParallelRow } from "@/ipc/types";
 
@@ -42,7 +42,6 @@ export const CellBody = memo(function CellBody({
   marks,
 }: CellBodyProps) {
   if (cell?.kind !== "text") return null;
-  const chapters = new Map(cell.verses.map((v, i) => [v, cell.chapters[i] ?? 0]));
   return (
     // The row has its own padding, so the last block does not add a gap of its own.
     <div
@@ -58,7 +57,7 @@ export const CellBody = memo(function CellBody({
           marked: null,
           direction: pane.direction,
           idPrefix: prefix,
-          verses: versesOf(marks, pane.module, cell.book, (v) => chapters.get(v) ?? 0),
+          verses: versesOfCell(marks, pane.module, cell),
           ...(study ? { study } : {}),
         }}
       />
@@ -88,8 +87,11 @@ export function ScriptureBox({
   settings,
   className,
   style,
+  plain = false,
   children,
 }: {
+  /** Leave out the lines of Study marks; the words still open the word study. */
+  plain?: boolean;
   settings: ViewOptions["settings"];
   className?: string;
   style?: CSSProperties;
@@ -97,7 +99,7 @@ export function ScriptureBox({
 }) {
   return (
     <Scripture
-      study={settings.studyMarks}
+      study={settings.studyMarks && !plain}
       className={`[&_span.ml-sw:not([role=button])]:pointer-events-none [&_span.ml-sw:not([role=button])]:cursor-default ${className ?? ""}`}
       style={{
         fontSize: settings.textSize,
@@ -108,5 +110,14 @@ export function ScriptureBox({
     >
       {children}
     </Scripture>
+  );
+}
+
+/** Beside the name of a version whose differences are not marked. */
+export function NotCompared() {
+  return (
+    <span className="shrink-0 text-muted" style={{ fontSize: 13 }}>
+      Not compared: other language
+    </span>
   );
 }

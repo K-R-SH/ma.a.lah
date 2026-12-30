@@ -122,3 +122,22 @@ it("highlights and quotes the part of a verse that is a canonical title (ASV Hab
   await screen.findByLabelText("Your note");
   expect(container.ownerDocument.querySelector(".ml-quote")?.textContent).toMatch(/Chief Musician/);
 });
+
+it("opens the menu from the number of an interleaved verse, and marks each line", async () => {
+  mockWindow({ phone: false, reducedMotion: false });
+  localStorage.clear();
+  const api = createFakeApi();
+  const { container } = renderApp(api, "/read/BSB/John/3?with=KJV&view=interleaved");
+  await opened();
+  const user = userEvent.setup();
+  const number = await firstVerse(2);
+  expect(number.closest("h2")).not.toBeNull();
+  await user.click(number);
+  await user.click(await screen.findByRole("menuitemradio", { name: "Highlight green" }));
+  // Every version that shows the verse takes the colour, and the item is the first version's.
+  await waitFor(() =>
+    expect(screen.getAllByRole("img", { name: "Highlighted green" })).toHaveLength(2),
+  );
+  expect(container.querySelectorAll(".ml-hl--green").length).toBeGreaterThan(1);
+  expect((await api.listItems({ query: "" }))[0]?.module).toBe("BSB");
+});

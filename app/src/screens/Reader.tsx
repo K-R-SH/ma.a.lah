@@ -18,8 +18,8 @@ import { useBooks, useChapter, useModules, useReadingState, useSettings } from "
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
-import type { Place } from "@/ipc/types";
-import { parseVerseParam, parseWithParam, readPath } from "@/lib/place";
+import type { Chapter, Place } from "@/ipc/types";
+import { PLAIN_LOOK, parseVerseParam, parseWithParam, readPath } from "@/lib/place";
 import { Parallel } from "@/screens/Parallel";
 
 /** No other versions beside the one being read. */
@@ -62,8 +62,13 @@ function RestorePlace() {
     );
   // Parallel comes back as it was left, when there are still two versions to show.
   const also = state.data.parallel && !phone ? others : [];
+  const look = { view: state.data.view, differences: state.data.differences };
   return (
-    <Navigate replace state={{ resume: true }} to={readPath(module, state.data.place, also)} />
+    <Navigate
+      replace
+      state={{ resume: true }}
+      to={readPath(module, state.data.place, also, look)}
+    />
   );
 }
 
@@ -99,6 +104,32 @@ export function Reader() {
   );
 }
 
+/** The reader's own marks on the chapter on show. */
+function useChapterVerses(
+  module: string,
+  book: string,
+  chapter: number,
+  data: Chapter | undefined,
+) {
+  const chapters = useMemo(() => [{ module, book, chapter }], [module, book, chapter]);
+  return useVerseStudy(chapters, (at) =>
+    // A word kept in the panel from another passage has no text here to quote.
+    at.book === data?.book && at.chapter === data.chapter ? verseText(data.blocks, at.verse) : "",
+  );
+}
+
+/** The other versions Parallel opens with: those last shown beside this one, or else another Bible, and how. */
+function useParallelStart(module: string) {
+  const reading = useReadingState().data;
+  const bibles = useModules().data?.filter((m) => m.kind === "bible") ?? [];
+  // Parallel starts with the versions last shown beside this one, or else the first other Bible.
+  const partners = (reading?.modules ?? []).filter((m) => m !== module).slice(0, 5);
+  const firstOther = bibles.find((m) => m.id !== module && !m.needsKey)?.id;
+  const start = partners.length > 0 ? partners : firstOther ? [firstOther] : [];
+  const look = reading ? { view: reading.view, differences: reading.differences } : PLAIN_LOOK;
+  return { start, look };
+}
+
 function ChapterScreen({
   module,
   book,
@@ -125,12 +156,7 @@ function ChapterScreen({
   const data = chapter.data;
   const books = useBooks(module);
   const [dialog, setDialog] = useState<"go" | "version" | null>(null);
-  const reading = useReadingState().data;
-  const bibles = useModules().data?.filter((m) => m.kind === "bible") ?? [];
-  // Parallel starts with the versions last shown beside this one, or else the first other Bible.
-  const partners = (reading?.modules ?? []).filter((m) => m !== module).slice(0, 5);
-  const firstOther = bibles.find((m) => m.id !== module && !m.needsKey)?.id;
-  const start = partners.length > 0 ? partners : firstOther ? [firstOther] : [];
+  const { start, look } = useParallelStart(module);
 
   const go = useMemo(
     () =>
@@ -143,11 +169,7 @@ function ChapterScreen({
   const opened = !!data && !data.empty;
   useRememberPlace(module, place, opened, NO_ALSO, phone);
   const { top, faded } = useShowVerse(!!data, range, `${module}/${book}/${chapterNo}`);
-  const chapters = useMemo(() => [{ module, book, chapter: chapterNo }], [module, book, chapterNo]);
-  const verses = useVerseStudy(chapters, (at) =>
-    // A word kept in the panel from another passage has no text here to quote.
-    at.book === data?.book && at.chapter === data.chapter ? verseText(data.blocks, at.verse) : "",
-  );
+  const verses = useChapterVerses(module, book, chapterNo, data);
   useTurnPages(data, dialog === null && !verses.busy, go);
   const nameOf = (osis: string) =>
     books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
@@ -166,6 +188,16 @@ function ChapterScreen({
           go={go}
           onGoTo={() => setDialog("go")}
           onVersion={() => setDialog("version")}
+          view={
+            phone
+              ? undefined
+              : {
+                  value: PLAIN_LOOK,
+                  noInterleaved: "Needs another version",
+                  noDifferences: "Needs another version",
+                  onChange: () => {},
+                }
+          }
           noWordData={
             data && !data.empty && !hasWordData(data.blocks)
               ? noWordDataMessage([module])
@@ -174,7 +206,7 @@ function ChapterScreen({
           layout={{
             parallel: false,
             unavailable: start.length === 0 ? "Install another Bible to compare" : null,
-            onChange: (parallel) => parallel && navigate(readPath(module, place, start)),
+            onChange: (parallel) => parallel && navigate(readPath(module, place, start, look)),
           }}
         />
         <div

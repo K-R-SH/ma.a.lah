@@ -460,6 +460,30 @@ button.ml-vn--menu[aria-expanded="true"] {
   outline-offset: 2px;
 }
 
+/* The differences view. The line sits lower and is heavier than the one of Study marks, so a
+   word can have both. */
+.ml-differs {
+  color: var(--ink);
+  text-decoration: underline solid var(--accent) 2.5px;
+  text-underline-offset: 7px;
+  text-decoration-skip-ink: none;
+}
+.ml-reworded {
+  text-decoration: underline dotted var(--ink-muted) 2px;
+  text-underline-offset: 7px;
+  text-decoration-skip-ink: none;
+}
+.ml-removed {
+  color: var(--ink-muted);
+  text-decoration: line-through 1px;
+}
+.ml-menu__item[data-highlighted] {
+  background: var(--brand-tint);
+}
+.ml-menu__item[data-dimmed] > span:first-child {
+  opacity: 0.65;
+}
+
 /* A module's row holds chips and up to two buttons: on a phone they go under its name. */
 @media (max-width: 639.98px) {
   .module-row {
@@ -474,4 +498,21 @@ button.ml-vn--menu[aria-expanded="true"] {
   .module-row .row-actions {
     flex-wrap: wrap;
   }
+}
+
+/* The number over an interleaved group, which opens the verse menu. It reads as its heading. */
+button.ml-group-number {
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: 2px;
+  color: var(--brand);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+button.ml-group-number[aria-expanded="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
 }

@@ -17,9 +17,9 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 3.3 Measure index size and build time on the full BSB
 
 ## 4. Several Bibles
-- [ ] 4.1 `modules` in the query, merge by KJVA verse, skipped and building notes; tests with KJV-numbered and MT-numbered fixtures
-- [ ] 4.2 Board for the chooser and a multi-text row, approved
-- [ ] 4.3 Screen, address, fake back end, measure a common word over many Bibles
+- [x] 4.1 `modules` in the query, merge by KJVA verse, skipped and building notes; tests with KJV-numbered and MT-numbered fixtures
+- [x] 4.2 Board for the chooser and a multi-text row, approved
+- [x] 4.3 Screen, address, fake back end, measure a common word over many Bibles
 
 ## 5. Subject search, core
 - [ ] 5.1 `tools/subjects/build.py`, data file, third-party notice

@@ -4,6 +4,7 @@ import type { Scope, SearchMode, SortOrder } from "@/ipc/types";
 export interface SearchAddress {
   q?: string;
   mode?: SearchMode;
+  /** The Bibles searched, with commas between: `KJV,WEB`. */
   in?: string;
   /** `ot`, `nt`, or a range such as `Mt 5-7`; left out for the whole Bible. */
   scope?: string;
