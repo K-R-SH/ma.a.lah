@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
@@ -23,12 +23,17 @@ import { readPath } from "@/lib/place";
 const FIRST_ENTRIES = 4;
 const FIRST_HEADINGS = 10;
 
-/** Which subheading is open, and on which page of its verses. Kept in the address. */
+/**
+ * Which subheading is open, on which page of its verses, and which lists are shown in full. All
+ * of it is kept in the address, so that Back from the Reader finds it.
+ */
 export interface Opened {
   id: number | null;
   page: number;
   onOpen: (id: number | null) => void;
   onPage: (page: number) => void;
+  all: ReadonlySet<string>;
+  onAll: (list: string) => void;
 }
 
 type Naming = (module: string, place: Place) => string;
@@ -101,7 +106,7 @@ export function Subjects({
         />
       ) : null}
       {found.headings.map((bible) => (
-        <Headings key={bible.module} bible={bible} name={name} />
+        <Headings key={bible.module} bible={bible} name={name} opened={opened} />
       ))}
     </>
   );
@@ -124,9 +129,8 @@ function Topic({
   onSee: (text: string) => void;
   compact: boolean;
 }) {
-  const [asked, setAsked] = useState(false);
-  // An open subheading further down is not hidden again on the way back to the screen.
-  const all = asked || topic.entries.slice(FIRST_ENTRIES).some((e) => e.id === opened.id);
+  const list = `t${topic.entries[0]?.id}`;
+  const all = opened.all.has(list);
   const entries = all ? topic.entries : topic.entries.slice(0, FIRST_ENTRIES);
   return (
     <Card flush>
@@ -147,7 +151,7 @@ function Topic({
       ))}
       {entries.length < topic.entries.length ? (
         <div className="px-2 py-1">
-          <Button variant="ghost" onClick={() => setAsked(true)}>
+          <Button variant="ghost" onClick={() => opened.onAll(list)}>
             Show all {topic.entries.length} subheadings
           </Button>
         </div>
@@ -249,6 +253,13 @@ function Verses({
   name: Naming;
   compact: boolean;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  /** The new page starts at its top, and the focus does not stay on a button that may be off. */
+  const turn = (to: number) => {
+    opened.onPage(to);
+    list.current?.focus({ preventScroll: true });
+    list.current?.scrollIntoView?.({ block: "start" });
+  };
   const verses = useSubjectVerses(
     bibles.map((b) => b.id),
     id,
@@ -259,7 +270,7 @@ function Verses({
   if (!verses.data) return <Note>Opening…</Note>;
   return (
     <div className="border-b border-[var(--hairline)]">
-      <ul className="m-0 list-none p-0" aria-label="Verses">
+      <ul className="m-0 list-none p-0" aria-label="Verses" tabIndex={-1} ref={list}>
         {verses.data.hits.map((hit) => {
           const [first] = hit.texts;
           if (!first) return null;
@@ -303,7 +314,7 @@ function Verses({
             count={verses.data.total}
             pageSize={PAGE}
             page={opened.page}
-            onChange={opened.onPage}
+            onChange={turn}
             compact={compact}
           />
         </div>
@@ -321,8 +332,8 @@ function Note({ children, alert }: { children: ReactNode; alert?: boolean }) {
 }
 
 /** The headings of one Bible that hold the words, each at its verse. */
-function Headings({ bible, name }: { bible: BibleHeadings; name: Naming }) {
-  const [all, setAll] = useState(false);
+function Headings({ bible, name, opened }: { bible: BibleHeadings; name: Naming; opened: Opened }) {
+  const all = opened.all.has(`h${bible.module}`);
   const shown = all ? bible.headings : bible.headings.slice(0, FIRST_HEADINGS);
   return (
     <section className="mt-5">
@@ -347,7 +358,7 @@ function Headings({ bible, name }: { bible: BibleHeadings; name: Naming }) {
         ))}
       </ul>
       {shown.length < bible.headings.length ? (
-        <Button variant="ghost" onClick={() => setAll(true)}>
+        <Button variant="ghost" onClick={() => opened.onAll(`h${bible.module}`)}>
           Show all {bible.headings.length} headings
         </Button>
       ) : null}

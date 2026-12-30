@@ -68,7 +68,7 @@ Russian Bibles. A group the chosen Bibles have no text in is disabled.
 
 As built (core): the data is 22,271 subheadings of 4,672 topics (0.6 MB). `search_subjects(modules, text, scope)` gives `{ topics, headings, building, skipped, scopeNote }`; topics need no index, so they are told while the headings are still being built. `get_subject_verses(modules, id, scope, offset, limit)` gives the rows of a search with nothing marked, and `id` holds for one version of the app. A subheading's count is its verses in KJV numbering that any chosen Bible has in the scope; one that only says what to see also is kept. The lists of parallel passages that some Bibles put under a heading are not headings. On the full BSB (release build) the index takes 3.6 MB and 2.2 s; the first subject search takes about 0.13 s, and `of`, the commonest word (3,200 topics), about 0.06 s after it.
 
-As built (screen): the board `Subject` (accepted 2026-12-27) with verse counts in place of "passages". Added without a board: pages of 25 topics and of 25 verses, "See also" links (they search for the topic named), "Show all headings" after ten, and the empty, error and indexing states. The open subheading and both page numbers are in the address.
+As built (screen): the board `Subject` (accepted 2026-12-27) with verse counts in place of "passages". Added without a board: pages of 25 topics and of 25 verses, "See also" links (they search for the topic named), "Show all headings" after ten, and the empty, error and indexing states. The open subheading, both page numbers and the lists shown in full are in the address.
 
 ## Search suggestions
 

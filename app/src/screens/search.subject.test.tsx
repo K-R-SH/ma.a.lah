@@ -85,6 +85,32 @@ describe("Search: subjects", () => {
     await waitFor(async () => expect(await verseLinks()).toHaveLength(5));
   });
 
+  it("keeps what was shown in full on the way back from the Reader", async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    renderApp(api, "/search?q=light&mode=subject&in=KJV", <Back />);
+    await user.click(await screen.findByRole("button", { name: "Show all 5 subheadings" }));
+    await user.click(await screen.findByRole("link", { name: "Genesis 1:1" }));
+    await screen.findByRole("heading", { name: "Genesis 1" });
+    await user.click(screen.getByRole("button", { name: "History back" }));
+    expect(await screen.findByRole("button", { name: /Given to servants/ })).toBeInTheDocument();
+  });
+
+  it("goes to the top of the verses when their page is turned, and keeps the focus", async () => {
+    const user = userEvent.setup();
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    open("?q=light&mode=subject&in=KJV");
+    await user.click(await screen.findByRole("button", { name: /Walking in/ }));
+    await verseLinks();
+    const pages = screen.getByRole("navigation", { name: "Pages of verses" });
+    // The last page, where the button just pressed cannot be pressed again.
+    await user.click(within(pages).getByRole("button", { name: /next/i }));
+    expect(screen.getByRole("list", { name: "Verses" })).toHaveFocus();
+    expect(scrolled).toHaveBeenCalledWith({ block: "start" });
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
   it("pages many topics", async () => {
     const user = userEvent.setup();
     open("?q=lamp&mode=subject&in=KJV");

@@ -161,6 +161,8 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
       next.set("page", String(to));
       return next;
     }, how);
+  // The lists of a subject search that are shown in full.
+  const all = params.get("all")?.split(",") ?? [];
   // Opening is no step for Back, but it is in the address, so Back from the Reader finds it.
   const opened: Opened = {
     id: openEntry,
@@ -181,6 +183,16 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
         (now) => {
           const next = new URLSearchParams(now);
           next.set("vpage", String(to));
+          return next;
+        },
+        { replace: true },
+      ),
+    all: new Set(all),
+    onAll: (list) =>
+      setParams(
+        (now) => {
+          const next = new URLSearchParams(now);
+          next.set("all", [...all, list].join(","));
           return next;
         },
         { replace: true },
