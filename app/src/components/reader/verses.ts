@@ -55,7 +55,27 @@ export function versesOf(
   };
 }
 
-/** The text of one verse as plain words, to quote it: no notes and no headings. */
+const startsWithVerse = (block: Block): boolean =>
+  (block.type === "paragraph"
+    ? block.children[0]
+    : block.type === "lines"
+      ? block.lines[0]?.children[0]
+      : undefined
+  )?.type === "verse";
+
+/**
+ * Whether a heading is part of the verse before it: a title that is Bible text ("For the Chief
+ * Musician", at the end of Habakkuk 3:19). One right before a verse number leads that verse in,
+ * and is left alone.
+ */
+export function titleInVerse(blocks: readonly Block[], i: number): boolean {
+  const block = blocks[i];
+  if (block?.type !== "heading" || !block.canonical) return false;
+  const next = blocks.slice(i + 1).find((b) => b.type !== "heading");
+  return !next || !startsWithVerse(next);
+}
+
+/** The text of one verse as plain words, to quote it: without notes and section headings. */
 export function verseText(blocks: readonly Block[], verse: number): string {
   let at = 0;
   let text = "";
@@ -70,8 +90,9 @@ export function verseText(blocks: readonly Block[], verse: number): string {
       else if (node.type === "word" || node.type === "reference") walk(node.children);
     }
   };
-  for (const block of blocks) {
-    if (block.type === "paragraph") walk(block.children);
+  for (const [i, block] of blocks.entries()) {
+    if (titleInVerse(blocks, i) && block.type === "heading") walk(block.children);
+    else if (block.type === "paragraph") walk(block.children);
     else if (block.type === "lines") for (const line of block.lines) walk(line.children);
     text += " ";
   }

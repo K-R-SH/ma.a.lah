@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
 import { Dialog } from "@/components/ds/Dialog";
@@ -60,6 +60,7 @@ function Editor({
   const [text, setText] = useState(stored?.text ?? "");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
   const changed = text !== (stored?.text ?? "");
   const leave = () => (changed ? setAsking(true) : onClose());
   const run = async (action: () => Promise<boolean>) => {
@@ -69,7 +70,7 @@ function Editor({
   };
   return (
     <>
-      <Dialog title={title} onClose={leave} sheet={phone} returnTo={returnTo}>
+      <Dialog title={title} onClose={leave} sheet={phone} returnTo={returnTo} focusRef={field}>
         <div className={phone ? "flex flex-col gap-2 overflow-y-auto p-4" : "flex flex-col gap-2"}>
           {quote ? <p className="ml-quote">{quote}</p> : null}
           <label className="label" htmlFor="note-text">
@@ -77,10 +78,10 @@ function Editor({
           </label>
           <textarea
             id="note-text"
+            ref={field}
             className="ml-note"
             rows={8}
             value={text}
-            autoFocus
             onChange={(e) => setText(e.target.value)}
           />
           <div className="mt-2 flex flex-wrap gap-2">

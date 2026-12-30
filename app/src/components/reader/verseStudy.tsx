@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { toaster } from "@/components/ds/Toaster";
 import { NoteDialog } from "@/components/reader/NoteDialog";
 import { VerseMenu, type VerseMenuItem } from "@/components/reader/VerseMenu";
@@ -34,22 +34,10 @@ const newItem = (at: VerseRef, kind: ItemKind): Item => ({
   updated: 0,
 });
 
-/**
- * The reader's own marks on the chapters on show: what is drawn, the menu of a verse number and
- * the note being written. `quote` gives the words of a verse on the page.
- */
-export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: VerseRef) => string) {
+/** Save and delete the user's marks: the marks are read again, and a delete can be undone. */
+function useMarkChanges() {
   const api = useApi();
   const client = useQueryClient();
-  const marks = useMarks(chapters);
-  const [menu, setMenu] = useState<{ at: VerseRef; anchor: HTMLElement } | null>(null);
-  const [note, setNote] = useState<{
-    at: VerseRef;
-    id: string | null;
-    returnTo: HTMLElement;
-  } | null>(null);
-  const onVerse = useCallback((at: VerseRef, anchor: HTMLElement) => setMenu({ at, anchor }), []);
-
   /** Change something, then read the marks again. A failure is said, not thrown. */
   const change = async (action: () => Promise<unknown>): Promise<boolean> => {
     try {
@@ -70,6 +58,68 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         action: { label: "Undo", onClick: () => void change(() => api.saveItem(deleted)) },
       });
     });
+  return { change, remove };
+}
+
+/** The note being written. */
+interface Writing {
+  at: VerseRef;
+  /** The note to change, or `null` for a new one. */
+  id: string | null;
+  quote: string;
+  returnTo: HTMLElement;
+}
+
+const Notes = createContext<{ writing: boolean; write: (note: Writing) => void }>({
+  writing: false,
+  write: () => {},
+});
+
+/**
+ * Holds the note being written, above the screens: Back, or a window made narrow, swaps the screen
+ * under it and must not take the words with it.
+ */
+export function NoteProvider({ children }: { children: ReactNode }) {
+  const api = useApi();
+  const { change, remove } = useMarkChanges();
+  const [note, setNote] = useState<Writing | null>(null);
+  const value = useMemo(() => ({ writing: note !== null, write: setNote }), [note]);
+  return (
+    <Notes.Provider value={value}>
+      {children}
+      {note ? (
+        <NoteDialog
+          key={`${chapterKey(note.at)} ${note.at.verse} ${note.id ?? ""}`}
+          title={titleOf(note.at)}
+          quote={note.quote}
+          id={note.id}
+          onSave={(text, stored) =>
+            change(() => api.saveItem({ ...(stored ?? newItem(note.at, "note")), text }))
+          }
+          onDelete={remove}
+          onClose={() => setNote(null)}
+          returnTo={note.returnTo}
+        />
+      ) : null}
+    </Notes.Provider>
+  );
+}
+
+/**
+ * The reader's own marks on the chapters on show: what is drawn, the menu of a verse number and
+ * the note being written. `quote` gives the words of a verse on the page.
+ */
+export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: VerseRef) => string) {
+  const api = useApi();
+  const marks = useMarks(chapters);
+  const notes = useContext(Notes);
+  const [menu, setMenu] = useState<{ at: VerseRef; anchor: HTMLElement } | null>(null);
+  const onVerse = useCallback((at: VerseRef, anchor: HTMLElement) => setMenu({ at, anchor }), []);
+
+  const { change, remove } = useMarkChanges();
+
+  const write = (at: VerseRef, id: string | null, returnTo: HTMLElement) =>
+    notes.write({ at, id, quote: quote(at), returnTo });
 
   const items = (at: VerseRef, anchor: HTMLElement): VerseMenuItem[] => {
     const on = marks.get(chapterKey(at))?.get(at.verse);
@@ -78,7 +128,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
       if (chosen) void change(() => api.saveItem({ ...newItem(at, "highlight"), colour: chosen }));
       else if (id) void remove(id);
     };
-    const notes = on?.notes ?? [];
+    const written = on?.notes ?? [];
     return [
       {
         id: "bookmark",
@@ -94,13 +144,13 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         id: "note",
         label: "Add note",
         icon: "note",
-        onSelect: () => setNote({ at, id: null, returnTo: anchor }),
+        onSelect: () => write(at, null, anchor),
       },
-      ...notes.map((id, i) => ({
+      ...written.map((id, i) => ({
         id,
-        label: notes.length > 1 ? `Edit note ${i + 1}` : "Edit note",
+        label: written.length > 1 ? `Edit note ${i + 1}` : "Edit note",
         icon: "pen" as const,
-        onSelect: () => setNote({ at, id, returnTo: anchor }),
+        onSelect: () => write(at, id, anchor),
       })),
     ];
   };
@@ -110,35 +160,17 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
     const { group: module, book, chapter, verse } = word;
     const returnTo = document.activeElement;
     if (book && chapter && verse > 0 && returnTo instanceof HTMLElement)
-      setNote({ at: { module, book, chapter, verse }, id: null, returnTo });
+      write({ module, book, chapter, verse }, null, returnTo);
   };
 
-  const layer = (
-    <>
-      {menu ? (
-        <VerseMenu
-          title={titleOf(menu.at)}
-          anchor={menu.anchor}
-          items={items(menu.at, menu.anchor)}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
-      {note ? (
-        <NoteDialog
-          key={`${chapterKey(note.at)} ${note.at.verse} ${note.id ?? ""}`}
-          title={titleOf(note.at)}
-          quote={quote(note.at)}
-          id={note.id}
-          onSave={(text, stored) =>
-            change(() => api.saveItem({ ...(stored ?? newItem(note.at, "note")), text }))
-          }
-          onDelete={remove}
-          onClose={() => setNote(null)}
-          returnTo={note.returnTo}
-        />
-      ) : null}
-    </>
-  );
+  const layer = menu ? (
+    <VerseMenu
+      title={titleOf(menu.at)}
+      anchor={menu.anchor}
+      items={items(menu.at, menu.anchor)}
+      onClose={() => setMenu(null)}
+    />
+  ) : null;
 
-  return { marks, onVerse, addNoteAt, layer, busy: menu !== null || note !== null };
+  return { marks, onVerse, addNoteAt, layer, busy: menu !== null || notes.writing };
 }

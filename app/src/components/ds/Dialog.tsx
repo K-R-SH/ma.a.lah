@@ -1,5 +1,5 @@
 import { Dialog as ArkDialog } from "@ark-ui/react/dialog";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { IconButton } from "./Button";
 
 /** A modal dialog: focus moves in, Escape closes, focus goes back to where it came from. */
@@ -11,7 +11,10 @@ export function Dialog({
   wide,
   sheet,
   returnTo,
+  focusRef,
 }: {
+  /** What takes the focus on opening, instead of the dialog itself. */
+  focusRef?: RefObject<HTMLElement | null>;
   /** Where the focus goes on closing, when it is not where it was on opening. */
   returnTo?: HTMLElement;
   title: string;
@@ -37,9 +40,10 @@ export function Dialog({
       }}
       // A field that took focus itself (autoFocus) keeps it; otherwise the dialog takes it.
       initialFocusEl={() =>
-        ref.current?.contains(document.activeElement)
+        focusRef?.current ??
+        (ref.current?.contains(document.activeElement)
           ? (document.activeElement as HTMLElement)
-          : ref.current
+          : ref.current)
       }
       finalFocusEl={() => returnTo ?? opener.current}
     >

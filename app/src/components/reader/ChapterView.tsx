@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
 import { markOf } from "@/components/reader/highlight";
+import { titleInVerse } from "@/components/reader/verses";
 import {
   type PickedWord,
   useWordKeys,
@@ -101,8 +102,8 @@ function Marked({ on, faded, children }: { on: boolean; faded: boolean; children
 /** The verse's highlight, behind its text. */
 function highlighted(w: Walk, children: ReactNode): ReactNode {
   const colour = w.opts.verses?.marksOf(w.verse)?.highlight?.colour;
-  // While the verses that were asked for are marked, that mark shows.
-  if (!colour || w.heading || (isMarked(w) && !w.opts.faded)) return children;
+  // It goes over the mark of the verses a link asked for, which with reduced motion never fades.
+  if (!colour || w.heading) return children;
   return <span className={`ml-hl ml-hl--${colour}`}>{children}</span>;
 }
 
@@ -376,13 +377,13 @@ function inlineList(nodes: Inline[], w: Walk): ReactNode[] {
   return out;
 }
 
-function blockNode(block: Block, w: Walk): ReactNode {
+function blockNode(block: Block, w: Walk, inVerse: boolean): ReactNode {
   w.spaced = true;
   switch (block.type) {
     case "heading": {
       const Tag = (block.level ?? 1) <= 2 ? "h2" : "h3";
-      // A heading is part of no verse's highlight.
-      w.heading = true;
+      // A section heading is part of no verse's highlight; a title in the verse's text is.
+      w.heading = !inVerse;
       const children = inlineList(block.children, w);
       w.heading = false;
       return (
@@ -426,7 +427,7 @@ function blockNode(block: Block, w: Walk): ReactNode {
 /** Draw blocks of a chapter. Pure: the same chapter and options draw the same page. */
 export function Blocks({ blocks, opts }: { blocks: Block[]; opts: ViewOptions }) {
   const w: Walk = { opts, verse: 0, seq: 0, spaced: true };
-  return <>{blocks.map((b) => blockNode(b, w))}</>;
+  return <>{blocks.map((b, i) => blockNode(b, w, titleInVerse(blocks, i)))}</>;
 }
 
 /** What the text does when a word is chosen: pick it, or close what it opened. */
