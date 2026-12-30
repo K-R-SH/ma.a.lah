@@ -14,6 +14,14 @@ textSize: number, redLetters: boolean, verseNumbers: boolean,
  */
 studyMarks: boolean, 
 /**
+ * The lexicon the word panel shows Greek numbers from: `step` or a lexicon module's id.
+ */
+greekLexicon: string, 
+/**
+ * The same for Hebrew numbers.
+ */
+hebrewLexicon: string, 
+/**
  * Lines of the interleaved view name their version and full reference.
  */
 versionReference: boolean, 
