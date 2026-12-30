@@ -31,6 +31,12 @@ const FILLERS: [(char, u32); 2] = [('G', 3588), ('H', 853)];
 /// module has a verse near it; a longer one is left unmarked.
 const MAX_CELLS: usize = 16_000_000;
 
+/// Words too common to hold two differences apart: one kept alone between them is marked with
+/// them, so that a reworded phrase reads as one.
+const SMALL_WORDS: [&str; 14] = [
+    "the", "of", "and", "a", "to", "in", "that", "for", "is", "he", "his", "him", "it", "unto",
+];
+
 /// A word of a text being compared.
 #[derive(Debug, Clone)]
 struct Word {
@@ -117,7 +123,8 @@ fn collect(
 }
 
 /// How the words of two texts pair up: `(first, other)` indexes, each side `None` for a word the
-/// text does not have. A longest common subsequence; what is missing comes before what is added.
+/// text does not have. A longest common subsequence, without the small words that would split a
+/// difference in two; what is missing comes before what is added.
 fn pair(first: &[Word], other: &[Word]) -> Vec<(Option<usize>, Option<usize>)> {
     let (n, m) = (first.len(), other.len());
     if n.saturating_mul(m) > MAX_CELLS {
@@ -156,6 +163,44 @@ fn pair(first: &[Word], other: &[Word]) -> Vec<(Option<usize>, Option<usize>)> {
             j += 1;
         }
     }
+    absorb_small_words(out, first)
+}
+
+/// Unpair a small word that is the only one kept between two differences, and put each run of
+/// differences in order: what is missing, then what is added.
+fn absorb_small_words(
+    pairs: Vec<(Option<usize>, Option<usize>)>,
+    first: &[Word],
+) -> Vec<(Option<usize>, Option<usize>)> {
+    let differs = |k: usize| matches!(pairs.get(k), Some((None, _) | (_, None)));
+    let alone: Vec<bool> = pairs
+        .iter()
+        .enumerate()
+        .map(|(k, pair)| {
+            let small = pair
+                .0
+                .and_then(|i| first.get(i))
+                .is_some_and(|w| SMALL_WORDS.contains(&w.folded.as_str()));
+            small && k > 0 && differs(k - 1) && differs(k + 1)
+        })
+        .collect();
+    let mut out = Vec::with_capacity(pairs.len());
+    let mut added = Vec::new();
+    for (pair, alone) in pairs.into_iter().zip(alone) {
+        match pair {
+            (Some(i), Some(j)) if alone => {
+                out.push((Some(i), None));
+                added.push((None, Some(j)));
+            }
+            (Some(_), Some(_)) => {
+                out.append(&mut added);
+                out.push(pair);
+            }
+            (Some(_), None) => out.push(pair),
+            (None, _) => added.push(pair),
+        }
+    }
+    out.append(&mut added);
     out
 }
 
@@ -515,6 +560,23 @@ mod tests {
         assert_eq!(compare("one two.", "one."), "one {-two}.");
         assert_eq!(compare("Oh one two", "one two"), "{-Oh} one two");
         assert_eq!(compare("one and two", "one"), "one {-and two}");
+    }
+
+    #[test]
+    fn a_small_word_alone_between_differences_is_part_of_them() {
+        assert_eq!(
+            compare("upon the face of the deep", "over the surface of the deep"),
+            "{-upon the face} {+over} {+the} {+surface} of the deep"
+        );
+        // A longer word, or two small words, still hold the differences apart.
+        assert_eq!(
+            compare("upon earth below", "over earth beneath"),
+            "{-upon} {+over} earth {-below} {+beneath}"
+        );
+        assert_eq!(
+            compare("upon of the face", "over of the surface"),
+            "{-upon} {+over} of the {-face} {+surface}"
+        );
     }
 
     #[test]
