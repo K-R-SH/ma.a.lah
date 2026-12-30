@@ -10,11 +10,11 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [x] 1.1 The tasks of `add-thml-parser`
 
 ## 2. User data core (PR B)
-- [ ] 2.1 `rusqlite`: minimum Rust version, `cargo deny`, schema, migrations, a damaged file
-- [ ] 2.2 Items, references, search text; tests for one bookmark and highlight per verse, range notes, restart
-- [ ] 2.3 Anchors: tests with KJV and MT fixtures, a psalm title, a missing book
-- [ ] 2.4 Export and import: merge by id, bad file, no partial import
-- [ ] 2.5 Recent places; commands, TypeScript types, fake back end
+- [x] 2.1 `rusqlite`: minimum Rust version, `cargo deny`, schema, migrations, a damaged file
+- [x] 2.2 Items, references, search text; tests for one bookmark and highlight per verse, range notes, restart
+- [x] 2.3 Anchors: tests with KJV and MT fixtures, a psalm title, a missing book
+- [x] 2.4 Export and import: merge by id, bad file, no partial import
+- [x] 2.5 Recent places; commands, TypeScript types, fake back end
 
 ## 3. Marks in the text (PR C, needs B)
 - [ ] 3.1 Verse button and the shared `VerseMenu` (only our items added if word study created it first), keyboard and touch
@@ -29,7 +29,7 @@ One PR per group, each after the one it needs has merged. No code is written bef
 
 ## 5. Cross-references (PR E, needs A and C)
 - [ ] 5.1 `cross_references` and `passage_text`, with numbering tests
-- [ ] 5.1a Passage tables: conversion script, every reference form read, lookup from either side, BSD-3 notice
+- [x] 5.1a Passage tables: conversion script, every reference form read, lookup from either side, BSD-3 notice
 - [ ] 5.2 The panel, the floating preview (drag, resize, minimise, keyboard, phone width), references in notes, Back
 - [ ] 5.3 TSK in the bundled resources, ADR 0009, third-party notice; measure the installer and the longest entry
 - [ ] 5.4 Screen and accessibility tests; screenshots compared with the boards; milestones and screens pages

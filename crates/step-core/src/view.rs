@@ -42,6 +42,10 @@ pub enum Mark {
     Added,
     Sup,
     Sub,
+    /// A word the first version of a comparison does not have.
+    Differs,
+    /// The same original word as a missing one (they share a Strong's number), worded differently.
+    Reworded,
 }
 
 /// One piece of a line of text.
@@ -70,6 +74,11 @@ pub enum Inline {
     /// The number of the verse that starts here.
     Verse {
         number: u32,
+    },
+    /// Words of the first version of a comparison that this one does not have, where they would
+    /// stand. Not part of this version's text.
+    Removed {
+        text: String,
     },
     /// A note. `number` counts from 1 through the chapter and `label` is `a`, `b`, … `z`, `aa`, ….
     Note {
@@ -687,6 +696,7 @@ mod tests {
                 Inline::Word { children, .. } => text_of(children),
                 Inline::Verse { number } => format!("[{number}]"),
                 Inline::Break => "\n".to_owned(),
+                Inline::Removed { text } => format!("-{text}-"),
                 Inline::Note { label, .. } => format!("<{label}>"),
                 Inline::Reference { children, .. } | Inline::Variant { children, .. } => {
                     text_of(children)

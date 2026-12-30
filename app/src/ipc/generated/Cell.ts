@@ -10,6 +10,10 @@ export type Cell = { "kind": "empty" } | { "kind": "covered" } | { "kind": "text
  */
 verses: Array<number>, 
 /**
+ * Book, chapter and verses in that version's numbering (`John 3:16`, `Psalms 51:1-2`).
+ */
+reference: string, 
+/**
  * How many rows the cell covers, this one included.
  */
 span: number, blocks: Array<Block>, };

@@ -5,6 +5,7 @@ import { WordPanel } from "@/components/reader/WordPanel";
 import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
 import { useRelatedNumbers } from "@/hooks/queries";
+import { IpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { Place } from "@/ipc/types";
 
@@ -127,11 +128,29 @@ export function WordStudyPanel({
 }) {
   const stacked = useMediaQuery(STACKED);
   const api = useApi();
+  // A link that led nowhere is said under the word and number it was followed from.
+  const [missing, setMissing] = useState<{
+    word: PickedWord;
+    number: string | null;
+    text: string;
+  } | null>(null);
   if (!study.word) return null;
+  const { word, viewing } = study;
   const open = async (target: string) => {
     const kjv = placeOf(target);
-    // A version without the book says so itself once it is asked to show it.
-    const place = await api.placeFromKjv(module, kjv).catch(() => kjv);
+    setMissing(null);
+    let place = kjv;
+    try {
+      place = await api.placeFromKjv(module, kjv);
+    } catch (error) {
+      // The KJV's numbers would open another verse here. Other failures, such as a book the
+      // version does not have, are said by the reader once it is asked to show the place.
+      if (error instanceof IpcError && error.code === "invalid_reference") {
+        const text = `${kjv.book} ${kjv.chapter}:${kjv.verse} was not found in this version.`;
+        setMissing({ word, number: viewing, text });
+        return;
+      }
+    }
     onVerse(place, study.carry(title));
     // Asked for again, the verse on show is already where the screen was taken to.
     requestAnimationFrame(() =>
@@ -140,13 +159,14 @@ export function WordStudyPanel({
   };
   return (
     <WordPanel
-      word={study.word}
-      viewing={study.viewing}
+      word={word}
+      viewing={viewing}
       onView={study.onView}
       title={study.from ?? title}
       stacked={stacked}
       byKeyboard={study.byKeyboard}
       onVerse={open}
+      notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
     />
   );

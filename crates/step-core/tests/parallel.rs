@@ -58,7 +58,7 @@ fn versions_with_the_same_numbering_line_up_one_verse_to_a_row() {
     let e = env(&["ASV", "FxEnglish"]);
     let p = e
         .lib
-        .parallel(&ids(&["ASV", "FxEnglish"]), "John", 3)
+        .parallel(&ids(&["ASV", "FxEnglish"]), "John", 3, false)
         .unwrap();
     assert_eq!(p.title, "John 3");
     assert_eq!(p.panes.len(), 2);
@@ -86,7 +86,7 @@ fn the_neighbours_are_those_of_the_first_version() {
     let e = env(&["ASV", "FxEnglish"]);
     let p = e
         .lib
-        .parallel(&ids(&["ASV", "FxEnglish"]), "John", 3)
+        .parallel(&ids(&["ASV", "FxEnglish"]), "John", 3, false)
         .unwrap();
     assert_eq!(p.previous, Some(Place::chapter("John", 2)));
     assert_eq!(p.next, Some(Place::chapter("John", 4)));
@@ -98,7 +98,7 @@ fn a_hebrew_verse_that_holds_a_title_and_a_verse_spans_both_rows() {
     let e = env(&["ASV", "OSHB", "FxEnglish"]);
     let p = e
         .lib
-        .parallel(&ids(&["ASV", "OSHB", "FxEnglish"]), "Ps", 23)
+        .parallel(&ids(&["ASV", "OSHB", "FxEnglish"]), "Ps", 23, false)
         .unwrap();
     let labels: Vec<&str> = p.rows.iter().map(|r| r.label.as_str()).collect();
     assert_eq!(labels, vec!["", "1", "2", "3", "4", "5", "6"]);
@@ -119,7 +119,10 @@ fn a_hebrew_verse_is_split_into_two_when_the_other_version_has_two() {
     // The same chapter with the Hebrew Bible as the base: its first verse is the title and
     // verse 1 of the English one.
     let e = env(&["ASV", "OSHB"]);
-    let p = e.lib.parallel(&ids(&["OSHB", "ASV"]), "Ps", 23).unwrap();
+    let p = e
+        .lib
+        .parallel(&ids(&["OSHB", "ASV"]), "Ps", 23, false)
+        .unwrap();
     // The Hebrew chapter heading has no text, but it maps to the English title, so the English
     // cell that holds the title and verse 1 spans the heading row and verse 1's row.
     assert_eq!(p.rows[0].label, "");
@@ -137,7 +140,10 @@ fn a_hebrew_verse_is_split_into_two_when_the_other_version_has_two() {
 #[test]
 fn each_pane_has_the_direction_and_language_of_its_version() {
     let e = env(&["ASV", "OSHB"]);
-    let p = e.lib.parallel(&ids(&["ASV", "OSHB"]), "Ps", 23).unwrap();
+    let p = e
+        .lib
+        .parallel(&ids(&["ASV", "OSHB"]), "Ps", 23, false)
+        .unwrap();
     assert_eq!(
         (p.panes[0].direction, p.panes[0].language.as_str()),
         (Direction::Ltr, "en")
@@ -153,7 +159,10 @@ fn each_pane_has_the_direction_and_language_of_its_version() {
 fn a_verse_that_moves_to_another_chapter_stays_beside_its_partner() {
     // Malachi 4 in English numbering is the end of Malachi 3 in Hebrew numbering.
     let e = env(&["ASV", "OSHB"]);
-    let p = e.lib.parallel(&ids(&["ASV", "OSHB"]), "Mal", 4).unwrap();
+    let p = e
+        .lib
+        .parallel(&ids(&["ASV", "OSHB"]), "Mal", 4, false)
+        .unwrap();
     assert_eq!(p.rows.len(), 6);
     for (i, row) in p.rows.iter().enumerate() {
         assert_eq!(verses_of(&row.cells[0]), vec![i as u32 + 1]);
@@ -172,7 +181,7 @@ fn no_verse_of_a_version_is_left_out() {
         (&["ASV", "FxEnglish"][..], "John", 3),
         (&["FxEnglish", "ASV"][..], "Gen", 1),
     ] {
-        let p = e.lib.parallel(&ids(modules), book, chapter).unwrap();
+        let p = e.lib.parallel(&ids(modules), book, chapter, false).unwrap();
         for (pane, id) in modules.iter().enumerate() {
             let own = e.lib.chapter(id, book, chapter).unwrap();
             let mut expected = BTreeSet::new();
@@ -214,7 +223,7 @@ fn a_version_without_the_book_says_so_and_the_others_still_show() {
     let e = env(&["ASV", "OSHB", "FxEnglish"]);
     let p = e
         .lib
-        .parallel(&ids(&["ASV", "OSHB", "FxEnglish"]), "John", 3)
+        .parallel(&ids(&["ASV", "OSHB", "FxEnglish"]), "John", 3, false)
         .unwrap();
     let problem = p.panes[1].problem.as_deref().unwrap();
     assert!(problem.contains("John"), "{problem}");
@@ -231,7 +240,10 @@ fn a_version_that_cannot_be_read_gets_a_pane_that_says_why() {
     let conf = e.tmp.path().join("data/modules/mods.d/synlzss.conf");
     let text = std::fs::read_to_string(&conf).unwrap();
     std::fs::write(&conf, format!("{text}\nSourceType=GBF\n")).unwrap();
-    let p = e.lib.parallel(&ids(&["ASV", "SynLzss"]), "Gen", 1).unwrap();
+    let p = e
+        .lib
+        .parallel(&ids(&["ASV", "SynLzss"]), "Gen", 1, false)
+        .unwrap();
     assert!(p.panes[1].problem.as_deref().unwrap().contains("SynLzss"));
     assert!(shown(&p, 0).contains(&1));
 }
@@ -242,7 +254,7 @@ fn a_version_with_no_text_for_the_chapter_is_marked_empty() {
     // FxEnglish has Genesis 1 but ASV has John 1 and FxEnglish does not.
     let p = e
         .lib
-        .parallel(&ids(&["ASV", "FxEnglish"]), "John", 1)
+        .parallel(&ids(&["ASV", "FxEnglish"]), "John", 1, false)
         .unwrap();
     assert!(!p.panes[0].empty);
     assert!(p.panes[1].empty && p.panes[1].problem.is_none());
@@ -262,26 +274,32 @@ fn the_first_version_must_have_the_place_and_the_count_must_be_one_to_six() {
     let e = env(&all);
     let err = e
         .lib
-        .parallel(&ids(&["OSHB", "ASV"]), "John", 3)
+        .parallel(&ids(&["OSHB", "ASV"]), "John", 3, false)
         .unwrap_err();
     assert_eq!(err.code, ErrorCode::NoSuchBook);
-    let err = e.lib.parallel(&ids(&["ASV"]), "John", 99).unwrap_err();
+    let err = e
+        .lib
+        .parallel(&ids(&["ASV"]), "John", 99, false)
+        .unwrap_err();
     assert_eq!(err.code, ErrorCode::InvalidReference);
-    let err = e.lib.parallel(&[], "John", 3).unwrap_err();
+    let err = e.lib.parallel(&[], "John", 3, false).unwrap_err();
     assert_eq!(err.code, ErrorCode::Module);
     let seven = ids(&all);
     assert_eq!(
-        e.lib.parallel(&seven, "John", 3).unwrap_err().code,
+        e.lib.parallel(&seven, "John", 3, false).unwrap_err().code,
         ErrorCode::Module
     );
     assert_eq!(
-        e.lib.parallel(&ids(&["Nope"]), "John", 3).unwrap_err().code,
+        e.lib
+            .parallel(&ids(&["Nope"]), "John", 3, false)
+            .unwrap_err()
+            .code,
         ErrorCode::ModuleNotFound
     );
     // One version is allowed: it is the Reader's chapter in rows.
     assert_eq!(
         e.lib
-            .parallel(&ids(&["ASV"]), "John", 3)
+            .parallel(&ids(&["ASV"]), "John", 3, false)
             .unwrap()
             .rows
             .len(),
@@ -292,7 +310,10 @@ fn the_first_version_must_have_the_place_and_the_count_must_be_one_to_six() {
 #[test]
 fn the_result_crosses_to_the_ui_as_camel_case_json() {
     let e = env(&["ASV", "OSHB"]);
-    let p = e.lib.parallel(&ids(&["ASV", "OSHB"]), "Ps", 23).unwrap();
+    let p = e
+        .lib
+        .parallel(&ids(&["ASV", "OSHB"]), "Ps", 23, false)
+        .unwrap();
     let json = serde_json::to_value(&p).unwrap();
     assert_eq!(json["bookName"], "Psalms");
     assert_eq!(json["panes"][1]["direction"], "rtl");
@@ -300,4 +321,57 @@ fn the_result_crosses_to_the_ui_as_camel_case_json() {
     assert_eq!(json["rows"][0]["cells"][1]["kind"], "text");
     assert_eq!(json["rows"][0]["cells"][1]["span"], 2);
     assert_eq!(json["rows"][1]["cells"][1]["kind"], "covered");
+}
+
+/// How many runs a cell marks as added, and words as missing.
+fn marked(c: &Cell) -> (usize, usize) {
+    let json = serde_json::to_string(c).unwrap();
+    (
+        json.matches("\"differs\"").count(),
+        json.matches("\"removed\"").count(),
+    )
+}
+
+fn reference(c: &Cell) -> &str {
+    match c {
+        Cell::Text { reference, .. } => reference,
+        _ => "",
+    }
+}
+
+#[test]
+fn each_cell_names_its_verses_in_its_own_numbering() {
+    let e = env(&["ASV", "OSHB"]);
+    let p = e
+        .lib
+        .parallel(&ids(&["ASV", "OSHB"]), "Mal", 4, false)
+        .unwrap();
+    assert_eq!(reference(&p.rows[0].cells[0]), "Malachi 4:1");
+    assert_eq!(reference(&p.rows[0].cells[1]), "Malachi 3:19");
+    // Merged verses: the English title and verse 1 in one cell beside the Hebrew verse 1.
+    let p = e
+        .lib
+        .parallel(&ids(&["OSHB", "ASV"]), "Ps", 23, false)
+        .unwrap();
+    assert_eq!(reference(&p.rows[0].cells[1]), "Psalms 23:1");
+}
+
+#[test]
+fn differences_are_marked_in_versions_of_the_same_language_only() {
+    let e = env(&["ASV", "OSHB", "FxEnglish"]);
+    let modules = ids(&["ASV", "OSHB", "FxEnglish"]);
+    let plain = e.lib.parallel(&modules, "John", 3, false).unwrap();
+    let p = e.lib.parallel(&modules, "John", 3, true).unwrap();
+    let totals = |p: &ParallelChapter, pane: usize| {
+        p.rows
+            .iter()
+            .map(|r| marked(&r.cells[pane]))
+            .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+    };
+    for pane in 0..3 {
+        assert_eq!(totals(&plain, pane), (0, 0));
+    }
+    assert_eq!(totals(&p, 0), (0, 0), "the first version is not marked");
+    assert_eq!(totals(&p, 1), (0, 0), "another language is not compared");
+    assert_ne!(totals(&p, 2), (0, 0));
 }

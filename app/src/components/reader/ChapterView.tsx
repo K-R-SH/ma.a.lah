@@ -212,6 +212,9 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
         </Fragment>
       );
     }
+    // A word this version lacks, drawn by the differences view.
+    case "removed":
+      return null;
     case "break":
       w.spaced = true;
       return <br key={key(w, "b")} />;

@@ -2,14 +2,19 @@ import type {
   AppError,
   AppInfo,
   BookInfo,
+  Catalog,
   Chapter,
+  DownloadProgress,
   ErrorCode,
+  ImportCounts,
   ImportProgress,
   ImportReport,
   IndexEvent,
   IndexStatus,
   InstallProgress,
   InstallStatus,
+  Item,
+  ItemFilter,
   LexiconEntry,
   LexiconSource,
   ModuleSummary,
@@ -17,11 +22,14 @@ import type {
   ParallelChapter,
   Place,
   ReadingState,
+  Repository,
+  RepositoryList,
   SearchQuery,
   SearchResults,
   Settings,
   StrongsCount,
   StrongsLanguage,
+  VerseMarks,
 } from "./types";
 
 export type ImportSource = "zip" | "folder";
@@ -39,6 +47,22 @@ export interface Api {
   importModules(kind: ImportSource): Promise<ImportReport | null>;
   /** Progress of an import. Returns a function that stops listening. */
   onImportProgress(listener: (p: ImportProgress) => void): Promise<() => void>;
+  /** The module repositories, and whether the notice before the first request was accepted. */
+  listRepositories(): Promise<RepositoryList>;
+  /** The user has read the notice: requests may be sent from now on. */
+  acceptNetworkNotice(): Promise<void>;
+  addRepository(name: string, catalogUrl: string, packageUrl: string): Promise<Repository>;
+  setRepositoryEnabled(id: string, enabled: boolean): Promise<void>;
+  removeRepository(id: string): Promise<void>;
+  /** What a repository offers; asks the network when `refresh` is set or nothing is saved. */
+  getCatalog(repository: string, refresh: boolean): Promise<Catalog>;
+  /** What it offered when last asked, or `null`. Sends nothing. */
+  getSavedCatalog(repository: string): Promise<Catalog | null>;
+  /** Install or update a module. One download runs at a time. */
+  downloadModule(repository: string, id: string): Promise<void>;
+  cancelDownload(): Promise<void>;
+  /** Progress of the download. Returns a function that stops listening. */
+  onDownloadProgress(listener: (p: DownloadProgress) => void): Promise<() => void>;
   /** The books of a version, in its own order. */
   listBooks(module: string): Promise<BookInfo[]>;
   /** One chapter of a version, ready to draw. */
@@ -47,7 +71,13 @@ export interface Api {
    * One chapter in one to six versions, verses level across them. The place is in the
    * numbering of the first version, which gives the rows.
    */
-  getParallel(modules: string[], book: string, chapter: number): Promise<ParallelChapter>;
+  getParallel(
+    modules: string[],
+    book: string,
+    chapter: number,
+    /** Mark where the other versions of the first one's language differ from it. */
+    differences?: boolean,
+  ): Promise<ParallelChapter>;
   /** What the user typed (`Jn 3:16`) as a place of this version; fails with a message for people. */
   resolveReference(module: string, text: string): Promise<Place>;
   /** The same place in another version, through the verse mapping. */
@@ -76,6 +106,27 @@ export interface Api {
   getReadingState(): Promise<ReadingState>;
   setReadingState(reading: ReadingState): Promise<ReadingState>;
   appInfo(): Promise<AppInfo>;
+  /** The notes, bookmarks and highlights on the verses of a chapter. */
+  chapterMarks(module: string, book: string, chapter: number): Promise<VerseMarks[]>;
+  /** The user's items, the newest change first. */
+  listItems(filter: ItemFilter): Promise<Item[]>;
+  getItem(id: string): Promise<Item>;
+  /**
+   * Save an item: a new one has an empty `id`. A stored one keeps its verse; a deleted one, saved
+   * again, comes back as it was.
+   */
+  saveItem(item: Item): Promise<Item>;
+  /** Delete an item and resolve to it, for Undo. */
+  deleteItem(id: string): Promise<Item>;
+  /** Export to a file the user chooses; how many items, or `null` when they cancel. */
+  exportItems(): Promise<number | null>;
+  /** Import a backup the user chooses, or `null` when they cancel. */
+  importItems(): Promise<ImportCounts | null>;
+  /** The places visited, newest first, in the numbering of this version. */
+  recentPlaces(module: string): Promise<Place[]>;
+  recordPlace(module: string, place: Place): Promise<void>;
+  /** Something to tell the user once about their data, or `null`. */
+  userDataNotice(): Promise<string | null>;
   /** Open a web address in the system's browser. Needs internet. */
   openExternal(url: string): Promise<void>;
   /** Where the first-start installation stands, for a window that opens after it began. */

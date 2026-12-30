@@ -1,5 +1,7 @@
 import { type Api, IpcError } from "./api";
+import { createFakeRepositories, type FakeRepositoryOptions } from "./fakeRepositories";
 import { createFakeSearch, type FakeSearchOptions } from "./fakeSearch";
+import { createFakeUserData } from "./fakeUserData";
 import type {
   AppInfo,
   Block,
@@ -30,6 +32,7 @@ export const defaultSettings: Settings = {
   studyMarks: false,
   greekLexicon: "step",
   hebrewLexicon: "step",
+  versionReference: false,
   wordForms: [],
 };
 
@@ -297,7 +300,7 @@ export interface FakeImport {
   progress?: ImportProgress[];
 }
 
-export interface FakeOptions extends FakeSearchOptions {
+export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions {
   settings?: Partial<Settings>;
   modules?: ModuleSummary[];
   /** Milliseconds each call takes, to see loading states in the browser. */
@@ -476,6 +479,7 @@ function fakeMorph(code: string): Morphology {
 export function createFakeApi(options: FakeOptions = {}): Api & {
   saved: Settings[];
   finishIndex: (module: string, error?: string) => void;
+  repositories: ReturnType<typeof createFakeRepositories>["state"];
   state: {
     settings: Settings;
     modules: ModuleSummary[];
@@ -500,6 +504,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       compared: [],
       parallel: false,
       place: null,
+      view: "normal",
+      differences: false,
       ...options.reading,
     } as ReadingState,
     chaptersAsked: [] as string[],
@@ -512,6 +518,22 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     state.modules.some((m) => m.id === id && m.kind === "bible"),
   );
   state.searches = search.searches;
+  const repositories = createFakeRepositories(options, {
+    modules: () => state.modules,
+    add: (id, description, kind) => {
+      const downloaded = {
+        included: false,
+        required: false,
+        canRemove: true,
+        removeBlock: null,
+      };
+      const like =
+        kind === "bible"
+          ? bible(id, description, false)
+          : { ...lexicon(id, description, "en"), ...downloaded };
+      state.modules = withRules([...state.modules.filter((m) => m.id !== id), like]);
+    },
+  });
   const lacks = (module: string, book: string) =>
     options.bookless?.[module]?.includes(book) ?? false;
   const booksOf = (module: string): FakeBook[] => {
@@ -536,6 +558,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       compared: r.compared.filter((m, i) => bibles.includes(m) && r.compared.indexOf(m) === i),
       parallel: r.parallel && modules.length > 1,
       place: r.place ?? { book: "John", chapter: 1 },
+      view: r.view,
+      differences: r.differences,
     };
   };
   const importListeners = new Set<(p: ImportProgress) => void>();
@@ -547,6 +571,9 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     saved,
     state,
     ...search.api,
+    ...repositories.api,
+    repositories: repositories.state,
+    ...createFakeUserData(),
     finishIndex: search.finishIndex,
     async getSettings() {
       await wait();
@@ -674,6 +701,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
               : {
                   kind: "text",
                   verses: [i + 1],
+                  reference: `${b.name} ${chapter}:${i + 1}`,
                   span: 1,
                   blocks: fakeParallelBlocks(pane.module, b, chapter, i + 1),
                 },

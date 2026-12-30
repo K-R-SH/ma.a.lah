@@ -74,6 +74,7 @@ struct TestHost {
     choice: std::sync::Mutex<Option<PathBuf>>,
     asked: std::sync::Mutex<Vec<SourceKind>>,
     progress: std::sync::Mutex<Vec<ImportProgress>>,
+    backup: std::sync::Mutex<Option<PathBuf>>,
 }
 
 impl Host for TestHost {
@@ -83,6 +84,10 @@ impl Host for TestHost {
     }
     fn import_progress(&self, progress: &ImportProgress) {
         self.progress.lock().unwrap().push(*progress);
+    }
+    fn download_progress(&self, _: &DownloadProgress) {}
+    fn pick_backup(&self, _save: bool) -> Option<PathBuf> {
+        self.backup.lock().unwrap().clone()
     }
 }
 
@@ -159,12 +164,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "wordForms": []})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "wordForms": []})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step", "wordForms": []}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "wordForms": []}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -177,7 +182,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "wordForms": []}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "wordForms": []}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");
@@ -438,6 +443,15 @@ fn versions_side_by_side_come_as_rows_of_cells() {
     // The Hebrew verse 1 holds the English title and verse 1, so it spans two rows.
     assert_eq!(p["rows"][0]["cells"][1]["span"], 2);
     assert_eq!(p["rows"][1]["cells"][1]["kind"], "covered");
+    assert_eq!(p["rows"][1]["cells"][0]["reference"], "Psalms 23:1");
+    // Differences are asked for with one more argument; another language is left alone.
+    let marked = invoke(
+        &h,
+        "get_parallel",
+        json!({"modules": ["ASV", "OSHB"], "book": "Ps", "chapter": 23, "differences": true}),
+    )
+    .unwrap();
+    assert_eq!(marked["rows"], p["rows"]);
     let err = invoke(
         &h,
         "get_parallel",
@@ -639,4 +653,95 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
         (&json!("ready"), &json!("nt"))
     );
     assert!(count["count"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn repository_commands_keep_the_notice_and_name_their_arguments() {
+    let h = harness(&["ASV"], None);
+    let list = invoke(&h, "list_repositories", json!({})).unwrap();
+    assert_eq!(list["noticeAccepted"], json!(false));
+    assert_eq!(list["repositories"][0]["id"], json!("crosswire"));
+
+    let added = invoke(
+        &h,
+        "add_repository",
+        json!({"name": "Mine", "catalogUrl": "https://example.org/raw", "packageUrl": "https://example.org/zip"}),
+    )
+    .unwrap();
+    let id = added["id"].clone();
+    invoke(
+        &h,
+        "set_repository_enabled",
+        json!({"id": id, "enabled": false}),
+    )
+    .unwrap();
+    invoke(&h, "remove_repository", json!({"id": id})).unwrap();
+
+    // Nothing is sent: there is no saved list, and a request needs the notice first.
+    let none = invoke(&h, "get_saved_catalog", json!({"repository": "crosswire"})).unwrap();
+    assert_eq!(none, Value::Null);
+    let e = invoke(
+        &h,
+        "get_catalog",
+        json!({"repository": "crosswire", "refresh": true}),
+    );
+    assert_eq!(e.unwrap_err()["code"], json!("notice_required"));
+    let e = invoke(
+        &h,
+        "download_module",
+        json!({"repository": "crosswire", "id": "KJV"}),
+    );
+    assert_eq!(e.unwrap_err()["code"], json!("notice_required"));
+    invoke(&h, "cancel_download", json!({})).unwrap();
+    invoke(&h, "accept_network_notice", json!({})).unwrap();
+}
+
+#[test]
+fn notes_cross_the_boundary_and_the_backup_file_is_chosen_by_the_host() {
+    let h = harness(&["ASV"], None);
+    let saved = invoke(
+        &h,
+        "save_item",
+        json!({"item": {"kind": "highlight", "module": "ASV", "book": "John", "chapter": 3,
+            "verse": 16, "endVerse": 16, "colour": "green"}}),
+    )
+    .unwrap();
+    assert_eq!(saved["v11n"], "KJV");
+    let id = saved["id"].as_str().unwrap();
+
+    let marks = invoke(
+        &h,
+        "chapter_marks",
+        json!({"module": "ASV", "book": "John", "chapter": 3}),
+    )
+    .unwrap();
+    assert_eq!(
+        marks,
+        json!([{"verse": 16, "highlight": {"id": id, "colour": "green"}, "notes": []}])
+    );
+    assert_eq!(invoke(&h, "get_item", json!({"id": id})).unwrap(), saved);
+    let listed = invoke(&h, "list_items", json!({"filter": {"query": "John 3"}})).unwrap();
+    assert_eq!(listed, json!([saved]));
+
+    // Cancelled dialogs do nothing.
+    assert_eq!(invoke(&h, "export_items", json!({})).unwrap(), json!(null));
+    assert_eq!(invoke(&h, "import_items", json!({})).unwrap(), json!(null));
+    *h.host.backup.lock().unwrap() = Some(h.tmp.path().join("notes.json"));
+    assert_eq!(invoke(&h, "export_items", json!({})).unwrap(), json!(1));
+    assert_eq!(invoke(&h, "delete_item", json!({"id": id})).unwrap(), saved);
+    assert_eq!(
+        invoke(&h, "import_items", json!({})).unwrap(),
+        json!({"added": 1, "updated": 0, "unchanged": 0})
+    );
+
+    let place = json!({"book": "John", "chapter": 3});
+    invoke(&h, "record_place", json!({"module": "ASV", "place": place})).unwrap();
+    assert_eq!(
+        invoke(&h, "recent_places", json!({"module": "ASV"})).unwrap(),
+        json!([place])
+    );
+    assert_eq!(
+        invoke(&h, "user_data_notice", json!({})).unwrap(),
+        json!(null)
+    );
 }

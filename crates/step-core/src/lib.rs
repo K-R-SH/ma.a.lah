@@ -10,6 +10,7 @@
 
 pub mod bundled;
 mod cleanup;
+mod compare;
 mod count;
 pub mod error;
 pub mod import;
@@ -23,6 +24,7 @@ pub mod search;
 pub mod settings;
 pub mod study;
 mod sync;
+pub mod userdata;
 pub mod view;
 
 pub use error::{Error, ErrorCode, Result};
@@ -32,7 +34,7 @@ pub use library::{
 };
 pub use parallel::{Cell, ParallelChapter, ParallelPane, ParallelRow};
 pub use reading::{BookInfo, BookTestament, Chapter, Direction, Place, MAX_VERSIONS};
-pub use reading_state::{ReadingState, ReadingStore};
+pub use reading_state::{ReadingState, ReadingStore, ReadingView};
 pub use repository::{
     Catalog, CatalogEntry, CatalogState, DownloadProgress, Fetch, HttpFetch, Repositories,
     Repository, RepositoryList,
@@ -45,6 +47,10 @@ pub use settings::{Settings, SettingsStore, Theme};
 pub use study::{
     LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run,
     Sense, StrongsLanguage, StrongsNumber, STEP_LEXICON,
+};
+pub use userdata::{
+    HighlightColour, HighlightMark, ImportCounts, Item, ItemFilter, ItemKind, ItemRef, UserData,
+    VerseMarks,
 };
 pub use view::{Block, Inline, Line, Mark};
 
@@ -65,6 +71,7 @@ pub struct Dirs {
 
 /// The core, opened on its folders.
 pub struct StepCore {
+    pub userdata: UserData,
     pub settings: Arc<SettingsStore>,
     pub reading: ReadingStore,
     pub library: Library,
@@ -104,7 +111,9 @@ impl StepCore {
             // a library that cannot be read is reported where it is read
             Change::Done => drop(follow.sync()),
         });
+        let userdata = UserData::open(&dirs.data);
         Ok(StepCore {
+            userdata,
             settings,
             reading,
             library,
@@ -164,6 +173,10 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     RepositoryList::export_all(&cfg)?;
     Catalog::export_all(&cfg)?;
     DownloadProgress::export_all(&cfg)?;
+    userdata::Item::export_all(&cfg)?;
+    userdata::ItemFilter::export_all(&cfg)?;
+    userdata::VerseMarks::export_all(&cfg)?;
+    userdata::ImportCounts::export_all(&cfg)?;
     Error::export_all(&cfg)?;
     export_book_names(dir)?;
     Ok(())

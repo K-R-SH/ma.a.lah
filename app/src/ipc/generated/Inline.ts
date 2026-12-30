@@ -10,4 +10,4 @@ export type Inline = { "type": "text", text: string, marks: Array<Mark>, } | { "
  * What the Hebrew or Greek text says of a word that has no code of its own; its codes
  * are in `morph` too.
  */
-matched?: Array<Matched>, children: Array<Inline>, } | { "type": "verse", number: number, } | { "type": "note", number: number, label: string, kind?: string, children: Array<Inline>, } | { "type": "reference", target?: string, children: Array<Inline>, } | { "type": "variant", kind?: string, children: Array<Inline>, };
+matched?: Array<Matched>, children: Array<Inline>, } | { "type": "verse", number: number, } | { "type": "removed", text: string, } | { "type": "note", number: number, label: string, kind?: string, children: Array<Inline>, } | { "type": "reference", target?: string, children: Array<Inline>, } | { "type": "variant", kind?: string, children: Array<Inline>, };
