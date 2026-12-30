@@ -44,6 +44,8 @@ get_verse_words(module, place)     -> { words: { number, gloss?, headword?, tran
 get_related_verses(module, place, by: "meaning" | "vocabulary")  -> SearchResults
 ```
 
+**As built (core).** `get_verse_words` and `get_related_verses` are in `step-core` (`Search::verse_words`, `related_by_meaning`, `related_by_vocabulary`); the app commands come with the verse menu. The meaning list adds 5.7 MB. The comparison with STEP's recorded results (task 3.1) has not been made.
+
 ## Shared files
 
 | File | Change here | Likely overlap |

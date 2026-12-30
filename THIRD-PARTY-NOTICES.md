@@ -21,6 +21,8 @@
 - The related numbers and stop words of STEP's lexicon files, as `crates/step-core/data/related-strongs.json`. `tools/lexicon/related_words.py` keeps each number and its related numbers, without the stop words.
 - The tables of Old Testament passages used in the New Testament, Old Testament parallels and the Harmony of the Gospels (`ot_in_nt_refs.json`, `ot_parallel.json`, `gospel_harmony.json`), as `crates/step-core/data/passage-tables.json`. `tools/passages/build.py` rewrites the references in one form, leaves out the quotation column and corrects one reference.
 
+- The list of verses related by meaning, the output of STEP's similarity model (`bible_semantic_export_minified.json`), as `crates/step-core/data/related-meaning.bin.gz`. `tools/related/build.py` packs the same lists into a smaller form.
+
 - Nave's Topical Bible (Orville J. Nave, 1896, public domain) as STEP prepared it (`nave.txt`), as `crates/step-core/data/nave.tsv.gz`. `tools/subjects/build.py` keeps each topic, subheading, reference and "see also", rewrites the references in one form and leaves out a line with neither.
 
 The design tokens (colours, fonts) follow STEP's look; they are values, not copied files.
