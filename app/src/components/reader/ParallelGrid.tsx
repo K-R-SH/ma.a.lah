@@ -11,13 +11,16 @@ import {
   paneNote,
   ScriptureBox,
 } from "@/components/reader/ParallelCell";
-import { type PickedWord, useWordKeys } from "@/components/reader/words";
+import type { Marks } from "@/components/reader/verses";
+import { type PickedWord, useWordKeys, type VerseRef } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
 import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter, Settings } from "@/ipc/types";
 import { canCompare, sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
+
+const NO_MARKS: Marks = new Map();
 
 /** The narrowest a pane may be, in pixels. */
 export const MIN_PANE_PX = 280;
@@ -78,7 +81,10 @@ export function ParallelGrid({
   onPane,
   add,
   words,
+  marks = NO_MARKS,
 }: {
+  /** The reader's marks on the chapters on show. */
+  marks?: Marks;
   data: ParallelChapter;
   count: number;
   settings: ViewOptions["settings"] & Pick<Settings, "differencesHideStudy">;
@@ -95,6 +101,7 @@ export function ParallelGrid({
     highlight?: Highlight | undefined;
     onPick: (word: PickedWord, byKeyboard: boolean) => void;
     onClose: () => void;
+    onVerse?: (verse: VerseRef, number: HTMLElement) => void;
   };
 }) {
   const panes = data.panes.slice(0, count);
@@ -278,6 +285,7 @@ export function ParallelGrid({
                   <CellBody
                     cell={cell}
                     pane={pane}
+                    marks={marks}
                     settings={settings}
                     prefix={`p${p}v`}
                     study={{

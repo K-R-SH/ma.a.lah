@@ -1,10 +1,13 @@
 import { type CSSProperties, memo, type ReactNode } from "react";
 import { Scripture } from "@/components/ds/Scripture";
 import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
+import { type Marks, versesOfCell } from "@/components/reader/verses";
 import type { WordStudy } from "@/components/reader/words";
 import type { Cell, ParallelPane, ParallelRow } from "@/ipc/types";
 
 interface CellBodyProps {
+  /** The reader's marks, for the chapters on show. */
+  marks: Marks;
   cell: Cell | undefined;
   pane: ParallelPane;
   settings: ViewOptions["settings"];
@@ -20,6 +23,7 @@ const sameCell = (a: CellBodyProps, b: CellBodyProps) =>
   a.pane === b.pane &&
   a.settings === b.settings &&
   a.prefix === b.prefix &&
+  a.marks === b.marks &&
   a.study?.selected === b.study?.selected &&
   a.study?.highlight === b.study?.highlight &&
   a.study?.group === b.study?.group &&
@@ -35,6 +39,7 @@ export const CellBody = memo(function CellBody({
   settings,
   prefix,
   study,
+  marks,
 }: CellBodyProps) {
   if (cell?.kind !== "text") return null;
   return (
@@ -52,6 +57,7 @@ export const CellBody = memo(function CellBody({
           marked: null,
           direction: pane.direction,
           idPrefix: prefix,
+          verses: versesOfCell(marks, pane.module, cell),
           ...(study ? { study } : {}),
         }}
       />

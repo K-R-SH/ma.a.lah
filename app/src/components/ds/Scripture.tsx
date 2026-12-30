@@ -29,7 +29,34 @@ export function Scripture({
   );
 }
 
-export function VerseNumber({ n, id }: { n: number; id?: string }) {
+export function VerseNumber({
+  n,
+  id,
+  menu,
+}: {
+  n: number;
+  id?: string;
+  /** Where the verse is, when its number opens the verse menu. */
+  menu?: { book: string; chapter: number } | undefined;
+}) {
+  if (menu)
+    return (
+      <button
+        type="button"
+        className="ml-vn ml-vn--menu"
+        aria-haspopup="menu"
+        aria-expanded={false}
+        aria-label={`Verse ${n}`}
+        // Which number holds the tab stop is kept on the page (see useWordKeys).
+        tabIndex={-1}
+        id={id}
+        data-verse={n}
+        data-book={menu.book}
+        data-chapter={menu.chapter}
+      >
+        {n}
+      </button>
+    );
   return (
     <span className="ml-vn" role="img" aria-label={`Verse ${n}`} id={id} data-verse={n}>
       {n}

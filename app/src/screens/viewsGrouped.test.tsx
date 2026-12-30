@@ -19,6 +19,8 @@ const word = (t: string, s: string): Inline => ({
 const cell = (verse: number, children: Inline[], span = 1): Cell => ({
   kind: "text",
   verses: [verse],
+  book: "John",
+  chapters: [3],
   reference: `John 3:${verse}`,
   span,
   blocks: [{ type: "paragraph", children: [{ type: "verse", number: verse }, ...children] }],

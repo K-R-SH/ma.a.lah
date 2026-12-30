@@ -32,7 +32,7 @@ It is drawn from the parallel chapter the core already returns, so verse mapping
 
 ## Verse numbers
 
-The word study change plans a verse-number menu (`VerseMenu`: words in this verse, related verses) for the Reader and Parallel, which notes and bookmarks share. The verse numbers of the interleaved groups open that same menu, for the first version's verse (the first of them in a merged group). No second menu is built. If the menu is not merged yet when this is coded, the numbers stay plain and whichever lands second connects them.
+The word study change plans a verse-number menu (`VerseMenu`: words in this verse, related verses) for the Reader and Parallel, which notes and bookmarks share. The verse numbers of the interleaved groups open that same menu, for the first version's verse (a merged group has a number for each of its verses). No second menu is built. If the menu is not merged yet when this is coded, the numbers stay plain and whichever lands second connects them.
 
 ## Differences
 

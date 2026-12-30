@@ -707,6 +707,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
               : {
                   kind: "text",
                   verses: [i + 1],
+                  book,
+                  chapters: [chapter],
                   reference: `${b.name} ${chapter}:${i + 1}`,
                   span: 1,
                   blocks: fakeParallelBlocks(pane.module, b, chapter, i + 1),

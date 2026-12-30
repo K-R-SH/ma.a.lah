@@ -3,9 +3,15 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
 import { markOf } from "@/components/reader/highlight";
-import { type PickedWord, useWordKeys, type WordStudy } from "@/components/reader/words";
+import { titleInVerse } from "@/components/reader/verses";
+import {
+  type PickedWord,
+  useWordKeys,
+  type VerseRef,
+  type WordStudy,
+} from "@/components/reader/words";
 import { useApi } from "@/ipc/context";
-import type { Block, Chapter, Direction, Inline, Mark, Settings } from "@/ipc/types";
+import type { Block, Chapter, Direction, Inline, Mark, Settings, VerseMarks } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 
 /** What the page looks like: the settings that matter to the text, and which verses are marked. */
@@ -19,6 +25,15 @@ export interface ViewOptions {
   direction?: Direction;
   /** Prefix of the element ids of the verses, so two panes of one page do not clash. */
   idPrefix?: string;
+  /** The reader's own marks, and the verse menu on the numbers. Without it there are neither. */
+  verses?:
+    | undefined
+    | {
+        book: string;
+        /** The chapter a verse of this run of text is in (a Parallel cell can reach into two). */
+        chapterOf: (verse: number) => number;
+        marksOf: (verse: number) => VerseMarks | undefined;
+      };
   /** With Study marks on, words that have data open the word study; this says which is chosen. */
   study?: WordStudy;
 }
@@ -28,6 +43,8 @@ interface Walk {
   opts: ViewOptions;
   verse: number;
   seq: number;
+  /** The text being drawn is a heading's. */
+  heading?: boolean;
   /** Words drawn so far: a word keeps its key when the marks of differences add pieces. */
   words: number;
   /** The run of text drawn so far ends in white space, or nothing is drawn in it yet. */
@@ -89,6 +106,36 @@ function Marked({ on, faded, children }: { on: boolean; faded: boolean; children
     >
       {children}
     </mark>
+  );
+}
+
+/** The verse's highlight, behind its text. */
+function highlighted(w: Walk, children: ReactNode): ReactNode {
+  const colour = w.opts.verses?.marksOf(w.verse)?.highlight?.colour;
+  // It goes over the mark of the verses a link asked for, which with reduced motion never fades.
+  if (!colour || w.heading) return children;
+  return <span className={`ml-hl ml-hl--${colour}`}>{children}</span>;
+}
+
+/** The signs beside a verse number: what the reader has put on the verse. */
+function Signs({ marks }: { marks: VerseMarks | undefined }) {
+  if (!marks) return null;
+  return (
+    <>
+      {marks.highlight ? (
+        <span role="img" aria-label={`Highlighted ${marks.highlight.colour}`} />
+      ) : null}
+      {marks.bookmark ? (
+        <span className="ml-sign" role="img" aria-label="Bookmarked">
+          <Icon name="notes" size={13} />
+        </span>
+      ) : null}
+      {marks.notes.length > 0 ? (
+        <span className="ml-sign" role="img" aria-label="Has a note">
+          <Icon name="note" size={13} />
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -202,26 +249,33 @@ function WordButton({
   );
 }
 
+/** A verse's number, with what the reader has put on the verse beside it. */
+function verseNode(number: number, w: Walk): ReactNode {
+  w.verse = number;
+  const id = `${w.opts.idPrefix ?? "v"}${number}`;
+  // Some modules put no space between the end of a verse and the start of the next.
+  const gap = w.spaced ? null : " ";
+  w.spaced = true;
+  const verses = w.opts.verses;
+  const at = verses && { book: verses.book, chapter: verses.chapterOf(number) };
+  // The anchor stays when the numbers are hidden, so a place can still be scrolled to.
+  return (
+    <Fragment key={key(w, "v")}>
+      {gap}
+      {w.opts.settings.verseNumbers ? (
+        <VerseNumber n={number} id={id} menu={number > 0 ? at : undefined} />
+      ) : (
+        <span id={id} data-verse={number} data-book={at?.book} data-chapter={at?.chapter} />
+      )}
+      <Signs marks={verses?.marksOf(number)} />
+    </Fragment>
+  );
+}
+
 function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
   switch (node.type) {
-    case "verse": {
-      w.verse = node.number;
-      const id = `${w.opts.idPrefix ?? "v"}${node.number}`;
-      // Some modules put no space between the end of a verse and the start of the next.
-      const gap = w.spaced ? null : " ";
-      w.spaced = true;
-      // The anchor stays when the numbers are hidden, so a place can still be scrolled to.
-      return (
-        <Fragment key={key(w, "v")}>
-          {gap}
-          {w.opts.settings.verseNumbers ? (
-            <VerseNumber n={node.number} id={id} />
-          ) : (
-            <span id={id} data-verse={node.number} />
-          )}
-        </Fragment>
-      );
-    }
+    case "verse":
+      return verseNode(node.number, w);
     // A word of the first version that this one lacks, where it would stand.
     case "removed":
       w.spaced = false;
@@ -238,7 +292,7 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
       if (node.text) w.spaced = /\s$/.test(node.text);
       return (
         <Marked key={id} on={isMarked(w)} faded={!!w.opts.faded}>
-          {withMarks(node.marks, node.text, w.opts.settings.redLetters, id)}
+          {highlighted(w, withMarks(node.marks, node.text, w.opts.settings.redLetters, id))}
         </Marked>
       );
     }
@@ -280,7 +334,8 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
     }
     case "note": {
       // The text of a note is not marked, and does not move the verse the walk is at.
-      const inside = { ...w, opts: { ...w.opts, marked: null } };
+      const { verses: _, ...plain } = w.opts;
+      const inside = { ...w, opts: { ...plain, marked: null } };
       const inner = inlineList(node.children, inside);
       w.words = inside.words;
       w.spaced = false;
@@ -341,11 +396,15 @@ function inlineList(nodes: Inline[], w: Walk): ReactNode[] {
   return out;
 }
 
-function blockNode(block: Block, w: Walk): ReactNode {
+function blockNode(block: Block, w: Walk, inVerse: boolean): ReactNode {
   w.spaced = true;
   switch (block.type) {
     case "heading": {
       const Tag = (block.level ?? 1) <= 2 ? "h2" : "h3";
+      // A section heading is part of no verse's highlight; a title in the verse's text is.
+      w.heading = !inVerse;
+      const children = inlineList(block.children, w);
+      w.heading = false;
       return (
         <Tag
           key={key(w, "h")}
@@ -353,7 +412,7 @@ function blockNode(block: Block, w: Walk): ReactNode {
           // A psalm title that is part of the verse is centred and upright-weight.
           style={block.canonical ? { textAlign: "center", fontWeight: 400 } : undefined}
         >
-          {inlineList(block.children, w)}
+          {children}
         </Tag>
       );
     }
@@ -398,8 +457,8 @@ export function Blocks({
   const w: Walk = { opts, verse: 0, seq: 0, words: 0, spaced: true };
   return (
     <>
-      {blocks.map((b) => {
-        const drawn = blockNode(b, w);
+      {blocks.map((b, i) => {
+        const drawn = blockNode(b, w, titleInVerse(blocks, i));
         return skip?.(b) ? null : drawn;
       })}
     </>
@@ -410,6 +469,8 @@ export function Blocks({
 export interface WordActions {
   onPick: (word: PickedWord, byKeyboard: boolean) => void;
   onClose: () => void;
+  /** A verse number was pressed. */
+  onVerse?: ((verse: VerseRef, number: HTMLElement) => void) | undefined;
 }
 
 const NO_WORDS: WordActions = { onPick: () => {}, onClose: () => {} };
@@ -507,6 +568,7 @@ export function ChapterView({
                 ...opts,
                 direction: chapter.direction,
                 marked: null,
+                verses: undefined,
                 ...(opts.study
                   ? { study: { ...opts.study, scope: `${opts.study.scope}/intro` } }
                   : {}),
