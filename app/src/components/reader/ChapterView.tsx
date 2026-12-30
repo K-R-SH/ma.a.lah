@@ -28,6 +28,8 @@ interface Walk {
   opts: ViewOptions;
   verse: number;
   seq: number;
+  /** Words drawn so far: a word keeps its key when the marks of differences add pieces. */
+  words: number;
   /** The run of text drawn so far ends in white space, or nothing is drawn in it yet. */
   spaced: boolean;
 }
@@ -240,7 +242,7 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
       );
     }
     case "word": {
-      const id = key(w, "w");
+      const id = `w-${w.words++}`;
       const inner = inlineList(node.children, w);
       // Without Study marks, or with nothing to study, a word is just its text: a mark would
       // promise what a tap cannot give, and a long chapter has fewer elements.
@@ -276,7 +278,9 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
     }
     case "note": {
       // The text of a note is not marked, and does not move the verse the walk is at.
-      const inner = inlineList(node.children, { ...w, opts: { ...w.opts, marked: null } });
+      const inside = { ...w, opts: { ...w.opts, marked: null } };
+      const inner = inlineList(node.children, inside);
+      w.words = inside.words;
       w.spaced = false;
       return (
         <Note
@@ -380,7 +384,7 @@ function blockNode(block: Block, w: Walk): ReactNode {
 
 /** Draw blocks of a chapter. Pure: the same chapter and options draw the same page. */
 export function Blocks({ blocks, opts }: { blocks: Block[]; opts: ViewOptions }) {
-  const w: Walk = { opts, verse: 0, seq: 0, spaced: true };
+  const w: Walk = { opts, verse: 0, seq: 0, words: 0, spaced: true };
   return <>{blocks.map((b) => blockNode(b, w))}</>;
 }
 

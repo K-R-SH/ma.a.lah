@@ -159,15 +159,20 @@ export function Interleaved({
             const label = groupLabel(rows);
             const first = lineOf(rows, 0);
             const key = keys[start] ?? String(start);
+            const [anchor, ...others] = rows.map((r) => r.label).filter(Boolean);
             return (
               <section
                 key={key}
-                id={rows[0]?.label ? `v${rows[0].label}` : undefined}
+                id={anchor ? `v${anchor}` : undefined}
                 className={cn(
                   "border-b border-b-[var(--hairline)] py-4 transition-colors",
                   rows.some((r) => isMarked(r, marked, faded)) && "bg-[var(--surface-sunken)]",
                 )}
               >
+                {/* An address can name any verse of the group. */}
+                {others.map((verse) => (
+                  <span key={verse} id={`v${verse}`} />
+                ))}
                 {label && settings.verseNumbers ? <h2 className="label mb-2">{label}</h2> : null}
                 {/* Headings are those of the first version. */}
                 <Blocks

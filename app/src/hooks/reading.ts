@@ -108,14 +108,18 @@ export function useShowVerse(
 ) {
   const top = useRef<HTMLDivElement>(null);
   const kept = useKeptScroll();
+  const type = useNavigationType();
+  const shown = useRef("");
   const [faded, setFaded] = useState(false);
   const from = range?.from;
   useLayoutEffect(() => {
     if (!opened) return;
     const reduced = prefersReducedMotion();
     const area = top.current?.closest("main") ?? null;
+    // A view or a mark that changes the address in place asks for no verse: the page stays.
+    const stay = type === "REPLACE" && shown.current === `${at} ${from}`;
     const resume = area ? kept.find(area, at) : null;
-    setFaded(resume !== null && !reduced);
+    if (!stay) setFaded(resume !== null && !reduced);
     const keep = () => area && kept.keep(area, at);
     let left = false;
     // A frame later: Parallel draws its panes again once it has measured its width, which in a
@@ -125,7 +129,8 @@ export function useShowVerse(
       // Only now: before this the area still has the scroll of the screen before.
       keep();
       area?.addEventListener("scroll", keep, { passive: true });
-      if (resume !== null) return;
+      shown.current = `${at} ${from}`;
+      if (resume !== null || stay) return;
       const show = () => {
         const target = from ? document.getElementById(`v${from}`) : top.current;
         target?.scrollIntoView?.({
@@ -150,7 +155,7 @@ export function useShowVerse(
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [opened, from, at, kept]);
+  }, [opened, from, at, kept, type]);
   return { top, faded };
 }
 
