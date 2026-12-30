@@ -4,6 +4,7 @@
 //! indexing, querying and marking the results.
 
 mod index;
+mod merge;
 mod query;
 mod service;
 mod stem;
@@ -58,7 +59,8 @@ pub enum SortOrder {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct SearchQuery {
-    pub module: String,
+    /// The Bibles searched, as chosen: each on its own index, their verses then joined.
+    pub modules: Vec<String>,
     pub mode: SearchMode,
     pub text: String,
     pub scope: Scope,
@@ -93,8 +95,34 @@ pub struct Marked {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct Hit {
+    /// The verse: in the Bible's own numbering when one is searched, in the KJVA numbering that
+    /// joins them when several are.
+    pub key: Place,
+    /// Each Bible that matched there, in the order chosen.
+    pub texts: Vec<HitText>,
+}
+
+/// What one Bible has at a hit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct HitText {
+    pub module: String,
+    /// The verse in this Bible's own numbering.
     pub place: Place,
     pub text: Vec<Marked>,
+}
+
+/// A chosen Bible whose index is being built: its verses are not in the results yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct BuildingBible {
+    pub module: String,
+    pub progress: Progress,
+}
+
+/// A chosen Bible that could not be searched, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct SkippedBible {
+    pub module: String,
+    pub reason: String,
 }
 
 /// A number the matched words carry.
@@ -114,14 +142,15 @@ pub struct StrongsMatch {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResults {
+    /// `Building` when no chosen Bible has its index yet.
     pub state: SearchState,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub progress: Option<Progress>,
+    pub building: Vec<BuildingBible>,
+    pub skipped: Vec<SkippedBible>,
     /// All the hits in the scope.
     pub total: u32,
     /// The requested page of them.
     pub hits: Vec<Hit>,
+    /// Some Bible searched has Strong's numbers.
     pub has_strongs_data: bool,
     /// Words and phrase searches, first page only.
     pub strongs_matches: Vec<StrongsMatch>,
@@ -132,10 +161,12 @@ pub struct SearchResults {
 }
 
 impl SearchResults {
-    fn building(progress: Option<Progress>) -> SearchResults {
+    /// Nothing found, yet or at all.
+    fn empty() -> SearchResults {
         SearchResults {
-            state: SearchState::Building,
-            progress,
+            state: SearchState::Ready,
+            building: Vec::new(),
+            skipped: Vec::new(),
             total: 0,
             hits: Vec::new(),
             has_strongs_data: false,

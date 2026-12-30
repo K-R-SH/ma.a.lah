@@ -72,13 +72,15 @@ describe("Search", () => {
     const api = open("?q=born+again&mode=phrase&in=KJV&scope=nt");
     await count(/contain the phrase “born again” in the New Testament in the King James/);
     expect(screen.getByRole("button", { name: "Phrase" })).toHaveAttribute("aria-pressed", "true");
-    expect(menu("Bible to search")).toHaveTextContent("In: KJV");
+    expect(menu("Bibles to search")).toHaveTextContent("In: KJV");
     expect(menu("Part of the Bible")).toHaveTextContent("New Testament");
     await pick(user, "Part of the Bible", "Old Testament");
     expect(await screen.findByText("Nothing found")).toBeInTheDocument();
     expect(screen.getByText(/No verse of the King James Version in the Old/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^Berean Standard Bible/ }));
-    await waitFor(() => expect(api.state.searches.at(-1)?.module).toBe("BSB"));
+    await user.click(screen.getByRole("checkbox", { name: /^Berean Standard Bible/ }));
+    await waitFor(() => expect(api.state.searches.at(-1)?.modules).toEqual(["KJV", "BSB"]));
+    await user.click(screen.getByRole("checkbox", { name: /^King James Version/ }));
+    await waitFor(() => expect(api.state.searches.at(-1)?.modules).toEqual(["BSB"]));
   });
 
   it("searches a group of books from the scope menu", async () => {
@@ -164,13 +166,16 @@ describe("Search", () => {
     const api = createFakeApi();
     const search = api.search.bind(api);
     api.search = async (query, offset, limit) => {
-      if (query.module === "KJV")
+      if (query.modules.join() === "KJV")
         throw new IpcError("invalid_scope", "no text for that list of books");
       return search(query, offset, limit);
     };
     renderApp(api, "/search?q=born&scope=Matt-Acts");
     await results();
-    await pick(user, "Bible to search", "In: KJV");
+    await pick(user, "Bibles to search", "King James Version");
+    // The second tick builds on the first, so that one has to be in the address by then.
+    await waitFor(() => expect(menu("Bibles to search")).toHaveTextContent("In: BSB, KJV"));
+    await user.click(screen.getByRole("option", { name: "Berean Standard Bible" }));
     expect(await screen.findByText("KJV has no text in the Gospels and Acts")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Results" })).not.toBeInTheDocument();
   });
@@ -239,7 +244,7 @@ describe("Search", () => {
     open("?q=G509&mode=strongs&in=KJV", { noStrongs: ["KJV"] });
     expect(await screen.findByText("KJV has no Strong's data")).toBeInTheDocument();
     expect(await screen.findByText(/such as BSB/)).toBeInTheDocument();
-    expect(menu("Bible to search")).toHaveTextContent("In: KJV · no strong's data");
+    expect(menu("Bibles to search")).toHaveTextContent("In: KJV · no strong's data");
   });
 
   it("shows a build with its progress and runs the search when it is done", async () => {
@@ -248,7 +253,7 @@ describe("Search", () => {
       name: "Building the search index for the BSB…",
     });
     expect(bar).toHaveAttribute("aria-valuenow", "25");
-    expect(menu("Bible to search")).toHaveTextContent("In: BSB · building index");
+    expect(menu("Bibles to search")).toHaveTextContent("In: BSB · building index");
     act(() => api.finishIndex("BSB"));
     await count(/3 verses/);
   });
@@ -296,7 +301,7 @@ describe("Search", () => {
     await count(/150 verses/);
     expect(await field()).toHaveValue("light");
     expect(screen.getByText("Page 3 of 6")).toBeInTheDocument();
-    expect(api.state.searches.at(-1)?.module).toBe("KJV");
+    expect(api.state.searches.at(-1)?.modules).toEqual(["KJV"]);
   });
 
   it("forgets a search that was cleared", async () => {
@@ -366,6 +371,99 @@ describe("Search", () => {
     await results();
     await screen.findByRole("region", { name: "Matches by Strong's number" });
     expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("Search in several Bibles", () => {
+  const box = (name: RegExp) => screen.getByRole("checkbox", { name });
+  const asked = (api: ReturnType<typeof createFakeApi>) => api.state.searches.at(-1)?.modules;
+
+  it("starts with the versions side by side in Parallel, one row a verse", async () => {
+    const api = createFakeApi();
+    await api.setReadingState({
+      modules: ["KJV", "BSB"],
+      compared: ["KJV", "BSB"],
+      parallel: true,
+      place: null,
+      view: "normal",
+      differences: false,
+    });
+    renderApp(api, "/search?q=born+again");
+    await count(/^2 verses contain all of the words “born again”$/);
+    expect(asked(api)).toEqual(["KJV", "BSB"]);
+    expect(await references()).toEqual(["John 3:3", "John 3:7"]);
+    const [row] = within(await results()).getAllByRole("listitem");
+    expect(within(row as HTMLElement).getByText("KJV")).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText("BSB")).toBeInTheDocument();
+    expect(menu("Bibles to search")).toHaveTextContent("In: KJV, BSB");
+    expect(menu("Order of the results")).toBeDisabled();
+    expect(screen.getByText("Sorting by relevance needs one Bible.")).toBeInTheDocument();
+  });
+
+  it("starts with the one being read, and keeps the last one ticked", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=born");
+    await count(/3 verses/);
+    expect(asked(api)).toEqual(["BSB"]);
+    await user.click(box(/^Berean Standard Bible/));
+    expect(box(/^Berean Standard Bible/)).toBeChecked();
+    expect(asked(api)).toEqual(["BSB"]);
+  });
+
+  it("names a Bible that is still being indexed or cannot answer", async () => {
+    const api = open("?q=born&in=BSB,KJV", { unindexed: ["KJV"] });
+    await count(/3 verses/);
+    expect(screen.getByText("Still indexing KJV")).toBeInTheDocument();
+    act(() => api.finishIndex("KJV"));
+    await waitFor(() => expect(screen.queryByText("Still indexing KJV")).not.toBeInTheDocument());
+  });
+
+  it("names a Bible without Strong's data beside the results of the others", async () => {
+    open("?q=G509&mode=strongs&in=BSB,KJV", { noStrongs: ["KJV"] });
+    expect(await screen.findByText("Not searched: KJV")).toBeInTheDocument();
+    expect(screen.getByText("KJV has no Strong's data.")).toBeInTheDocument();
+    await count(/2 verses contain G509/);
+  });
+
+  it("does not say none has Strong's data while the one with it is indexed", async () => {
+    const api = open("?q=G509&mode=strongs&in=BSB,KJV", { unindexed: ["BSB"], noStrongs: ["KJV"] });
+    expect(await screen.findByText("Still indexing BSB")).toBeInTheDocument();
+    expect(screen.queryByText(/chosen Bibles has Strong's data/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+    act(() => api.finishIndex("BSB"));
+    await count(/2 verses contain G509/);
+  });
+
+  it("tries a Bible's failed index again on Enter while the others answer", async () => {
+    const user = userEvent.setup();
+    const api = open("?q=born&in=BSB,KJV", { unindexed: ["KJV"] });
+    await count(/3 verses/);
+    act(() => api.finishIndex("KJV", "The disk is full."));
+    expect(await screen.findByText("Not searched: KJV")).toBeInTheDocument();
+    await user.type(await field(), "{Enter}");
+    await waitFor(() => expect(screen.queryByText("Not searched: KJV")).not.toBeInTheDocument());
+  });
+
+  it("reads a typed range in whichever chosen Bible has it", async () => {
+    const user = userEvent.setup();
+    open("?q=born&in=BSB,KJV", { noOldTestament: ["BSB"] });
+    await count(/3 verses/);
+    await pick(user, "Part of the Bible", "Book or range…");
+    await waitFor(() => expect(menu("Part of the Bible")).toHaveFocus());
+    await user.type(screen.getByRole("textbox", { name: "Book or range" }), "gen");
+    expect(await screen.findByText("Genesis", {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it("chooses them in a sheet on a phone", async () => {
+    const user = userEvent.setup();
+    mockColorScheme(false, true);
+    const api = open("?q=born");
+    await count(/3 verses/);
+    await user.click(screen.getByRole("button", { name: "In: BSB" }));
+    await user.click(box(/^King James Version/));
+    await waitFor(() => expect(asked(api)).toEqual(["BSB", "KJV"]));
+    expect(screen.getByText("At least one stays ticked.")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });
 

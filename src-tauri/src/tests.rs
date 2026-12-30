@@ -615,7 +615,7 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
         json!({"kind": "done", "module": "ASV"})
     );
 
-    let query = json!({"module": "ASV", "mode": "phrase", "text": "God so loved", "scope": {"kind": "range", "text": "John"}});
+    let query = json!({"modules": ["ASV"], "mode": "phrase", "text": "God so loved", "scope": {"kind": "range", "text": "John"}});
     let found = invoke(
         &h,
         "search",
@@ -625,7 +625,7 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
     assert_eq!(found["state"], "ready");
     assert_eq!(found["total"], 1);
     assert_eq!(found["hasStrongsData"], true);
-    assert_eq!(found["hits"][0]["place"]["verse"], 16);
+    assert_eq!(found["hits"][0]["key"]["verse"], 16);
     assert_eq!(
         invoke(
             &h,

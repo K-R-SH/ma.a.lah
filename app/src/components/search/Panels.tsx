@@ -1,9 +1,8 @@
 import { Button } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
-import { Icon } from "@/components/ds/Icon";
 import { shortNumber } from "@/components/reader/words";
 import { useLexiconEntry } from "@/hooks/queries";
-import type { IndexStatus, ModuleSummary, StrongsMatch } from "@/ipc/types";
+import type { StrongsMatch } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 
 const HEADWORD = { font: "400 28px/38px var(--font-original)", overflowWrap: "anywhere" } as const;
@@ -93,61 +92,5 @@ export function Headword({ number }: { number: string }) {
       ) : null}
       {entry.transliteration ? ` · ${entry.transliteration}` : ""}
     </p>
-  );
-}
-
-/** What is said of a Bible beside its name. */
-export function indexNote(status: IndexStatus | undefined): string | null {
-  if (status?.state === "building") return "Building index";
-  if (status?.hasStrongsData === false) return "No Strong's data";
-  return null;
-}
-
-/** Every Bible that can be searched, with the chosen one checked. */
-export function SearchIn({
-  bibles,
-  chosen,
-  statuses,
-  onChoose,
-}: {
-  bibles: ModuleSummary[];
-  chosen: string;
-  statuses: Map<string, IndexStatus | undefined>;
-  onChoose: (id: string) => void;
-}) {
-  return (
-    <Card aria-label="Search in">
-      <h2 className="label" style={{ marginBottom: 10 }}>
-        Search in
-      </h2>
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-        {bibles.map((b) => {
-          const note = indexNote(statuses.get(b.id));
-          const on = b.id === chosen;
-          return (
-            <li key={b.id}>
-              <button
-                type="button"
-                aria-pressed={on}
-                onClick={() => onChoose(b.id)}
-                className={cn(
-                  "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--hairline)] px-3 text-left text-[13.5px] font-semibold text-ink",
-                  on ? "bg-[var(--surface-sunken)]" : "bg-[var(--surface-raised)]",
-                )}
-              >
-                <span>
-                  {b.description}
-                  {note ? <span className="muted block font-normal">{note}</span> : null}
-                </span>
-                {on ? <Icon name="check" size={16} /> : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-        Each Bible has its own search index. Missing ones are built in the background.
-      </p>
-    </Card>
   );
 }

@@ -158,6 +158,18 @@ export function useBooks(module: string | undefined) {
   });
 }
 
+/** The books of each version, in the order asked; `undefined` until a list is there. */
+export function useBooksOf(modules: readonly string[]) {
+  const api = useApi();
+  return useQueries({
+    queries: modules.map((module) => ({
+      queryKey: keys.books(module),
+      queryFn: () => api.listBooks(module),
+      staleTime: 60_000,
+    })),
+  }).map((q) => q.data);
+}
+
 /** One chapter. Kept for a minute so going back and forth costs no call. */
 export function useChapter(module: string | undefined, book: string, chapter: number) {
   const api = useApi();
