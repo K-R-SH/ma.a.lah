@@ -41,6 +41,8 @@ pub struct Settings {
     pub study_marks: bool,
     /// Lines of the interleaved view name their version and full reference.
     pub version_reference: bool,
+    /// While differences are shown, leave out the lines of Study marks.
+    pub differences_hide_study: bool,
     /// The Bibles whose search also matches other forms of a word.
     pub word_forms: Vec<String>,
 }
@@ -54,6 +56,7 @@ impl Default for Settings {
             verse_numbers: true,
             study_marks: false,
             version_reference: false,
+            differences_hide_study: true,
             word_forms: Vec::new(),
         }
     }
@@ -130,6 +133,7 @@ impl Stored {
                 verse_numbers: flag("verseNumbers", d.verse_numbers),
                 study_marks: flag("studyMarks", d.study_marks),
                 version_reference: flag("versionReference", d.version_reference),
+                differences_hide_study: flag("differencesHideStudy", d.differences_hide_study),
                 word_forms: ids("wordForms"),
             },
             removed_bundled: ids("removedBundled"),

@@ -29,6 +29,7 @@ export const defaultSettings: Settings = {
   verseNumbers: true,
   studyMarks: false,
   versionReference: false,
+  differencesHideStudy: true,
   wordForms: [],
 };
 

@@ -139,6 +139,12 @@ test("Study lines give way to the differences, and the words still open", async 
   expect(
     await screen.findAllByText("Study lines are hidden while differences are shown"),
   ).not.toHaveLength(0);
+
+  // The lines come back when the person asks for them in the View menu.
+  const menu = await openMenu(user);
+  await user.click(within(menu).getByRole("menuitemcheckbox", { name: "Hide Study lines" }));
+  await waitFor(() => expect(container.querySelector(".ml-scripture--study")).not.toBeNull());
+  expect(api.saved.at(-1)?.differencesHideStudy).toBe(false);
 });
 
 test("another language says it is not compared, and with no partner the switch says why", async () => {

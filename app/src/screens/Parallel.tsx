@@ -13,7 +13,7 @@ import { VersionsDialog } from "@/components/reader/VersionsDialog";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { useElementWidth } from "@/hooks/media";
-import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
+import { useBooks, useModules, useParallel, useSettings, useUpdateSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
@@ -115,6 +115,7 @@ export function Parallel({
   const data = query.data;
   const books = useBooks(module);
   const settings = useSettings();
+  const { update } = useUpdateSettings();
   const modules = useModules();
   const study = useWordStudy(settings.data?.studyMarks ?? false);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -154,9 +155,13 @@ export function Parallel({
     }
   };
 
-  // The marks of the differences view are lines too: Study marks' own give way to them.
+  // The marks of the differences view are lines too: Study marks' own can give way to them.
   const linesHidden =
-    look.differences && !!settings.data?.studyMarks && !!data && canCompare(data.panes);
+    look.differences &&
+    !!settings.data?.studyMarks &&
+    settings.data.differencesHideStudy &&
+    !!data &&
+    canCompare(data.panes);
 
   const installed = (modules.data ?? []).filter((m) => m.kind === "bible").map((m) => m.id);
   const { room, why, addReason } = paneLimits(fit, versions, installed);
@@ -182,6 +187,12 @@ export function Parallel({
             value: look,
             noInterleaved: null,
             noDifferences: noComparison(data),
+            studyLines: settings.data?.studyMarks
+              ? {
+                  hidden: settings.data.differencesHideStudy,
+                  onChange: (differencesHideStudy) => update({ differencesHideStudy }),
+                }
+              : undefined,
             // The place stays, and Back does not step through the layouts.
             onChange: (next) => navigate(pathOf(versions, place, next), { replace: true }),
           }}

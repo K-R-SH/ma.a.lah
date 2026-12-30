@@ -15,7 +15,7 @@ import { type PickedWord, useWordKeys } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
 import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
-import type { ParallelChapter } from "@/ipc/types";
+import type { ParallelChapter, Settings } from "@/ipc/types";
 import { canCompare, sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +81,7 @@ export function ParallelGrid({
 }: {
   data: ParallelChapter;
   count: number;
-  settings: ViewOptions["settings"];
+  settings: ViewOptions["settings"] & Pick<Settings, "differencesHideStudy">;
   /** The marks of the differences view are on. */
   differences?: boolean;
   marked: { from: number; to: number } | null;
@@ -229,7 +229,7 @@ export function ParallelGrid({
       >
         <ScriptureBox
           settings={settings}
-          plain={differences && canCompare(data.panes)}
+          plain={differences && settings.differencesHideStudy && canCompare(data.panes)}
           className="grid"
           style={{ gridTemplateColumns: template }}
         >

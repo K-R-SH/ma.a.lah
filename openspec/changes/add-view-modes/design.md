@@ -65,7 +65,7 @@ A throwaway version of this comparison was run over the whole Bible (2026-12-28,
 
 This is not byte parity with STEP, so there are no Java goldens for it; the tests state the rules above.
 
-While differences are shown, the Study lines are not drawn and the words stay tappable (owner, 2026-12-30: less clutter).
+While differences are shown, the Study lines are not drawn and the words stay tappable (less clutter). **Hide Study lines** in the View menu turns this off; it is the setting `differencesHideStudy`, on by default (owner, 2026-12-30).
 
 The underline could be taken for the Study mark, which is also a line below a word. It is therefore a different weight and offset, and the two are compared in the screenshots of PR B. If they still read alike, a tint behind the word replaces the underline.
 

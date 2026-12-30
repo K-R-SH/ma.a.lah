@@ -150,7 +150,10 @@ export function Interleaved({
         onKeyDown={wordKeys.onKeyDown}
         onFocus={wordKeys.onFocus}
       >
-        <ScriptureBox settings={settings} plain={differences && canCompare(panes)}>
+        <ScriptureBox
+          settings={settings}
+          plain={differences && settings.differencesHideStudy && canCompare(panes)}
+        >
           {groupRows(data.rows).map(({ start, end }) => {
             const rows = data.rows.slice(start, end);
             const label = groupLabel(rows);

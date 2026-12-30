@@ -11,6 +11,8 @@ export interface ViewChoice {
   /** Why differences cannot be shown, or `null` when they can. */
   noDifferences: string | null;
   onChange: (look: Look) => void;
+  /** Shown under Show differences while it is on and Study marks are. */
+  studyLines?: { hidden: boolean; onChange: (hidden: boolean) => void } | undefined;
 }
 
 const NAMES: Record<ReadingView, string> = { normal: "Normal", interleaved: "Interleaved" };
@@ -33,7 +35,13 @@ const tell = (why: string) => toaster.create({ id: "no-view", type: "info", titl
 const TICK = "ml-auto inline-flex w-4 justify-center";
 
 /** How versions are laid out: side by side or line by line, and their differences. */
-export function ViewMenu({ value, noInterleaved, noDifferences, onChange }: ViewChoice) {
+export function ViewMenu({
+  value,
+  noInterleaved,
+  noDifferences,
+  onChange,
+  studyLines,
+}: ViewChoice) {
   return (
     <Menu.Root positioning={{ placement: "bottom-end" }}>
       <Menu.Trigger className="ml-btn" aria-label={`View: ${NAMES[value.view]}`}>
@@ -84,6 +92,21 @@ export function ViewMenu({ value, noInterleaved, noDifferences, onChange }: View
               </Menu.ItemIndicator>
             </span>
           </Menu.CheckboxItem>
+          {studyLines && value.differences && !noDifferences ? (
+            <Menu.CheckboxItem
+              value="hide-study-lines"
+              className="ml-menu__item"
+              checked={studyLines.hidden}
+              onCheckedChange={studyLines.onChange}
+            >
+              <Words name="Hide Study lines" why={null} />
+              <span className={TICK}>
+                <Menu.ItemIndicator>
+                  <Icon name="check" size={16} />
+                </Menu.ItemIndicator>
+              </span>
+            </Menu.CheckboxItem>
+          ) : null}
         </Menu.Content>
       </Menu.Positioner>
     </Menu.Root>
