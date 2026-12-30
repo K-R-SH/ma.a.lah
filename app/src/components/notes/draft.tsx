@@ -14,7 +14,7 @@ export interface Draft {
 }
 
 /** Whether leaving the draft would lose something. */
-export function isChanged(draft: Draft | null): boolean {
+export function isChanged(draft: Draft | null | undefined): boolean {
   if (!draft) return false;
   const { base, item } = draft;
   return (
@@ -24,19 +24,49 @@ export function isChanged(draft: Draft | null): boolean {
   );
 }
 
-const Drafts = createContext<{ draft: Draft | null; setDraft: (draft: Draft | null) => void }>({
-  draft: null,
+interface Drafts {
+  /** What is being edited, by item id: moving through history must not lose one for another. */
+  drafts: ReadonlyMap<string, Draft>;
+  /** The id edited last. */
+  latest: string | null;
+  setDraft: (draft: Draft) => void;
+  dropDraft: (id: string) => void;
+}
+
+const Context = createContext<Drafts>({
+  drafts: new Map(),
+  latest: null,
   setDraft: () => {},
+  dropDraft: () => {},
 });
 
-export const useDraft = () => useContext(Drafts);
+export const useDrafts = () => useContext(Context);
 
 /**
  * Holds what is being edited above the screens, so that going elsewhere (the navigation, Back)
  * does not lose it: the Notes screen shows it again.
  */
 export function DraftProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const value = useMemo(() => ({ draft, setDraft }), [draft]);
-  return <Drafts.Provider value={value}>{children}</Drafts.Provider>;
+  const [state, setState] = useState<Pick<Drafts, "drafts" | "latest">>({
+    drafts: new Map(),
+    latest: null,
+  });
+  const actions = useMemo(() => {
+    const change = (id: string, draft: Draft | null) =>
+      setState(({ drafts, latest }) => {
+        const next = new Map(drafts);
+        if (draft) next.set(id, draft);
+        else next.delete(id);
+        return { drafts: next, latest: draft ? id : latest };
+      });
+    return {
+      // An edit taken back is no edit: the stored item shows again, with any later change to it.
+      // A new note stays, as it is stored nowhere else.
+      setDraft: (draft: Draft) =>
+        change(draft.id, draft.id === NEW || isChanged(draft) ? draft : null),
+      dropDraft: (id: string) => change(id, null),
+    };
+  }, []);
+  const value = useMemo(() => ({ ...state, ...actions }), [state, actions]);
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }

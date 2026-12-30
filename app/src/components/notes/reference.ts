@@ -74,6 +74,8 @@ export function useQuote(item: Item) {
   return {
     quote,
     installed,
+    /** The Bible its passages are read in. */
+    module,
     path: module
       ? readPath(module, { book: item.book, chapter: item.chapter, verse: first, verseEnd: last })
       : null,

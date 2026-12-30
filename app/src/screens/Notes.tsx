@@ -4,12 +4,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ds/Button";
 import { Dialog } from "@/components/ds/Dialog";
 import { toaster } from "@/components/ds/Toaster";
-import { isChanged, NEW, useDraft } from "@/components/notes/draft";
+import { type Draft, isChanged, NEW, useDrafts } from "@/components/notes/draft";
 import { NoteDetail } from "@/components/notes/NoteDetail";
 import { type Filter, NoteList } from "@/components/notes/NoteList";
 import { ReferenceDialog } from "@/components/notes/ReferenceDialog";
 import { placeOf, titleOf } from "@/components/notes/reference";
-import { ITEMS_KEY, MARKS_KEY } from "@/components/reader/verses";
+import { ITEM_KEY, ITEMS_KEY, MARKS_KEY } from "@/components/reader/verses";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useModules, useReadingState } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
@@ -61,7 +61,9 @@ function useBackup() {
         const counts = await api.importItems();
         if (!counts) return null;
         await Promise.all(
-          [ITEMS_KEY, MARKS_KEY].map((queryKey) => client.invalidateQueries({ queryKey })),
+          [ITEMS_KEY, ITEM_KEY, MARKS_KEY].map((queryKey) =>
+            client.invalidateQueries({ queryKey }),
+          ),
         );
         const { added, updated, unchanged } = counts;
         return `Import done: ${added} added, ${updated} updated, ${unchanged} already there`;
@@ -74,12 +76,12 @@ export function Notes() {
   const { id } = useParams();
   const navigate = useNavigate();
   const phone = useMediaQuery(PHONE);
-  const { draft, setDraft } = useDraft();
+  const { drafts, latest, setDraft, dropDraft } = useDrafts();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [starting, setStarting] = useState(false);
-  /** What to do once the person agrees to lose the changes. */
-  const [asking, setAsking] = useState<(() => void) | null>(null);
+  /** The edit to lose, and what to do once the person agrees. */
+  const [asking, setAsking] = useState<{ id: string; go: () => void } | null>(null);
   const bible = useCurrentBible();
   const backup = useBackup();
   const list = useQuery({
@@ -88,18 +90,27 @@ export function Notes() {
     // The list stays while the next one is read, so typing does not blink.
     placeholderData: (previous) => previous,
   });
-  const changed = isChanged(draft) || (draft?.id === NEW && draft.item.text !== "");
+  const fresh = drafts.get(NEW);
+  // A new note has no stored form to differ from: it is worth keeping once something is in it.
+  const unsaved = (id: string | undefined) => {
+    const draft = id ? drafts.get(id) : undefined;
+    return isChanged(draft) || (id === NEW && draft?.item.text !== "" && !!draft);
+  };
 
   // A phone shows the list or one item; a wider window shows both, with an item always open.
-  const open = id ?? (phone ? undefined : (draft?.id ?? list.data?.[0]?.id));
-  const selected = open === NEW && draft?.id !== NEW ? undefined : open;
+  // Coming back, what was being edited is open again. A phone's list leads to all but a new
+  // note, which has no row.
+  const back = latest && drafts.has(latest) ? latest : undefined;
+  const open = id ?? (phone ? (unsaved(NEW) ? NEW : undefined) : (back ?? list.data?.[0]?.id));
+  const selected = open === NEW && !fresh ? undefined : open;
 
-  const leave = (then: () => void) => {
+  /** Do `then`, asking first when it would lose what is typed in `losing`. */
+  const leave = (then: () => void, losing = selected) => {
     const go = () => {
-      setDraft(null);
+      if (losing) dropDraft(losing);
       then();
     };
-    if (changed) setAsking(() => go);
+    if (unsaved(losing)) setAsking({ id: losing as string, go });
     else go();
   };
   const show = (to: string | null) => navigate(to ? `/notes/${to}` : "/notes");
@@ -133,7 +144,8 @@ export function Notes() {
           onPick={(to) => {
             if (to !== selected) leave(() => show(to));
           }}
-          onNew={() => leave(() => setStarting(true))}
+          // A new note replaces one not yet saved, wherever that one was left.
+          onNew={() => leave(() => setStarting(true), unsaved(NEW) ? NEW : selected)}
           onExport={backup.exportItems}
           onImport={backup.importItems}
           onRead={() => navigate("/read")}
@@ -154,7 +166,7 @@ export function Notes() {
           onPlace={(place) => start(bible, place)}
         />
       ) : null}
-      {asking && draft ? (
+      {asking && drafts.has(asking.id) ? (
         <Dialog
           title="Discard your changes?"
           onClose={() => setAsking(null)}
@@ -165,7 +177,7 @@ export function Notes() {
                 variant="danger"
                 onClick={() => {
                   setAsking(null);
-                  asking();
+                  asking.go();
                 }}
               >
                 Discard
@@ -173,7 +185,10 @@ export function Notes() {
             </>
           }
         >
-          <p>Your edits to the item on {titleOf(placeOf(draft.item))} are not saved.</p>
+          <p>
+            Your edits to the item on {titleOf(placeOf((drafts.get(asking.id) as Draft).item))} are
+            not saved.
+          </p>
         </Dialog>
       ) : null}
     </div>

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button, IconButton } from "@/components/ds/Button";
 import { Chip } from "@/components/ds/Chip";
-import { type Draft, NEW, useDraft } from "@/components/notes/draft";
+import { type Draft, NEW, useDrafts } from "@/components/notes/draft";
 import { KIND_LABELS } from "@/components/notes/NoteList";
 import { ReferenceDialog } from "@/components/notes/ReferenceDialog";
 import { osisOf, parseOsis, placeOf, titleOf, useQuote } from "@/components/notes/reference";
@@ -29,13 +29,13 @@ interface Props {
 export function NoteDetail(props: Props) {
   const api = useApi();
   const { id } = props;
-  const { draft } = useDraft();
+  const { drafts } = useDrafts();
   const stored = useQuery({
     queryKey: [...ITEM_KEY, id],
     queryFn: () => api.getItem(id),
     enabled: id !== NEW,
   });
-  const held = draft?.id === id ? draft : null;
+  const held = drafts.get(id);
   // What is being edited stays as typed, whatever happens to the stored item meanwhile.
   const shown: Draft | null =
     held ?? (stored.data ? { id, base: stored.data, item: stored.data } : null);
@@ -54,12 +54,12 @@ export function NoteDetail(props: Props) {
 function Detail({ draft, onBack, onSaved, onDeleted }: Props & { draft: Draft }) {
   const api = useApi();
   const navigate = useNavigate();
-  const { setDraft } = useDraft();
+  const { setDraft, dropDraft } = useDrafts();
   const { change, remove } = useMarkChanges();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const { item, base, id } = draft;
-  const { quote, installed, path } = useQuote(item);
+  const { quote, installed, module, path } = useQuote(item);
   const title = titleOf(placeOf(item));
   const edit = (patch: Partial<Item>) => setDraft({ id, base, item: { ...item, ...patch } });
   const changed = JSON.stringify(item) !== JSON.stringify(base) || id === NEW;
@@ -76,7 +76,7 @@ function Detail({ draft, onBack, onSaved, onDeleted }: Props & { draft: Draft })
     });
     setBusy(false);
     if (!done || !saved) return;
-    setDraft(null);
+    dropDraft(id);
     onSaved(saved.id);
   };
   const erase = async () => {
@@ -84,7 +84,7 @@ function Detail({ draft, onBack, onSaved, onDeleted }: Props & { draft: Draft })
     const done = await remove(item.id);
     setBusy(false);
     if (!done) return;
-    setDraft(null);
+    dropDraft(id);
     onDeleted();
   };
 
@@ -151,8 +151,8 @@ function Detail({ draft, onBack, onSaved, onDeleted }: Props & { draft: Draft })
                 <span key={`${i}-${ref.osis}`} className="inline-flex items-center">
                   <Button
                     size="sm"
-                    disabled={!place}
-                    onClick={() => place && navigate(readPath(item.module, place))}
+                    disabled={!place || !module}
+                    onClick={() => place && module && navigate(readPath(module, place))}
                   >
                     {name}
                   </Button>

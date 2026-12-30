@@ -66,7 +66,8 @@ const SCREENS = [
       await page.getByRole("textbox", { name: "Your note" }).fill("Born again");
       await page.getByRole("button", { name: "Save" }).click();
     },
-    wait: ".notes__list li",
+    // Only a saved note has it; a phone hides the list once a note is open.
+    wait: "button:has-text('Delete note')",
   },
   {
     name: "Go to passage",
