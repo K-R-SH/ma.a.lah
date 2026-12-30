@@ -9,7 +9,8 @@ export type VerseWord = { number: string,
  */
 morph: Array<string>, gloss?: string, headword?: string, transliteration?: string, 
 /**
- * In how many verses of the verse's book the number is. None while the index is built.
+ * In how many verses of the verse's book the number is. None while the index is built, and for
+ * the words of a variant reading, which the index does not hold.
  */
 inBook?: number, 
 /**

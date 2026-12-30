@@ -51,7 +51,8 @@ pub struct VerseWord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub transliteration: Option<String>,
-    /// In how many verses of the verse's book the number is. None while the index is built.
+    /// In how many verses of the verse's book the number is. None while the index is built, and for
+    /// the words of a variant reading, which the index does not hold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub in_book: Option<u32>,
@@ -84,10 +85,16 @@ fn ordinal_of(h: &Handle, place: &Place) -> Result<u32> {
     Ok(v11n.ordinal(key.book(), key.chapter(), key.verse()))
 }
 
-/// The numbers tagged in a verse's document, one for each time, with the word's codes. They are
-/// those of the text the reader shows. A verse made only of variant readings, as some of the
+/// The numbers tagged in a verse, one for each time, with the word's codes.
+struct Tagged {
+    numbers: Vec<(StrongsNumber, Vec<String>)>,
+    /// They are of a variant reading, which the search index does not hold.
+    variant: bool,
+}
+
+/// The numbers of the text the reader shows. A verse made only of variant readings, as some of the
 /// Septuagint's are, gives those of its first reading.
-fn tagged(nodes: &[Node]) -> Vec<(StrongsNumber, Vec<String>)> {
+fn tagged(nodes: &[Node]) -> Tagged {
     fn walk(nodes: &[Node], first_reading: bool, out: &mut Vec<(StrongsNumber, Vec<String>)>) {
         for node in nodes {
             match node {
@@ -119,14 +126,18 @@ fn tagged(nodes: &[Node]) -> Vec<(StrongsNumber, Vec<String>)> {
     }
     let mut out = Vec::new();
     walk(nodes, false, &mut out);
-    if out.is_empty() {
+    let variant = out.is_empty();
+    if variant {
         walk(nodes, true, &mut out);
     }
-    out
+    Tagged {
+        numbers: out,
+        variant,
+    }
 }
 
 /// The numbers of one verse in verse order, as [`tagged`] gives them.
-fn numbers_of(h: &Handle, ordinal: u32) -> Result<Vec<(StrongsNumber, Vec<String>)>> {
+fn numbers_of(h: &Handle, ordinal: u32) -> Result<Tagged> {
     let doc = h
         .module
         .read_ordinal_doc(ordinal)
@@ -285,10 +296,10 @@ impl Search {
         place: &Place,
     ) -> Result<VerseWords> {
         let h = library.handle(module)?;
-        let numbers = numbers_of(&h, ordinal_of(&h, place)?)?;
+        let Tagged { numbers, variant } = numbers_of(&h, ordinal_of(&h, place)?)?;
         let mut state = SearchState::Ready;
         let mut counted = None;
-        if !numbers.is_empty() {
+        if !numbers.is_empty() && !variant {
             if let Some((dir, _)) = self.finished(module)? {
                 counted = index::open(&dir).ok();
                 if counted.is_none() {
@@ -373,7 +384,7 @@ impl Search {
             results.scope_note = Some(note);
             results
         };
-        let numbers = numbers_of(&h, ordinal)?;
+        let numbers = numbers_of(&h, ordinal)?.numbers;
         if numbers.is_empty() {
             return Ok(note(format!(
                 "{} gives this verse no Strong's numbers.",
@@ -459,7 +470,11 @@ mod tests {
     }
 
     fn numbers(nodes: &[Node]) -> Vec<String> {
-        tagged(nodes).iter().map(|(n, _)| n.to_string()).collect()
+        tagged(nodes)
+            .numbers
+            .iter()
+            .map(|(n, _)| n.to_string())
+            .collect()
     }
 
     #[test]
@@ -474,11 +489,13 @@ mod tests {
     fn variant_readings_are_left_out_of_a_verse_that_has_text_of_its_own() {
         let nodes = [word("G25"), reading("x-1", "G26"), reading("x-2", "G27")];
         assert_eq!(numbers(&nodes), ["G25"]);
+        assert!(!tagged(&nodes).variant);
     }
 
     #[test]
     fn a_verse_made_only_of_variants_gives_its_first_reading() {
         let nodes = [reading("x-1", "G26"), reading("x-2", "G27")];
         assert_eq!(numbers(&nodes), ["G26"]);
+        assert!(tagged(&nodes).variant);
     }
 }
