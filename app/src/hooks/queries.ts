@@ -9,6 +9,7 @@ import type {
   InstallProgress,
   Place,
   ReadingState,
+  Scope,
   SearchQuery,
   Settings,
   StrongsLanguage,
@@ -36,6 +37,10 @@ export const keys = {
   /** Everything read from the search indexes. */
   found: ["found"] as const,
   results: (query: SearchQuery | null) => ["found", "results", query] as const,
+  subjects: (modules: string[], text: string, scope: Scope) =>
+    ["found", "subjects", modules, text, scope] as const,
+  subjectVerses: (modules: string[], id: number, scope: Scope, page: number) =>
+    ["found", "subject-verses", modules, id, scope, page] as const,
   index: (module: string) => ["found", "index", module] as const,
   count: (module: string, number: string) => ["found", "count", module, number] as const,
   range: (module: string, text: string) => ["found", "range", module, text] as const,

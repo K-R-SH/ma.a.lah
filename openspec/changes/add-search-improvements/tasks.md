@@ -27,6 +27,6 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 5.3 `search_subjects` and `get_subject_verses`
 
 ## 6. Subject search, screen
-- [ ] 6.1 Board for the Subject tab, approved
-- [ ] 6.2 Tab, states, fake back end, screen and accessibility tests
-- [ ] 6.3 Docs: milestones, screens, search architecture
+- [x] 6.1 Board for the Subject tab, approved
+- [x] 6.2 Tab, states, fake back end, screen and accessibility tests
+- [x] 6.3 Docs: milestones, screens, search architecture

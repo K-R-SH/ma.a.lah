@@ -142,6 +142,17 @@ const SCREENS = [
     hash: "#/search?q=born&scope=nowhere",
     wait: "[aria-invalid]",
   },
+  { name: "Search, a subject not typed", hash: "#/search?mode=subject" },
+  {
+    name: "Search, a subject",
+    hash: "#/search?q=birth&mode=subject&in=KJV&open=0",
+    wait: "text=Headings in KJV",
+  },
+  {
+    name: "Search, many topics",
+    hash: "#/search?q=lamp&mode=subject",
+    wait: ".ml-pages",
+  },
   { name: "Search, not a number", hash: "#/search?q=509&mode=strongs", wait: ".ml-banner" },
   { name: "Library", hash: "#/library" },
   {

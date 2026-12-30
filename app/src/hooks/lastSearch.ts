@@ -57,12 +57,18 @@ export function useRemember(ready: boolean) {
   const search = params.get("q") ? params.toString() : "";
   // Where to scroll to, read before this visit writes over it.
   const wanted = useRef(kept.get(client));
+  // Set once this visit has remembered an address.
+  const seen = useRef(false);
   useEffect(() => {
     // An address without words is not a cleared search: choosing Search while on it gives one.
     if (!search) return;
     const before = kept.get(client);
-    kept.set(client, { search, top: before?.search === search ? before.top : 0 });
     const main = box();
+    // An address that changes under the reader, as when a subheading is opened, leaves the page
+    // where it is. On arriving, what the box shows is not yet this search.
+    const here = seen.current ? (main?.scrollTop ?? 0) : 0;
+    seen.current = true;
+    kept.set(client, { search, top: before?.search === search ? before.top : here });
     if (!main) return;
     const onScroll = () => kept.set(client, { search, top: main.scrollTop });
     main.addEventListener("scroll", onScroll, { passive: true });

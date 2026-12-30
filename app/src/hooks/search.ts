@@ -2,7 +2,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { keys } from "@/hooks/queries";
 import { useApi } from "@/ipc/context";
-import type { SearchQuery } from "@/ipc/types";
+import type { Scope, SearchQuery } from "@/ipc/types";
 
 export const PAGE = 25;
 /** How often to ask again while an index is being built. */
@@ -24,6 +24,33 @@ export function useSearch(query: SearchQuery | null, page: number) {
     // Not after a failed build, which stays failed until the person asks to try again.
     refetchInterval: (q) =>
       !q.state.error && q.state.data && q.state.data.building.length > 0 ? BUILDING_MS : false,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** The topics and headings for the words; asked again while headings are still being indexed. */
+export function useSubjects(query: { modules: string[]; text: string; scope: Scope } | null) {
+  const api = useApi();
+  const { modules = [], text = "", scope = { kind: "all" } as const } = query ?? {};
+  return useQuery({
+    queryKey: keys.subjects(modules, text, scope),
+    queryFn: () => api.searchSubjects(modules, text, scope),
+    enabled: query !== null,
+    refetchInterval: (q) =>
+      !q.state.error && q.state.data && q.state.data.building.length > 0 ? BUILDING_MS : false,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** One page of the verses of an opened subheading. */
+export function useSubjectVerses(modules: string[], id: number, scope: Scope, page: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.subjectVerses(modules, id, scope, page),
+    queryFn: () => api.getSubjectVerses(modules, id, scope, (page - 1) * PAGE, PAGE),
+    placeholderData: (previous) => previous,
     staleTime: 60_000,
     retry: false,
   });

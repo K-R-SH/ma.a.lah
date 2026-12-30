@@ -1147,3 +1147,16 @@ fn a_heading_is_found_without_its_accents_as_a_word_is() {
         assert_eq!(headings, ["La lumière"], "{text}");
     }
 }
+
+#[test]
+fn the_topic_that_is_named_comes_before_those_that_mention_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["ASV"]);
+    let first = |text| {
+        let found = subjects(&core, &["ASV"], text, &Scope::All);
+        found.topics.first().map(|t| t.name.clone())
+    };
+    assert_eq!(first("god").as_deref(), Some("GOD"));
+    // As a "see also" of a subheading is searched for.
+    assert_eq!(first("GOD  Holiness of").as_deref(), Some("GOD"));
+}
