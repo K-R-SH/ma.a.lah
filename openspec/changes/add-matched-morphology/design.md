@@ -8,7 +8,7 @@
 - TAGNT codes are Robinson codes. Both sets are expanded by the tables already in the app; the build fails if a code has no expansion, and lists it.
 - References are already in English numbering. A Bible with another numbering is mapped with `jsword_rs::mapping::map_verse`.
 
-As built: 357,920 verse-and-number pairs have one code and 17,760 have several; 1,813 codes; the file adds 1.0 MB. "The build fails" is a test in `step-core` that expands every code in the data. A matched word carries `matched` (number, code, extended number) beside `morph`. Headings are left alone, because a psalm's title is not the verse it stands before.
+As built: 357,955 verse-and-number pairs have one code and 17,764 have several; 1,813 codes; the file adds 1.0 MB. "The build fails" is a test in `step-core` that expands every code in the data. A matched word carries `matched` (number, code, extended number) beside `morph`. A heading that is part of the text, such as a psalm's title in the BSB and KJV, takes the codes STEP's texts file under verse 0 of its chapter. Other headings are left alone.
 
 **Cost (task 1.5).** The first chapter read unpacks the table, about 40 ms once; a chapter read after that takes 1 to 3 ms longer (release build, BSB). The app grows by the 1.0 MB file.
 
