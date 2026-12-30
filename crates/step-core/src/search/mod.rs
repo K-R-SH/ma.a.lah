@@ -8,6 +8,7 @@ mod merge;
 mod query;
 mod service;
 mod stem;
+mod subjects;
 mod syntax;
 mod text;
 pub(crate) mod tokens;
@@ -17,6 +18,7 @@ use ts_rs::TS;
 
 pub use service::Search;
 pub(crate) use stem::language as stemmer_language;
+pub use subjects::{BibleHeadings, SubjectEntry, SubjectHeading, SubjectResults, SubjectTopic};
 pub use text::{verse_text, VerseText};
 pub use tokens::{fold, tokens, Word};
 
