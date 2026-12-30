@@ -27,8 +27,9 @@ A port of STEP's rule, in `step-core`, so the front end only draws.
 2. List that version's tagged words by Strong's number and verse.
 3. For each number of a word, take the next unused word with that number. Several numbers give several words; a word split over several places joins them with ", ".
 4. Numbers STEP ignores (`H0000`, and `H9xxx` and `H0413` beside other numbers) are ignored.
-5. For translations in the Old Testament, `H0853` and `H0854` show "[the]", and STEP's short list of common words ("[to be]", "[that]", ...) fills the ones with no match.
+5. `H0853` and `H0854` are never matched, in any version. Translations show "[the]" for them, and STEP's short list of common words ("[to be]", "[that]", ...) fills the ones with no match.
 6. No match leaves the place blank.
+7. Untagged words before a matched word of another version come with it, as in STEP. STEP also carries the punctuation before them; that stays with the word before here.
 
 STEP then fills remaining blanks with the gloss or an alternative number from its own lexicon. That waits for the word study change, which brings those lexicons; until then the place stays blank.
 
@@ -76,6 +77,19 @@ The word study change also edits `study/`; whichever lands second rebases.
 1. The dictionary form, transliteration and grammar code lines are included.
 2. The English gloss line waits for STEP's lexicons.
 
-## Still to test
+## Measured (PR C)
 
-Human-made word alignments exist for the BSB against its Hebrew and Greek sources ([Clear-Bible/Alignments](https://github.com/Clear-Bible/Alignments), CC BY 4.0). Before PR C, check how well their BSB text matches our module and what they add to the app's size, then decide whether the BSB uses them instead of matching by Strong's number. No alignment model is planned in the app.
+Verses match STEP's own code on the fixture chapters (176 verses; `interlinear_golden.rs`). Share of the first version's tagged words that get a match:
+
+| Columns | Chapters | Filled |
+| --- | --- | --- |
+| KJV | Genesis | ASV 87%, BSB 97% |
+| BSB | Genesis | KJV 91% |
+| TR | John | KJV 91%, BSB 79% |
+| OSHB | Genesis | KJV 90%, BSB 97% |
+
+The ASV module is flagged as carrying doubtful numbers in all 50 chapters of Genesis. The core builds Psalm 119 in three versions in about 0.34 s (release build), lexicon lines included.
+
+## BSB alignments (checked, not used)
+
+The [Clear-Bible](https://github.com/Clear-Bible/Alignments) BSB text matches our module: 98% of the verses of Genesis, the Psalms, Matthew, John and Romans have the same words (the rest are mostly psalm titles, which it leaves out, and spellings). The Hebrew and SBLGNT alignments are 59 MB as published and 5 MB compressed. They tie English words to words of the original text, not to Strong's numbers, so matching other versions would need more data besides. Waiting for the owner's decision.

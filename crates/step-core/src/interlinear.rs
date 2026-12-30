@@ -7,7 +7,7 @@
 //!
 //! - a number takes the next word of the other version with that number that is not yet used;
 //! - among several numbers on one tagged word, STEP's `H9xxx` and `H413` are left out;
-//! - in a translation, `H853` and `H854` are never matched and show `[the]`, and a few common
+//! - `H853` and `H854` are never matched; in a translation they show `[the]`, and a few common
 //!   Hebrew words with no counterpart show a bracketed English word;
 //! - a word the module splits over several places (`H0`, or one of the numbers left out above) is
 //!   joined with `, `.
@@ -27,7 +27,7 @@ use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
 use crate::reading::{check_place, name_of, read_err, Handle, Place, MAX_VERSIONS};
 use crate::study::{StrongsLanguage, StrongsNumber};
-use crate::view::{self, Block, Inline};
+use crate::view::{self, Block, Inline, Mark};
 use crate::ParallelPane;
 
 /// One column: a tagged word of the first version, or the text between two of them.
@@ -135,33 +135,32 @@ struct Words {
 }
 
 impl Words {
-    fn add_verse(&mut self, ordinal: u32, blocks: &[Block], original: bool) {
-        let mut before = String::new();
-        for inline in flatten(blocks) {
-            match inline {
-                Inline::Word {
-                    strongs, children, ..
-                } if !strongs.is_empty() => {
-                    let text = plain(children);
-                    let lead = before.trim_start_matches(is_punctuation).to_owned();
-                    before.clear();
-                    self.add_word(ordinal, strongs, text.trim(), &lead, original);
+    fn add_verse(&mut self, ordinal: u32, blocks: &[Block]) {
+        // Untagged text is carried only within its own block: a psalm's title is not.
+        for block in blocks {
+            let mut before = String::new();
+            for inline in flatten(std::slice::from_ref(block)) {
+                match inline {
+                    Inline::Word {
+                        strongs, children, ..
+                    } if !strongs.is_empty() => {
+                        let text = plain(children);
+                        let lead = before.trim_start_matches(is_punctuation).to_owned();
+                        before.clear();
+                        self.add_word(ordinal, strongs, text.trim(), &lead);
+                    }
+                    // Words the translators added stand in an element of their own, which
+                    // STEP does not read.
+                    Inline::Text { text, marks } if !marks.iter().any(|m| is_element(*m)) => {
+                        before.push_str(text);
+                    }
+                    _ => {}
                 }
-                Inline::Text { text, .. } => before.push_str(text),
-                Inline::Word { children, .. } => before.push_str(&plain(children)),
-                _ => {}
             }
         }
     }
 
-    fn add_word(
-        &mut self,
-        ordinal: u32,
-        strongs: &[String],
-        text: &str,
-        before: &str,
-        original: bool,
-    ) {
+    fn add_word(&mut self, ordinal: u32, strongs: &[String], text: &str, before: &str) {
         let parsed: Vec<Option<StrongsNumber>> =
             strongs.iter().map(|s| StrongsNumber::parse(s)).collect();
         let several = parsed.len() > 1;
@@ -172,7 +171,7 @@ impl Words {
                 // `H0` marks a word that goes with its next occurrence.
                 None => partial = true,
                 Some(n) if several && is_dropped_beside_others(n) => {}
-                Some(n) if !original && is_object_marker(n) => partial = true,
+                Some(n) if is_object_marker(n) => partial = true,
                 Some(n) => keep.push(key_of(n)),
             }
         }
@@ -223,6 +222,14 @@ fn is_dropped_beside_others(n: StrongsNumber) -> bool {
 
 fn is_object_marker(n: StrongsNumber) -> bool {
     n.language == StrongsLanguage::Hebrew && OBJECT_MARKERS.contains(&n.number)
+}
+
+/// Marks that come from an element around the text, not from a quotation.
+fn is_element(mark: Mark) -> bool {
+    matches!(
+        mark,
+        Mark::Added | Mark::Italic | Mark::Bold | Mark::SmallCaps | Mark::DivineName
+    )
 }
 
 fn is_punctuation(c: char) -> bool {
@@ -418,7 +425,6 @@ fn read_other(
     verses: &[BaseVerse],
 ) -> Result<Other> {
     let (vb, vt) = (base.v11n(), h.v11n());
-    let original = is_original(&h.language());
     let same_language = base.language().split('-').next() == h.language().split('-').next();
     let targets: Vec<Vec<u32>> = verses
         .iter()
@@ -439,7 +445,7 @@ fn read_other(
         }
         let blocks = verse_blocks(h, vt.decode_ordinal(o).2, o)?;
         word_data |= has_numbers(&blocks);
-        words.add_verse(o, &blocks, original);
+        words.add_verse(o, &blocks);
         read.insert(o, blocks);
     }
 
@@ -617,7 +623,7 @@ mod tests {
     fn matched(first: &str, other: &str, fill: bool) -> Vec<(String, String)> {
         let mut columns = columns_of(&blocks(first), 1);
         let mut words = Words::default();
-        words.add_verse(7, &blocks(other), !fill);
+        words.add_verse(7, &blocks(other));
         place(&mut columns, 0, &mut words, &[7], fill);
         columns
             .into_iter()
@@ -669,9 +675,10 @@ mod tests {
             matched(&first, &other, true),
             pairs(&[("x", "[the]"), ("was", "[to be]")])
         );
+        // Between two texts in the original languages nothing is filled in.
         assert_eq!(
             matched(&first, &other, false),
-            pairs(&[("x", "ignored"), ("was", "")])
+            pairs(&[("x", ""), ("was", "")])
         );
     }
 
