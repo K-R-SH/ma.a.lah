@@ -16,7 +16,7 @@ import { useNextFrame } from "@/hooks/frame";
 import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter } from "@/ipc/types";
-import { sameLanguage } from "@/lib/place";
+import { canCompare, sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
 /** The narrowest a pane may be, in pixels. */
@@ -229,6 +229,7 @@ export function ParallelGrid({
       >
         <ScriptureBox
           settings={settings}
+          plain={differences && canCompare(data.panes)}
           className="grid"
           style={{ gridTemplateColumns: template }}
         >

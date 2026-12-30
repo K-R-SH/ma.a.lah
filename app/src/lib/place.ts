@@ -8,6 +8,12 @@ export interface Look {
 
 export const PLAIN_LOOK: Look = { view: "normal", differences: false };
 
+/** Whether any version after the first can be compared with it. */
+export function canCompare(panes: readonly { language: string }[]): boolean {
+  const [first, ...others] = panes;
+  return !!first && others.some((p) => sameLanguage(first.language, p.language));
+}
+
 /** The layout in `?view=` and `?diff=1`; anything else reads as the normal view without marks. */
 export function parseLook(search: URLSearchParams): Look {
   return {

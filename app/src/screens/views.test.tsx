@@ -114,6 +114,33 @@ test("show differences marks what was added and what is missing", async () => {
   await waitFor(() => expect(api.state.reading.differences).toBe(true));
 });
 
+test("Study lines give way to the differences, and the words still open", async () => {
+  const user = userEvent.setup();
+  const word: Inline = {
+    type: "word",
+    strongs: ["G25"],
+    lemma: [],
+    morph: [],
+    children: [plain("loved")],
+  };
+  const api = createFakeApi({
+    settings: { studyMarks: true },
+    parallel: (modules) =>
+      chapter(
+        modules.map((m) => pane(m)),
+        [{ label: "16", cells: [cell([16], [word]), cell([16], [word])] }],
+      ),
+  });
+  const { container } = renderApp(api, `${URL}&view=interleaved&diff=1`);
+  await opened();
+  expect(container.querySelector(".ml-scripture--study")).toBeNull();
+  expect(screen.getAllByRole("button", { name: "loved" })).toHaveLength(2);
+  await user.click(screen.getByRole("button", { name: "Study marks" }));
+  expect(
+    await screen.findAllByText("Study lines are hidden while differences are shown"),
+  ).not.toHaveLength(0);
+});
+
 test("another language says it is not compared, and with no partner the switch says why", async () => {
   const user = userEvent.setup();
   const api = createFakeApi({

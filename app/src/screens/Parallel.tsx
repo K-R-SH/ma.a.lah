@@ -19,7 +19,7 @@ import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { ParallelChapter, Place } from "@/ipc/types";
-import { type Look, parseLook, parseVerseParam, readPath, sameLanguage } from "@/lib/place";
+import { canCompare, type Look, parseLook, parseVerseParam, readPath } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
 /** The most versions side by side. */
@@ -45,8 +45,8 @@ function untagged(data: ParallelChapter, count: number): string[] {
 
 /** Why differences cannot be shown, or `null` when some version can be compared. */
 function noComparison(data: ParallelChapter | undefined): string | null {
-  const [first, ...others] = data?.panes ?? [];
-  if (!first || others.some((p) => sameLanguage(first.language, p.language))) return null;
+  const first = data?.panes[0];
+  if (!data || !first || canCompare(data.panes)) return null;
   return `No other version is in the language of ${first.module}`;
 }
 
@@ -154,6 +154,10 @@ export function Parallel({
     }
   };
 
+  // The marks of the differences view are lines too: Study marks' own give way to them.
+  const linesHidden =
+    look.differences && !!settings.data?.studyMarks && !!data && canCompare(data.panes);
+
   const installed = (modules.data ?? []).filter((m) => m.kind === "bible").map((m) => m.id);
   const { room, why, addReason } = paneLimits(fit, versions, installed);
 
@@ -167,7 +171,13 @@ export function Parallel({
           next={data?.next ?? null}
           go={go}
           onGoTo={() => setDialog("go")}
-          noWordData={data ? noWordDataMessage(untagged(data, count)) : undefined}
+          noWordData={
+            linesHidden
+              ? "Study lines are hidden while differences are shown"
+              : data
+                ? noWordDataMessage(untagged(data, count))
+                : undefined
+          }
           view={{
             value: look,
             noInterleaved: null,

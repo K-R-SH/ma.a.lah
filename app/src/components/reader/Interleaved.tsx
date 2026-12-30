@@ -8,7 +8,7 @@ import { isMarked, NotCompared, paneNote, ScriptureBox } from "@/components/read
 import { rowKeys } from "@/components/reader/ParallelGrid";
 import { type PickedWord, useWordKeys } from "@/components/reader/words";
 import type { Block, ParallelChapter, ParallelPane, ParallelRow, Settings } from "@/ipc/types";
-import { sameLanguage } from "@/lib/place";
+import { canCompare, sameLanguage } from "@/lib/place";
 import { cn } from "@/lib/utils";
 
 /** Rows that belong together: a verse, or the verses that one cell of some version covers. */
@@ -150,7 +150,7 @@ export function Interleaved({
         onKeyDown={wordKeys.onKeyDown}
         onFocus={wordKeys.onFocus}
       >
-        <ScriptureBox settings={settings}>
+        <ScriptureBox settings={settings} plain={differences && canCompare(panes)}>
           {groupRows(data.rows).map(({ start, end }) => {
             const rows = data.rows.slice(start, end);
             const label = groupLabel(rows);

@@ -81,8 +81,11 @@ export function ScriptureBox({
   settings,
   className,
   style,
+  plain = false,
   children,
 }: {
+  /** Leave out the lines of Study marks; the words still open the word study. */
+  plain?: boolean;
   settings: ViewOptions["settings"];
   className?: string;
   style?: CSSProperties;
@@ -90,7 +93,7 @@ export function ScriptureBox({
 }) {
   return (
     <Scripture
-      study={settings.studyMarks}
+      study={settings.studyMarks && !plain}
       className={`[&_span.ml-sw:not([role=button])]:pointer-events-none [&_span.ml-sw:not([role=button])]:cursor-default ${className ?? ""}`}
       style={{
         fontSize: settings.textSize,
