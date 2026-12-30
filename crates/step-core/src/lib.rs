@@ -42,9 +42,10 @@ pub use repository::{
     Repository, RepositoryList,
 };
 pub use search::{
-    BuildingBible, CountScope, Hit, HitText, IndexEvent, IndexState, IndexStatus, Marked, Progress,
-    Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState, SkippedBible, SortOrder,
-    StrongsCount, StrongsMatch,
+    BibleHeadings, BuildingBible, CountScope, Hit, HitText, IndexEvent, IndexState, IndexStatus,
+    Marked, Progress, Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState,
+    SkippedBible, SortOrder, StrongsCount, StrongsMatch, SubjectEntry, SubjectHeading,
+    SubjectResults, SubjectTopic,
 };
 pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
@@ -171,6 +172,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     study::Morphology::export_all(&cfg)?;
     search::SearchQuery::export_all(&cfg)?;
     search::SearchResults::export_all(&cfg)?;
+    search::SubjectResults::export_all(&cfg)?;
     search::IndexStatus::export_all(&cfg)?;
     search::StrongsCount::export_all(&cfg)?;
     search::IndexEvent::export_all(&cfg)?;

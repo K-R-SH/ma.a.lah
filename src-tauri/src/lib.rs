@@ -18,8 +18,8 @@ use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Catalog, Chapter, Dirs, DownloadProgress, Error,
     ErrorCode, ImportCounts, ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus,
     InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, ModuleSummary, Morphology,
-    ParallelChapter, Place, ReadingState, Repository, RepositoryList, SearchQuery, SearchResults,
-    Settings, StepCore, StrongsCount, StrongsLanguage, VerseMarks,
+    ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope, SearchQuery,
+    SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -358,6 +358,34 @@ async fn search(
     core.search.search(&core.library, &query, offset, limit)
 }
 
+/// The topics and headings that hold the typed words. Never waits for an index.
+#[tauri::command]
+async fn search_subjects(
+    state: State<'_, AppState>,
+    modules: Vec<String>,
+    text: String,
+    scope: Scope,
+) -> Result<SubjectResults, Error> {
+    let core = &state.core;
+    core.search
+        .search_subjects(&core.library, &modules, &text, &scope)
+}
+
+/// One page of the verses of a subheading.
+#[tauri::command]
+async fn get_subject_verses(
+    state: State<'_, AppState>,
+    modules: Vec<String>,
+    id: u32,
+    scope: Scope,
+    offset: u32,
+    limit: u32,
+) -> Result<SearchResults, Error> {
+    let core = &state.core;
+    core.search
+        .subject_verses(&core.library, &modules, id, &scope, offset, limit)
+}
+
 /// How a typed search range reads (`mt 5-7` is `Matthew 5-7`).
 #[tauri::command]
 async fn read_search_range(
@@ -556,6 +584,8 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         get_reading_state,
         set_reading_state,
         search,
+        search_subjects,
+        get_subject_verses,
         read_search_range,
         index_status,
         ensure_index,

@@ -7,7 +7,7 @@
 
 use std::ops::Range;
 
-use jsword_rs::osis::{Document, Node};
+use jsword_rs::osis::{Document, Heading, Node};
 
 use crate::study::StrongsNumber;
 
@@ -24,6 +24,36 @@ pub fn verse_text(doc: &Document) -> VerseText {
     let mut out = VerseText::default();
     walk(&doc.nodes, &mut out);
     out
+}
+
+/// The headings above or inside a verse that are not part of its text, each as one string.
+pub(crate) fn headings(doc: &Document) -> Vec<String> {
+    let mut out = Vec::new();
+    collect(&doc.nodes, &mut out);
+    out
+}
+
+fn collect(nodes: &[Node], out: &mut Vec<String>) {
+    for node in nodes {
+        match node {
+            // A "parallel" heading is a list of references under the heading proper.
+            Node::Heading(h) if !canonical(h) && h.kind.as_deref() != Some("parallel") => {
+                let mut text = VerseText::default();
+                walk(&h.children, &mut text);
+                let text = text.text.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !text.is_empty() {
+                    out.push(text);
+                }
+            }
+            Node::Heading(_) | Node::Note(_) | Node::Variant(_) => {}
+            node => collect(node.children(), out),
+        }
+    }
+}
+
+/// True for a heading that is part of the verse, such as a psalm's title.
+fn canonical(h: &Heading) -> bool {
+    h.attrs.iter().any(|(k, v)| k == "canonical" && v == "true")
 }
 
 fn space(out: &mut VerseText) {
@@ -56,7 +86,7 @@ fn walk(nodes: &[Node], out: &mut VerseText) {
             }
             Node::Note(_) | Node::Variant(_) => {}
             Node::Heading(h) => {
-                if h.attrs.iter().any(|(k, v)| k == "canonical" && v == "true") {
+                if canonical(h) {
                     block(&h.children, out);
                 } else {
                     space(out);
