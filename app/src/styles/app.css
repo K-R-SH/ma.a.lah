@@ -349,3 +349,19 @@ a.ml-btn--primary:hover {
 .ml-btn[aria-disabled="true"] {
   opacity: 0.45;
 }
+
+/* A module's row holds chips and up to two buttons: on a phone they go under its name. */
+@media (max-width: 639.98px) {
+  .module-row {
+    flex-wrap: wrap;
+  }
+  .module-row > .ml-row__body {
+    flex-basis: 100%;
+  }
+  .module-row .ml-row__title {
+    white-space: normal;
+  }
+  .module-row .row-actions {
+    flex-wrap: wrap;
+  }
+}
