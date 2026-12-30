@@ -92,6 +92,15 @@ const SCREENS = [
   // Side by side is for wide windows; on a phone the address opens the Reader (design: M4).
   { name: "Parallel", hash: "#/read/BSB/John/3?with=KJV&v=2" },
   {
+    name: "Interleaved, View menu",
+    hash: "#/read/BSB/John/3?with=KJV&view=interleaved&diff=1",
+    act: async (page) => {
+      await page.getByRole("button", { name: /^View:/ }).click();
+      await page.getByRole("menu").waitFor();
+    },
+    wide: true,
+  },
+  {
     name: "Parallel with Study marks",
     hash: "#/read/BSB/John/3?with=KJV",
     act: (page) => page.getByRole("button", { name: "Study marks" }).click(),
