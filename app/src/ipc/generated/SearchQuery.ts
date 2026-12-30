@@ -3,7 +3,11 @@ import type { Scope } from "./Scope";
 import type { SearchMode } from "./SearchMode";
 import type { SortOrder } from "./SortOrder";
 
-export type SearchQuery = { module: string, mode: SearchMode, text: string, scope: Scope, sort: SortOrder, 
+export type SearchQuery = { 
+/**
+ * The Bibles searched, as chosen: each on its own index, their verses then joined.
+ */
+modules: Array<string>, mode: SearchMode, text: string, scope: Scope, sort: SortOrder, 
 /**
  * Plain words in Words mode also match their other forms, where the language has a stemmer.
  */

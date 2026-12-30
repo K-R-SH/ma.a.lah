@@ -40,8 +40,9 @@ pub use repository::{
     Repository, RepositoryList,
 };
 pub use search::{
-    CountScope, Hit, IndexEvent, IndexState, IndexStatus, Marked, Progress, Scope, Search,
-    SearchMode, SearchQuery, SearchResults, SearchState, SortOrder, StrongsCount, StrongsMatch,
+    BuildingBible, CountScope, Hit, HitText, IndexEvent, IndexState, IndexStatus, Marked, Progress,
+    Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState, SkippedBible, SortOrder,
+    StrongsCount, StrongsMatch,
 };
 pub use settings::{Settings, SettingsStore, Theme};
 pub use study::{

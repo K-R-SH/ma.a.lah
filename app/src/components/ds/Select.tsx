@@ -18,6 +18,7 @@ export function Select({
   onChange,
   options,
   chip,
+  disabled,
   className,
 }: {
   label: string;
@@ -26,6 +27,7 @@ export function Select({
   options: SelectOption[];
   /** The smaller form, as a phone shows it. */
   chip?: boolean;
+  disabled?: boolean;
   className?: string;
 }) {
   const chosen = options.find((o) => o.value === value);
@@ -38,6 +40,7 @@ export function Select({
         const next = d.value[0];
         if (next !== undefined) onChange(next);
       }}
+      disabled={disabled ?? false}
       positioning={{ sameWidth: false }}
       lazyMount
       unmountOnExit
