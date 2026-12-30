@@ -29,7 +29,7 @@ A port of STEP's rule, in `step-core`, so the front end only draws.
 4. Numbers STEP ignores (`H0000`, and `H9xxx` and `H0413` beside other numbers) are ignored.
 5. `H0853` and `H0854` are never matched, in any version. Translations show "[the]" for them, and STEP's short list of common words ("[to be]", "[that]", ...) fills the ones with no match.
 6. No match leaves the place blank.
-7. A word tagged with no text (an original word a translation does not render) counts in the matching. It has a column in the first version only when another version's words stand under it.
+7. A word tagged with no text (an original word a translation does not render) counts in the matching. In the first version it has no column and takes no match, as on STEP's page.
 8. Where a Hebrew psalm title is a verse of its own, it is matched with the title that a translation keeps in its verse 1.
 9. Where a text has variant readings, all count in the matching, as in STEP; the first version's line shows the first reading.
 10. Untagged words before a matched word of another version come with it, as in STEP. STEP also carries the punctuation before them; that stays with the word before here.
@@ -82,16 +82,29 @@ The word study change also edits `study/`; whichever lands second rebases.
 
 ## Measured (PR C)
 
-Verses match STEP's own code on the fixture chapters (176 verses; `interlinear_golden.rs`). On the complete modules, the words under the columns were compared with STEP's verse by verse: TR over KJV differs in 31 of 2,787 verses of Matthew, John, Romans and Revelation and KJV over TR in 3, mostly from second readings in the TR; BSB over KJV in 25; OSHB over KJV in 2 of 2,527 psalm verses; KJV over OSHB in none. BSB over KJV differs in 118 psalm verses, mostly titles, which get words here and none in the recording. Share of the first version's tagged words that get a match:
+Verses match STEP's own code on the fixture chapters (176 verses; `interlinear_golden.rs`). On the complete modules, the words under the columns were compared with STEP's matching verse by verse. Verses that differ:
+
+| Columns over | Books | Differ |
+| --- | --- | --- |
+| TR over KJV | Matthew, John, Romans, Revelation | 31 of 2,787 |
+| KJV over TR | the same | 3 of 2,787 |
+| BSB over KJV | the same | 25 of 2,787 |
+| KJV over ASV | those four, Genesis, Exodus, Isaiah | 43 of 6,421 |
+| BSB over KJV | Genesis, Exodus, Isaiah | 2 of 4,038 |
+| OSHB over KJV | Psalms | 2 of 2,527 |
+| KJV over OSHB | Psalms | 0 of 2,461 |
+| BSB over KJV | Psalms | 118 of 2,461, mostly titles, which get words here and none in the recording |
+
+The TR differences are mostly second readings.
 
 | Columns | Chapters | Filled |
 | --- | --- | --- |
-| KJV | Genesis | ASV 87%, BSB 97% |
+| KJV | Genesis | ASV 88%, BSB 98% |
 | BSB | Genesis | KJV 91% |
-| TR | John | KJV 91%, BSB 79% |
-| OSHB | Genesis | KJV 90%, BSB 97% |
+| TR | John | KJV 91%, BSB 81% |
+| OSHB | Genesis | KJV 91%, BSB 97% |
 
-The ASV module is flagged as carrying doubtful numbers in all 50 chapters of Genesis. The core builds Psalm 119 in three versions in about 0.34 s (release build), lexicon lines included.
+The ASV module is flagged as carrying doubtful numbers in all 50 chapters of Genesis. The core builds Psalm 119 in three versions in about 0.37 s (release build), lexicon lines included.
 
 ## BSB alignments (checked, not used)
 

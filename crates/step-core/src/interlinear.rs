@@ -344,6 +344,9 @@ fn columns_of(blocks: &[Block], others: usize) -> Vec<InterlinearColumn> {
     let mut out: Vec<InterlinearColumn> = Vec::new();
     for inline in flatten(blocks, Readings::First) {
         match inline {
+            // A word with no text has no column and takes no match, as in STEP's page. In the
+            // other versions it still counts.
+            Inline::Word { children, .. } if plain(children).trim().is_empty() => {}
             Inline::Word { morph, .. } => {
                 let mut c = column(inline.clone(), others);
                 c.grammar.clone_from(morph);
@@ -351,8 +354,7 @@ fn columns_of(blocks: &[Block], others: usize) -> Vec<InterlinearColumn> {
             }
             Inline::Text { text, marks } => {
                 let mut rest = text.as_str();
-                let previous = out.iter_mut().rev().find(|c| !plain(&c.top).is_empty());
-                if let Some(previous) = previous {
+                if let Some(previous) = out.last_mut() {
                     // Up to the first space after the punctuation that closes the word.
                     let end = rest
                         .find(|c: char| c.is_whitespace() || !is_punctuation(c))
@@ -380,11 +382,6 @@ fn columns_of(blocks: &[Block], others: usize) -> Vec<InterlinearColumn> {
         }
     }
     out
-}
-
-/// Leave out a column for a word with no text that nothing stands under.
-fn drop_blank(columns: &mut Vec<InterlinearColumn>) {
-    columns.retain(|c| !plain(&c.top).trim().is_empty() || c.under.iter().any(|u| !u.is_empty()));
 }
 
 fn headings_of(blocks: &[Block]) -> Vec<Block> {
@@ -689,9 +686,6 @@ impl Library {
             }
         }
 
-        for verse in &mut out {
-            drop_blank(&mut verse.columns);
-        }
         self.add_dictionary_forms(&mut out);
         let (previous, next) = Self::neighbours(&base, book, chapter)?;
         Ok(InterlinearChapter {
@@ -849,21 +843,12 @@ mod tests {
     }
 
     #[test]
-    fn a_blank_word_has_a_column_only_when_something_stands_under_it() {
-        let first = format!(
-            "{}<w lemma=\"strong:G2\"/><w lemma=\"strong:G3\"/>.",
-            w("G1", "word")
+    fn a_blank_word_of_the_first_version_takes_no_match() {
+        let first = format!("<w lemma=\"strong:G1\"/> {}", w("G1", "town"));
+        assert_eq!(
+            matched(&first, &w("G1", "ville"), true),
+            pairs(&[("town", "ville")])
         );
-        let mut columns = columns_of(&blocks(&first), 1);
-        let mut words = Words::default();
-        words.add_verse(7, &blocks(&w("G2", "uno")));
-        place(&mut columns, 0, &mut words, &[7], true);
-        drop_blank(&mut columns);
-        let got: Vec<(String, String)> = columns
-            .iter()
-            .map(|c| (plain(&c.top), c.under.join("")))
-            .collect();
-        assert_eq!(got, pairs(&[("word.", ""), ("", "uno")]));
     }
 
     #[test]
