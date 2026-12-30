@@ -124,8 +124,17 @@ function setStop(el: HTMLElement, on: boolean) {
 }
 
 function restTabStops(root: HTMLElement, kind: string, groups: readonly string[]) {
+  // Verse numbers are found by tag name and sifted here: in jsdom a second round of selectors over
+  // every element of a long chapter costs a tenth of the draw.
+  const numbers =
+    kind === NUMBERS
+      ? Array.from(root.getElementsByTagName("button")).filter((b) => b.hasAttribute("data-verse"))
+      : undefined;
+  const stops = numbers
+    ? numbers.filter((b) => b.getAttribute("tabindex") !== "-1")
+    : root.querySelectorAll<HTMLElement>(`${kind}[tabindex="0"]`);
   const held = new Set<string>();
-  for (const w of root.querySelectorAll<HTMLElement>(`${kind}:not([tabindex="-1"])`)) {
+  for (const w of stops) {
     const group = groupName(w);
     if (held.has(group)) setStop(w, false);
     held.add(group);
@@ -133,7 +142,9 @@ function restTabStops(root: HTMLElement, kind: string, groups: readonly string[]
   for (const group of groups) {
     if (held.has(group)) continue;
     const quoted = group.replace(/["\\]/g, "\\$&");
-    const first = root.querySelector<HTMLElement>(`[data-group="${quoted}"] ${kind}`);
+    const first = numbers
+      ? numbers.find((b) => groupName(b) === group)
+      : root.querySelector<HTMLElement>(`[data-group="${quoted}"] ${kind}`);
     if (first) setStop(first, true);
   }
 }
