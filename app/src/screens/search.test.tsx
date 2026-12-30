@@ -197,6 +197,9 @@ describe("Search", () => {
     open("?q=born");
     await count(/3 verses/);
     await pick(user, "Part of the Bible", "Book or range…");
+    // The closing menu takes the focus back a frame later. Typing before that would lose the
+    // field to it, and the letters would choose from the menu.
+    await waitFor(() => expect(menu("Part of the Bible")).toHaveFocus());
     const range = screen.getByRole("textbox", { name: "Book or range" });
     await user.type(range, "john 3");
     expect(await screen.findByText("John 3")).toBeInTheDocument();
