@@ -115,8 +115,7 @@ function lookupWord(
   viewing: string | null,
   headword: string | null,
 ) {
-  if (codes.length > 0 || !viewing?.startsWith("G") || !word.strongs.includes(viewing))
-    return null;
+  if (codes.length > 0 || !viewing?.startsWith("G") || !word.strongs.includes(viewing)) return null;
   return GREEK_LETTERS.exec(word.text)?.[0] ?? headword;
 }
 
