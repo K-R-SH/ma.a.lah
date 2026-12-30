@@ -80,7 +80,7 @@ describe("Word study: opening", () => {
     expect(within(panel).getByText("ADV: Adverb")).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        "Lexicon: Strong's Greek Dictionary, installed in Library. Morphology: STEP Bible (CC BY 4.0).",
+        "Lexicon: STEP Bible (CC BY 4.0). Meaning: Strong's Greek Dictionary, installed in Library. Morphology: STEP Bible (CC BY 4.0).",
       ),
     ).toBeInTheDocument();
     // The board's Verses tab and Add note, and Search G509, are not here yet.
@@ -113,7 +113,7 @@ describe("Word study: opening", () => {
     expect(within(panel).getAllByText("H1001")).toHaveLength(2);
     expect(within(panel).getByText("country, earth, land")).toBeInTheDocument();
     expect(
-      within(panel).getByText(/Lexicon: Strong's Hebrew Dictionary, installed in Library\./),
+      within(panel).getByText(/Meaning: Strong's Hebrew Dictionary, installed in Library\./),
     ).toBeInTheDocument();
     // No morphology code, so nothing on the parsing line and no source for it.
     expect(within(panel).queryByText("Parsing")).toBeNull();

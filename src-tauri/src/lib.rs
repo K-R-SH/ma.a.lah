@@ -292,6 +292,16 @@ async fn convert_place(
     state.core.library.convert_place(&from, &to, &place)
 }
 
+/// A place in the KJV's numbering, as a lexicon names verses, in a version's own.
+#[tauri::command]
+async fn place_from_kjv(
+    state: State<'_, AppState>,
+    module: String,
+    place: Place,
+) -> Result<Place, Error> {
+    state.core.library.place_from_kjv(&module, &place)
+}
+
 /// The lexicon entry of a Strong's number (`G509`). `source` is `step` or a lexicon module's id;
 /// without it the installed lexicon of the number's language is read.
 #[tauri::command]
@@ -527,6 +537,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         get_parallel,
         resolve_reference,
         convert_place,
+        place_from_kjv,
         get_lexicon_entry,
         list_lexicons,
         expand_morphology,

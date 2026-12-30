@@ -20,6 +20,7 @@ import type {
   Place,
   ReadingState,
   SearchQuery,
+  Sense,
   Settings,
 } from "./types";
 
@@ -335,7 +336,40 @@ const t = (text: string) => ({ kind: "text" as const, text });
 const link = (number: string) => ({ kind: "link" as const, text: number.slice(1), number });
 
 /** Invented entries (not Strong's text): enough to draw every shape the word panel has. */
+/** STEP's senses, for the numbers the tests read them of. The words of the meanings are invented. */
+const FAKE_SENSES: Record<string, Sense[]> = {
+  G2424: [
+    {
+      number: "G2424G",
+      gloss: "Jesus",
+      headword: "Ἰησοῦς",
+      transliteration: "Iēsous",
+      partOfSpeech: "N:N-M-P",
+      meaning: [
+        { kind: "text", text: "JESUS", bold: true },
+        { kind: "text", text: ": " },
+        { kind: "ref", target: "John.4.1", text: "Jhn.4:1" },
+      ],
+    },
+    {
+      number: "G2424I",
+      gloss: "Joshua",
+      headword: "Ἰησοῦς",
+      transliteration: "Iēsous",
+      partOfSpeech: "N:N-M-P",
+      meaning: [{ kind: "text", text: "Joshua, an invented note." }],
+    },
+  ],
+};
+
 const FAKE_ENTRIES: Record<string, Omit<LexiconEntry, "module" | "moduleName" | "number">> = {
+  G2424: {
+    headword: "Ἰησοῦς",
+    transliteration: "Iēsous",
+    etymology: [],
+    meaning: [t("A name. An invented gloss.")],
+    see: [],
+  },
   G509: {
     headword: "ἄνωθεν",
     transliteration: "anōthen",
@@ -728,20 +762,63 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         throw new IpcError("no_such_book", `${to} has no text for ${place.book}.`);
       return { ...place };
     },
-    async getLexiconEntry(strongs) {
+    async placeFromKjv(module, place) {
+      await wait();
+      booksOf(module);
+      return { ...place };
+    },
+    async getLexiconEntry(strongs, source) {
       await wait();
       state.entriesAsked.push(strongs);
       if (options.noLexicon)
         throw new IpcError("no_lexicon", "No lexicon module is installed for this number.");
-      const entry = FAKE_ENTRIES[strongs.toUpperCase()];
+      const number = strongs.toUpperCase();
+      const entry = FAKE_ENTRIES[number];
       if (!entry) throw new IpcError("no_such_entry", `The lexicon has no entry for ${strongs}.`);
-      const greek = strongs.toUpperCase().startsWith("G");
-      return {
+      const greek = number.startsWith("G");
+      const moduleName = greek ? "Strong's Greek Dictionary" : "Strong's Hebrew Dictionary";
+      const { pronunciation, ...rest } = entry;
+      const own = {
         module: greek ? "StrongsGreek" : "StrongsHebrew",
-        moduleName: greek ? "Strong's Greek Dictionary" : "Strong's Hebrew Dictionary",
-        number: strongs.toUpperCase(),
-        ...entry,
+        moduleName,
+        number,
+        ...rest,
       };
+      // As the core: STEP's entry unless an installed lexicon is asked for. A number with no
+      // senses written out here takes its meaning from Strong's, as STEP's Hebrew entries do.
+      if (source !== "step") return pronunciation ? { ...own, pronunciation } : own;
+      const senses = FAKE_SENSES[number];
+      const plain = {
+        number,
+        gloss: `gloss of ${number}`,
+        headword: entry.headword ?? "",
+        transliteration: entry.transliteration ?? "",
+        partOfSpeech: "",
+        meaning: [],
+      };
+      const { etymology, meaning, renderings, see, ...head } = own;
+      const step = { ...head, module: "step", moduleName: "STEP Bible (CC BY 4.0)" };
+      if (senses) return { ...step, etymology: [], meaning: [], see: [], senses };
+      return {
+        ...step,
+        etymology,
+        meaning,
+        see,
+        ...(renderings ? { renderings } : {}),
+        senses: [plain],
+        meaningSource: moduleName,
+      };
+    },
+    async listLexicons(language) {
+      await wait();
+      const greek = language === "greek";
+      return [
+        { id: "step", name: "STEP Bible (CC BY 4.0)" },
+        {
+          id: greek ? "StrongsGreek" : "StrongsHebrew",
+          name: greek ? "Strong's Greek Dictionary" : "Strong's Hebrew Dictionary",
+        },
+      ];
     },
     async openExternal(url) {
       state.opened.push(url);

@@ -11,6 +11,7 @@ import type {
   ReadingState,
   SearchQuery,
   Settings,
+  StrongsLanguage,
 } from "@/ipc/types";
 
 export const keys = {
@@ -29,7 +30,8 @@ export const keys = {
     ["parallel", modules.join("+"), book, chapter, differences] as const,
   /** Everything the word study read from lexicons and morphology tables. */
   study: ["study"] as const,
-  lexicon: (strongs: string) => ["study", "lexicon", strongs] as const,
+  lexicon: (strongs: string, source: string) => ["study", "lexicon", source, strongs] as const,
+  lexicons: (language: StrongsLanguage) => ["study", "lexicons", language] as const,
   morphology: (codes: readonly string[]) => ["study", "morphology", codes.join(" ")] as const,
   /** Everything read from the search indexes. */
   found: ["found"] as const,
@@ -167,24 +169,47 @@ export function useChapter(module: string | undefined, book: string, chapter: nu
   });
 }
 
-const lexiconQuery = (api: Api, strongs: string) => ({
-  queryKey: keys.lexicon(strongs),
-  queryFn: () => api.getLexiconEntry(strongs),
+const lexiconQuery = (api: Api, strongs: string, source: string) => ({
+  queryKey: keys.lexicon(strongs, source),
+  queryFn: () => api.getLexiconEntry(strongs, source),
   staleTime: 60_000,
   retry: false,
 });
 
-/** What the lexicon says of a Strong's number. A missing lexicon or entry is an error to show, not to retry. */
+/** The setting that holds the lexicon chosen for a number's language. */
+export const lexiconSetting = (strongs: string) =>
+  strongs.startsWith("H") ? "hebrewLexicon" : "greekLexicon";
+
+/**
+ * What the chosen lexicon says of a Strong's number. A missing lexicon or entry is an error to
+ * show, not to retry.
+ */
 export function useLexiconEntry(strongs: string | null) {
   const api = useApi();
-  return useQuery({ ...lexiconQuery(api, strongs ?? ""), enabled: !!strongs });
+  const settings = useSettings().data;
+  const source = settings?.[lexiconSetting(strongs ?? "")] ?? "step";
+  return useQuery({
+    ...lexiconQuery(api, strongs ?? "", source),
+    enabled: !!strongs && !!settings,
+  });
+}
+
+/** The lexicons to choose from for a language. */
+export function useLexicons(language: StrongsLanguage) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.lexicons(language),
+    queryFn: () => api.listLexicons(language),
+    staleTime: 60_000,
+  });
 }
 
 /** The related numbers of each of `numbers`, as far as their entries have been read. */
 export function useRelatedNumbers(numbers: readonly string[]): string[] {
   const api = useApi();
   return useQueries({
-    queries: numbers.map((n) => lexiconQuery(api, n)),
+    // The related numbers are the same whichever lexicon is chosen; STEP's has nearly all.
+    queries: numbers.map((n) => lexiconQuery(api, n, "step")),
     combine: (entries) => entries.flatMap((e) => e.data?.related ?? []),
   });
 }

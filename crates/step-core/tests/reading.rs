@@ -619,6 +619,16 @@ fn a_place_the_old_version_has_no_book_for_goes_over_as_it_is() {
     assert_eq!(e.lib.convert_place("OSHB", "ASV", &john).unwrap(), john);
 }
 
+/// A lexicon names verses in the KJV's numbering: a version with another is shown its own verse.
+#[test]
+fn a_kjv_place_is_carried_to_another_numbering() {
+    let e = env(&["ASV", "OSHB"]);
+    let from_kjv = |module: &str| e.lib.place_from_kjv(module, &verse_at("Ps", 3, 1)).unwrap();
+    assert_eq!(from_kjv("ASV"), verse_at("Ps", 3, 1));
+    // the Hebrew counts the psalm's title as verse 1
+    assert_eq!(from_kjv("OSHB"), verse_at("Ps", 3, 2));
+}
+
 #[test]
 fn the_view_and_the_differences_switch_are_remembered_and_an_unknown_view_is_normal() {
     let tmp = tempfile::tempdir().unwrap();

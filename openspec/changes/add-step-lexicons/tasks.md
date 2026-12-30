@@ -8,6 +8,6 @@ Two pull requests, in order. Nothing starts until the plan is reviewed.
 - [x] 1.3 `@LINK`, list of Strong's lexicons, settings, commands and types
 
 ## 2. PR B: word panel
-- [ ] 2.1 Board for the picker and senses, approved
-- [ ] 2.2 Picker, senses, links; fake back end; screen and accessibility tests
-- [ ] 2.3 Measure app size and first-open time; screens and milestones pages
+- [x] 2.1 Board for the picker and senses, approved
+- [x] 2.2 Picker, senses, links; fake back end; screen and accessibility tests
+- [x] 2.3 Measure app size and first-open time; screens and milestones pages
