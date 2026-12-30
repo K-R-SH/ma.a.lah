@@ -382,6 +382,8 @@ describe("Search in several Bibles", () => {
       compared: ["KJV", "BSB"],
       parallel: true,
       place: null,
+      view: "normal",
+      differences: false,
     });
     renderApp(api, "/search?q=born+again");
     await count(/^2 verses contain all of the words “born again”$/);
