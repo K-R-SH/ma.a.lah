@@ -3,15 +3,18 @@
  * The real thing is step-core's index; this only has to behave like it at the screen.
  */
 import { type Api, IpcError } from "./api";
+import { FAKE_ENTRIES, FAKE_HEADINGS, fakeTopics, holds } from "./fakeSubjects";
 import type {
   BuildingBible,
   IndexEvent,
   Marked,
   Place,
+  Scope,
   SearchQuery,
   SearchResults,
   SkippedBible,
   StrongsMatch,
+  SubjectResults,
 } from "./types";
 
 interface FakeWord {
@@ -239,8 +242,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       throw new IpcError("invalid_scope", `${module} has no text for "${text}".`);
     return `${book}${m?.[2] ?? ""}`;
   };
-  const allowed = (query: SearchQuery, module: string): ((p: Place) => boolean) => {
-    const { scope } = query;
+  const allowed = (scope: Scope, module: string): ((p: Place) => boolean) => {
     if (scope.kind === "old_testament") return (p) => OT.includes(p.book);
     if (scope.kind === "new_testament") return (p) => !OT.includes(p.book);
     if (scope.kind === "all") return () => true;
@@ -256,7 +258,11 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
   };
 
   /** The chosen Bibles that can be searched, with what is told of the others. */
-  const gather = (query: SearchQuery) => {
+  const gather = (
+    query: Pick<SearchQuery, "modules"> & { mode?: SearchQuery["mode"] },
+    /** A failed build is left out rather than thrown, even of the one Bible. */
+    keep = false,
+  ) => {
     const modules = [...new Set(query.modules)];
     const several = modules.length > 1;
     const building: BuildingBible[] = [];
@@ -265,7 +271,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     for (const module of modules) {
       const failure = failed.get(module);
       if (failure) {
-        if (!several) throw new IpcError("index_failed", failure);
+        if (!several && !keep) throw new IpcError("index_failed", failure);
         skipped.push({ module, reason: failure });
       } else if (unindexed.has(module)) {
         building.push({ module, progress: { done: 30, total: 120 } });
@@ -287,7 +293,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       if (query.mode === "strongs") checkNumbers(query.text);
       if (query.mode === "words") readSyntax(query.text);
       // The fake's Bibles all have the same verses, so a row has the text of each one searched.
-      const inScope = allowed(query, query.modules[0] ?? "");
+      const inScope = allowed(query.scope, query.modules[0] ?? "");
       const { searched, building, skipped } = gather(query);
       // As the app: told of every chosen Bible with an index.
       const strongs = query.modules.some(
@@ -325,6 +331,59 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
             text: pieces(v, at, query.mode === "phrase"),
           })),
         })),
+      };
+    },
+    async searchSubjects(modules: string[], text: string, scope: Scope): Promise<SubjectResults> {
+      for (const module of modules) known(module);
+      const inScope = allowed(scope, modules[0] ?? "");
+      // Topics need no index, so a failed build only leaves that Bible's headings out.
+      const { searched, building, skipped } = gather({ modules }, true);
+      return {
+        topics: fakeTopics(text, inScope),
+        headings: searched.flatMap((module) => {
+          const headings = (FAKE_HEADINGS[module] ?? []).filter(
+            (h) => inScope(h.place) && holds(h.text, text),
+          );
+          return headings.length > 0 ? [{ module, headings }] : [];
+        }),
+        building,
+        skipped,
+      };
+    },
+    async getSubjectVerses(
+      modules: string[],
+      id: number,
+      scope: Scope,
+      offset: number,
+      limit: number,
+    ): Promise<SearchResults> {
+      for (const module of modules) known(module);
+      const entry = FAKE_ENTRIES[id];
+      if (!entry) throw new IpcError("no_such_entry", "There is no such subheading.");
+      const places = entry.places.filter(allowed(scope, modules[0] ?? ""));
+      return {
+        state: "ready",
+        building: [],
+        skipped: [],
+        total: places.length,
+        hasStrongsData: false,
+        strongsMatches: [],
+        hits: places.slice(offset, offset + limit).map((place) => {
+          const verse = FAKE_VERSES.find(
+            (v) =>
+              v.place.book === place.book &&
+              v.place.chapter === place.chapter &&
+              v.place.verse === place.verse,
+          );
+          return {
+            key: place,
+            texts: modules.map((module) => ({
+              module,
+              place,
+              text: verse ? pieces(verse, [], false) : [],
+            })),
+          };
+        }),
       };
     },
     async readSearchRange(module: string, text: string) {

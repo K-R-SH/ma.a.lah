@@ -1,5 +1,6 @@
 export type { AppError } from "./generated/AppError";
 export type { AppInfo } from "./generated/AppInfo";
+export type { BibleHeadings } from "./generated/BibleHeadings";
 export type { Block } from "./generated/Block";
 export type { BookInfo } from "./generated/BookInfo";
 export type { BookTestament } from "./generated/BookTestament";
@@ -68,5 +69,9 @@ export type { SortOrder } from "./generated/SortOrder";
 export type { StrongsCount } from "./generated/StrongsCount";
 export type { StrongsLanguage } from "./generated/StrongsLanguage";
 export type { StrongsMatch } from "./generated/StrongsMatch";
+export type { SubjectEntry } from "./generated/SubjectEntry";
+export type { SubjectHeading } from "./generated/SubjectHeading";
+export type { SubjectResults } from "./generated/SubjectResults";
+export type { SubjectTopic } from "./generated/SubjectTopic";
 export type { Theme } from "./generated/Theme";
 export type { VerseMarks } from "./generated/VerseMarks";

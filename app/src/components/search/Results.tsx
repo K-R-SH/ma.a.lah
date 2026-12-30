@@ -85,7 +85,7 @@ export function Results({
 /** Languages whose verses read from the right. */
 const RIGHT_TO_LEFT = ["ar", "arc", "fa", "he", "hbo", "heb", "syr", "ur"];
 
-function Verse({ text, language }: { text: HitText; language: string }) {
+export function Verse({ text, language }: { text: HitText; language: string }) {
   return (
     <p
       lang={language || undefined}
