@@ -619,6 +619,61 @@ fn a_place_the_old_version_has_no_book_for_goes_over_as_it_is() {
     assert_eq!(e.lib.convert_place("OSHB", "ASV", &john).unwrap(), john);
 }
 
+/// A word of a listed Bible with no code of its own is given the Greek's where every Greek word
+/// with its number in that verse has the same one. No listed Bible is among the fixtures, so the
+/// ASV stands in for the BSB under its id; under its own it is given nothing.
+#[test]
+fn a_listed_bible_without_codes_is_given_those_of_the_greek() {
+    let chapter_of = |id: &str| {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("data/modules");
+        common::copy_modules(&root, &["ASV"]);
+        let conf = root.join("mods.d/asv.conf");
+        let text = std::fs::read_to_string(&conf).unwrap();
+        std::fs::write(&conf, text.replace("[ASV]", &format!("[{id}]"))).unwrap();
+        let settings = std::sync::Arc::new(
+            step_core::SettingsStore::open(&tmp.path().join("config")).unwrap(),
+        );
+        let lib = step_core::Library::new(root, None, settings);
+        (
+            format!("{:?}", lib.chapter(id, "John", 3).unwrap().blocks),
+            format!(
+                "{:?}",
+                lib.parallel(&[id.to_owned()], "John", 3, false)
+                    .unwrap()
+                    .rows
+            ),
+        )
+    };
+    let (chapter, parallel) = chapter_of("BSB");
+    for drawn in [chapter, parallel] {
+        assert!(drawn.contains(r#"code: Some("robinson:V-AAI-3S")"#));
+    }
+    let (chapter, parallel) = chapter_of("ASV");
+    assert!(!chapter.contains("Matched {") && !parallel.contains("Matched {"));
+}
+
+/// A psalm's title, which the BSB marks as part of the text, has the codes of the Hebrew title.
+#[test]
+fn a_psalm_title_is_given_the_codes_of_the_hebrew_title() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("data/modules");
+    common::copy_modules(&root, &["FxEnglish"]);
+    let conf = root.join("mods.d/fxenglish.conf");
+    let text = std::fs::read_to_string(&conf).unwrap();
+    std::fs::write(&conf, text.replace("[FxEnglish]", "[BSB]")).unwrap();
+    let settings =
+        std::sync::Arc::new(step_core::SettingsStore::open(&tmp.path().join("config")).unwrap());
+    let lib = step_core::Library::new(root, None, settings);
+    let chapter = format!("{:?}", lib.chapter("BSB", "Ps", 23).unwrap().blocks);
+    let title = chapter
+        .split("canonical: true")
+        .nth(1)
+        .and_then(|rest| rest.split("Verse {").next())
+        .unwrap();
+    assert!(title.contains(r#"code: Some("oshm:HNcmsa")"#), "{title}");
+}
+
 /// A lexicon names verses in the KJV's numbering: a version with another is shown its own verse.
 #[test]
 fn a_kjv_place_is_carried_to_another_numbering() {
