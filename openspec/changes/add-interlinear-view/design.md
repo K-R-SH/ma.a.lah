@@ -94,8 +94,9 @@ Verses match STEP's own code on the fixture chapters (176 verses; `interlinear_g
 | OSHB over KJV | Psalms | 2 of 2,527 |
 | KJV over OSHB | Psalms | 0 of 2,461 |
 | BSB over KJV | Psalms | 118 of 2,461, mostly titles, which get words here and none in the recording |
+| KJV over BSB | those four, Genesis, Exodus, Isaiah, Psalms | 1,118 of 9,286, mostly because STEP drops numbers that start with 9 |
 
-The TR differences are mostly second readings.
+The TR differences are mostly second readings. For KJV over BSB, STEP skips any `strong:H9…` number when a word has more than one, which also catches ordinary ones such as H935. With that corrected in a local copy of STEP, 189 verses differ.
 
 | Columns | Chapters | Filled |
 | --- | --- | --- |
