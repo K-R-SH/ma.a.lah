@@ -358,6 +358,7 @@ impl Rewrite<'_> {
                     strongs,
                     lemma,
                     morph,
+                    matched,
                     mut children,
                 } => {
                     self.inlines(&mut children);
@@ -366,6 +367,7 @@ impl Rewrite<'_> {
                         strongs,
                         lemma,
                         morph,
+                        matched,
                         children,
                     });
                     inlines.extend(after);

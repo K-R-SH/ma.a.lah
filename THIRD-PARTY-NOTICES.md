@@ -21,6 +21,8 @@
 - The related numbers and stop words of STEP's lexicon files, as `crates/step-core/data/related-strongs.json`. `tools/lexicon/related_words.py` keeps each number and its related numbers, without the stop words.
 - The tables of Old Testament passages used in the New Testament, Old Testament parallels and the Harmony of the Gospels (`ot_in_nt_refs.json`, `ot_parallel.json`, `gospel_harmony.json`), as `crates/step-core/data/passage-tables.json`. `tools/passages/build.py` rewrites the references in one form, leaves out the quotation column and corrects one reference.
 
+- Nave's Topical Bible (Orville J. Nave, 1896, public domain) as STEP prepared it (`nave.txt`), as `crates/step-core/data/nave.tsv.gz`. `tools/subjects/build.py` keeps each topic, subheading, reference and "see also", rewrites the references in one form and leaves out a line with neither.
+
 The design tokens (colours, fonts) follow STEP's look; they are values, not copied files.
 
 STEP's copyright notice and licence:
@@ -60,6 +62,10 @@ STEP's copyright notice and licence:
 The tables that explain morphology codes in the word panel are made from TEGMC, "Translators Expansion of Greek Morphology Codes" (`crates/step-core/data/morphology-greek.json`), and TEHMC, "Translators Expansion of Hebrew Morphology Codes" (`morphology-hebrew.json`), both published in [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data). The data is by [STEP Bible](https://www.stepbible.org) (Tyndale House, Cambridge) and is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://github.com/STEPBible/STEPBible-Data>.
 
 **Changes.** `tools/morphology/build.py` turns the source text file into JSON. It keeps the code, the labelled fields, the one-line summary and the sentence of each full morphology code, and leaves out the example sentences, the text after the last record and the double quotes that enclose some sentences, and it collapses white space. Fields that TEHMC writes inside another field (`Stem=Qal (hence Action=Simple; Voice=Active)`) are written as fields of their own. The words STEP writes in capitals to stress them are shown in bold and in lower case by the app. Nothing else is edited. STEP asks that its files are not reposted, so the raw file is not in this repository: the script reads a checkout of STEPBible-Data.
+
+The grammar shown for a Bible that has no codes of its own (`crates/step-core/data/matched-morphology.json.gz`) is made from STEP Bible's amalgamated texts, TAHOT ("Translators Amalgamated Hebrew OT") and TAGNT ("Translators Amalgamated Greek NT"), from the same repository, by the same authors and under the same licence, CC BY 4.0.
+
+**Changes.** `tools/morphology/matched.py` keeps, for each verse and Strong's number, only the morphology code and the extended Strong's number that every such word in the verse shares. The words of the texts, their translations and everything else are left out.
 
 ## STEPBible lexicons
 

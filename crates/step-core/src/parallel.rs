@@ -24,6 +24,7 @@ use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
 use crate::reading::MAX_VERSIONS;
 use crate::reading::{check_place, name_of, no_such_book, read_err, Direction, Handle, Place};
+use crate::study::matched;
 use crate::view::{self, Block};
 
 /// What one version shows in one row.
@@ -173,7 +174,13 @@ fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<Shown>> {
         ));
         verses.push(verse);
     }
-    let blocks = view::build(&docs).blocks;
+    let mut blocks = view::build(&docs).blocks;
+    matched::apply(h.id(), v11n, &mut blocks, &|verse| {
+        ordinals
+            .iter()
+            .copied()
+            .find(|&o| v11n.decode_ordinal(o).2 == verse)
+    });
     let book = ordinals.first().map_or("", |&o| v11n.decode_ordinal(o).0);
     Ok((!blocks.is_empty()).then(|| Shown {
         verses,

@@ -396,7 +396,7 @@ fn ordinals(searcher: &Searcher, found: impl IntoIterator<Item = DocAddress>) ->
 }
 
 /// Every verse ordinal that matches, in order.
-fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
+pub(super) fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
     let searcher = index.reader().map_err(failed)?.searcher();
     let found = searcher.search(query, &DocSetCollector).map_err(failed)?;
     let mut out = ordinals(&searcher, found)?;
@@ -421,14 +421,14 @@ fn ranked(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
 }
 
 /// The verse ordinals a scope allows, as inclusive ranges, or why the Bible has none there.
-enum Allowed {
+pub(super) enum Allowed {
     All,
     Within(Vec<(u32, u32)>),
     Nothing(String),
 }
 
 impl Allowed {
-    fn holds(&self, ordinal: u32) -> bool {
+    pub(super) fn holds(&self, ordinal: u32) -> bool {
         match self {
             Allowed::All => true,
             Allowed::Within(r) => r.iter().any(|&(a, b)| (a..=b).contains(&ordinal)),
@@ -456,7 +456,7 @@ fn testament_range(v11n: &Versification, testament: Testament) -> (u32, u32) {
     }
 }
 
-fn allowed(h: &Handle, scope: &Scope) -> Result<Allowed> {
+pub(super) fn allowed(h: &Handle, scope: &Scope) -> Result<Allowed> {
     let v11n = h.v11n();
     let (testament, name) = match scope {
         Scope::All => return Ok(Allowed::All),
@@ -517,7 +517,7 @@ fn passage(h: &Handle, text: &str) -> Result<Passage> {
     Ok(passage)
 }
 
-fn place(v11n: &Versification, ordinal: u32) -> Place {
+pub(super) fn place(v11n: &Versification, ordinal: u32) -> Place {
     let (book, chapter, verse) = v11n.decode_ordinal(ordinal);
     Place {
         book: book.to_owned(),
@@ -536,7 +536,7 @@ enum One<'a> {
 }
 
 /// A Bible that was searched.
-struct Searched<'a> {
+pub(super) struct Searched<'a> {
     module: &'a str,
     h: Arc<Handle>,
     has_strongs_data: bool,
@@ -549,7 +549,20 @@ struct Searched<'a> {
     best: Option<Vec<u32>>,
 }
 
-impl Searched<'_> {
+impl<'s> Searched<'s> {
+    /// A Bible whose verses are shown as they are, with nothing marked.
+    pub(super) fn unmarked(module: &'s str, h: Arc<Handle>, found: Vec<u32>) -> Searched<'s> {
+        Searched {
+            module,
+            h,
+            has_strongs_data: false,
+            sought: None,
+            stemming: None,
+            found,
+            best: None,
+        }
+    }
+
     fn nothing<'a>(h: Arc<Handle>, meta: &Meta) -> Searched<'a> {
         Searched {
             module: "",
@@ -560,6 +573,14 @@ impl Searched<'_> {
             found: Vec::new(),
             best: None,
         }
+    }
+
+    pub(super) fn v11n(&self) -> &'static Versification {
+        self.h.v11n()
+    }
+
+    pub(super) fn found(&self) -> &[u32] {
+        &self.found
     }
 
     /// A verse's text, and the stretches of it that matched.
@@ -580,7 +601,7 @@ impl Searched<'_> {
 }
 
 /// The verses of one Bible as rows, in the order given.
-fn alone<'a>(ordinals: impl Iterator<Item = &'a u32>) -> Vec<Row> {
+pub(super) fn alone<'a>(ordinals: impl Iterator<Item = &'a u32>) -> Vec<Row> {
     ordinals
         .map(|&ordinal| Row {
             at: None,
@@ -612,7 +633,7 @@ fn skip_without_numbers(
 }
 
 /// The row of one verse, with the text of each Bible that matched there.
-fn hit(bibles: &[Searched<'_>], row: &Row) -> Result<Hit> {
+pub(super) fn hit(bibles: &[Searched<'_>], row: &Row) -> Result<Hit> {
     let mut texts = Vec::new();
     for found in &row.found {
         let Some(bible) = bibles.get(found.bible) else {
