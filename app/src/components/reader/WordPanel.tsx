@@ -6,6 +6,7 @@ import { Button, IconButton } from "@/components/ds/Button";
 import { ExternalLink } from "@/components/ds/ExternalLink";
 import { Icon } from "@/components/ds/Icon";
 import { Dock } from "@/components/reader/Dock";
+import { LexiconPicker, Senses } from "@/components/reader/Lexicon";
 import type { PickedWord } from "@/components/reader/words";
 import { shortNumber } from "@/components/reader/words";
 import { useLexiconEntry, useMorphology } from "@/hooks/queries";
@@ -253,21 +254,54 @@ function EntryProblem({ error }: { error: unknown }) {
 function LexiconTab({
   entry,
   parsing,
-  hasNumber,
+  number,
   lookup,
   count,
   onOpen,
+  onVerse,
 }: {
+  /** Show a verse a definition names (`Matt.1.21`). */
+  onVerse: (target: string) => void;
   /** The Greek word to look up outside the app, when the text has no code for it. */
   lookup: string | null;
   /** In how many verses of the Bible the number stands, once its index is built. */
   count: StrongsCount | undefined;
   entry: ReturnType<typeof useLexiconEntry>;
   parsing: string | null;
-  hasNumber: boolean;
+  number: string | null;
   onOpen: (number: string) => void;
 }) {
-  if (!hasNumber) return <p className="muted">This word has no Strong's number in this version.</p>;
+  if (!number) return <p className="muted">This word has no Strong's number in this version.</p>;
+  return (
+    <>
+      <LexiconPicker number={number} />
+      <Entry
+        entry={entry}
+        parsing={parsing}
+        lookup={lookup}
+        count={count}
+        onOpen={onOpen}
+        onVerse={onVerse}
+      />
+    </>
+  );
+}
+
+function Entry({
+  entry,
+  parsing,
+  lookup,
+  count,
+  onOpen,
+  onVerse,
+}: {
+  entry: ReturnType<typeof useLexiconEntry>;
+  parsing: string | null;
+  lookup: string | null;
+  count: StrongsCount | undefined;
+  onOpen: (number: string) => void;
+  onVerse: (target: string) => void;
+}) {
   if (entry.isError) return <EntryProblem error={entry.error} />;
   if (!entry.data)
     return (
@@ -278,6 +312,12 @@ function LexiconTab({
   const e = entry.data;
   return (
     <>
+      {e.senses?.length ? <Senses key={e.number} senses={e.senses} onVerse={onVerse} /> : null}
+      {e.meaningSource && hasPieces(e.meaning) ? (
+        <p className="label" style={{ marginBottom: 6 }}>
+          Meaning from {e.meaningSource}
+        </p>
+      ) : null}
       {hasPieces(e.meaning) ? (
         <p
           style={{
@@ -443,9 +483,15 @@ function RepeatedVerb({
 
 /** The line that says where the words come from. */
 function Sources({ entry, morph }: { entry: LexiconEntry | undefined; morph: string | null }) {
+  const installed = entry?.meaningSource ?? (entry?.senses ? null : entry?.moduleName);
   const parts = [
-    entry ? `Lexicon: ${entry.moduleName}, installed in Library.` : null,
-    entry?.headwordSource ? `Hebrew headword: ${entry.headwordSource}.` : null,
+    entry?.senses ? `Lexicon: ${entry.moduleName}.` : null,
+    installed
+      ? `${entry?.senses ? "Meaning" : "Lexicon"}: ${installed}, installed in Library.`
+      : null,
+    entry?.headwordSource
+      ? `${entry.number.startsWith("H") ? "Hebrew headword" : "Headword"}: ${entry.headwordSource}.`
+      : null,
     morph ? `Morphology: ${morph}.` : null,
   ].filter(Boolean);
   if (parts.length === 0) return null;
@@ -591,8 +637,10 @@ function Content({
   viewing,
   onView,
   onAddNote,
+  onVerse,
 }: {
   onAddNote: (word: PickedWord) => void;
+  onVerse: (target: string) => void;
   word: PickedWord;
   title: string;
   stacked: boolean;
@@ -668,7 +716,8 @@ function Content({
                 entry={entry}
                 parsing={parsingLine(morph.data)}
                 count={count.data}
-                hasNumber={viewing !== null}
+                number={viewing}
+                onVerse={onVerse}
                 lookup={lookup}
                 onOpen={onView}
               />
@@ -705,11 +754,16 @@ export function WordPanel({
   byKeyboard,
   viewing,
   onView,
+  onVerse,
+  notice,
   onClose,
   onAddNote,
 }: {
   /** Write a note on the verse the word was tapped in. */
   onAddNote: (word: PickedWord) => void;
+  onVerse: (target: string) => void;
+  /** What to tell the person about the last thing they pressed. */
+  notice: string | null;
   word: PickedWord;
   viewing: string | null;
   onView: (number: string) => void;
@@ -738,6 +792,11 @@ export function WordPanel({
         )}
         <IconButton icon="x" label={stacked ? "Close" : "Close panel"} onClick={onClose} />
       </div>
+      {notice ? (
+        <p role="status" className={cn("flex-none", stacked ? "px-5" : "px-6")}>
+          {notice}
+        </p>
+      ) : null}
       <Numbers
         numbers={shownNumbers(word, viewing)}
         viewing={viewing}
@@ -752,6 +811,7 @@ export function WordPanel({
           viewing={viewing}
           onView={onView}
           onAddNote={onAddNote}
+          onVerse={onVerse}
         />
       </Numbers>
     </Dock>

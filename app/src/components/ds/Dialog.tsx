@@ -10,7 +10,10 @@ export function Dialog({
   onClose,
   wide,
   sheet,
+  returnTo,
 }: {
+  /** Where the focus goes on closing, when it is not where it was on opening. */
+  returnTo?: HTMLElement;
   title: string;
   children: ReactNode;
   actions?: ReactNode;
@@ -38,7 +41,7 @@ export function Dialog({
           ? (document.activeElement as HTMLElement)
           : ref.current
       }
-      finalFocusEl={() => opener.current}
+      finalFocusEl={() => returnTo ?? opener.current}
     >
       <ArkDialog.Positioner
         className="ml-overlay"

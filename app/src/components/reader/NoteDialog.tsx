@@ -18,6 +18,8 @@ interface Props {
   onSave: (text: string, stored: Item | null) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
   onClose: () => void;
+  /** The verse number or button that opened it, where the focus goes back to. */
+  returnTo: HTMLElement;
 }
 
 /** Write or change one note. Closing with changes not saved asks first. */
@@ -35,7 +37,7 @@ export function NoteDialog(props: Props) {
   if (id !== null && !stored.data) {
     if (!stored.isError) return null;
     return (
-      <Dialog title={title} onClose={onClose}>
+      <Dialog title={title} onClose={onClose} returnTo={props.returnTo}>
         <Banner tone="danger" title="Could not open the note">
           {toIpcError(stored.error).message}
         </Banner>
@@ -52,6 +54,7 @@ function Editor({
   onSave,
   onDelete,
   onClose,
+  returnTo,
 }: Props & { stored: Item | null }) {
   const phone = useMediaQuery(PHONE);
   const [text, setText] = useState(stored?.text ?? "");
@@ -66,7 +69,7 @@ function Editor({
   };
   return (
     <>
-      <Dialog title={title} onClose={leave} sheet={phone}>
+      <Dialog title={title} onClose={leave} sheet={phone} returnTo={returnTo}>
         <div className={phone ? "flex flex-col gap-2 overflow-y-auto p-4" : "flex flex-col gap-2"}>
           {quote ? <p className="ml-quote">{quote}</p> : null}
           <label className="label" htmlFor="note-text">
@@ -77,7 +80,6 @@ function Editor({
             className="ml-note"
             rows={8}
             value={text}
-            // biome-ignore lint/a11y/noAutofocus: the dialog is opened to type the note
             autoFocus
             onChange={(e) => setText(e.target.value)}
           />
@@ -100,6 +102,7 @@ function Editor({
       {asking ? (
         <Dialog
           title="Discard your changes?"
+          // Both dialogs close together on "Discard", so both send the focus to the same place.
           onClose={() => setAsking(false)}
           actions={
             <>

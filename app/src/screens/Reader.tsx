@@ -12,7 +12,7 @@ import { VersionDialog } from "@/components/reader/VersionDialog";
 import { useVerseStudy } from "@/components/reader/verseStudy";
 import { versesOf, verseText } from "@/components/reader/verses";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
-import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
+import { type Carried, useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
@@ -134,9 +134,9 @@ function ChapterScreen({
 
   const go = useMemo(
     () =>
-      (to: Place, version = module) => {
+      (to: Place, version = module, state?: Carried) => {
         setDialog(null);
-        navigate(readPath(version, to));
+        navigate(readPath(version, to), { state });
       },
     [module, navigate],
   );
@@ -144,7 +144,10 @@ function ChapterScreen({
   useRememberPlace(module, place, opened, NO_ALSO, phone);
   const { top, faded } = useShowVerse(!!data, range, `${module}/${book}/${chapterNo}`);
   const chapters = useMemo(() => [{ module, book, chapter: chapterNo }], [module, book, chapterNo]);
-  const verses = useVerseStudy(chapters, (at) => verseText(data?.blocks ?? [], at.verse));
+  const verses = useVerseStudy(chapters, (at) =>
+    // A word kept in the panel from another passage has no text here to quote.
+    at.book === data?.book && at.chapter === data.chapter ? verseText(data.blocks, at.verse) : "",
+  );
   useTurnPages(data, dialog === null && !verses.busy, go);
   const nameOf = (osis: string) =>
     books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
@@ -215,7 +218,13 @@ function ChapterScreen({
             <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
           ) : null}
         </div>
-        <WordStudyPanel study={study} title={title} onAddNote={verses.addNoteAt} />
+        <WordStudyPanel
+          study={study}
+          title={title}
+          module={module}
+          onVerse={(to, carried) => go(to, module, carried)}
+          onAddNote={verses.addNoteAt}
+        />
       </div>
       {verses.layer}
 

@@ -43,7 +43,11 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
   const client = useQueryClient();
   const marks = useMarks(chapters);
   const [menu, setMenu] = useState<{ at: VerseRef; anchor: HTMLElement } | null>(null);
-  const [note, setNote] = useState<{ at: VerseRef; id: string | null } | null>(null);
+  const [note, setNote] = useState<{
+    at: VerseRef;
+    id: string | null;
+    returnTo: HTMLElement;
+  } | null>(null);
   const onVerse = useCallback((at: VerseRef, anchor: HTMLElement) => setMenu({ at, anchor }), []);
 
   /** Change something, then read the marks again. A failure is said, not thrown. */
@@ -67,7 +71,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
       });
     });
 
-  const items = (at: VerseRef): VerseMenuItem[] => {
+  const items = (at: VerseRef, anchor: HTMLElement): VerseMenuItem[] => {
     const on = marks.get(chapterKey(at))?.get(at.verse);
     const colour = (chosen: HighlightColour | null) => {
       const id = on?.highlight?.id;
@@ -86,12 +90,17 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         },
       },
       { id: "highlight", current: on?.highlight?.colour, onChoose: colour },
-      { id: "note", label: "Add note", icon: "note", onSelect: () => setNote({ at, id: null }) },
+      {
+        id: "note",
+        label: "Add note",
+        icon: "note",
+        onSelect: () => setNote({ at, id: null, returnTo: anchor }),
+      },
       ...notes.map((id, i) => ({
         id,
         label: notes.length > 1 ? `Edit note ${i + 1}` : "Edit note",
         icon: "pen" as const,
-        onSelect: () => setNote({ at, id }),
+        onSelect: () => setNote({ at, id, returnTo: anchor }),
       })),
     ];
   };
@@ -99,7 +108,9 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
   /** "Add note" from the word panel, for the verse the word is in. */
   const addNoteAt = (word: PickedWord) => {
     const { group: module, book, chapter, verse } = word;
-    if (book && chapter && verse > 0) setNote({ at: { module, book, chapter, verse }, id: null });
+    const returnTo = document.activeElement;
+    if (book && chapter && verse > 0 && returnTo instanceof HTMLElement)
+      setNote({ at: { module, book, chapter, verse }, id: null, returnTo });
   };
 
   const layer = (
@@ -108,7 +119,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         <VerseMenu
           title={titleOf(menu.at)}
           anchor={menu.anchor}
-          items={items(menu.at)}
+          items={items(menu.at, menu.anchor)}
           onClose={() => setMenu(null)}
         />
       ) : null}
@@ -123,6 +134,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
           }
           onDelete={remove}
           onClose={() => setNote(null)}
+          returnTo={note.returnTo}
         />
       ) : null}
     </>

@@ -12,7 +12,7 @@ import { VersionsDialog } from "@/components/reader/VersionsDialog";
 import { useVerseStudy } from "@/components/reader/verseStudy";
 import { type ChapterRef, chapterKey, verseText } from "@/components/reader/verses";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
-import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
+import { type Carried, useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import type { VerseRef } from "@/components/reader/words";
 import { useElementWidth } from "@/hooks/media";
 import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
@@ -136,9 +136,9 @@ export function Parallel({
   useRememberPlace(module, place, opened, also);
   const { top, faded } = useShowVerse(!!data, range, `${versions.join(",")}/${book}/${chapterNo}`);
   const go = useMemo(
-    () => (to: Place) => {
+    () => (to: Place, state?: Carried) => {
       setDialog(null);
-      navigate(pathOf(versions, to));
+      navigate(pathOf(versions, to), { state });
     },
     [navigate, versions],
   );
@@ -248,7 +248,13 @@ export function Parallel({
             </Body>
           </div>
         </div>
-        <WordStudyPanel study={study} title={title} onAddNote={verses.addNoteAt} />
+        <WordStudyPanel
+          study={study}
+          title={title}
+          module={module}
+          onVerse={go}
+          onAddNote={verses.addNoteAt}
+        />
       </div>
       {verses.layer}
 
