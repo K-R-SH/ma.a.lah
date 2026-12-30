@@ -11,6 +11,7 @@ import type {
   ImportProgress,
   ImportReport,
   Inline,
+  InterlinearChapter,
   LexiconEntry,
   ModuleSummary,
   Morphology,
@@ -35,6 +36,7 @@ export const defaultSettings: Settings = {
   versionReference: false,
   differencesHideStudy: true,
   wordForms: [],
+  interlinearLines: ["original", "transliteration"],
 };
 
 const bible = (id: string, description: string, included: boolean): ModuleSummary => ({
@@ -322,6 +324,8 @@ export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions {
    * Parallel chapters to use instead of the invented, level ones: return `undefined` to fall back.
    * For the shapes that need real numbering (a cell that spans rows, an extra verse).
    */
+  /** The word-by-word chapter to answer with; without it the fake has empty columns. */
+  interlinear?: (modules: string[], book: string, chapter: number) => InterlinearChapter | null;
   parallel?: (
     modules: string[],
     book: string,
@@ -666,6 +670,21 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         previous: chapterBefore(books, book, chapter),
         next: chapterAfter(books, book, chapter),
         ...options.chapters?.[`${module}/${book}/${chapter}`],
+      };
+    },
+    async getInterlinear(modules, book, chapter) {
+      const given = options.interlinear?.(modules, book, chapter);
+      if (given) return given;
+      const parallel = await this.getParallel(modules, book, chapter);
+      return {
+        book: parallel.book,
+        bookName: parallel.bookName,
+        chapter: parallel.chapter,
+        title: parallel.title,
+        previous: parallel.previous,
+        next: parallel.next,
+        panes: parallel.panes.map((pane) => ({ pane, wordData: false, numbersSuspect: false })),
+        verses: [],
       };
     },
     async getParallel(modules, book, chapter, differences = false) {

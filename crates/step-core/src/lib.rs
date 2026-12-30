@@ -46,7 +46,7 @@ pub use search::{
     Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState, SkippedBible, SortOrder,
     StrongsCount, StrongsMatch,
 };
-pub use settings::{Settings, SettingsStore, Theme};
+pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
     LexiconEntry, LexiconSource, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run, Sense,
     StrongsLanguage, StrongsNumber, STEP_LEXICON,
@@ -163,6 +163,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     reading::BookInfo::export_all(&cfg)?;
     reading::Chapter::export_all(&cfg)?;
     parallel::ParallelChapter::export_all(&cfg)?;
+    interlinear::InterlinearChapter::export_all(&cfg)?;
     reading_state::ReadingState::export_all(&cfg)?;
     study::LexiconEntry::export_all(&cfg)?;
     study::LexiconSource::export_all(&cfg)?;

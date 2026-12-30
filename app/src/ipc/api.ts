@@ -13,6 +13,7 @@ import type {
   IndexStatus,
   InstallProgress,
   InstallStatus,
+  InterlinearChapter,
   Item,
   ItemFilter,
   LexiconEntry,
@@ -78,6 +79,11 @@ export interface Api {
     /** Mark where the other versions of the first one's language differ from it. */
     differences?: boolean,
   ): Promise<ParallelChapter>;
+  /**
+   * One chapter word by word: the first of the versions in columns, with the matching words of
+   * the others and the dictionary forms under each.
+   */
+  getInterlinear(modules: string[], book: string, chapter: number): Promise<InterlinearChapter>;
   /** What the user typed (`Jn 3:16`) as a place of this version; fails with a message for people. */
   resolveReference(module: string, text: string): Promise<Place>;
   /** The same place in another version, through the verse mapping. */

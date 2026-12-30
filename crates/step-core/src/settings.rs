@@ -50,6 +50,19 @@ pub struct Settings {
     pub differences_hide_study: bool,
     /// The Bibles whose search also matches other forms of a word.
     pub word_forms: Vec<String>,
+    /// The lines the interlinear view shows under each word.
+    pub interlinear_lines: Vec<InterlinearLine>,
+}
+
+/// A line under a word in the interlinear view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum InterlinearLine {
+    /// The dictionary form, from the lexicon.
+    Original,
+    Transliteration,
+    /// The module's morphology codes.
+    Grammar,
 }
 
 impl Default for Settings {
@@ -65,6 +78,7 @@ impl Default for Settings {
             version_reference: false,
             differences_hide_study: true,
             word_forms: Vec::new(),
+            interlinear_lines: vec![InterlinearLine::Original, InterlinearLine::Transliteration],
         }
     }
 }
@@ -150,6 +164,10 @@ impl Stored {
                 version_reference: flag("versionReference", d.version_reference),
                 differences_hide_study: flag("differencesHideStudy", d.differences_hide_study),
                 word_forms: ids("wordForms"),
+                interlinear_lines: o
+                    .get("interlinearLines")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+                    .unwrap_or(d.interlinear_lines),
             },
             removed_bundled: ids("removedBundled"),
         }
