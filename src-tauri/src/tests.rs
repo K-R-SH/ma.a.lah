@@ -74,6 +74,7 @@ struct TestHost {
     choice: std::sync::Mutex<Option<PathBuf>>,
     asked: std::sync::Mutex<Vec<SourceKind>>,
     progress: std::sync::Mutex<Vec<ImportProgress>>,
+    backup: std::sync::Mutex<Option<PathBuf>>,
 }
 
 impl Host for TestHost {
@@ -85,6 +86,9 @@ impl Host for TestHost {
         self.progress.lock().unwrap().push(*progress);
     }
     fn download_progress(&self, _: &DownloadProgress) {}
+    fn pick_backup(&self, _save: bool) -> Option<PathBuf> {
+        self.backup.lock().unwrap().clone()
+    }
 }
 
 struct Harness {
@@ -674,4 +678,54 @@ fn repository_commands_keep_the_notice_and_name_their_arguments() {
     assert_eq!(e.unwrap_err()["code"], json!("notice_required"));
     invoke(&h, "cancel_download", json!({})).unwrap();
     invoke(&h, "accept_network_notice", json!({})).unwrap();
+}
+
+#[test]
+fn notes_cross_the_boundary_and_the_backup_file_is_chosen_by_the_host() {
+    let h = harness(&["ASV"], None);
+    let saved = invoke(
+        &h,
+        "save_item",
+        json!({"item": {"kind": "highlight", "module": "ASV", "book": "John", "chapter": 3,
+            "verse": 16, "endVerse": 16, "colour": "green"}}),
+    )
+    .unwrap();
+    assert_eq!(saved["v11n"], "KJV");
+    let id = saved["id"].as_str().unwrap();
+
+    let marks = invoke(
+        &h,
+        "chapter_marks",
+        json!({"module": "ASV", "book": "John", "chapter": 3}),
+    )
+    .unwrap();
+    assert_eq!(
+        marks,
+        json!([{"verse": 16, "highlight": {"id": id, "colour": "green"}, "notes": []}])
+    );
+    assert_eq!(invoke(&h, "get_item", json!({"id": id})).unwrap(), saved);
+    let listed = invoke(&h, "list_items", json!({"filter": {"query": "John 3"}})).unwrap();
+    assert_eq!(listed, json!([saved]));
+
+    // Cancelled dialogs do nothing.
+    assert_eq!(invoke(&h, "export_items", json!({})).unwrap(), json!(null));
+    assert_eq!(invoke(&h, "import_items", json!({})).unwrap(), json!(null));
+    *h.host.backup.lock().unwrap() = Some(h.tmp.path().join("notes.json"));
+    assert_eq!(invoke(&h, "export_items", json!({})).unwrap(), json!(1));
+    assert_eq!(invoke(&h, "delete_item", json!({"id": id})).unwrap(), saved);
+    assert_eq!(
+        invoke(&h, "import_items", json!({})).unwrap(),
+        json!({"added": 1, "updated": 0, "unchanged": 0})
+    );
+
+    let place = json!({"book": "John", "chapter": 3});
+    invoke(&h, "record_place", json!({"module": "ASV", "place": place})).unwrap();
+    assert_eq!(
+        invoke(&h, "recent_places", json!({"module": "ASV"})).unwrap(),
+        json!([place])
+    );
+    assert_eq!(
+        invoke(&h, "user_data_notice", json!({})).unwrap(),
+        json!(null)
+    );
 }

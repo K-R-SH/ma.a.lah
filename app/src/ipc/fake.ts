@@ -1,6 +1,7 @@
 import { type Api, IpcError } from "./api";
 import { createFakeRepositories, type FakeRepositoryOptions } from "./fakeRepositories";
 import { createFakeSearch, type FakeSearchOptions } from "./fakeSearch";
+import { createFakeUserData } from "./fakeUserData";
 import type {
   AppInfo,
   Block,
@@ -536,6 +537,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     ...search.api,
     ...repositories.api,
     repositories: repositories.state,
+    ...createFakeUserData(),
     finishIndex: search.finishIndex,
     async getSettings() {
       await wait();
