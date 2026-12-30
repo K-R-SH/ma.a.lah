@@ -156,6 +156,12 @@ export function Settings() {
               checked={settings.studyMarks}
               onChange={(studyMarks) => update({ studyMarks })}
             />
+            <Toggle
+              title="Version reference"
+              meta="Interleaved view names the chapter and verse on each line; no effect in columns"
+              checked={settings.versionReference}
+              onChange={(versionReference) => update({ versionReference })}
+            />
           </Card>
 
           <Card flush aria-label="Help">

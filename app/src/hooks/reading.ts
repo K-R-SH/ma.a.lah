@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
 import type { Place } from "@/ipc/types";
+import type { Look } from "@/lib/place";
 
 const MAX_VERSIONS = 6;
 
@@ -19,6 +20,8 @@ export function useRememberPlace(
   also: readonly string[],
   /** Where Parallel is not offered (a phone): leave the remembered choice of Parallel as it is. */
   keepParallel = false,
+  /** The layout of the versions on show; it is kept as it was while none are side by side. */
+  look?: Look,
 ) {
   const reading = useReadingState().data;
   const remember = useRememberReading();
@@ -37,7 +40,11 @@ export function useRememberPlace(
       ? compared.filter((m) => m !== module)
       : compared.slice(1);
     const modules = [module, ...partners.slice(0, MAX_VERSIONS - 1)];
+    const view = shown && look ? look.view : reading.view;
+    const differences = shown && look ? look.differences : reading.differences;
     if (
+      reading.view === view &&
+      reading.differences === differences &&
       reading.parallel === parallel &&
       samePlace(reading.place, place) &&
       reading.modules.length === modules.length &&
@@ -45,8 +52,8 @@ export function useRememberPlace(
       reading.compared.join() === compared.join()
     )
       return;
-    remember({ ...reading, modules, compared, parallel, place });
-  }, [opened, reading, module, place, remember, also, keepParallel]);
+    remember({ modules, compared, parallel, place, view, differences });
+  }, [opened, reading, module, place, remember, also, keepParallel, look]);
 }
 
 /** A place the page was scrolled to, and the chapter it belongs to. */
@@ -101,14 +108,18 @@ export function useShowVerse(
 ) {
   const top = useRef<HTMLDivElement>(null);
   const kept = useKeptScroll();
+  const type = useNavigationType();
+  const shown = useRef("");
   const [faded, setFaded] = useState(false);
   const from = range?.from;
   useLayoutEffect(() => {
     if (!opened) return;
     const reduced = prefersReducedMotion();
     const area = top.current?.closest("main") ?? null;
+    // A view or a mark that changes the address in place asks for no verse: the page stays.
+    const stay = type === "REPLACE" && shown.current === `${at} ${from}`;
     const resume = area ? kept.find(area, at) : null;
-    setFaded(resume !== null && !reduced);
+    if (!stay) setFaded(resume !== null && !reduced);
     const keep = () => area && kept.keep(area, at);
     let left = false;
     // A frame later: Parallel draws its panes again once it has measured its width, which in a
@@ -118,7 +129,8 @@ export function useShowVerse(
       // Only now: before this the area still has the scroll of the screen before.
       keep();
       area?.addEventListener("scroll", keep, { passive: true });
-      if (resume !== null) return;
+      shown.current = `${at} ${from}`;
+      if (resume !== null || stay) return;
       const show = () => {
         const target = from ? document.getElementById(`v${from}`) : top.current;
         target?.scrollIntoView?.({
@@ -143,7 +155,7 @@ export function useShowVerse(
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [opened, from, at, kept]);
+  }, [opened, from, at, kept, type]);
   return { top, faded };
 }
 

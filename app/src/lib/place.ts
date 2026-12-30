@@ -1,13 +1,49 @@
-import type { Place } from "@/ipc/types";
+import type { Place, ReadingView } from "@/ipc/types";
+
+/** How versions side by side are laid out, and whether their differences are marked. */
+export interface Look {
+  view: ReadingView;
+  differences: boolean;
+}
+
+export const PLAIN_LOOK: Look = { view: "normal", differences: false };
+
+/** Whether any version after the first can be compared with it. */
+export function canCompare(panes: readonly { language: string }[]): boolean {
+  const [first, ...others] = panes;
+  return !!first && others.some((p) => sameLanguage(first.language, p.language));
+}
+
+/** The layout in `?view=` and `?diff=1`; anything else reads as the normal view without marks. */
+export function parseLook(search: URLSearchParams): Look {
+  return {
+    view: search.get("view") === "interleaved" ? "interleaved" : "normal",
+    differences: search.get("diff") === "1",
+  };
+}
+
+/** Whether two language codes are the same language (`en` and `en-GB` are). */
+export function sameLanguage(a: string, b: string): boolean {
+  return a.split("-")[0]?.toLowerCase() === b.split("-")[0]?.toLowerCase();
+}
 
 /**
  * The address of a place: `/read/BSB/John/3?v=16` or `?v=16-18`. With `also`, the versions shown
- * beside the first: `?with=KJV,WEB`.
+ * beside the first: `?with=KJV,WEB`, and then their layout: `&view=interleaved&diff=1`.
  */
-export function readPath(module: string, place: Place, also: readonly string[] = []): string {
+export function readPath(
+  module: string,
+  place: Place,
+  also: readonly string[] = [],
+  look: Look = PLAIN_LOOK,
+): string {
   const base = `/read/${encodeURIComponent(module)}/${encodeURIComponent(place.book)}/${place.chapter}`;
   const query: string[] = [];
-  if (also.length > 0) query.push(`with=${also.map(encodeURIComponent).join(",")}`);
+  if (also.length > 0) {
+    query.push(`with=${also.map(encodeURIComponent).join(",")}`);
+    if (look.view !== "normal") query.push(`view=${look.view}`);
+    if (look.differences) query.push("diff=1");
+  }
   if (place.verse) {
     query.push(
       `v=${
