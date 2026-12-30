@@ -24,11 +24,13 @@ import type {
   ReadingState,
   Repository,
   RepositoryList,
+  Scope,
   SearchQuery,
   SearchResults,
   Settings,
   StrongsCount,
   StrongsLanguage,
+  SubjectResults,
   VerseMarks,
 } from "./types";
 
@@ -95,6 +97,19 @@ export interface Api {
   expandMorphology(codes: string[]): Promise<Morphology[]>;
   /** One page of a search. A Bible without an index is queued and answers `building`. */
   search(query: SearchQuery, offset: number, limit: number): Promise<SearchResults>;
+  /**
+   * The topics and headings that hold the words. Topics need no index; a Bible without one is
+   * queued and named in `building` until its headings are there.
+   */
+  searchSubjects(modules: string[], text: string, scope: Scope): Promise<SubjectResults>;
+  /** One page of the verses of a subheading. */
+  getSubjectVerses(
+    modules: string[],
+    id: number,
+    scope: Scope,
+    offset: number,
+    limit: number,
+  ): Promise<SearchResults>;
   /** How a typed search range reads (`mt 5-7` is `Matthew 5-7`); fails when it cannot be used. */
   readSearchRange(module: string, text: string): Promise<string>;
   indexStatus(module: string): Promise<IndexStatus>;

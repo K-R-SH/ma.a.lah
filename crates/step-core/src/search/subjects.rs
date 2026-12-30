@@ -105,7 +105,8 @@ fn nave() -> &'static [Entry] {
             text
         });
         let stemming = english();
-        text.lines()
+        let mut entries: Vec<Entry> = text
+            .lines()
             .map(|line| {
                 let mut cells = line.split('\t');
                 let mut cell = || cells.next().expect("four cells a line");
@@ -124,8 +125,54 @@ fn nave() -> &'static [Entry] {
                     stems,
                 }
             })
-            .collect()
+            .collect();
+        resolve_see(&mut entries, stemming.as_ref());
+        entries
     })
+}
+
+/// Makes every "see also" one that a search finds. Nave names some subheadings and topics it does
+/// not have: the topic alone is offered then, and nothing when that is missing too.
+fn resolve_see(entries: &mut [Entry], stemming: Option<&Stemming>) {
+    let mut holding: HashMap<&str, HashSet<usize>> = HashMap::new();
+    for (i, entry) in entries.iter().enumerate() {
+        for stem in &entry.stems {
+            holding.entry(stem).or_default().insert(i);
+        }
+    }
+    // A target is searched for with `:-` read as a space.
+    let finds = |target: &str| {
+        let sought = heading_terms(&target.replace(":-", " "), stemming);
+        let mut sets: Vec<_> = sought.iter().map(|s| holding.get(s.as_str())).collect();
+        sets.sort_by_key(|set| set.map_or(0, HashSet::len));
+        let Some((Some(fewest), others)) = sets.split_first() else {
+            return false;
+        };
+        fewest
+            .iter()
+            .any(|i| others.iter().all(|set| set.is_some_and(|s| s.contains(i))))
+    };
+    let mut known: HashMap<&'static str, Option<&'static str>> = HashMap::new();
+    let resolved: Vec<Vec<&'static str>> = entries
+        .iter()
+        .map(|entry| {
+            let mut see: Vec<&'static str> = Vec::new();
+            for &target in &entry.see {
+                let found = *known.entry(target).or_insert_with(|| {
+                    let topic = target.split_once(":-").map(|(topic, _)| topic.trim());
+                    [Some(target), topic]
+                        .into_iter()
+                        .flatten()
+                        .find(|t| finds(t))
+                });
+                see.extend(found.filter(|f| !see.contains(f)));
+            }
+            see
+        })
+        .collect();
+    for (entry, see) in entries.iter_mut().zip(resolved) {
+        entry.see = see;
+    }
 }
 
 /// `Book.chapter` or `Book.chapter.first[-last]` as KJV ordinals.
@@ -300,8 +347,8 @@ fn topics(sought: &[String], bibles: &mut [Within<'_>]) -> Vec<SubjectTopic> {
                 .filter(|&&v| bibles.iter_mut().any(|b| !b.has(v).is_empty()))
                 .count(),
         );
-        // One that only points to other topics has no verses to lack.
-        if present == 0 && !entry.verses.is_empty() {
+        // One that only points to other topics has no verses to lack, but it must point somewhere.
+        if present == 0 && (!entry.verses.is_empty() || entry.see.is_empty()) {
             continue;
         }
         let found = SubjectEntry {
@@ -321,6 +368,19 @@ fn topics(sought: &[String], bibles: &mut [Within<'_>]) -> Vec<SubjectTopic> {
             topic.entries.push(found);
         }
     }
+    // The topic that is named comes first: `god` is in hundreds of others. A "see also" names
+    // its topic before the subheading. Otherwise Nave's order stands.
+    let stemming = english();
+    out.sort_by_cached_key(|topic| {
+        let name = heading_terms(&topic.name, stemming.as_ref());
+        if name == sought {
+            0
+        } else if sought.starts_with(&name) {
+            1
+        } else {
+            2
+        }
+    });
     out
 }
 
@@ -515,6 +575,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_see_also_is_one_a_search_finds() {
+        let stemming = english();
+        let targets: BTreeSet<&str> = nave().iter().flat_map(|e| e.see.iter().copied()).collect();
+        for target in &targets {
+            let sought = heading_terms(&target.replace(":-", " "), stemming.as_ref());
+            assert!(
+                nave()
+                    .iter()
+                    .any(|e| sought.iter().all(|s| e.stems.contains(s))),
+                "{target} finds nothing"
+            );
+        }
+        // A subheading Nave does not have leaves its topic.
+        assert!(!targets.contains("GOD:- Omniscient") && targets.contains("GOD"));
+    }
+
+    #[test]
     fn every_line_of_the_data_is_read() {
         let entries = nave();
         assert_eq!(entries.len(), 22_271);
@@ -522,9 +599,11 @@ mod tests {
         assert!(entries
             .iter()
             .any(|e| e.topic == "ART" && e.title.starts_with("Artisans") && !e.see.is_empty()));
-        assert!(entries
+        // All but the few whose only "see also" is one Nave does not have.
+        let bare = entries
             .iter()
-            .all(|e| !e.verses.is_empty() || !e.see.is_empty()));
+            .filter(|e| e.verses.is_empty() && e.see.is_empty());
+        assert!(bare.count() < 30);
     }
 
     #[test]

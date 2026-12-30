@@ -22,6 +22,10 @@ description: Replacing Lucene with Tantivy, and what has to be designed again.
 | Strong's search | A dedicated field, not text matching |
 | Entity indexes | Tantivy indexes for lexicon and morphology data |
 
+## Subject search
+
+Subjects are not a Tantivy query over the verses. Nave's topics, taken from STEP's `nave.txt`, are compiled into step-core as one compressed table and scanned in memory: every typed word, by its English stem, must be in the topic name or the subheading. Each Bible's section headings are a field of its search index. Nave counts verses as the KJV does, and they are mapped to the chosen Bible. The topics need no index, so they are listed while the headings are still being indexed.
+
 ## Not carried over
 
 - JSword's Lucene index files. Indexes are rebuilt locally.

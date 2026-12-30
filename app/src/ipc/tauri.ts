@@ -29,6 +29,7 @@ import type {
   SearchResults,
   Settings,
   StrongsCount,
+  SubjectResults,
   VerseMarks,
 } from "./types";
 
@@ -73,6 +74,10 @@ export const tauriApi: Api = {
   listLexicons: (language) => call<LexiconSource[]>("list_lexicons", { language }),
   expandMorphology: (codes) => call<Morphology[]>("expand_morphology", { codes }),
   search: (query, offset, limit) => call<SearchResults>("search", { query, offset, limit }),
+  searchSubjects: (modules, text, scope) =>
+    call<SubjectResults>("search_subjects", { modules, text, scope }),
+  getSubjectVerses: (modules, id, scope, offset, limit) =>
+    call<SearchResults>("get_subject_verses", { modules, id, scope, offset, limit }),
   readSearchRange: (module, text) => call<string>("read_search_range", { module, text }),
   indexStatus: (module) => call<IndexStatus>("index_status", { module }),
   ensureIndex: (module) => call<void>("ensure_index", { module }),

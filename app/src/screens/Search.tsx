@@ -11,6 +11,7 @@ import { BibleMenu, BiblePicker, SearchIn } from "@/components/search/Bibles";
 import { QueryField, RangeField } from "@/components/search/Controls";
 import { Headword, Matches } from "@/components/search/Panels";
 import { Results } from "@/components/search/Results";
+import { type Opened, Subjects } from "@/components/search/Subjects";
 import { useBringBack, useForget, useRemember } from "@/hooks/lastSearch";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import {
@@ -26,6 +27,7 @@ import {
   useFollowIndexes,
   useIndexStatuses,
   useSearch,
+  useSubjects,
   useTypedReference,
 } from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
@@ -34,7 +36,7 @@ import type {
   IndexStatus,
   ModuleSummary,
   Place,
-  SearchMode,
+  Scope,
   SearchQuery,
   SearchResults,
   SortOrder,
@@ -43,6 +45,7 @@ import { readPath } from "@/lib/place";
 import {
   BOOK_GROUPS,
   inGroup,
+  type Mode,
   parseMode,
   parseScope,
   parseSort,
@@ -56,10 +59,11 @@ const MATCH_BASIS = 100;
 
 /** Under this width the side column goes above the results. */
 const NARROW = "(max-width: 991.98px)";
-const PLACEHOLDER: Record<SearchMode, string> = {
+const PLACEHOLDER: Record<Mode, string> = {
   words: "Words to find",
   phrase: "Words in this order",
   strongs: "A number such as G509 or H430",
+  subject: "A subject, such as forgiveness",
 };
 
 type Statuses = Map<string, IndexStatus | undefined>;
@@ -113,7 +117,7 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-type Change = { q?: string; mode?: SearchMode; in?: string; scope?: string; sort?: SortOrder };
+type Change = { q?: string; mode?: Mode; in?: string; scope?: string; sort?: SortOrder };
 
 /** The installed Bibles among `ids`, each once, in that order. */
 function installed(bibles: ModuleSummary[], ids: string[]): ModuleSummary[] {
@@ -138,6 +142,9 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
   const [bible = bibles[0] as ModuleSummary] = chosen;
   const ids = chosen.map((b) => b.id);
   const page = Math.max(1, Math.floor(Number(params.get("page"))) || 1);
+  // The open subheading of a subject search and the page of its verses.
+  const openEntry = params.has("open") ? Number(params.get("open")) : null;
+  const versePage = Math.max(1, Math.floor(Number(params.get("vpage"))) || 1);
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
   /** The address with some of it changed; every search is a step that Back undoes. */
@@ -154,7 +161,44 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
       next.set("page", String(to));
       return next;
     }, how);
-  return { q, mode, scope, sort, bible, chosen, ids, page, text, setText, go, turn };
+  // The lists of a subject search that are shown in full.
+  const all = params.get("all")?.split(",") ?? [];
+  // Opening is no step for Back, but it is in the address, so Back from the Reader finds it.
+  const opened: Opened = {
+    id: openEntry,
+    page: versePage,
+    onOpen: (id) =>
+      setParams(
+        (now) => {
+          const next = new URLSearchParams(now);
+          if (id === null) next.delete("open");
+          else next.set("open", String(id));
+          next.delete("vpage");
+          return next;
+        },
+        { replace: true },
+      ),
+    onPage: (to) =>
+      setParams(
+        (now) => {
+          const next = new URLSearchParams(now);
+          next.set("vpage", String(to));
+          return next;
+        },
+        { replace: true },
+      ),
+    all: new Set(all),
+    onAll: (list) =>
+      setParams(
+        (now) => {
+          const next = new URLSearchParams(now);
+          next.set("all", [...all, list].join(","));
+          return next;
+        },
+        { replace: true },
+      ),
+  };
+  return { q, mode, scope, sort, bible, chosen, ids, page, text, setText, go, turn, opened };
 }
 
 type Address = ReturnType<typeof useAddress>;
@@ -163,18 +207,20 @@ type Address = ReturnType<typeof useAddress>;
 function useFound({ q, mode, scope, sort, chosen, ids, page }: Address, phone: boolean) {
   const wordForms = useSettings().data?.wordForms ?? [];
   const stemmable = chosen.filter((b) => b.stemmable).map((b) => b.id);
-  const query: SearchQuery | null = q.trim()
-    ? {
-        modules: ids,
-        mode,
-        text: q,
-        scope: parseScope(scope),
-        // A number is in a verse or it is not: there is no better match to put first. Nor can
-        // the scores of different indexes be compared.
-        sort: mode === "strongs" || ids.length > 1 ? "bible" : sort,
-        forms: mode === "words" && stemmable.some((id) => wordForms.includes(id)),
-      }
-    : null;
+  // A subject search is not a search of the verses, and is asked for apart.
+  const query: SearchQuery | null =
+    q.trim() && mode !== "subject"
+      ? {
+          modules: ids,
+          mode,
+          text: q,
+          scope: parseScope(scope),
+          // A number is in a verse or it is not: there is no better match to put first. Nor can
+          // the scores of different indexes be compared.
+          sort: mode === "strongs" || ids.length > 1 ? "bible" : sort,
+          forms: mode === "words" && stemmable.some((id) => wordForms.includes(id)),
+        }
+      : null;
   const search = useSearch(query, page);
   const first = search.data;
   const error = search.isError ? toIpcError(search.error) : null;
@@ -213,14 +259,15 @@ function SearchScreen({
   const phone = useMediaQuery(PHONE);
   const narrow = useMediaQuery(NARROW);
   const address = useAddress(bibles, reading);
-  const { mode, bible, chosen, ids, page, text, setText, go, turn } = address;
+  const { q, mode, scope, ids, text, setText, go, turn } = address;
   useFollowIndexes();
   const statuses = useIndexStatuses(bibles.map((b) => b.id));
   const found = useFound(address, phone);
-  const place = useTypedReference(bible.id, mode === "strongs" ? "" : address.q).data;
-  const reference = mode !== "strongs" && address.q.trim() ? place : undefined;
   const { ready } = found;
-  useRemember(!!ready);
+  const subjectQuery =
+    mode === "subject" && q.trim() ? { modules: ids, text: q, scope: parseScope(scope) } : null;
+  const subjects = useSubjects(subjectQuery);
+  useRemember(!!ready || !!subjects.data);
   const forget = useForget();
   const api = useApi();
   /** Enter. A build that failed is tried again only when the person asks. */
@@ -229,28 +276,20 @@ function SearchScreen({
     go({});
     // With several Bibles a failed one is only left out. Asking for a Bible that has its index
     // does nothing.
-    const left =
-      found.error?.code === "index_failed" ? ids : (ready?.skipped.map((s) => s.module) ?? []);
-    if (left.length > 0) void Promise.all(left.map((id) => api.ensureIndex(id))).then(found.retry);
+    const skipped = (subjectQuery ? subjects.data : ready)?.skipped ?? [];
+    const left = found.error?.code === "index_failed" ? ids : skipped.map((s) => s.module);
+    const retry = subjectQuery ? () => void subjects.refetch() : found.retry;
+    if (left.length > 0) void Promise.all(left.map((id) => api.ensureIndex(id))).then(retry);
   };
   const results = useRef<HTMLDivElement>(null);
-  const turnTo = (to: number) => {
+  const turnTo = (to: number, list = "Results") => {
     turn(to);
     document.getElementById("main")?.scrollTo?.({ top: 0 });
     // By name: the Strong's matches above the results are a list too.
     results.current
-      ?.querySelector<HTMLElement>('ul[aria-label="Results"]')
+      ?.querySelector<HTMLElement>(`ul[aria-label="${list}"]`)
       ?.focus({ preventScroll: true });
   };
-  const matches =
-    ready && ready.strongsMatches.length > 0 ? (
-      <Matches
-        matches={ready.strongsMatches}
-        basis={ready.total > MATCH_BASIS ? MATCH_BASIS : null}
-        compact={narrow}
-        onSearch={(number) => go({ q: number, mode: "strongs" })}
-      />
-    ) : null;
 
   return (
     <div className="page">
@@ -269,55 +308,193 @@ function SearchScreen({
       <Toolbar address={address} bibles={bibles} statuses={statuses} phone={phone} />
       {mode === "words" ? (
         // The switch is not in the address, so going to the first page is no step for Back.
-        <WordForms bibles={chosen} onChange={() => turn(1, { replace: true })} />
+        <WordForms bibles={address.chosen} onChange={() => turn(1, { replace: true })} />
       ) : null}
-      <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0" ref={results}>
-          {/* Always on the page, so that a new count is read out. */}
-          <div role="status" className={found.shown?.line ? "muted mb-3 text-[14px]" : "sr-only"}>
-            {found.shown ? <CountLine line={found.shown.line} /> : null}
-          </div>
-          {(mode === "strongs" ? typedNumbers(address.q) : []).map((n) => (
-            <div key={n} className="mb-3">
-              <Headword number={n} />
-            </div>
-          ))}
-          {reference ? <GoTo bible={bible} place={reference} phone={phone} /> : null}
-          {narrow && matches ? <div className="mb-4">{matches}</div> : null}
-          {ready ? <Partly results={ready} /> : null}
-          <Notice
+      <div ref={results}>
+        {mode === "subject" ? (
+          <SubjectBody
+            address={address}
+            query={subjectQuery}
+            subjects={subjects}
+            compact={phone}
+            onPage={(to) => turnTo(to, "Topics")}
+          />
+        ) : (
+          <VerseBody
             address={address}
             found={found}
             statuses={statuses}
             bibles={bibles}
-            offered={!!reference}
+            phone={phone}
+            narrow={narrow}
+            onPage={turnTo}
           />
-          {found.shown && found.shown.hits.length > 0 ? (
-            <Results
-              hits={found.shown.hits}
-              bibles={found.shown.bibles}
-              pages={
-                found.shown.first.total > PAGE
-                  ? { total: found.shown.first.total, page, onChange: turnTo, compact: phone }
-                  : null
-              }
-            />
-          ) : null}
-        </div>
-        {narrow ? null : (
-          <aside className="flex flex-col gap-4">
-            {matches}
-            <SearchIn
-              bibles={bibles}
-              chosen={ids}
-              statuses={statuses}
-              onChoose={(next) => go({ in: next.join(",") })}
-            />
-          </aside>
         )}
       </div>
     </div>
   );
+}
+
+/** The verses found, beside what narrows the search down. */
+function VerseBody({
+  address,
+  found,
+  statuses,
+  bibles,
+  phone,
+  narrow,
+  onPage,
+}: {
+  address: Address;
+  found: ReturnType<typeof useFound>;
+  statuses: Statuses;
+  bibles: ModuleSummary[];
+  phone: boolean;
+  narrow: boolean;
+  onPage: (page: number) => void;
+}) {
+  const { q, mode, bible, ids, page, go } = address;
+  const { ready } = found;
+  const numbered = mode === "strongs";
+  const place = useTypedReference(bible.id, numbered ? "" : q).data;
+  const reference = !numbered && q.trim() ? place : undefined;
+  const matches =
+    ready && ready.strongsMatches.length > 0 ? (
+      <Matches
+        matches={ready.strongsMatches}
+        basis={ready.total > MATCH_BASIS ? MATCH_BASIS : null}
+        compact={narrow}
+        onSearch={(number) => go({ q: number, mode: "strongs" })}
+      />
+    ) : null;
+  return (
+    <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-w-0">
+        {/* Always on the page, so that a new count is read out. */}
+        <div role="status" className={found.shown?.line ? "muted mb-3 text-[14px]" : "sr-only"}>
+          {found.shown ? <CountLine line={found.shown.line} /> : null}
+        </div>
+        {(numbered ? typedNumbers(q) : []).map((n) => (
+          <div key={n} className="mb-3">
+            <Headword number={n} />
+          </div>
+        ))}
+        {reference ? <GoTo bible={bible} place={reference} phone={phone} /> : null}
+        {narrow && matches ? <div className="mb-4">{matches}</div> : null}
+        {ready ? <Partly results={ready} /> : null}
+        <Notice
+          address={address}
+          found={found}
+          statuses={statuses}
+          bibles={bibles}
+          offered={!!reference}
+        />
+        {found.shown && found.shown.hits.length > 0 ? (
+          <Results
+            hits={found.shown.hits}
+            bibles={found.shown.bibles}
+            pages={
+              found.shown.first.total > PAGE
+                ? { total: found.shown.first.total, page, onChange: onPage, compact: phone }
+                : null
+            }
+          />
+        ) : null}
+      </div>
+      {narrow ? null : (
+        <aside className="flex flex-col gap-4">
+          {matches}
+          <SearchIn
+            bibles={bibles}
+            chosen={ids}
+            statuses={statuses}
+            onChoose={(next) => go({ in: next.join(",") })}
+          />
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/** The topics and headings of a subject search, or why there are none. */
+function SubjectBody({
+  address: { q, scope, chosen, bible, page, opened, go },
+  query,
+  subjects,
+  compact,
+  onPage,
+}: {
+  address: Address;
+  query: { modules: string[]; text: string; scope: Scope } | null;
+  subjects: ReturnType<typeof useSubjects>;
+  compact: boolean;
+  onPage: (page: number) => void;
+}) {
+  const error = query && subjects.isError ? toIpcError(subjects.error) : null;
+  const found = query && !error ? subjects.data : undefined;
+  const topics = found?.topics.length ?? 0;
+  const headings = found?.headings.reduce((sum, b) => sum + b.headings.length, 0) ?? 0;
+  const line = subjectLine(topics, headings, q.trim(), compact);
+  return (
+    <div className="mt-4 max-w-[720px]">
+      {/* Always on the page, so that a new count is read out. */}
+      <div role="status" className={line ? "muted mb-3 text-[14px]" : "sr-only"}>
+        <CountLine line={line} />
+      </div>
+      {!query ? (
+        <EmptyState icon="search" title={`Search ${named(chosen, bible.description)}`}>
+          Type a subject, such as forgiveness, then press Enter.
+        </EmptyState>
+      ) : null}
+      {error ? <Refused error={error} scope={scope} chosen={chosen} /> : null}
+      {query && !error && !found ? (
+        <p className="text-muted" role="status">
+          Searching…
+        </p>
+      ) : null}
+      {found ? (
+        <>
+          <Building results={found} />
+          <Partly results={{ building: [], skipped: found.skipped }} />
+          {found.scopeNote ? (
+            <EmptyState icon="search" title={found.scopeNote}>
+              Choose another part of the Bible, or another Bible.
+            </EmptyState>
+          ) : null}
+          {topics + headings === 0 && found.building.length === 0 && !found.scopeNote ? (
+            <EmptyState icon="search" title="Nothing found">
+              No topic or heading has “{q.trim()}”{where(scope)}.
+            </EmptyState>
+          ) : null}
+          <Subjects
+            key={`${q} ${scope} ${chosen.map((b) => b.id).join()}`}
+            found={found}
+            bibles={chosen}
+            scope={parseScope(scope)}
+            opened={opened}
+            page={Math.min(page, Math.max(1, Math.ceil(topics / PAGE)))}
+            onPage={onPage}
+            onSee={(see) => go({ q: see })}
+            compact={compact}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** `2 topics|and 1 heading for “aaron”`; a phone leaves out the words. */
+function subjectLine(topics: number, headings: number, text: string, phone: boolean): string {
+  const many = (n: number, word: string) =>
+    `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+  if (topics + headings === 0) return "";
+  const what = [
+    ...(topics > 0 ? [many(topics, "topic")] : []),
+    ...(headings > 0 ? [many(headings, "heading")] : []),
+  ];
+  const [first = "", second] = what;
+  const rest = [second ? `and ${second}` : "", phone ? "" : `for “${text}”`];
+  return `${first}|${rest.filter(Boolean).join(" ")}`;
 }
 
 /** The kind of search, the Bible and the part of it. */
@@ -363,6 +540,7 @@ function Toolbar({
             { value: "words", label: "Words" },
             { value: "phrase", label: "Phrase" },
             { value: "strongs", label: phone ? "Strong's" : "Strong's number" },
+            { value: "subject", label: "Subject" },
           ]}
         />
         {phone ? <BiblePicker {...bibleChoice} /> : <BibleMenu {...bibleChoice} />}
@@ -387,7 +565,7 @@ function Toolbar({
             { value: "range", label: "Book or range…", separated: true },
           ]}
         />
-        {mode === "strongs" ? null : (
+        {mode === "strongs" || mode === "subject" ? null : (
           <Select
             label="Order of the results"
             chip={phone}
@@ -401,7 +579,7 @@ function Toolbar({
           />
         )}
       </div>
-      {chosen.length > 1 && mode !== "strongs" ? (
+      {chosen.length > 1 && mode !== "strongs" && mode !== "subject" ? (
         <p className="muted mt-2 text-[13px]">Sorting by relevance needs one Bible.</p>
       ) : null}
       {choice === "range" ? (
@@ -626,7 +804,7 @@ function CountLine({ line }: { line: string }) {
 }
 
 /** How far the index of each Bible still being built is. */
-function Building({ results }: { results: SearchResults }) {
+function Building({ results }: { results: Pick<SearchResults, "building"> }) {
   return (
     <div className="mb-3 flex flex-col gap-2">
       {results.building.map(({ module, progress: { done, total } }) => (
@@ -641,7 +819,11 @@ function Building({ results }: { results: SearchResults }) {
 }
 
 /** Which of the chosen Bibles the results leave out, and why. */
-function Partly({ results: { building, skipped } }: { results: SearchResults }) {
+function Partly({
+  results: { building, skipped },
+}: {
+  results: Pick<SearchResults, "building" | "skipped">;
+}) {
   return (
     <>
       {building.length > 0 ? (

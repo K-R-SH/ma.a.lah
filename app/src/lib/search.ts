@@ -1,9 +1,12 @@
 import type { Scope, SearchMode, SortOrder } from "@/ipc/types";
 
+/** The kind of search on the screen: a search of the verses, or of subjects. */
+export type Mode = SearchMode | "subject";
+
 /** What the address of the Search screen says: `#/search?q=born+again&mode=phrase&in=KJV`. */
 export interface SearchAddress {
   q?: string;
-  mode?: SearchMode;
+  mode?: Mode;
   /** The Bibles searched, with commas between: `KJV,WEB`. */
   in?: string;
   /** `ot`, `nt`, or a range such as `Mt 5-7`; left out for the whole Bible. */
@@ -52,8 +55,8 @@ export function searchPath(address: SearchAddress): string {
   return query ? `/search?${query}` : "/search";
 }
 
-export function parseMode(value: string | null): SearchMode {
-  return value === "phrase" || value === "strongs" ? value : "words";
+export function parseMode(value: string | null): Mode {
+  return value === "phrase" || value === "strongs" || value === "subject" ? value : "words";
 }
 
 export function parseScope(value: string | null): Scope {
