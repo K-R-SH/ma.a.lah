@@ -69,6 +69,8 @@ def entries(text):
     """Each record of the file as a dict of its fields."""
     record = {}
     for line in text.splitlines():
+        # STEP starts one line with a tab.
+        line = line.lstrip()
         if line.startswith("="):
             if record:
                 yield record

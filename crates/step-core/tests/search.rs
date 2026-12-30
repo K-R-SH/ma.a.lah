@@ -1097,3 +1097,53 @@ fn headings_of_the_chosen_bibles_are_found_with_their_verse() {
     );
     assert_eq!(words.total, 0);
 }
+
+#[test]
+fn a_topic_is_listed_once_however_nave_orders_its_subheadings() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = open(dir.path(), &["FxEnglish"]);
+    let found = subjects(&core, &["FxEnglish"], "christ", &Scope::All);
+    let names: Vec<&str> = found.topics.iter().map(|t| t.name.as_str()).collect();
+    assert!(names.contains(&"JESUS"));
+    assert_eq!(names.iter().collect::<BTreeSet<_>>().len(), names.len());
+}
+
+/// A French Bible of one verse with a heading, in the plain `RawText` layout.
+fn french(modules: &Path) {
+    let data = modules.join("modules/texts/rawtext/fr");
+    fs::create_dir_all(&data).unwrap();
+    fs::create_dir_all(modules.join("mods.d")).unwrap();
+    fs::write(
+        modules.join("mods.d/fr.conf"),
+        "[Fr]\nDataPath=./modules/texts/rawtext/fr/\nModDrv=RawText\nSourceType=OSIS\n\
+         Lang=fr\nEncoding=UTF-8\n",
+    )
+    .unwrap();
+    let text = "<title>La lumière</title>Que la lumière soit.";
+    // Six bytes an entry, where and how long: the module, testament, book and chapter headings
+    // come before Genesis 1:1.
+    let mut index = vec![0u8; 4 * 6];
+    index.extend(0u32.to_le_bytes());
+    index.extend(u16::try_from(text.len()).unwrap().to_le_bytes());
+    fs::write(data.join("ot.vss"), index).unwrap();
+    fs::write(data.join("ot"), text).unwrap();
+}
+
+#[test]
+fn a_heading_is_found_without_its_accents_as_a_word_is() {
+    let dir = tempfile::tempdir().unwrap();
+    french(&dir.path().join("data/modules"));
+    let core = open(dir.path(), &[]);
+    ready(&core, "Fr");
+    assert_eq!(search(&core, "Fr", SearchMode::Words, "lumiere").total, 1);
+    for text in ["lumiere", "lumière", "lumières"] {
+        let found = subjects(&core, &["Fr"], text, &Scope::All);
+        let headings: Vec<&str> = found
+            .headings
+            .iter()
+            .flat_map(|b| &b.headings)
+            .map(|h| h.text.as_str())
+            .collect();
+        assert_eq!(headings, ["La lumière"], "{text}");
+    }
+}

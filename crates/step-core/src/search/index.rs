@@ -93,6 +93,15 @@ pub(crate) fn heading_terms(heading: &str, stemming: Option<&Stemming>) -> Vec<S
         .collect()
 }
 
+/// What a heading is indexed under: its words, and their stems where there are any.
+pub(crate) fn indexed_terms(heading: &str, stemming: Option<&Stemming>) -> Vec<String> {
+    let mut terms = heading_terms(heading, None);
+    if stemming.is_some() {
+        terms.extend(heading_terms(heading, stemming));
+    }
+    terms
+}
+
 /// What is known of a finished index without opening it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Meta {
@@ -223,7 +232,7 @@ fn write(
             document.add_text(f.stem, stemming.stems(&verse.text));
         }
         for heading in headings(&parsed) {
-            let terms = heading_terms(&heading, stemming.as_ref()).join(" ");
+            let terms = indexed_terms(&heading, stemming.as_ref()).join(" ");
             document.add_text(f.heading_terms, terms);
             document.add_text(f.heading, heading);
         }

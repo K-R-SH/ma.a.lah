@@ -15,7 +15,7 @@ use tantivy::schema::{IndexRecordOption, Value};
 use tantivy::{Index, TantivyDocument, Term};
 use ts_rs::TS;
 
-use super::index::{self, failed, heading_terms, Fields};
+use super::index::{self, failed, heading_terms, indexed_terms, Fields};
 use super::merge;
 use super::query::{allowed, alone, hit, matching, place, Allowed, Searched};
 use super::stem::Stemming;
@@ -282,8 +282,9 @@ fn chosen<'a>(library: &Library, modules: &'a [String], scope: &Scope) -> Result
 /// The topics whose name or subheading holds every one of the stems.
 fn topics(sought: &[String], bibles: &mut [Within<'_>]) -> Vec<SubjectTopic> {
     let mut out: Vec<SubjectTopic> = Vec::new();
-    // The name as written, so that two topics that read alike stay two.
-    let mut last = "";
+    // Where each topic is in `out`: Nave mixes the subheadings of some. By the name as written,
+    // so that two topics that read alike stay two.
+    let mut listed: HashMap<&str, usize> = HashMap::new();
     for (id, entry) in (0u32..).zip(nave()) {
         if !sought.iter().all(|s| entry.stems.contains(s)) {
             continue;
@@ -309,14 +310,16 @@ fn topics(sought: &[String], bibles: &mut [Within<'_>]) -> Vec<SubjectTopic> {
             verses: present,
             see: entry.see.iter().map(|s| (*s).to_owned()).collect(),
         };
-        match out.last_mut() {
-            Some(topic) if last == entry.topic => topic.entries.push(found),
-            _ => out.push(SubjectTopic {
+        let at = *listed.entry(entry.topic).or_insert_with(|| {
+            out.push(SubjectTopic {
                 name: shown(entry.topic),
-                entries: vec![found],
-            }),
+                entries: Vec::new(),
+            });
+            out.len() - 1
+        });
+        if let Some(topic) = out.get_mut(at) {
+            topic.entries.push(found);
         }
-        last = entry.topic;
     }
     out
 }
@@ -330,16 +333,27 @@ fn headings_in(
     h: &Handle,
     within: &HashSet<u32>,
 ) -> Result<Vec<SubjectHeading>> {
-    let sought = heading_terms(text, stemming);
+    // As in the Words search, the word as typed counts beside its stem: a stemmer can take it
+    // apart differently once its accents are left off.
+    let sought: Vec<(String, String)> = heading_terms(text, stemming)
+        .into_iter()
+        .zip(heading_terms(text, None))
+        .collect();
+    let term = |word: &str| -> Box<dyn Query> {
+        Box::new(TermQuery::new(
+            Term::from_field_text(fields.heading_terms, word),
+            IndexRecordOption::Basic,
+        ))
+    };
     let query = BooleanQuery::new(
         sought
             .iter()
-            .map(|word| {
-                let term = TermQuery::new(
-                    Term::from_field_text(fields.heading_terms, word),
-                    IndexRecordOption::Basic,
-                );
-                (Occur::Must, Box::new(term) as Box<dyn Query>)
+            .map(|(stem, typed)| {
+                let either = BooleanQuery::new(vec![
+                    (Occur::Should, term(stem)),
+                    (Occur::Should, term(typed)),
+                ]);
+                (Occur::Must, Box::new(either) as Box<dyn Query>)
             })
             .collect(),
     );
@@ -359,8 +373,11 @@ fn headings_in(
             let document: TantivyDocument = searcher.doc(address).map_err(failed)?;
             for heading in document.get_all(fields.heading).filter_map(|v| v.as_str()) {
                 // The words can be spread over two headings of one verse: each must have all.
-                let words = heading_terms(heading, stemming);
-                if sought.iter().all(|s| words.contains(s)) {
+                let words = indexed_terms(heading, stemming);
+                if sought
+                    .iter()
+                    .all(|(stem, typed)| words.contains(stem) || words.contains(typed))
+                {
                     out.push(SubjectHeading {
                         place: place(h.v11n(), ordinal),
                         text: heading.to_owned(),
@@ -500,7 +517,11 @@ mod tests {
     #[test]
     fn every_line_of_the_data_is_read() {
         let entries = nave();
-        assert_eq!(entries.len(), 22_270);
+        assert_eq!(entries.len(), 22_271);
+        // STEP's line for this one starts with a tab.
+        assert!(entries
+            .iter()
+            .any(|e| e.topic == "ART" && e.title.starts_with("Artisans") && !e.see.is_empty()));
         assert!(entries
             .iter()
             .all(|e| !e.verses.is_empty() || !e.see.is_empty()));
