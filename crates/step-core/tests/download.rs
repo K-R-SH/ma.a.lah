@@ -513,3 +513,24 @@ fn a_download_cancelled_while_waiting_for_an_import_installs_nothing() {
     assert_eq!(e.code, ErrorCode::DownloadCancelled);
     assert_eq!(s.installed(), ["ASV", "FxEnglish"]);
 }
+
+#[test]
+fn a_saved_list_is_read_without_a_request() {
+    let s = setup_with(&["ASV"]);
+    let none = s
+        .core
+        .repositories
+        .saved_catalog(&s.core.library, "crosswire");
+    assert_eq!(none.unwrap(), None);
+    s.fetch.serve(RAW, list(&[("ASV", "99.0")]));
+    s.state("crosswire", "ASV");
+    let asked = s.fetch.asked().len();
+    let saved = s
+        .core
+        .repositories
+        .saved_catalog(&s.core.library, "crosswire")
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.entries[0].installed_version.as_deref(), Some("2.0"));
+    assert_eq!(s.fetch.asked().len(), asked);
+}

@@ -6,4 +6,8 @@ export type CatalogEntry = { id: string, description: string, kind: ModuleKind, 
 /**
  * The conf `InstallSize`, when it has one.
  */
-sizeBytes: number | null, licence: string | null, state: CatalogState, };
+sizeBytes: number | null, licence: string | null, state: CatalogState, 
+/**
+ * The version on this device, when an update is offered.
+ */
+installedVersion: string | null, };

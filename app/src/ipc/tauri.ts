@@ -6,7 +6,9 @@ import type {
   AppError,
   AppInfo,
   BookInfo,
+  Catalog,
   Chapter,
+  DownloadProgress,
   ImportCounts,
   ImportProgress,
   ImportReport,
@@ -21,6 +23,8 @@ import type {
   ParallelChapter,
   Place,
   ReadingState,
+  Repository,
+  RepositoryList,
   SearchResults,
   Settings,
   StrongsCount,
@@ -44,6 +48,18 @@ export const tauriApi: Api = {
   importModules: (kind) => call<ImportReport | null>("import_modules", { kind }),
   onImportProgress: (listener) =>
     listen<ImportProgress>("import-progress", (e) => listener(e.payload)),
+  listRepositories: () => call<RepositoryList>("list_repositories"),
+  acceptNetworkNotice: () => call<void>("accept_network_notice"),
+  addRepository: (name, catalogUrl, packageUrl) =>
+    call<Repository>("add_repository", { name, catalogUrl, packageUrl }),
+  setRepositoryEnabled: (id, enabled) => call<void>("set_repository_enabled", { id, enabled }),
+  removeRepository: (id) => call<void>("remove_repository", { id }),
+  getCatalog: (repository, refresh) => call<Catalog>("get_catalog", { repository, refresh }),
+  getSavedCatalog: (repository) => call<Catalog | null>("get_saved_catalog", { repository }),
+  downloadModule: (repository, id) => call<void>("download_module", { repository, id }),
+  cancelDownload: () => call<void>("cancel_download"),
+  onDownloadProgress: (listener) =>
+    listen<DownloadProgress>("download-progress", (e) => listener(e.payload)),
   listBooks: (module) => call<BookInfo[]>("list_books", { module }),
   getChapter: (module, book, chapter) => call<Chapter>("get_chapter", { module, book, chapter }),
   getParallel: (modules, book, chapter, differences) =>
