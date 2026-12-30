@@ -10,7 +10,7 @@ import { ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
 import { VersionsDialog } from "@/components/reader/VersionsDialog";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
-import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
+import { type Carried, useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { useElementWidth } from "@/hooks/media";
 import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
@@ -105,9 +105,9 @@ export function Parallel({
   useRememberPlace(module, place, opened, also);
   const { top, faded } = useShowVerse(!!data, range, `${versions.join(",")}/${book}/${chapterNo}`);
   const go = useMemo(
-    () => (to: Place) => {
+    () => (to: Place, state?: Carried) => {
       setDialog(null);
-      navigate(pathOf(versions, to));
+      navigate(pathOf(versions, to), { state });
     },
     [navigate, versions],
   );
@@ -210,7 +210,7 @@ export function Parallel({
             </Body>
           </div>
         </div>
-        <WordStudyPanel study={study} title={title} />
+        <WordStudyPanel study={study} title={title} module={module} onVerse={go} />
       </div>
 
       <Dialogs

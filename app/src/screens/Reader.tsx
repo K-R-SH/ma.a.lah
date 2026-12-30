@@ -10,7 +10,7 @@ import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { EndPager, ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
-import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
+import { type Carried, useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooks, useChapter, useModules, useReadingState, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
@@ -132,9 +132,9 @@ function ChapterScreen({
 
   const go = useMemo(
     () =>
-      (to: Place, version = module) => {
+      (to: Place, version = module, state?: Carried) => {
         setDialog(null);
-        navigate(readPath(version, to));
+        navigate(readPath(version, to), { state });
       },
     [module, navigate],
   );
@@ -210,7 +210,12 @@ function ChapterScreen({
             <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
           ) : null}
         </div>
-        <WordStudyPanel study={study} title={title} />
+        <WordStudyPanel
+          study={study}
+          title={title}
+          module={module}
+          onVerse={(to, carried) => go(to, module, carried)}
+        />
       </div>
 
       {dialog === "go" ? (
