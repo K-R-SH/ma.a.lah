@@ -297,7 +297,12 @@ fn every_entry_put_back_together_is_the_source_text() {
                     .clone()
                     .filter(|_| entry.headword_source.is_none())
                     .unwrap_or_default(),
-                entry.transliteration.clone().unwrap_or_default(),
+                entry
+                    .transliteration
+                    .clone()
+                    // one that came with a borrowed headword is not the lexicon's either
+                    .filter(|t| entry.headword_source.is_none() || raw.contains(t.as_str()))
+                    .unwrap_or_default(),
                 entry.pronunciation.clone().unwrap_or_default(),
             ];
             let split_text = [
