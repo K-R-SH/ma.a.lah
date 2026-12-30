@@ -19,6 +19,7 @@ use jsword_rs::versification::Versification;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::compare::{self, Agreement, Difference};
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
 use crate::reading::MAX_VERSIONS;
@@ -36,6 +37,8 @@ pub enum Cell {
     Text {
         /// The verse numbers the cell shows, in that version's numbering.
         verses: Vec<u32>,
+        /// Book, chapter and verses in that version's numbering (`John 3:16`, `Psalms 51:1-2`).
+        reference: String,
         /// How many rows the cell covers, this one included.
         span: u32,
         blocks: Vec<Block>,
@@ -99,8 +102,40 @@ impl PaneCells {
     }
 }
 
-/// The blocks of some verses of a version, `None` when they hold no text.
-fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<(Vec<u32>, Vec<Block>)>> {
+/// Names a run of verses of one versification: `John 3:16`, `John 3:16-17`, or both ends when
+/// they are in different chapters.
+fn reference_of(v11n: &Versification, ordinals: &[u32]) -> String {
+    // Verse 0 is a title or a heading: it is named only when nothing else is shown, by the chapter.
+    let numbered = |o: &&u32| v11n.decode_ordinal(**o).2 > 0;
+    let (Some(&first), Some(&last)) = (
+        ordinals.iter().find(numbered),
+        ordinals.iter().rfind(numbered),
+    ) else {
+        return ordinals.first().map_or_else(String::new, |&o| {
+            let (b, c, _) = v11n.decode_ordinal(o);
+            format!("{} {c}", name_of(b))
+        });
+    };
+    let (b, c, v) = v11n.decode_ordinal(first);
+    let (lb, lc, lv) = v11n.decode_ordinal(last);
+    let start = format!("{} {c}:{v}", name_of(b));
+    if (b, c, v) == (lb, lc, lv) {
+        start
+    } else if (b, c) == (lb, lc) {
+        format!("{start}-{lv}")
+    } else if b == lb {
+        format!("{start}–{lc}:{lv}")
+    } else {
+        format!("{start}–{} {lc}:{lv}", name_of(lb))
+    }
+}
+
+/// The verse numbers a cell shows, its reference, and its text.
+type Shown = (Vec<u32>, String, Vec<Block>);
+
+/// The verse numbers, reference and blocks of some verses of a version, `None` when they hold no
+/// text.
+fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<Shown>> {
     let v11n = h.v11n();
     let mut docs = Vec::new();
     let mut verses = Vec::new();
@@ -115,7 +150,7 @@ fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<(Vec<u32>, Vec<Block
         verses.push(verse);
     }
     let blocks = view::build(&docs).blocks;
-    Ok((!blocks.is_empty()).then_some((verses, blocks)))
+    Ok((!blocks.is_empty()).then(|| (verses, reference_of(v11n, ordinals), blocks)))
 }
 
 /// The base version's cells: one verse each.
@@ -130,9 +165,10 @@ fn base_cells(h: &Handle, book: &str, chapter: u32) -> Result<PaneCells> {
     for verse in 0..=last {
         let ordinal = v11n.ordinal(book, chapter, verse);
         out.anchors[verse as usize] = Some(ordinal);
-        if let Some((verses, blocks)) = blocks_of(h, &[ordinal])? {
+        if let Some((verses, reference, blocks)) = blocks_of(h, &[ordinal])? {
             out.cells[verse as usize] = Cell::Text {
                 verses,
+                reference,
                 span: 1,
                 blocks,
             };
@@ -221,11 +257,12 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
         let mut ordinals = g.ordinals;
         ordinals.sort_unstable();
         ordinals.dedup();
-        let Some((verses, blocks)) = blocks_of(h, &ordinals)? else {
+        let Some((verses, reference, blocks)) = blocks_of(h, &ordinals)? else {
             continue;
         };
         out.cells[g.start] = Cell::Text {
             verses,
+            reference,
             span: count(g.end - g.start + 1),
             blocks,
         };
@@ -254,11 +291,12 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
             {
                 continue;
             }
-            if let Some((verses, blocks)) = blocks_of(h, &[ordinal])? {
+            if let Some((verses, reference, blocks)) = blocks_of(h, &[ordinal])? {
                 out.extras.push((
                     ordinal,
                     Cell::Text {
                         verses,
+                        reference,
                         span: 1,
                         blocks,
                     },
@@ -267,6 +305,48 @@ fn other_cells(base: &Handle, h: &Handle, book: &str, chapter: u32) -> Result<Pa
         }
     }
     Ok(out)
+}
+
+/// Whether two language codes name the same language (`en`, `en-GB`).
+fn same_language(a: &str, b: &str) -> bool {
+    let primary = |code: &str| code.split('-').next().unwrap_or(code).to_ascii_lowercase();
+    primary(a) == primary(b)
+}
+
+/// Mark in `other` how each cell differs from the verses of `first` it stands beside. A verse
+/// with no counterpart is left alone. Strong's numbers count only if this chapter's agree.
+fn mark_differences(first: &PaneCells, other: &mut PaneCells) {
+    let mut found = Vec::new();
+    for (row, cell) in other.cells.iter().enumerate() {
+        let Cell::Text { span, blocks, .. } = cell else {
+            continue;
+        };
+        let beside = first
+            .cells
+            .iter()
+            .skip(row)
+            .take(*span as usize)
+            .filter_map(|c| match c {
+                Cell::Text { blocks, .. } => Some(blocks),
+                _ => None,
+            })
+            .flatten();
+        // Row 0 holds what stands before verse 1: with nothing there to compare, mark nothing.
+        let beside = compare::read(beside);
+        if row == 0 && beside.is_empty() {
+            continue;
+        }
+        found.push((row, Difference::new(beside, compare::read(blocks))));
+    }
+    let mut agreement = Agreement::default();
+    for (_, difference) in &found {
+        difference.count(&mut agreement);
+    }
+    for (row, difference) in found {
+        if let Some(Cell::Text { blocks, .. }) = other.cells.get_mut(row) {
+            difference.mark(blocks, agreement.trusted());
+        }
+    }
 }
 
 /// A pane that cannot show the chapter: its cells are empty and it says why.
@@ -285,11 +365,14 @@ impl Library {
     /// One chapter in one to [`MAX_VERSIONS`] versions. `place` is in the numbering of the first version,
     /// which gives the rows (see the module's description). A version other than the first that
     /// has no such book, or cannot be read, still gets a pane that says so; the rest show.
+    /// With `differences`, each version in the first one's language is marked where its words
+    /// differ from the first one's (see [`crate::view::Mark::Differs`]).
     pub fn parallel(
         &self,
         modules: &[String],
         book: &str,
         chapter: u32,
+        differences: bool,
     ) -> Result<ParallelChapter> {
         if modules.is_empty() || modules.len() > MAX_VERSIONS {
             return Err(Error::new(
@@ -340,6 +423,16 @@ impl Library {
             }
         }
 
+        if differences {
+            if let Some((first, others)) = parts.split_first_mut() {
+                let base = panes.first().map_or("", |p| p.language.as_str());
+                for (pane, part) in panes.iter().skip(1).zip(others) {
+                    if same_language(base, &pane.language) {
+                        mark_differences(first, part);
+                    }
+                }
+            }
+        }
         let rows = assemble(&parts);
         for (pane, part) in panes.iter_mut().zip(&parts) {
             let shows = part.cells.iter().any(|c| matches!(c, Cell::Text { .. }))
@@ -411,13 +504,86 @@ fn assemble(parts: &[PaneCells]) -> Vec<ParallelRow> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Inline, Mark};
 
     fn text(verses: &[u32], span: u32) -> Cell {
         Cell::Text {
             verses: verses.to_vec(),
+            reference: String::new(),
             span,
             blocks: vec![Block::Paragraph { children: vec![] }],
         }
+    }
+
+    fn said(verses: &[u32], span: u32, text: &str) -> Cell {
+        Cell::Text {
+            verses: verses.to_vec(),
+            reference: String::new(),
+            span,
+            blocks: jsword_blocks(text),
+        }
+    }
+
+    fn jsword_blocks(text: &str) -> Vec<Block> {
+        crate::view::build(&[(1, jsword_rs::osis::parse(text))]).blocks
+    }
+
+    /// The words a cell marks as added and as missing.
+    fn marks_of(c: &Cell) -> String {
+        let Cell::Text { blocks, .. } = c else {
+            return String::new();
+        };
+        blocks
+            .iter()
+            .flat_map(|b| match b {
+                Block::Paragraph { children } => children.as_slice(),
+                _ => &[],
+            })
+            .filter_map(|i| match i {
+                Inline::Text { text, marks } if marks.contains(&Mark::Differs) => {
+                    Some(format!("+{text}"))
+                }
+                Inline::Removed { text } => Some(format!("-{text}")),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_merged_cell_is_compared_with_all_the_verses_it_covers() {
+        let base = part(
+            vec![
+                Cell::Empty,
+                said(&[1], 1, "one two"),
+                said(&[2], 1, "three"),
+            ],
+            vec![],
+            vec![],
+        );
+        let mut other = part(
+            vec![
+                Cell::Empty,
+                said(&[1, 2], 2, "one two three"),
+                Cell::Covered,
+            ],
+            vec![],
+            vec![],
+        );
+        mark_differences(&base, &mut other);
+        assert_eq!(marks_of(&other.cells[1]), "");
+        // And a verse the base has whole, shown here as two verses in one cell.
+        let base = part(
+            vec![Cell::Empty, said(&[1], 1, "one two three")],
+            vec![],
+            vec![],
+        );
+        let mut other = part(
+            vec![Cell::Empty, said(&[1, 2], 1, "one four three")],
+            vec![],
+            vec![],
+        );
+        mark_differences(&base, &mut other);
+        assert_eq!(marks_of(&other.cells[1]), "-two+four");
     }
 
     #[test]

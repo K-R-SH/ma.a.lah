@@ -6,12 +6,12 @@ Two PRs, the second after the first has merged. No code is written before the pl
 - [x] 0.1 You review this plan and answer the questions in `design.md`
 
 ## 1. step-core (PR A)
-- [ ] 1.1 `reference` on `Cell::Text`; tests with a renumbered psalm and a merged verse
-- [ ] 1.2 Word differences: `Differs` mark and `Removed` inline, with tests for added, missing, reordered, case, accents, Hebrew points, punctuation, merged and split verses, red letters and tagged words split by a mark, another language, and no spaces
-- [ ] 1.2a Grade the marks by Strong's number, with tests for reworded, new, untagged and wrongly tagged text; measure the threshold on the full modules
-- [ ] 1.3 `view` and `differences` in the reading state (defaults, old file, unknown value, round trip); `versionReference` setting
-- [ ] 1.4 TypeScript types, the Tauri command and the fake `Api`
-- [ ] 1.5 Measure Psalm 119 in six versions with differences on; put the time in the PR
+- [x] 1.1 `reference` on `Cell::Text`; tests with a renumbered psalm and a merged verse
+- [x] 1.2 Word differences: `Differs` mark and `Removed` inline, with tests for added, missing, reordered, case, accents, Hebrew points, punctuation, merged and split verses, red letters and tagged words split by a mark, another language, and no spaces
+- [x] 1.2a Grade the marks by Strong's number, with tests for reworded, new, untagged and wrongly tagged text; measure the threshold on the full modules
+- [x] 1.3 `view` and `differences` in the reading state (defaults, old file, unknown value, round trip); `versionReference` setting
+- [x] 1.4 TypeScript types, the Tauri command and the fake `Api`
+- [x] 1.5 Measure Psalm 119 in six versions with differences on; put the time in the PR
 
 ## 2. Views (PR B)
 - [ ] 2.1 View menu, address parameters and the remembered choice
