@@ -653,6 +653,27 @@ fn a_listed_bible_without_codes_is_given_those_of_the_greek() {
     assert!(!chapter.contains("Matched {") && !parallel.contains("Matched {"));
 }
 
+/// A psalm's title, which the BSB marks as part of the text, has the codes of the Hebrew title.
+#[test]
+fn a_psalm_title_is_given_the_codes_of_the_hebrew_title() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("data/modules");
+    common::copy_modules(&root, &["FxEnglish"]);
+    let conf = root.join("mods.d/fxenglish.conf");
+    let text = std::fs::read_to_string(&conf).unwrap();
+    std::fs::write(&conf, text.replace("[FxEnglish]", "[BSB]")).unwrap();
+    let settings =
+        std::sync::Arc::new(step_core::SettingsStore::open(&tmp.path().join("config")).unwrap());
+    let lib = step_core::Library::new(root, None, settings);
+    let chapter = format!("{:?}", lib.chapter("BSB", "Ps", 23).unwrap().blocks);
+    let title = chapter
+        .split("canonical: true")
+        .nth(1)
+        .and_then(|rest| rest.split("Verse {").next())
+        .unwrap();
+    assert!(title.contains(r#"code: Some("oshm:HNcmsa")"#), "{title}");
+}
+
 /// A lexicon names verses in the KJV's numbering: a version with another is shown its own verse.
 #[test]
 fn a_kjv_place_is_carried_to_another_numbering() {

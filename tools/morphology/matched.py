@@ -57,17 +57,21 @@ def greek(columns):
 
 def hebrew(columns):
     """The words of a TAHOT row, whose parts are joined by `/`: `H9003/{H7225G}`, `HR/Ncfsa`.
-    Prefixes and suffixes (H9000 and above) are left out. The language letter of the first part
-    belongs to all of them."""
-    tags = re.split(r"/+", columns[4].split("\\")[0])
-    codes = re.split(r"/+", columns[5].strip())
-    if len(tags) != len(codes) or not codes[0]:
-        return
-    language = codes[0][0]
-    for i, (tag, code) in enumerate(zip(tags, codes)):
+    Punctuation (after a backslash), prefixes and suffixes (H9000 and above) are left out. The
+    language letter of the first part belongs to all of them. A Kethiv and Qere row can have an
+    empty part, `{H0559}/ /{H0413}` against `HVqi2fs//Rd`, so the parts are paired by place. A
+    row whose parts cannot be paired gives its numbers no code, so none is claimed for the
+    verse."""
+    tags = re.sub(r"\\[^/]*", "", columns[4]).split("/")
+    codes = columns[5].strip().split("/")
+    language = codes[0][:1]
+    paired = len(tags) == len(codes) and language != ""
+    for i, tag in enumerate(tags):
         found = number(tag)
-        if found and code and int(found[0][1:]) < 9000:
-            yield found, code if i == 0 else language + code
+        if not found or int(found[0][1:]) >= 9000:
+            continue
+        code = codes[i].strip() if paired else ""
+        yield found, code if i == 0 or not code else language + code
 
 
 def read(data):
@@ -86,9 +90,15 @@ def read(data):
                 verse = "%s.%s.%s" % (BOOKS[row[1]], int(row[2]), int(row[3]))
                 for (base, extended), code in words(line.rstrip("\r\n").split("\t")):
                     codes, senses = verses.setdefault(verse, {}).setdefault(base, (set(), set()))
+                    # an empty code is a word whose code could not be read: it stops any other
                     codes.add(code)
                     senses.add(extended)
     return verses
+
+
+def only(codes):
+    """The one code of a set, or "" when there is none or there are several."""
+    return next(iter(codes)) if len(codes) == 1 else ""
 
 
 def main():
@@ -96,15 +106,15 @@ def main():
         sys.exit(__doc__)
     data, out = sys.argv[1:]
     verses = read(data)
-    codes = sorted({next(iter(c)) for v in verses.values() for c, _ in v.values() if len(c) == 1})
+    codes = sorted({one for v in verses.values() for c, _ in v.values() if (one := only(c))})
     index = {code: i for i, code in enumerate(codes)}
     table, one, several = {}, 0, 0
     for verse, numbers in verses.items():
         entries = []
         for base in sorted(numbers, key=lambda n: (n[0], int(n[1:]))):
             found, senses = numbers[base]
-            code = str(index[next(iter(found))]) if len(found) == 1 else ""
-            one, several = one + (len(found) == 1), several + (len(found) > 1)
+            code = str(index[only(found)]) if only(found) else ""
+            one, several = one + bool(only(found)), several + (len(found) > 1)
             sense = next(iter(senses)) if len(senses) == 1 else base
             # `H430G=12`: the number with its letter when there is one, then which code.
             if code or sense != base:

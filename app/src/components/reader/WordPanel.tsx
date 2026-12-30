@@ -109,8 +109,13 @@ function lookupUrl(word: string): string {
  * The Greek word Perseus is asked about, when the text gives no code for it: the word as it
  * stands in a Greek text, or else the entry's own form. Only for the word's own numbers.
  */
-function lookupWord(word: PickedWord, viewing: string | null, headword: string | null) {
-  if (word.morph.length > 0 || !viewing?.startsWith("G") || !word.strongs.includes(viewing))
+function lookupWord(
+  word: PickedWord,
+  codes: readonly string[],
+  viewing: string | null,
+  headword: string | null,
+) {
+  if (codes.length > 0 || !viewing?.startsWith("G") || !word.strongs.includes(viewing))
     return null;
   return GREEK_LETTERS.exec(word.text)?.[0] ?? headword;
 }
@@ -693,7 +698,7 @@ function Content({
   const e = entry.data;
   const headword = e?.headword ?? e?.transliteration ?? word.text;
   const greek = !!e?.headword && e.number.startsWith("G");
-  const lookup = lookupWord(word, viewing, greek ? headword : null);
+  const lookup = lookupWord(word, own, viewing, greek ? headword : null);
   const side = stacked ? "px-5" : "px-6";
   return (
     <>
@@ -753,7 +758,7 @@ function Content({
               {from && viewing ? (
                 <Banner title={`From the ${from} text`} className="mb-3">
                   {noCode(word.group)} This one is shown because every {shortNumber(viewing)} in{" "}
-                  {place(word, title)} has the same code.
+                  {word.verse > 0 ? place(word, title) : `the title of ${title}`} has the same code.
                 </Banner>
               ) : null}
               <MorphologyTab query={morph} />

@@ -126,9 +126,34 @@ fn kjv_verses(v11n: &'static Versification, ordinal: u32) -> Vec<String> {
         .collect()
 }
 
+/// The KJV verses of the title of the chapter whose first verse is next in `blocks`: the table
+/// files a psalm's title under verse 0. Empty when the heading does not stand before verse 1.
+fn title_verses(
+    v11n: &'static Versification,
+    blocks: &[Block],
+    ordinal_of: &dyn Fn(u32) -> Option<u32>,
+) -> Vec<String> {
+    let next = blocks
+        .iter()
+        .flat_map(|block| match block {
+            Block::Paragraph { children } => children.iter().collect(),
+            Block::Lines { lines } => lines.iter().flat_map(|l| &l.children).collect::<Vec<_>>(),
+            Block::Heading { .. } => Vec::new(),
+        })
+        .find_map(|inline| match inline {
+            Inline::Verse { number } => Some(*number),
+            _ => None,
+        });
+    let Some(first) = next.filter(|&n| n == 1).and_then(ordinal_of) else {
+        return Vec::new();
+    };
+    let (book, chapter, _) = v11n.decode_ordinal(first);
+    kjv_verses(v11n, v11n.ordinal(book, chapter, 0))
+}
+
 /// Give the words of a listed Bible the codes of the Hebrew or Greek text. `ordinal_of` says which
-/// verse of the module a verse number in the blocks is. Headings are left alone: a psalm's title
-/// is not the verse it stands before.
+/// verse of the module a verse number in the blocks is. A heading is left alone unless it is part
+/// of the text, as a psalm's title is: that has the codes of the title, not of the verse after it.
 pub(crate) fn apply(
     module: &str,
     v11n: &'static Versification,
@@ -144,7 +169,18 @@ pub(crate) fn apply(
             walk_one(module, v11n, inline, verse, ordinal_of);
         }
     };
-    for block in blocks {
+    for i in 0..blocks.len() {
+        let title = match blocks.get(i..) {
+            Some(
+                [Block::Heading {
+                    canonical: true, ..
+                }, after @ ..],
+            ) => title_verses(v11n, after, ordinal_of),
+            _ => Vec::new(),
+        };
+        let Some(block) = blocks.get_mut(i) else {
+            continue;
+        };
         match block {
             Block::Paragraph { children } => walk(children, &mut verse),
             Block::Lines { lines } => {
@@ -152,7 +188,11 @@ pub(crate) fn apply(
                     walk(&mut line.children, &mut verse);
                 }
             }
-            Block::Heading { .. } => {}
+            Block::Heading { children, .. } => {
+                if !title.is_empty() {
+                    walk(children, &mut title.clone());
+                }
+            }
         }
     }
 }
@@ -232,6 +272,50 @@ mod tests {
     #[test]
     fn the_extended_number_tells_joshua_from_jesus() {
         assert_eq!(one("Acts.7.45", "G2424").1.as_deref(), Some("G2424I"));
+    }
+
+    #[test]
+    fn a_kethiv_row_with_an_empty_part_still_counts() {
+        // "she said" and "you say" are both H559 in Ruth 3:5, with different codes
+        assert_eq!(one("Ruth.3.5", "H559").0, None);
+        assert_eq!(one("Ruth.3.17", "H559").0, None);
+    }
+
+    #[test]
+    fn a_psalm_title_has_its_own_codes_and_other_headings_none() {
+        let v11n = Versification::kjv();
+        let word = || Inline::Word {
+            strongs: vec!["H4210".to_owned()],
+            lemma: Vec::new(),
+            morph: Vec::new(),
+            matched: Vec::new(),
+            children: Vec::new(),
+        };
+        let heading = |canonical| Block::Heading {
+            level: None,
+            kind: None,
+            canonical,
+            children: vec![word()],
+        };
+        let mut blocks = vec![
+            heading(false),
+            heading(true),
+            Block::Paragraph {
+                children: vec![Inline::Verse { number: 1 }],
+            },
+        ];
+        apply(BSB, v11n, &mut blocks, &|verse| {
+            Some(v11n.ordinal("Ps", 3, verse))
+        });
+        let codes = |block: &Block| match block {
+            Block::Heading { children, .. } => match children.first() {
+                Some(Inline::Word { morph, .. }) => morph.clone(),
+                _ => Vec::new(),
+            },
+            _ => Vec::new(),
+        };
+        assert_eq!(codes(&blocks[0]), Vec::<String>::new());
+        assert_eq!(codes(&blocks[1]), ["oshm:HNcmsa"]);
     }
 
     #[test]

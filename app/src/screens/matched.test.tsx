@@ -77,4 +77,28 @@ describe("Word study: grammar from the Greek text", () => {
     await userEvent.click(panel.getByRole("tab", { name: /G25$/ }));
     expect(await panel.findByRole("tab", { name: "Morphology" })).toBeInTheDocument();
   });
+
+  it("keeps the lookup link of a number whose phrase has a code for another", async () => {
+    const panel = await tap(
+      "of love",
+      word("of love", [{ strongs: "G509" }, { strongs: "G26", code: "robinson:N-NSF" }]),
+    );
+    expect(await panel.findByRole("link", { name: /Lookup morphologies/ })).toBeInTheDocument();
+  });
+
+  it("names the title, not the chapter, for a word of a psalm's title", async () => {
+    const title: Block = {
+      type: "heading",
+      canonical: true,
+      children: [word("A Psalm", [{ strongs: "G2424", code: "robinson:N-NSM-P" }])],
+    };
+    const options = chapter();
+    options.chapters = { "BSB/John/3": { blocks: [title] } };
+    renderApp(createFakeApi(options), "/read/BSB/John/3");
+    await userEvent.click(await screen.findByRole("button", { name: "A Psalm" }));
+    await userEvent.click(await within(card()).findByRole("tab", { name: "Morphology" }));
+    expect(
+      await within(card()).findByText(/every G2424 in the title of John 3 has the same code/),
+    ).toBeInTheDocument();
+  });
 });
