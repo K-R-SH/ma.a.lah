@@ -29,6 +29,11 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
     body: "Open Library, then choose a module .zip file or a folder that holds modules. The files are checked first, and nothing changes if they are not valid. A module you already have is skipped, not replaced.",
   },
   {
+    id: "downloading",
+    title: "Downloading and updating",
+    body: "Under Available to download in Library, press Get the lists to see the Bibles and lexicons that the repositories offer, then Download. This needs the internet, and the app asks first, because a connection shows your address to the repository. Check for updates reads the lists again; a newer version shows an Update button on the installed module. If a download or an update fails, your library stays as it was. You can turn repositories off or add your own. Only add one you trust.",
+  },
+  {
     id: "settings",
     title: "Settings",
     body: "Choose a light, dark or system theme, the text size, and whether red letters, verse numbers and study marks are shown. Study marks draw a line below each word that has Strong's data.",
