@@ -14,6 +14,7 @@ mod compare;
 mod count;
 pub mod error;
 pub mod import;
+pub mod interlinear;
 pub mod library;
 pub mod parallel;
 pub mod reading;
@@ -29,6 +30,7 @@ pub mod view;
 
 pub use error::{Error, ErrorCode, Result};
 pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, Skipped};
+pub use interlinear::{InterlinearChapter, InterlinearColumn, InterlinearPane, InterlinearVerse};
 pub use library::{
     Change, InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };
