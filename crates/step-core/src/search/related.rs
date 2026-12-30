@@ -31,6 +31,9 @@ use crate::study::StrongsNumber;
 const COMMON: usize = 200;
 /// How many verses are listed for a vocabulary.
 const MOST: usize = 50;
+/// STEP's rule: a verse is related when it matches twice, by two of the numbers or by one that the
+/// verse asked about has twice.
+const MATCHES: usize = 2;
 
 /// One number of a verse.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -81,19 +84,18 @@ fn ordinal_of(h: &Handle, place: &Place) -> Result<u32> {
     Ok(v11n.ordinal(key.book(), key.chapter(), key.verse()))
 }
 
-/// The numbers of one verse in verse order, each with the codes of the first word that has it.
-fn numbers_of(h: &Handle, ordinal: u32) -> Result<Vec<(StrongsNumber, Vec<String>)>> {
-    fn walk(nodes: &[Node], out: &mut Vec<(StrongsNumber, Vec<String>)>) {
+/// The numbers tagged in a verse's document, one for each time, with the word's codes. They are
+/// those of the text the reader shows. A verse made only of variant readings, as some of the
+/// Septuagint's are, gives those of its first reading.
+fn tagged(nodes: &[Node]) -> Vec<(StrongsNumber, Vec<String>)> {
+    fn walk(nodes: &[Node], first_reading: bool, out: &mut Vec<(StrongsNumber, Vec<String>)>) {
         for node in nodes {
             match node {
                 Node::Word(w) => {
                     for number in w.strongs.iter().filter_map(|s| StrongsNumber::parse(s)) {
-                        let number = number.entry();
-                        if out.iter().all(|(n, _)| *n != number) {
-                            out.push((number, w.morph.clone()));
-                        }
+                        out.push((number.entry(), w.morph.clone()));
                     }
-                    walk(&w.children, out);
+                    walk(&w.children, first_reading, out);
                 }
                 // What is not part of the verse's text: see `verse_text`.
                 Node::Heading(heading)
@@ -102,17 +104,34 @@ fn numbers_of(h: &Handle, ordinal: u32) -> Result<Vec<(StrongsNumber, Vec<String
                         .iter()
                         .any(|(k, v)| k == "canonical" && v == "true") => {}
                 Node::Note(_) => {}
-                node => walk(node.children(), out),
+                Node::Variant(variant) => {
+                    let first = variant
+                        .attrs
+                        .iter()
+                        .any(|(k, v)| k == "subType" && v == "x-1");
+                    if first_reading && first {
+                        walk(&variant.children, first_reading, out);
+                    }
+                }
+                node => walk(node.children(), first_reading, out),
             }
         }
     }
+    let mut out = Vec::new();
+    walk(nodes, false, &mut out);
+    if out.is_empty() {
+        walk(nodes, true, &mut out);
+    }
+    out
+}
+
+/// The numbers of one verse in verse order, as [`tagged`] gives them.
+fn numbers_of(h: &Handle, ordinal: u32) -> Result<Vec<(StrongsNumber, Vec<String>)>> {
     let doc = h
         .module
         .read_ordinal_doc(ordinal)
         .map_err(|e| read_err(h.id(), e))?;
-    let mut out = Vec::new();
-    walk(&doc.nodes, &mut out);
-    Ok(out)
+    Ok(tagged(&doc.nodes))
 }
 
 /// STEP's list: the references, and for each the places of its related verses among them.
@@ -226,7 +245,16 @@ fn by_meaning(h: &Handle, ordinal: u32) -> Result<Vec<u32>> {
     found.remove(&ordinal);
     let held = h.module.entry_ordinals().map_err(|e| read_err(h.id(), e))?;
     let held: BTreeSet<u32> = held.into_iter().collect();
-    Ok(found.into_iter().filter(|o| held.contains(o)).collect())
+    Ok(verses_with_text(v11n, found, &held))
+}
+
+/// The verses among `found` that the module has. A verse of one numbering can be a chapter's
+/// heading in another, which has no text to show.
+fn verses_with_text(v11n: &Versification, found: BTreeSet<u32>, held: &BTreeSet<u32>) -> Vec<u32> {
+    found
+        .into_iter()
+        .filter(|&o| held.contains(&o) && v11n.decode_ordinal(o).2 > 0)
+        .collect()
 }
 
 /// Verses of one Bible as an answer, unmarked or marked where `sought` matches.
@@ -277,7 +305,11 @@ impl Search {
         }
         let v11n = h.v11n();
         let mut words = Vec::new();
+        let mut seen = BTreeSet::new();
         for (number, morph) in numbers {
+            if !seen.insert(number.to_string()) {
+                continue;
+            }
             let found = match &counted {
                 Some((index, fields)) => {
                     let sought = Sought::Strongs(vec![number]);
@@ -327,7 +359,7 @@ impl Search {
         Ok(results)
     }
 
-    /// Up to 50 verses that share the verse's less common numbers, the most relevant first.
+    /// Up to 50 verses that match the verse's less common numbers twice, the most relevant first.
     pub fn related_by_vocabulary(
         &self,
         library: &Library,
@@ -372,10 +404,15 @@ impl Search {
         };
         let mut kept = Vec::new();
         let mut any: Vec<(Occur, Box<dyn Query>)> = Vec::new();
+        let mut matches: HashMap<u32, usize> = HashMap::new();
         for (number, _) in numbers {
             let sought = Sought::Strongs(vec![number]);
             let query = sought.queries(fields)?.0;
-            if matching(&index, query.as_ref())?.len() < COMMON {
+            let found = matching(&index, query.as_ref())?;
+            if found.len() < COMMON {
+                for o in found {
+                    *matches.entry(o).or_default() += 1;
+                }
                 kept.push(number);
                 any.push((Occur::Should, query));
             }
@@ -386,10 +423,62 @@ impl Search {
             ));
         }
         let mut found = ranked(&index, &BooleanQuery::new(any)).map_err(failed)?;
-        found.retain(|&o| o != ordinal);
+        found.retain(|&o| o != ordinal && matches.get(&o).is_some_and(|&n| n >= MATCHES));
         found.truncate(MOST);
+        if found.is_empty() {
+            return Ok(note(
+                "No other verse shares enough of this verse's less common words.".to_owned(),
+            ));
+        }
         let mut results = listed(module, h, &found, Some(Sought::Strongs(kept)))?;
         results.has_strongs_data = true;
         Ok(results)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jsword_rs::osis::{Variant, Word};
+
+    use super::*;
+
+    fn word(number: &str) -> Node {
+        Node::Word(Word {
+            strongs: vec![number.to_owned()],
+            ..Word::default()
+        })
+    }
+
+    fn reading(which: &str, number: &str) -> Node {
+        Node::Variant(Variant {
+            tag: "seg".to_owned(),
+            attrs: vec![("subType".to_owned(), which.to_owned())],
+            children: vec![word(number)],
+            ..Variant::default()
+        })
+    }
+
+    fn numbers(nodes: &[Node]) -> Vec<String> {
+        tagged(nodes).iter().map(|(n, _)| n.to_string()).collect()
+    }
+
+    #[test]
+    fn a_chapter_heading_is_not_a_related_verse() {
+        let v11n = Versification::kjv();
+        let (heading, verse) = (v11n.ordinal("Lev", 6, 0), v11n.ordinal("Lev", 6, 1));
+        let held = BTreeSet::from([heading, verse]);
+        assert_eq!(verses_with_text(v11n, held.clone(), &held), [verse]);
+    }
+
+    #[test]
+    fn variant_readings_are_left_out_of_a_verse_that_has_text_of_its_own() {
+        let nodes = [word("G25"), reading("x-1", "G26"), reading("x-2", "G27")];
+        assert_eq!(numbers(&nodes), ["G25"]);
+    }
+
+    #[test]
+    fn a_verse_made_only_of_variants_gives_its_first_reading() {
+        let nodes = [reading("x-1", "G26"), reading("x-2", "G27")];
+        assert_eq!(numbers(&nodes), ["G26"]);
     }
 }

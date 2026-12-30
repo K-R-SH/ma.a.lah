@@ -31,7 +31,7 @@ STEP offers "meaning | vocabulary", meaning first. Both are here (owner, 2026-12
 
 The owner plans to use another sentence transformer later. The script therefore reads plain JSON, a reference and its list, so that another model's output can replace STEP's file.
 
-**Vocabulary.** STEP's rule: take the verse's numbers, drop those found in 200 or more verses, search for any of the rest, show the best 50. The verse itself is left out. It runs on the Bible's search index (BM25, ties in Bible order) and shows on the Search screen as "Verses related to John 3:16". An index still building says so. It needs a Bible with Strong's numbers.
+**Vocabulary.** STEP's rule: take the verse's numbers, drop those found in 200 or more verses, search for the rest, keep the verses that match at least twice (two numbers, or one that the verse asked about has twice), show the best 50. The verse itself is left out. It runs on the Bible's search index (BM25, ties in Bible order) and shows on the Search screen as "Verses related to John 3:16". An index still building says so. It needs a Bible with Strong's numbers.
 
 ## Verses tab
 

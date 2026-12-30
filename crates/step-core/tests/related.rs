@@ -9,8 +9,13 @@
 mod common;
 
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use jsword_rs::module::discover;
+use jsword_rs::storage::FsStorage;
+use jsword_rs::sword::Module;
+use step_core::search::verse_text;
 use step_core::{Dirs, IndexState, Place, SearchResults, SearchState, StepCore};
 
 fn open(dir: &Path, ids: &[&str]) -> StepCore {
@@ -86,22 +91,71 @@ fn a_verse_lists_each_number_once_with_its_counts() {
 }
 
 #[test]
-fn related_by_vocabulary_shares_an_uncommon_number_and_leaves_the_verse_out() {
+fn related_by_vocabulary_matches_twice_and_leaves_the_verse_out() {
     let tmp = tempfile::tempdir().unwrap();
     let core = open(tmp.path(), &["ASV"]);
     ready(&core, "ASV");
-    let related = core
-        .search
-        .related_by_vocabulary(&core.library, "ASV", &verse("John", 3, 16))
+    let words = |place: &Place| {
+        core.search
+            .verse_words(&core.library, "ASV", place)
+            .unwrap()
+            .words
+    };
+    // Ps 23:1 has verses that share only one of its numbers, which are not related
+    for (book, chapter, number) in [("John", 3, 16), ("Ps", 23, 1)] {
+        let at = verse(book, chapter, number);
+        let related = core
+            .search
+            .related_by_vocabulary(&core.library, "ASV", &at)
+            .unwrap();
+        let found = listed(&related);
+        assert!(!found.is_empty() && found.len() <= 50, "{found:?}");
+        assert_eq!(related.total as usize, found.len());
+        assert!(!related.hits.iter().any(|h| h.key == at));
+        assert!(related
+            .hits
+            .iter()
+            .all(|h| h.texts[0].text.iter().any(|m| m.marked)));
+        // STEP's rule: two of the verse's less common numbers, or one that it tags twice
+        let asked: Vec<_> = words(&at)
+            .into_iter()
+            .filter(|w| w.in_bible.unwrap() < 200)
+            .map(|w| w.number)
+            .collect();
+        let tagged = tagged_numbers("ASV", &format!("{book}.{chapter}.{number}"));
+        for hit in &related.hits {
+            let mut shared: Vec<_> = words(&hit.key).into_iter().map(|w| w.number).collect();
+            shared.retain(|n| asked.contains(n));
+            let matches = tagged.iter().filter(|t| shared.contains(t)).count();
+            assert!(matches >= 2, "{:?} {shared:?}", hit.key);
+        }
+    }
+}
+
+/// The numbers of a fixture verse, one for each time a word is tagged with it.
+fn tagged_numbers(module: &str, reference: &str) -> Vec<String> {
+    let storage = Arc::new(FsStorage::new(common::fixtures()));
+    let info = discover(storage.as_ref())
+        .unwrap()
+        .into_iter()
+        .find(|i| i.id() == module)
         .unwrap();
-    let found = listed(&related);
-    assert!(!found.is_empty() && found.len() <= 50, "{found:?}");
-    assert_eq!(related.total as usize, found.len());
-    assert!(!found.contains(&"John.3.16".to_owned()));
-    assert!(related
-        .hits
+    let m = Module::open(storage, &info).unwrap();
+    let v11n = m.versification();
+    let mut parts = reference.split('.');
+    let (book, chapter, verse) = (
+        parts.next().unwrap(),
+        parts.next().unwrap().parse().unwrap(),
+        parts.next().unwrap().parse().unwrap(),
+    );
+    let doc = m
+        .read_ordinal_doc(v11n.ordinal(book, chapter, verse))
+        .unwrap();
+    verse_text(&doc)
+        .tagged
         .iter()
-        .all(|h| h.texts[0].text.iter().any(|m| m.marked)));
+        .flat_map(|(_, numbers)| numbers.iter().map(|n| n.entry().to_string()))
+        .collect()
 }
 
 #[test]
