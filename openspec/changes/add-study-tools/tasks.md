@@ -17,10 +17,10 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [x] 2.5 Recent places; commands, TypeScript types, fake back end
 
 ## 3. Marks in the text (PR C, needs B)
-- [ ] 3.1 Verse button and the shared `VerseMenu` (only our items added if word study created it first), keyboard and touch
-- [ ] 3.2 Highlights and signs in Reader and Parallel; "Add note" in the menu and the word panel
-- [ ] 3.3 Tests: red letters, selected word, right-to-left, poetry, verse numbers hidden, accessibility
-- [ ] 3.4 Screenshots at 1360 px and 390 px, light and dark, compared with the boards
+- [x] 3.1 Verse button and the shared `VerseMenu` (only our items added if word study created it first), keyboard and touch
+- [x] 3.2 Highlights and signs in Reader and Parallel; "Add note" in the menu and the word panel
+- [x] 3.3 Tests: red letters, selected word, right-to-left, poetry, verse numbers hidden, accessibility
+- [x] 3.4 Screenshots at 1360 px and 390 px, light and dark, compared with the boards
 
 ## 4. Notes screen and recent places (PR D, needs B and C)
 - [ ] 4.1 List, filters, search, detail, new note, delete with Undo, unsaved changes

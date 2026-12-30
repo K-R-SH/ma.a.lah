@@ -73,7 +73,9 @@ function useHighlight(strongs: readonly string[] | undefined, viewing: string | 
 export function WordStudyPanel({
   study,
   title,
+  onAddNote,
 }: {
+  onAddNote: (word: PickedWord) => void;
   study: ReturnType<typeof useWordStudy>;
   title: string;
 }) {
@@ -88,6 +90,7 @@ export function WordStudyPanel({
       stacked={stacked}
       byKeyboard={study.byKeyboard}
       onClose={study.words.onClose}
+      onAddNote={onAddNote}
     />
   );
 }

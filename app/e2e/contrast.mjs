@@ -38,6 +38,18 @@ const SCREENS = [
     act: (page) => page.getByRole("button", { name: "Study marks" }).click(),
   },
   {
+    name: "Verse menu over marked verses",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      for (const [verse, colour] of ["yellow", "green", "blue", "pink"].entries()) {
+        await page.getByRole("button", { name: `Verse ${verse + 1}`, exact: true }).click();
+        await page.locator(`[aria-label="Highlight ${colour}"]`).click();
+      }
+      await page.getByRole("button", { name: "Verse 3", exact: true }).click();
+    },
+    wait: "[aria-label='Remove highlight']",
+  },
+  {
     name: "Go to passage",
     hash: "#/read/BSB/John/3?v=16",
     act: (page) => page.getByRole("button", { name: /Go to a passage/ }).click(),

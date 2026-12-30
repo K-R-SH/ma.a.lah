@@ -30,6 +30,8 @@ const opened = async (name: string) => {
 
 const text = (module: string, verse: number): Cell => ({
   kind: "text",
+  book: "John",
+  chapters: [3],
   verses: [verse],
   reference: `John 3:${verse}`,
   span: 1,

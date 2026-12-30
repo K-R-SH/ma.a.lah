@@ -24,6 +24,17 @@ export interface PickedWord {
   morph: string[];
   /** The verse it belongs to (0 when it stands before the first verse). */
   verse: number;
+  /** Where that verse is, in its version's numbering, when the page says. */
+  book?: string;
+  chapter?: number;
+}
+
+/** A verse as its version numbers it. */
+export interface VerseRef {
+  module: string;
+  book: string;
+  chapter: number;
+  verse: number;
 }
 
 /** How the page draws words for the word study: which one is chosen, and where words belong. */
@@ -42,18 +53,27 @@ const split = (value: string | null): string[] => (value ? value.split(" ").filt
 
 const WORDS = "[data-word-key]";
 
+const NUMBERS = "button[data-verse]";
+
+/** What the keyboard moves through, each with its own tab stop in each version. */
+const KINDS = [WORDS, NUMBERS];
+
 /** The version a run of text belongs to; its container says so (`data-group`). */
 const groupName = (el: Element) => el.closest("[data-group]")?.getAttribute("data-group") ?? "";
 
 /** The verse a word stands in: the last verse number before it in its own run of text. */
-function verseOf(el: HTMLElement): number {
+function verseOf(el: HTMLElement): Pick<PickedWord, "verse" | "book" | "chapter"> {
   const run = el.closest("[data-group]") ?? document;
-  let verse = 0;
+  let found: Element | null = null;
   for (const v of run.querySelectorAll("[data-verse]")) {
     if (!(v.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
-    verse = Number(v.getAttribute("data-verse"));
+    found = v;
   }
-  return verse;
+  const book = found?.getAttribute("data-book");
+  return {
+    verse: Number(found?.getAttribute("data-verse") ?? 0),
+    ...(book ? { book, chapter: Number(found?.getAttribute("data-chapter")) } : {}),
+  };
 }
 
 /** Read a word back from the button that was pressed. */
@@ -69,13 +89,13 @@ export function readWord(el: HTMLElement): PickedWord {
     repeated: Object.fromEntries([...times].filter(([, n]) => n > 1)),
     lemma: split(el.getAttribute("data-lemma")),
     morph: split(el.getAttribute("data-morph")),
-    verse: verseOf(el),
+    ...verseOf(el),
   };
 }
 
-/** The words of one group, in the order of the page. */
-function groupOf(root: HTMLElement, group: string): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(WORDS)].filter((w) => groupName(w) === group);
+/** The words (or verse numbers) of one group, in the order of the page. */
+function groupOf(root: HTMLElement, kind: string, group: string): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(kind)].filter((w) => groupName(w) === group);
 }
 
 /** The button that shows this word, if the page draws it. */
@@ -90,22 +110,41 @@ export function findWord(root: ParentNode, key: string): HTMLElement | null {
  * and the arrow keys move from word to word. Which word holds the tab stop is kept on the page,
  * not in state, so a chapter of thousands of words is not drawn again for each step.
  */
-function restTabStops(root: HTMLElement, groups: readonly string[]) {
+/**
+ * Give or take the tab stop. A verse number is a `<button>`, so it has the stop by having no
+ * `tabindex`; a `tabindex="0"` on it reads to axe as something that reaches behind an open dialog.
+ */
+function setStop(el: HTMLElement, on: boolean) {
+  if (on && el instanceof HTMLButtonElement) el.removeAttribute("tabindex");
+  else el.setAttribute("tabindex", on ? "0" : "-1");
+}
+
+function restTabStops(root: HTMLElement, kind: string, groups: readonly string[]) {
   const held = new Set<string>();
-  for (const w of root.querySelectorAll<HTMLElement>(`${WORDS}[tabindex="0"]`)) {
+  for (const w of root.querySelectorAll<HTMLElement>(`${kind}:not([tabindex="-1"])`)) {
     const group = groupName(w);
-    if (held.has(group)) w.setAttribute("tabindex", "-1");
+    if (held.has(group)) setStop(w, false);
     held.add(group);
   }
   for (const group of groups) {
     if (held.has(group)) continue;
     const quoted = group.replace(/["\\]/g, "\\$&");
-    root.querySelector(`[data-group="${quoted}"] ${WORDS}`)?.setAttribute("tabindex", "0");
+    const first = root.querySelector<HTMLElement>(`[data-group="${quoted}"] ${kind}`);
+    if (first) setStop(first, true);
   }
 }
 
-function moveStop(to: HTMLElement, root: HTMLElement) {
-  for (const w of groupOf(root, groupName(to))) w.setAttribute("tabindex", w === to ? "0" : "-1");
+function moveStop(to: HTMLElement, kind: string, root: HTMLElement) {
+  for (const w of groupOf(root, kind, groupName(to))) setStop(w, w === to);
+}
+
+/** The word or verse number that an event came from, and which of the two it is. */
+function stopOf(target: EventTarget) {
+  for (const kind of KINDS) {
+    const el = (target as Element).closest<HTMLElement>(kind);
+    if (el) return { el, kind };
+  }
+  return null;
 }
 
 /** A word is a span with the role of a button, so Enter and Space are handled here. */
@@ -128,7 +167,10 @@ export function useWordKeys({
   selected,
   onPick,
   onClose,
+  onVerse,
 }: {
+  /** A verse number was pressed: open its menu. */
+  onVerse?: ((verse: VerseRef, number: HTMLElement) => void) | undefined;
   /** The versions whose words the element holds; each has one tab stop. */
   groups: readonly string[];
   selected: string | null;
@@ -138,16 +180,29 @@ export function useWordKeys({
   const ref = useRef<HTMLDivElement>(null);
   // Without a dependency list on purpose: a new chapter or a changed setting draws new words.
   useLayoutEffect(() => {
-    if (ref.current) restTabStops(ref.current, groups);
+    if (ref.current) for (const kind of KINDS) restTabStops(ref.current, kind, groups);
   });
   const onClick = useCallback(
     (e: MouseEvent) => {
+      const number = (e.target as Element).closest<HTMLElement>(NUMBERS);
+      if (number) {
+        onVerse?.(
+          {
+            module: groupName(number),
+            book: number.getAttribute("data-book") ?? "",
+            chapter: Number(number.getAttribute("data-chapter")),
+            verse: Number(number.getAttribute("data-verse")),
+          },
+          number,
+        );
+        return;
+      }
       const el = (e.target as Element).closest<HTMLElement>(WORDS);
       if (!el) return;
       // A click made with Enter or Space has no position: the person is using the keyboard.
       onPick(readWord(el), e.detail === 0);
     },
-    [onPick],
+    [onPick, onVerse],
   );
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -161,24 +216,25 @@ export function useWordKeys({
       if (openWithKey(e, onPick)) return;
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+arrow turns the page
-      const el = (e.target as Element).closest<HTMLElement>(WORDS);
+      const stop = stopOf(e.target);
       const root = ref.current;
-      if (!el || !root) return;
+      if (!stop || !root) return;
+      const { el, kind } = stop;
       const rtl = el.closest("[dir]")?.getAttribute("dir") === "rtl";
       const forward = (e.key === "ArrowRight") !== rtl;
-      const words = groupOf(root, groupName(el));
+      const words = groupOf(root, kind, groupName(el));
       const at = words.indexOf(el);
       const to = words[at + (forward ? 1 : -1)];
       if (!to) return;
       e.preventDefault();
-      moveStop(to, root);
+      moveStop(to, kind, root);
       to.focus();
     },
     [selected, onPick, onClose],
   );
   const onFocus = useCallback((e: FocusEvent) => {
-    const el = (e.target as Element).closest<HTMLElement>(WORDS);
-    if (el && ref.current) moveStop(el, ref.current);
+    const stop = stopOf(e.target);
+    if (stop && ref.current) moveStop(stop.el, stop.kind, ref.current);
   }, []);
   return { ref, onClick, onKeyDown, onFocus };
 }

@@ -349,3 +349,113 @@ a.ml-btn--primary:hover {
 .ml-btn[aria-disabled="true"] {
   opacity: 0.45;
 }
+
+/* The user's own marks in the text, and the verse menu. */
+.ml-hl {
+  box-decoration-break: clone;
+  padding: 2px 0;
+  border-radius: 2px;
+}
+.ml-hl--yellow {
+  background: var(--hl-yellow);
+}
+.ml-hl--green {
+  background: var(--hl-green);
+}
+.ml-hl--blue {
+  background: var(--hl-blue);
+}
+.ml-hl--pink {
+  background: var(--hl-pink);
+}
+/* The chosen word, the words that light up with it and the one under the pointer stay on top. */
+.ml-sw[data-state] .ml-hl,
+.ml-sw[role="button"]:hover .ml-hl {
+  background: transparent;
+}
+button.ml-vn--menu {
+  border: 0;
+  background: transparent;
+  padding: 4px 3px;
+  margin: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  direction: ltr;
+}
+button.ml-vn--menu[aria-expanded="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+  padding: 9px 4px;
+}
+.ml-sign {
+  display: inline-block;
+  vertical-align: super;
+  line-height: 0;
+  margin-inline-end: 3px;
+  color: var(--brand);
+}
+.ml-sws {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 12px 8px;
+}
+.ml-sws__label {
+  display: block;
+  padding: 6px 12px 2px;
+  font: 500 15px / 22px var(--font-sans);
+}
+.ml-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ml-swatch--none {
+  width: 44px;
+  height: 36px;
+  background: var(--surface-raised);
+}
+.ml-swatch:disabled,
+.ml-swatch[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ml-swatch[aria-checked="true"],
+.ml-swatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--surface-raised),
+    0 0 0 4px var(--brand);
+}
+.ml-swatch[data-highlighted],
+.ml-swatch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}
+.ml-quote {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  font: 400 17px / 28px var(--font-serif);
+}
+.ml-note {
+  width: 100%;
+  padding: 12px 14px;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  font: 400 16px / 26px var(--font-sans);
+}
+.ml-note:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

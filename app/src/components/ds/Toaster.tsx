@@ -13,6 +13,13 @@ export function Toaster() {
       {(toast) => (
         <Toast.Root className="ml-toast ml-toast--live">
           <Toast.Title>{toast.title}</Toast.Title>
+          {toast.action ? (
+            <Toast.ActionTrigger asChild>
+              <Button variant="ghost" className="ml-toast__act">
+                {toast.action.label}
+              </Button>
+            </Toast.ActionTrigger>
+          ) : null}
           <Toast.CloseTrigger asChild>
             <Button variant="ghost" className="ml-toast__act">
               Dismiss

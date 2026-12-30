@@ -9,8 +9,11 @@ import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
 import { VersionsDialog } from "@/components/reader/VersionsDialog";
+import { useVerseStudy } from "@/components/reader/verseStudy";
+import { type ChapterRef, chapterKey, verseText } from "@/components/reader/verses";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
+import type { VerseRef } from "@/components/reader/words";
 import { useElementWidth } from "@/hooks/media";
 import { useBooks, useModules, useParallel, useSettings } from "@/hooks/queries";
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
@@ -25,6 +28,34 @@ import { cn } from "@/lib/utils";
 const MAX_PANES = 6;
 
 type Dialog = "go" | "manage" | { pane: number } | null;
+
+/** Every chapter that a version on show has verses from, in its own numbering. */
+function chaptersOf(data: ParallelChapter | undefined): ChapterRef[] {
+  const found = new Map<string, ChapterRef>();
+  for (const [p, pane] of (data?.panes ?? []).entries()) {
+    for (const row of data?.rows ?? []) {
+      const cell = row.cells[p];
+      if (cell?.kind !== "text") continue;
+      for (const chapter of cell.chapters) {
+        const at = { module: pane.module, book: cell.book, chapter };
+        found.set(chapterKey(at), at);
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+/** The words of a verse of one of the versions on show. */
+function quoteOf(data: ParallelChapter | undefined, at: VerseRef): string {
+  const p = data?.panes.findIndex((pane) => pane.module === at.module) ?? -1;
+  for (const row of data?.rows ?? []) {
+    const cell = row.cells[p];
+    if (cell?.kind !== "text" || cell.book !== at.book) continue;
+    if (cell.verses.some((v, i) => v === at.verse && cell.chapters[i] === at.chapter))
+      return verseText(cell.blocks, at.verse);
+  }
+  return "";
+}
 
 /** Where the versions go: the first one is in the path and the others after it. */
 const pathOf = (versions: readonly string[], place: Place) =>
@@ -111,7 +142,13 @@ export function Parallel({
     },
     [navigate, versions],
   );
-  useTurnPages(data, dialog === null, go);
+  const chapters = useMemo(() => chaptersOf(data), [data]);
+  const verses = useVerseStudy(chapters, (at) => quoteOf(data, at));
+  const words = useMemo(
+    () => ({ ...study.words, onVerse: verses.onVerse }),
+    [study.words, verses.onVerse],
+  );
+  useTurnPages(data, dialog === null && !verses.busy, go);
   const nameOf = (osis: string) =>
     books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
   const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
@@ -204,14 +241,16 @@ export function Parallel({
                   faded={faded}
                   onPane={(index) => setDialog({ pane: index })}
                   add={{ reason: addReason, onClick: () => setDialog("manage") }}
-                  words={study.words}
+                  words={words}
+                  marks={verses.marks}
                 />
               ) : null}
             </Body>
           </div>
         </div>
-        <WordStudyPanel study={study} title={title} />
+        <WordStudyPanel study={study} title={title} onAddNote={verses.addNoteAt} />
       </div>
+      {verses.layer}
 
       <Dialogs
         dialog={dialog}

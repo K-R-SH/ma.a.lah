@@ -9,6 +9,8 @@ import { NoText } from "@/components/reader/NoText";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
 import { EndPager, ReaderBar } from "@/components/reader/ReaderBar";
 import { VersionDialog } from "@/components/reader/VersionDialog";
+import { useVerseStudy } from "@/components/reader/verseStudy";
+import { versesOf, verseText } from "@/components/reader/verses";
 import { hasWordData, noWordDataMessage } from "@/components/reader/wordData";
 import { useWordStudy, WordStudyPanel } from "@/components/reader/wordStudy";
 import { PHONE, useMediaQuery } from "@/hooks/media";
@@ -141,7 +143,9 @@ function ChapterScreen({
   const opened = !!data && !data.empty;
   useRememberPlace(module, place, opened, NO_ALSO, phone);
   const { top, faded } = useShowVerse(!!data, range, `${module}/${book}/${chapterNo}`);
-  useTurnPages(data, dialog === null, go);
+  const chapters = useMemo(() => [{ module, book, chapter: chapterNo }], [module, book, chapterNo]);
+  const verses = useVerseStudy(chapters, (at) => verseText(data?.blocks ?? [], at.verse));
+  useTurnPages(data, dialog === null && !verses.busy, go);
   const nameOf = (osis: string) =>
     books.data?.find((b) => b.osis === osis)?.name ?? BOOK_NAMES[osis] ?? osis;
   const settings = useSettings();
@@ -194,6 +198,7 @@ function ChapterScreen({
             range={range}
             faded={faded}
             study={study}
+            verses={verses}
             onAsk={() => setDialog("go")}
             noText={
               <NoText
@@ -210,8 +215,9 @@ function ChapterScreen({
             <EndPager previous={data.previous} next={data.next} nameOf={nameOf} onGo={go} />
           ) : null}
         </div>
-        <WordStudyPanel study={study} title={title} />
+        <WordStudyPanel study={study} title={title} onAddNote={verses.addNoteAt} />
       </div>
+      {verses.layer}
 
       {dialog === "go" ? (
         <NavigateDialog
@@ -240,9 +246,11 @@ function ChapterBody({
   range,
   faded,
   study,
+  verses,
   onAsk,
   noText,
 }: {
+  verses: ReturnType<typeof useVerseStudy>;
   noText: ReactNode;
   module: string;
   label: string;
@@ -291,6 +299,7 @@ function ChapterBody({
         settings: settings.data,
         marked: range,
         faded,
+        verses: versesOf(verses.marks, module, query.data.book, () => query.data.chapter),
         study: {
           selected: study.words.selected,
           highlight: study.words.highlight,
@@ -298,7 +307,7 @@ function ChapterBody({
           scope: module,
         },
       }}
-      words={study.words}
+      words={{ ...study.words, onVerse: verses.onVerse }}
     />
   );
 }

@@ -5,12 +5,15 @@ import { InfoPopover } from "@/components/ds/InfoPopover";
 import type { ViewOptions } from "@/components/reader/ChapterView";
 import type { Highlight } from "@/components/reader/highlight";
 import { CellBody, isMarked, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
-import { type PickedWord, useWordKeys } from "@/components/reader/words";
+import type { Marks } from "@/components/reader/verses";
+import { type PickedWord, useWordKeys, type VerseRef } from "@/components/reader/words";
 import { useNextFrame } from "@/hooks/frame";
 import { useCentredGrips } from "@/hooks/grip";
 import { useElementWidth } from "@/hooks/media";
 import type { ParallelChapter } from "@/ipc/types";
 import { cn } from "@/lib/utils";
+
+const NO_MARKS: Marks = new Map();
 
 /** The narrowest a pane may be, in pixels. */
 export const MIN_PANE_PX = 280;
@@ -70,7 +73,10 @@ export function ParallelGrid({
   onPane,
   add,
   words,
+  marks = NO_MARKS,
 }: {
+  /** The reader's marks on the chapters on show. */
+  marks?: Marks;
   data: ParallelChapter;
   count: number;
   settings: ViewOptions["settings"];
@@ -85,6 +91,7 @@ export function ParallelGrid({
     highlight?: Highlight | undefined;
     onPick: (word: PickedWord, byKeyboard: boolean) => void;
     onClose: () => void;
+    onVerse?: (verse: VerseRef, number: HTMLElement) => void;
   };
 }) {
   const panes = data.panes.slice(0, count);
@@ -264,6 +271,7 @@ export function ParallelGrid({
                   <CellBody
                     cell={cell}
                     pane={pane}
+                    marks={marks}
                     settings={settings}
                     prefix={`p${p}v`}
                     study={{

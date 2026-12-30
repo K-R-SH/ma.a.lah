@@ -348,6 +348,13 @@ fn each_cell_names_its_verses_in_its_own_numbering() {
         .unwrap();
     assert_eq!(reference(&p.rows[0].cells[0]), "Malachi 4:1");
     assert_eq!(reference(&p.rows[0].cells[1]), "Malachi 3:19");
+    // Each pane says which chapter its verses are in, in its own numbering.
+    let chapters = |c: &Cell| match c {
+        Cell::Text { book, chapters, .. } => (book.clone(), chapters.clone()),
+        _ => (String::new(), Vec::new()),
+    };
+    assert_eq!(chapters(&p.rows[0].cells[0]), ("Mal".to_owned(), vec![4]));
+    assert_eq!(chapters(&p.rows[0].cells[1]), ("Mal".to_owned(), vec![3]));
     // Merged verses: the English title and verse 1 in one cell beside the Hebrew verse 1.
     let p = e
         .lib
