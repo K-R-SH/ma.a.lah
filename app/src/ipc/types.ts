@@ -37,6 +37,7 @@ export type { LexiconSource } from "./generated/LexiconSource";
 export type { Line } from "./generated/Line";
 export type { Mark } from "./generated/Mark";
 export type { Marked } from "./generated/Marked";
+export type { Matched } from "./generated/Matched";
 export type { ModuleKind } from "./generated/ModuleKind";
 export type { ModuleSummary } from "./generated/ModuleSummary";
 export type { Morphology } from "./generated/Morphology";

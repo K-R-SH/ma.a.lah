@@ -63,6 +63,10 @@ The tables that explain morphology codes in the word panel are made from TEGMC, 
 
 **Changes.** `tools/morphology/build.py` turns the source text file into JSON. It keeps the code, the labelled fields, the one-line summary and the sentence of each full morphology code, and leaves out the example sentences, the text after the last record and the double quotes that enclose some sentences, and it collapses white space. Fields that TEHMC writes inside another field (`Stem=Qal (hence Action=Simple; Voice=Active)`) are written as fields of their own. The words STEP writes in capitals to stress them are shown in bold and in lower case by the app. Nothing else is edited. STEP asks that its files are not reposted, so the raw file is not in this repository: the script reads a checkout of STEPBible-Data.
 
+The grammar shown for a Bible that has no codes of its own (`crates/step-core/data/matched-morphology.json.gz`) is made from STEP Bible's amalgamated texts, TAHOT ("Translators Amalgamated Hebrew OT") and TAGNT ("Translators Amalgamated Greek NT"), from the same repository, by the same authors and under the same licence, CC BY 4.0.
+
+**Changes.** `tools/morphology/matched.py` keeps, for each verse and Strong's number, only the morphology code and the extended Strong's number that every such word in the verse shares. The words of the texts, their translations and everything else are left out.
+
 ## STEPBible lexicons
 
 `crates/step-core/data/lexicon-greek.json.gz` and `lexicon-hebrew.json.gz` are made from TBESG and TBESH, "Translators Brief lexicon of Extended Strongs" for Greek and Hebrew, published in [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data). The data is by [STEP Bible](https://www.stepbible.org), based on work at Tyndale House, Cambridge, and is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: <https://github.com/STEPBible/STEPBible-Data>.

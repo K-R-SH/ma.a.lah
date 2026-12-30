@@ -77,18 +77,27 @@ function Definition({ runs, onVerse }: { runs: Run[]; onVerse: (target: string) 
   );
 }
 
+/** `G0001G` as the text writes it, `G1G`. */
+const unpadded = (number: string) => number.replace(/^([GH])0+/, "$1");
+
 /**
  * STEP's senses of a number. One sense is its gloss and definition; several (a word with more than
  * one meaning, or a name more than one person has) are a list, the first open.
  */
 export function Senses({
   senses,
+  first,
   onVerse,
 }: {
   senses: Sense[];
+  /** The extended number of the sense to open, when the verse tells which it is. */
+  first?: string | undefined;
   onVerse: (target: string) => void;
 }) {
-  const [open, setOpen] = useState(() => new Set([senses[0]?.number]));
+  const [open, setOpen] = useState(() => {
+    const told = first && senses.find((s) => unpadded(s.number) === first);
+    return new Set([(told || senses[0])?.number]);
+  });
   if (senses.length === 1) {
     const only = senses[0] as Sense;
     return (
