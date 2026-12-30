@@ -15,9 +15,11 @@
 //! One difference from STEP: punctuation at the start of the untagged text before a matched word
 //! belongs to the word before it, so it is not carried into this column.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use jsword_rs::mapping::map_verse;
+use jsword_rs::osis::Node;
 use jsword_rs::reference::VerseKey;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -139,14 +141,20 @@ impl Words {
         // Untagged text is carried only within its own block: a psalm's title is not.
         for block in blocks {
             let mut before = String::new();
-            for inline in flatten(std::slice::from_ref(block)) {
+            for inline in flatten(std::slice::from_ref(block), Readings::All) {
                 match inline {
                     Inline::Word {
                         strongs, children, ..
                     } if !strongs.is_empty() => {
                         let text = plain(children);
-                        let lead = before.trim_start_matches(is_punctuation).to_owned();
-                        before.clear();
+                        // A word inside such an element takes no text from outside it.
+                        let lead = if is_inside_element(children) {
+                            String::new()
+                        } else {
+                            let lead = before.trim_start_matches(is_punctuation).to_owned();
+                            before.clear();
+                            lead
+                        };
                         self.add_word(ordinal, strongs, text.trim(), &lead);
                     }
                     // Words the translators added stand in an element of their own, which
@@ -154,6 +162,7 @@ impl Words {
                     Inline::Text { text, marks } if !marks.iter().any(|m| is_element(*m)) => {
                         before.push_str(text);
                     }
+                    Inline::Break => before.push(' '),
                     _ => {}
                 }
             }
@@ -205,15 +214,20 @@ impl Words {
                         out.push_str(", ");
                         word = next;
                     }
-                    None => return Some(out),
+                    None => return Some(spaced_once(&out)),
                 }
             }
             out.push_str(&word.before);
             out.push_str(&word.text);
-            return Some(out);
+            return Some(spaced_once(&out));
         }
         None
     }
+}
+
+/// Untagged text and the word after it each bring their own spaces.
+fn spaced_once(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn is_dropped_beside_others(n: StrongsNumber) -> bool {
@@ -232,22 +246,53 @@ fn is_element(mark: Mark) -> bool {
     )
 }
 
+/// Whether a word's text stands in an element inside the verse, such as the translators' words.
+fn is_inside_element(children: &[Inline]) -> bool {
+    !children.is_empty()
+        && children.iter().all(
+            |c| matches!(c, Inline::Text { marks, .. } if marks.iter().any(|m| is_element(*m))),
+        )
+}
+
 fn is_punctuation(c: char) -> bool {
     !c.is_alphanumeric() && !"([{“‘\"'".contains(c)
 }
 
-/// The text nodes and words of a verse, in order. Notes, verse numbers and variant readings are
-/// not part of the line.
-fn flatten(blocks: &[Block]) -> Vec<&Inline> {
-    fn walk<'a>(nodes: &'a [Inline], out: &mut Vec<&'a Inline>) {
+static LINE_END: Inline = Inline::Break;
+
+/// Which variant readings of a text to read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Readings {
+    /// The first of each set, which makes the line.
+    First,
+    /// Every one, as STEP's matching counts them.
+    All,
+}
+
+/// The text nodes and words of a verse, in order. Notes and verse numbers are not part of the
+/// line.
+fn flatten(blocks: &[Block], readings: Readings) -> Vec<&Inline> {
+    fn walk<'a>(nodes: &'a [Inline], readings: Readings, out: &mut Vec<&'a Inline>) {
+        // Readings of the same place stand beside each other, with at most space between.
+        let mut after_reading = false;
         for node in nodes {
             match node {
-                Inline::Reference { children, .. } => walk(children, out),
-                Inline::Text { .. } | Inline::Word { .. } | Inline::Break => out.push(node),
-                Inline::Verse { .. }
-                | Inline::Note { .. }
-                | Inline::Variant { .. }
-                | Inline::Removed { .. } => {}
+                Inline::Variant { children, .. } => {
+                    if readings == Readings::All || !after_reading {
+                        walk(children, readings, out);
+                    }
+                    after_reading = true;
+                }
+                Inline::Text { text, .. } if text.trim().is_empty() => out.push(node),
+                Inline::Reference { children, .. } => {
+                    after_reading = false;
+                    walk(children, readings, out);
+                }
+                Inline::Text { .. } | Inline::Word { .. } | Inline::Break => {
+                    after_reading = false;
+                    out.push(node);
+                }
+                Inline::Verse { .. } | Inline::Note { .. } | Inline::Removed { .. } => {}
             }
         }
     }
@@ -258,11 +303,13 @@ fn flatten(blocks: &[Block]) -> Vec<&Inline> {
                 canonical: false, ..
             } => {}
             Block::Heading { children, .. } | Block::Paragraph { children } => {
-                walk(children, &mut out);
+                walk(children, readings, &mut out);
             }
             Block::Lines { lines } => {
                 for line in lines {
-                    walk(&line.children, &mut out);
+                    walk(&line.children, readings, &mut out);
+                    // The next line's first word is not part of this one's last.
+                    out.push(&LINE_END);
                 }
             }
         }
@@ -295,7 +342,7 @@ fn column(top: Inline, panes: usize) -> InterlinearColumn {
 /// The columns of a verse of the first version. Punctuation joins the word before it.
 fn columns_of(blocks: &[Block], others: usize) -> Vec<InterlinearColumn> {
     let mut out: Vec<InterlinearColumn> = Vec::new();
-    for inline in flatten(blocks) {
+    for inline in flatten(blocks, Readings::First) {
         match inline {
             Inline::Word { morph, .. } => {
                 let mut c = column(inline.clone(), others);
@@ -304,7 +351,8 @@ fn columns_of(blocks: &[Block], others: usize) -> Vec<InterlinearColumn> {
             }
             Inline::Text { text, marks } => {
                 let mut rest = text.as_str();
-                if let Some(previous) = out.last_mut() {
+                let previous = out.iter_mut().rev().find(|c| !plain(&c.top).is_empty());
+                if let Some(previous) = previous {
                     // Up to the first space after the punctuation that closes the word.
                     let end = rest
                         .find(|c: char| c.is_whitespace() || !is_punctuation(c))
@@ -334,6 +382,11 @@ fn columns_of(blocks: &[Block], others: usize) -> Vec<InterlinearColumn> {
     out
 }
 
+/// Leave out a column for a word with no text that nothing stands under.
+fn drop_blank(columns: &mut Vec<InterlinearColumn>) {
+    columns.retain(|c| !plain(&c.top).trim().is_empty() || c.under.iter().any(|u| !u.is_empty()));
+}
+
 fn headings_of(blocks: &[Block]) -> Vec<Block> {
     blocks
         .iter()
@@ -351,11 +404,45 @@ fn headings_of(blocks: &[Block]) -> Vec<Block> {
 }
 
 fn verse_blocks(h: &Handle, verse: u32, ordinal: u32) -> Result<Vec<Block>> {
-    let doc = h
+    let mut doc = h
         .module
         .read_ordinal_doc(ordinal)
         .map_err(|e| read_err(h.id(), e))?;
+    keep_empty_words(&mut doc.nodes);
     Ok(view::build(&[(verse, doc)]).blocks)
+}
+
+/// Give a word with no text an empty one, so that the view keeps it. A translation tags an
+/// original word it does not render this way, and STEP's matching counts it.
+fn keep_empty_words(nodes: &mut [Node]) {
+    for node in nodes {
+        match node {
+            Node::Word(w) if w.children.is_empty() => {
+                w.children.push(Node::Text {
+                    text: String::new(),
+                });
+            }
+            Node::Word(w) => keep_empty_words(&mut w.children),
+            Node::Verse(n) => keep_empty_words(&mut n.children),
+            Node::Division(n) => keep_empty_words(&mut n.children),
+            Node::Paragraph(n) | Node::LineGroup(n) => keep_empty_words(&mut n.children),
+            Node::Line(n) => keep_empty_words(&mut n.children),
+            Node::Heading(n) => keep_empty_words(&mut n.children),
+            Node::Quote(n) => keep_empty_words(&mut n.children),
+            Node::Emphasis(n) => keep_empty_words(&mut n.children),
+            Node::Transchange(n) => keep_empty_words(&mut n.children),
+            Node::DivineName(n)
+            | Node::Table(n)
+            | Node::Row(n)
+            | Node::Cell(n)
+            | Node::List(n)
+            | Node::Item(n) => keep_empty_words(&mut n.children),
+            Node::Unknown(n) => keep_empty_words(&mut n.children),
+            Node::Variant(n) => keep_empty_words(&mut n.children),
+            Node::Reference(n) => keep_empty_words(&mut n.children),
+            _ => {}
+        }
+    }
 }
 
 /// The numbers of a tagged word of the first version.
@@ -402,7 +489,7 @@ struct BaseVerse {
 }
 
 fn has_numbers(blocks: &[Block]) -> bool {
-    flatten(blocks)
+    flatten(blocks, Readings::All)
         .iter()
         .any(|i| matches!(i, Inline::Word { strongs, .. } if !strongs.is_empty()))
 }
@@ -415,6 +502,46 @@ struct Other {
     /// The version has no text for any of the verses.
     empty: bool,
     numbers_suspect: bool,
+}
+
+/// A Hebrew psalm title is a verse of its own, which maps to verse 0 of a translation, while
+/// the translation's text for the title comes with its verse 1. Where a numbered verse of the
+/// first version maps to a verse 0, the title is read from verse 1 and counted there.
+fn move_titles(
+    h: &Handle,
+    verses: &[BaseVerse],
+    targets: &[Vec<u32>],
+    read: &mut HashMap<u32, Vec<Block>>,
+) -> Result<()> {
+    let vt = h.v11n();
+    let titles: BTreeSet<u32> = verses
+        .iter()
+        .zip(targets)
+        .filter(|(v, _)| v.number > 0)
+        .flat_map(|(_, t)| t)
+        .copied()
+        .filter(|&o| vt.decode_ordinal(o).2 == 0)
+        .collect();
+    for zero in titles {
+        let (b, c, _) = vt.decode_ordinal(zero);
+        let one = vt.ordinal(b, c, 1);
+        let first = match read.remove(&one) {
+            Some(blocks) => blocks,
+            None => verse_blocks(h, 1, one)?,
+        };
+        let (title, rest): (Vec<Block>, Vec<Block>) = first.into_iter().partition(|b| {
+            matches!(
+                b,
+                Block::Heading {
+                    canonical: true,
+                    ..
+                }
+            )
+        });
+        read.entry(zero).or_default().extend(title);
+        read.insert(one, rest);
+    }
+    Ok(())
 }
 
 fn read_other(
@@ -436,17 +563,19 @@ fn read_other(
         })
         .collect();
 
-    let mut words = Words::default();
     let mut read: HashMap<u32, Vec<Block>> = HashMap::new();
-    let mut word_data = false;
     for &o in targets.iter().flatten() {
-        if read.contains_key(&o) {
-            continue;
+        if let Entry::Vacant(free) = read.entry(o) {
+            free.insert(verse_blocks(h, vt.decode_ordinal(o).2, o)?);
         }
-        let blocks = verse_blocks(h, vt.decode_ordinal(o).2, o)?;
-        word_data |= has_numbers(&blocks);
-        words.add_verse(o, &blocks);
-        read.insert(o, blocks);
+    }
+    move_titles(h, verses, &targets, &mut read)?;
+
+    let mut words = Words::default();
+    let mut word_data = false;
+    for (&o, blocks) in &read {
+        word_data |= has_numbers(blocks);
+        words.add_verse(o, blocks);
     }
 
     let mut agreement = Agreement::default();
@@ -560,6 +689,9 @@ impl Library {
             }
         }
 
+        for verse in &mut out {
+            drop_blank(&mut verse.columns);
+        }
         self.add_dictionary_forms(&mut out);
         let (previous, next) = Self::neighbours(&base, book, chapter)?;
         Ok(InterlinearChapter {
@@ -611,7 +743,9 @@ mod tests {
     use super::*;
 
     fn blocks(osis: &str) -> Vec<Block> {
-        view::build(&[(1, jsword_rs::osis::parse(osis))]).blocks
+        let mut doc = jsword_rs::osis::parse(osis);
+        keep_empty_words(&mut doc.nodes);
+        view::build(&[(1, doc)]).blocks
     }
 
     fn w(numbers: &str, text: &str) -> String {
@@ -699,5 +833,83 @@ mod tests {
         let first = w("G1 G2", "both");
         let other = format!("{} {}", w("G2", "b"), w("G1", "a"));
         assert_eq!(matched(&first, &other, true), pairs(&[("both", "a b")]));
+    }
+
+    #[test]
+    fn an_untranslated_word_does_not_shift_the_words_after_it() {
+        let first = format!("{} {}", w("G3588", "ho"), w("G3588", "ten"));
+        let other = format!(
+            "<w lemma=\"strong:G3588\"/> meek {}",
+            w("G3588", "the earth")
+        );
+        assert_eq!(
+            matched(&first, &other, true),
+            pairs(&[("ho", ""), ("ten", "meek the earth")])
+        );
+    }
+
+    #[test]
+    fn a_blank_word_has_a_column_only_when_something_stands_under_it() {
+        let first = format!(
+            "{}<w lemma=\"strong:G2\"/><w lemma=\"strong:G3\"/>.",
+            w("G1", "word")
+        );
+        let mut columns = columns_of(&blocks(&first), 1);
+        let mut words = Words::default();
+        words.add_verse(7, &blocks(&w("G2", "uno")));
+        place(&mut columns, 0, &mut words, &[7], true);
+        drop_blank(&mut columns);
+        let got: Vec<(String, String)> = columns
+            .iter()
+            .map(|c| (plain(&c.top), c.under.join("")))
+            .collect();
+        assert_eq!(got, pairs(&[("word.", ""), ("", "uno")]));
+    }
+
+    #[test]
+    fn words_from_two_lines_of_poetry_are_not_glued() {
+        let first = w("G2", "resolved");
+        let other = format!(
+            "<l level=\"1\">{} evil;</l><l level=\"2\">{}</l>",
+            w("G1", "no"),
+            w("G2", "I have resolved")
+        );
+        assert_eq!(
+            matched(&first, &other, true),
+            pairs(&[("resolved", "evil; I have resolved")])
+        );
+    }
+
+    #[test]
+    fn variant_readings_count_for_matching_and_the_first_makes_the_line() {
+        let readings = format!(
+            "<seg type=\"x-variant\" subType=\"x-1\">{}</seg> <seg type=\"x-variant\" subType=\"x-2\">{}</seg>",
+            w("G1", "one"),
+            w("G1", "other")
+        );
+        let line: Vec<String> = columns_of(&blocks(&readings), 0)
+            .iter()
+            .map(|c| plain(&c.top))
+            .collect();
+        assert_eq!(line, ["one"]);
+        let first = format!("{} {}", w("G1", "a"), w("G1", "b"));
+        assert_eq!(
+            matched(&first, &readings, true),
+            pairs(&[("a", "one"), ("b", "other")])
+        );
+    }
+
+    #[test]
+    fn a_word_the_translators_added_takes_no_text_from_before_it() {
+        let first = format!("{} {}", w("G1", "hear"), w("G2", "speech"));
+        let other = format!(
+            "unto me, <transChange type=\"added\">{}</transChange> {}",
+            w("G1", "and hear"),
+            w("G2", "my speech")
+        );
+        assert_eq!(
+            matched(&first, &other, true),
+            pairs(&[("hear", "and hear"), ("speech", "unto me, my speech")])
+        );
     }
 }

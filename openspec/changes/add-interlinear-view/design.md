@@ -29,7 +29,10 @@ A port of STEP's rule, in `step-core`, so the front end only draws.
 4. Numbers STEP ignores (`H0000`, and `H9xxx` and `H0413` beside other numbers) are ignored.
 5. `H0853` and `H0854` are never matched, in any version. Translations show "[the]" for them, and STEP's short list of common words ("[to be]", "[that]", ...) fills the ones with no match.
 6. No match leaves the place blank.
-7. Untagged words before a matched word of another version come with it, as in STEP. STEP also carries the punctuation before them; that stays with the word before here.
+7. A word tagged with no text (an original word a translation does not render) counts in the matching. It has a column in the first version only when another version's words stand under it.
+8. Where a Hebrew psalm title is a verse of its own, it is matched with the title that a translation keeps in its verse 1.
+9. Where a text has variant readings, all count in the matching, as in STEP; the first version's line shows the first reading.
+10. Untagged words before a matched word of another version come with it, as in STEP. STEP also carries the punctuation before them; that stays with the word before here.
 
 STEP then fills remaining blanks with the gloss or an alternative number from its own lexicon. That waits for the word study change, which brings those lexicons; until then the place stays blank.
 
@@ -79,7 +82,7 @@ The word study change also edits `study/`; whichever lands second rebases.
 
 ## Measured (PR C)
 
-Verses match STEP's own code on the fixture chapters (176 verses; `interlinear_golden.rs`). Share of the first version's tagged words that get a match:
+Verses match STEP's own code on the fixture chapters (176 verses; `interlinear_golden.rs`). On the complete modules, the words under the columns were compared with STEP's verse by verse: TR over KJV differs in 31 of 2,787 verses of Matthew, John, Romans and Revelation and KJV over TR in 3, mostly from second readings in the TR; BSB over KJV in 25; OSHB over KJV in 2 of 2,527 psalm verses; KJV over OSHB in none. BSB over KJV differs in 118 psalm verses, mostly titles, which get words here and none in the recording. Share of the first version's tagged words that get a match:
 
 | Columns | Chapters | Filled |
 | --- | --- | --- |
