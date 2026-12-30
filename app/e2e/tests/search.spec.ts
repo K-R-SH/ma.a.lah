@@ -65,3 +65,22 @@ test("the toast leaves the phone's tab bar free", async ({ page }) => {
     })
     .toBeGreaterThan(0);
 });
+
+for (const [change, button, link] of [
+  ["a subheading opened", /Walking in/, /119:1$/],
+  ["all subheadings shown", "Show all 5 subheadings", /1:1$/],
+] as const)
+  test(`Back keeps the scroll after ${change}`, async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 400 });
+    await page.goto("#/search?q=light&mode=subject&in=KJV");
+    await expect(page.getByRole("list", { name: "Topics" })).toBeVisible();
+    const main = page.locator("#main");
+    await main.evaluate((e) => e.scrollTo({ top: 200 }));
+    // Clicked where they are: a click that scrolls to its target first would hide the fault.
+    await page.getByRole("button", { name: button }).dispatchEvent("click");
+    await page.getByRole("link", { name: link }).first().dispatchEvent("click");
+    await expect(page.getByRole("list", { name: "Topics" })).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole("list", { name: "Topics" })).toBeVisible();
+    await expect.poll(() => main.evaluate((e) => e.scrollTop)).toBe(200);
+  });
