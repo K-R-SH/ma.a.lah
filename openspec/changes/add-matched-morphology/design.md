@@ -8,11 +8,19 @@
 - TAGNT codes are Robinson codes. Both sets are expanded by the tables already in the app; the build fails if a code has no expansion, and lists it.
 - References are already in English numbering. A Bible with another numbering is mapped with `jsword_rs::mapping::map_verse`.
 
+As built: 357,955 verse-and-number pairs have one code and 17,764 have several; 1,813 codes; the file adds 1.0 MB. "The build fails" is a test in `step-core` that expands every code in the data. A matched word carries `matched` (number, code, extended number) beside `morph`. A heading that is part of the text, such as a psalm's title in the BSB and KJV, takes the codes STEP's texts file under verse 0 of its chapter. Other headings are left alone.
+
+**Cost (task 1.5).** The first chapter read unpacks the table, about 40 ms once; a chapter read after that takes 1 to 3 ms longer (release build, BSB). The app grows by the 1.0 MB file.
+
+**Panel (task 1.4).** The word button carries what was matched. Each number's tab shows its own code. The grammar marks of `add-reading-options` are not built yet, so there was nothing to check there.
+
 ## Which Bibles
 
 A fixed list in `step-core`, by module id: **BSB**, and **KJV** for Old Testament words without a code. ASV is left off: CrossWire's ASV has wrong numbers on words (Ps 119:107 "am" carries H3068), so it would show confident wrong grammar. A module's own code always wins. Another Bible is added only after its numbers are checked.
 
 In the trial for issue #116, the share of tagged words and phrases that get exactly one code was, for the BSB, 93.7% (OT) and 80.9% (NT); in the KJV New Testament, which has its own codes, 94% of the answers were identical to them. The Old Testament has not been checked this way; task 1.3 does it against OSHB.
+
+**Against OSHB (task 1.3).** Of 252,004 verse-and-number pairs that both have, the code is the same letter for letter in 68.9%. Most differences are two ways of writing the same thing: STEP gives proper names a gender where OSHB does not, writes some particles and suffixed forms with other letters, and states feminine or masculine where OSHB says "both". With those set aside, 91.4% agree. The rest are real differences of analysis, such as adjective against noun, or one state against another. The app shows STEP's answer and names STEP Bible. OSHB was read through CrossWire's `OSHB` module; the comparison is not kept in the repository.
 
 ## Where it shows
 

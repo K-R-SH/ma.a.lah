@@ -47,8 +47,8 @@ pub use search::{
 };
 pub use settings::{Settings, SettingsStore, Theme};
 pub use study::{
-    LexiconEntry, LexiconSource, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run, Sense,
-    StrongsLanguage, StrongsNumber, STEP_LEXICON,
+    LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run,
+    Sense, StrongsLanguage, StrongsNumber, STEP_LEXICON,
 };
 pub use userdata::{
     HighlightColour, HighlightMark, ImportCounts, Item, ItemFilter, ItemKind, ItemRef, UserData,

@@ -179,7 +179,7 @@ function WordButton({
   selected: boolean;
   /** How it is marked beside the chosen word: the same number, or a related one. */
   mark: "related" | "similar" | undefined;
-  data: { strongs: string; lemma: string; morph: string };
+  data: { strongs: string; lemma: string; morph: string; matched?: string | undefined };
   children: ReactNode;
 }) {
   return (
@@ -195,6 +195,7 @@ function WordButton({
       data-strongs={data.strongs || undefined}
       data-lemma={data.lemma || undefined}
       data-morph={data.morph || undefined}
+      data-matched={data.matched}
     >
       {children}
     </span>
@@ -253,6 +254,7 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
         strongs: node.strongs.join(" "),
         lemma: node.lemma.join(" "),
         morph: node.morph.join(" "),
+        matched: JSON.stringify(node.matched),
       };
       const study = w.opts.study;
       // Only a word with data has anything to study; the others are marked and left alone.

@@ -22,6 +22,7 @@ use ts_rs::TS;
 
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::{kind_of, Library, ModuleKind};
+use crate::study::matched;
 use crate::view::{self, Block};
 
 /// The most versions shown side by side.
@@ -298,7 +299,10 @@ impl Library {
         for verse in 0..=v11n.last_verse(book, chapter) {
             verses.push((verse, read(v11n.ordinal(book, chapter, verse))?));
         }
-        let built = view::build(&verses);
+        let mut built = view::build(&verses);
+        matched::apply(h.id(), v11n, &mut built.blocks, &|verse| {
+            Some(v11n.ordinal(book, chapter, verse))
+        });
         let intro = if chapter == 1 {
             let doc = read(v11n.ordinal(book, 0, 0))?;
             view::build(&[(0, doc)])
