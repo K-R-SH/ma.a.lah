@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useNavigate } from "react-router-dom";
+import { IpcError } from "@/ipc/api";
 import { createFakeApi, type FakeOptions } from "@/ipc/fake";
 import type { Block, Inline } from "@/ipc/types";
 import { mockColorScheme, renderApp } from "@/test/render";
@@ -70,5 +71,22 @@ describe("Word study: verse links", () => {
     await userEvent.click(screen.getByRole("button", { name: "test back" }));
     await screen.findByRole("heading", { name: /John 4/ });
     expect(screen.queryByRole("region", { name: "Word study" })).toBeNull();
+  });
+
+  it("stays on the passage when the version has no verse to match", async () => {
+    const api = createFakeApi(chapter);
+    vi.spyOn(api, "placeFromKjv").mockRejectedValue(
+      new IpcError("invalid_reference", "John 4 has no counterpart in this version."),
+    );
+    renderApp(api, "/read/BSB/John/3");
+    await userEvent.click(await screen.findByRole("button", { name: "Jesus" }));
+    await userEvent.click(await within(card()).findByRole("button", { name: "Jhn.4:1" }));
+    expect(await within(card()).findByRole("status")).toHaveTextContent(
+      "John 4:1 was not found in this version.",
+    );
+    expect(screen.getByRole("heading", { name: /John 3/ })).toBeInTheDocument();
+    // Another word starts clean.
+    await userEvent.click(screen.getByRole("button", { name: "Jesus" }));
+    expect(within(card()).queryByText(/was not found/)).toBeNull();
   });
 });

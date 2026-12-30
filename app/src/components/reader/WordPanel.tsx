@@ -743,9 +743,12 @@ export function WordPanel({
   viewing,
   onView,
   onVerse,
+  notice,
   onClose,
 }: {
   onVerse: (target: string) => void;
+  /** What to tell the person about the last thing they pressed. */
+  notice: string | null;
   word: PickedWord;
   viewing: string | null;
   onView: (number: string) => void;
@@ -774,6 +777,11 @@ export function WordPanel({
         )}
         <IconButton icon="x" label={stacked ? "Close" : "Close panel"} onClick={onClose} />
       </div>
+      {notice ? (
+        <p role="status" className={cn("flex-none", stacked ? "px-5" : "px-6")}>
+          {notice}
+        </p>
+      ) : null}
       <Numbers
         numbers={shownNumbers(word, viewing)}
         viewing={viewing}
