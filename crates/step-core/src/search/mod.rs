@@ -10,7 +10,7 @@ mod service;
 mod stem;
 mod syntax;
 mod text;
-mod tokens;
+pub(crate) mod tokens;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

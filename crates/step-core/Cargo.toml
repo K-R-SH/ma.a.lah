@@ -31,6 +31,9 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 tantivy = { version = "0.27", default-features = false, features = ["mmap", "lz4-compression", "stemmer"] }
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
+# Notes, bookmarks and highlights. SQLite is built in, so every platform has the same one; 0.41 and
+# later build a SQLite without CVE-2026-119375 (RUSTSEC-2026-0459), and ask for Rust 1.89.
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [dev-dependencies]
 tempfile = "3"
