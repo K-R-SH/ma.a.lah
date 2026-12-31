@@ -569,3 +569,40 @@ button.ml-group-number[aria-expanded="true"] {
 .ml-verse-words__original {
   font-family: var(--font-original);
 }
+
+/* A word's meaning at a glance. */
+.ml-quick {
+  z-index: 60;
+  width: min(360px, calc(100vw - 24px));
+  max-height: var(--available-height);
+  overflow: auto;
+}
+.ml-quick__number + .ml-quick__number {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.ml-quick__gloss {
+  margin: 0;
+  font-weight: 700;
+  font-size: 17px;
+}
+.ml-quick__original {
+  font: 400 22px / 30px var(--font-original);
+}
+.ml-quick__meaning {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 4px 0 0;
+  font: 400 15px / 23px var(--font-serif);
+}
+.ml-quick__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 6px;
+}

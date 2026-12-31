@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { type Highlight, isCommon, litNumbers } from "@/components/reader/highlight";
+import { QuickLexicon } from "@/components/reader/QuickLexicon";
+import { useQuickLexicon } from "@/components/reader/useQuickLexicon";
 import { type PanelTab, WordPanel } from "@/components/reader/WordPanel";
 import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
-import { useRelatedNumbers } from "@/hooks/queries";
+import { useRelatedNumbers, useSettings } from "@/hooks/queries";
 import { IpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { Place } from "@/ipc/types";
@@ -49,13 +51,28 @@ export function useWordStudy(studyMarks: boolean) {
   useEffect(() => {
     if (!studyMarks) setPicked((p) => (p?.word.listedFrom ? p : null));
   }, [studyMarks]);
-  const onPick = useCallback((word: PickedWord, byKeyboard: boolean) => {
+  const open = useCallback((word: PickedWord, byKeyboard: boolean) => {
     setPicked({ word, byKeyboard, viewing: word.strongs[0] ?? null });
   }, []);
+  // The popup is for glancing before the panel is there; with it open a word changes it at once.
+  const quickOn = useSettings().data?.quickLexicon ?? false;
+  const quick = useQuickLexicon(!studyMarks || !quickOn || current !== null);
+  const { tap } = quick;
+  const onPick = useCallback(
+    (word: PickedWord, byKeyboard: boolean) => {
+      // A word without a number has nothing to glance at.
+      if (word.strongs.length > 0 && tap(word, byKeyboard)) return;
+      open(word, byKeyboard);
+    },
+    [open, tap],
+  );
   const onView = useCallback((viewing: string) => {
     setPicked((p) => p && { ...p, viewing });
   }, []);
-  const highlight = useHighlight(current?.word.strongs, current?.viewing ?? null);
+  const highlight = useHighlight(
+    current?.word.strongs ?? quick.word?.strongs,
+    current?.viewing ?? quick.word?.strongs[0] ?? null,
+  );
   const key = current?.word.key;
   const listedFrom = current?.word.listedFrom;
   const onClose = useCallback(() => {
@@ -86,6 +103,17 @@ export function useWordStudy(studyMarks: boolean) {
         : undefined,
     viewing: current?.viewing ?? null,
     onView,
+    /** The quick lexicon: its word, if one is shown, and the way from it to the panel. */
+    quick: {
+      word: quick.word,
+      stay: quick.stay,
+      leave: quick.leave,
+      more: (byKeyboard: boolean) => {
+        const { word } = quick;
+        quick.close();
+        if (word) open(word, byKeyboard);
+      },
+    },
     /** Study marks are on. */
     marks: studyMarks,
     /** What the text needs to draw the chosen word and to hear the person. */
@@ -146,7 +174,15 @@ export function WordStudyPanel({
     number: string | null;
     text: string;
   } | null>(null);
-  if (!study.word) return null;
+  if (!study.word)
+    return study.quick.word ? (
+      <QuickLexicon
+        word={study.quick.word}
+        onMore={study.quick.more}
+        onStay={study.quick.stay}
+        onLeave={study.quick.leave}
+      />
+    ) : null;
   const { word, viewing } = study;
   const open = async (target: string) => {
     const kjv = placeOf(target);

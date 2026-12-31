@@ -3,8 +3,8 @@
 Each group is one pull request. Screen work waits for its approved board.
 
 ## 1. Quick lexicon
-- [ ] 1.1 Boards for the popup (desktop and phone), approved
-- [ ] 1.2 Popup, setting, marking; hover, touch and keyboard tests; fake back end
+- [x] 1.1 Boards for the popup (desktop and phone), approved
+- [x] 1.2 Popup, setting, marking; hover, touch and keyboard tests; fake back end
 
 ## 2. Verses tab
 - [x] 2.1 Tab, paging, states; screen and accessibility tests

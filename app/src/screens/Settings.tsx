@@ -157,6 +157,12 @@ export function Settings() {
               onChange={(studyMarks) => update({ studyMarks })}
             />
             <Toggle
+              title="Quick lexicon"
+              meta="With Study marks on, a word shows its meaning on hover or a first tap"
+              checked={settings.quickLexicon}
+              onChange={(quickLexicon) => update({ quickLexicon })}
+            />
+            <Toggle
               title="Version reference"
               meta="Interleaved view names the chapter and verse on each line; no effect in columns"
               checked={settings.versionReference}
