@@ -3,7 +3,6 @@ import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
-import { EmptyState } from "@/components/ds/EmptyState";
 import { Dock } from "@/components/reader/Dock";
 import { usePreviews } from "@/components/reader/Previews";
 import type { VerseRef } from "@/components/reader/words";
@@ -100,17 +99,15 @@ function Found({
           <Entry module={module} entry={entry} />
         </section>
       ) : null}
+      {/* No picture when TSK is missing: the dock is short, and the button must be in sight. */}
       {!installed ? (
-        <EmptyState
-          title="The Treasury is not installed"
-          actions={
-            <Link to="/library" className="ml-btn ml-btn--primary">
-              Open Library
-            </Link>
-          }
-        >
-          Install it from the Library to see its references.
-        </EmptyState>
+        <div className="ml-empty">
+          <h3 className="ml-empty__title">The Treasury is not installed</h3>
+          <p className="ml-empty__text">Install it from the Library to see its references.</p>
+          <Link to="/library" className="ml-btn ml-btn--primary">
+            Open Library
+          </Link>
+        </div>
       ) : groups.length === 0 && entry.length === 0 ? (
         <p className="muted pt-4">There are no cross-references for this verse.</p>
       ) : null}

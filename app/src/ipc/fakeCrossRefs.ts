@@ -1,4 +1,5 @@
 import type { Api } from "./api";
+import { BOOK_NAMES } from "./generated/BookNames";
 import type { CrossReferences, Inline, PassageRef } from "./types";
 
 export interface FakeCrossRefOptions {
@@ -73,7 +74,7 @@ export function createFakeCrossRefs(options: FakeCrossRefOptions): FakeCrossRefs
     },
     async passageText(module, target) {
       const [book = "", chapter = "1", verse = "1"] = (target.split(/[ -]/)[0] ?? "").split(".");
-      const label = `${book} ${chapter}:${verse}`;
+      const label = `${BOOK_NAMES[book] ?? book} ${chapter}:${verse}`;
       const many = target.includes("-");
       return {
         label,

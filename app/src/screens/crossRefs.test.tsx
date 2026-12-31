@@ -59,12 +59,12 @@ it("previews several verses, each once, and closes one at a time", async () => {
   const first = await within(dock).findByRole("button", { name: "Matthew 4:4" });
   noPointer();
   await userEvent.click(first);
-  const matthew = await preview("Matt 4:4");
-  expect(await within(matthew).findByText(/The words of Matt 4:4/)).toBeInTheDocument();
+  const matthew = await preview("Matthew 4:4");
+  expect(await within(matthew).findByText(/The words of Matthew 4:4/)).toBeInTheDocument();
   expect(first).toHaveAttribute("aria-expanded", "true");
   await userEvent.click(first);
   await userEvent.click(within(dock).getByRole("button", { name: "Isaiah 40:12-14" }));
-  await preview("Isa 40:12");
+  await preview("Isaiah 40:12");
   expect(screen.getAllByRole("dialog")).toHaveLength(2);
 
   await userEvent.click(within(matthew).getByRole("button", { name: "Close preview" }));
@@ -77,7 +77,7 @@ it("minimises, restores and resizes a preview from the keyboard", async () => {
   const dock = await crossReferences(3);
   noPointer();
   await userEvent.click(await within(dock).findByRole("button", { name: "Matthew 4:4" }));
-  const panel = await preview("Matt 4:4");
+  const panel = await preview("Matthew 4:4");
   const corner = within(panel).getByRole("button", { name: /Resize preview/ });
   const width = () => panel.closest<HTMLElement>(".ml-float")?.style.getPropertyValue("--width");
   const before = width();
@@ -96,10 +96,10 @@ it("keeps a preview while the text moves, and opens its passage", async () => {
   const dock = await crossReferences(3);
   noPointer();
   await userEvent.click(await within(dock).findByRole("button", { name: "Matthew 4:4" }));
-  const panel = await preview("Matt 4:4");
+  const panel = await preview("Matthew 4:4");
   await userEvent.click(within(panel).getByRole("button", { name: "Open passage" }));
   await screen.findByRole("heading", { level: 1, name: "Matthew 4" });
-  expect(await preview("Matt 4:4")).toBeInTheDocument();
+  expect(await preview("Matthew 4:4")).toBeInTheDocument();
   // The new passage starts with nothing docked.
   expect(screen.queryByRole("region", { name: "Cross-references" })).toBeNull();
 });
@@ -165,5 +165,5 @@ it("previews a reference in a note, and leaves one outside a note as text", asyn
   noPointer();
   await userEvent.click(await screen.findByRole("button", { name: "Note z" }));
   await userEvent.click(screen.getByRole("button", { name: "Deuteronomy 8:3" }));
-  await preview("Deut 8:3");
+  await preview("Deuteronomy 8:3");
 });

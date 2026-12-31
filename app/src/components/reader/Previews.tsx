@@ -89,9 +89,10 @@ const MIN = { width: 240, height: 180 };
 function firstRect(order: number, phone: boolean) {
   const width = phone ? window.innerWidth - 48 : 380;
   const height = Math.min(300, Math.round(window.innerHeight * 0.45));
-  const step = (order % 5) * 28;
+  // Far enough down that the title bar of the one before stays in reach.
+  const step = (order % 5) * 56;
   const x = phone ? 24 : Math.max(16, window.innerWidth - width - 56 - step);
-  const y = Math.max(16, Math.min(window.innerHeight - height - 72, 300 + step));
+  const y = Math.max(16, Math.min(window.innerHeight - height - 72, 200 + step));
   return { size: { width, height }, position: { x, y } };
 }
 
