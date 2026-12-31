@@ -87,6 +87,8 @@ export const tauriApi: Api = {
   ensureIndex: (module) => call<void>("ensure_index", { module }),
   countStrongs: (module, number) => call<StrongsCount>("count_strongs", { module, number }),
   getVerseWords: (module, place) => call<VerseWords>("get_verse_words", { module, place }),
+  getRelatedVerses: (module, place, by) =>
+    call<SearchResults>("get_related_verses", { module, place, by }),
   onIndexEvent: async (listener) => {
     const stops = await Promise.all(
       ["index-progress", "index-done"].map((name) =>

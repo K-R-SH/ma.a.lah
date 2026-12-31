@@ -9,7 +9,7 @@ import { PHONE, useMediaQuery } from "@/hooks/media";
 import { useBooksOf } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
 import type { VerseWord, VerseWords } from "@/ipc/types";
-import { searchPath } from "@/lib/search";
+import { relatedPath, searchPath } from "@/lib/search";
 
 interface Props {
   verse: VerseRef;
@@ -31,6 +31,11 @@ export function VerseWordsPopup(props: Props) {
   if (phone)
     return (
       <Dialog bottom title={title} onClose={onClose} returnTo={anchor}>
+        <p className="m-0 mb-2">
+          <Link to={relatedPath(props.verse.module, props.verse)} className="ml-btn ml-btn--sm">
+            Related verses
+          </Link>
+        </p>
         <WordList {...props} />
       </Dialog>
     );
