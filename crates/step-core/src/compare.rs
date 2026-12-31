@@ -190,7 +190,7 @@ fn absorb_small_words(
     // Whether the words of one side, over the pairs `before..=after`, stay in one phrase.
     let whole = |before: usize, after: usize, text: &Text, side: Side| {
         let mut words = pairs
-            .get(before..=after)
+            .get(before..=after.min(pairs.len().saturating_sub(1)))
             .into_iter()
             .flatten()
             .filter_map(side);
@@ -198,6 +198,12 @@ fn absorb_small_words(
             Some(from) => !ends_between(text, from, words.next_back().unwrap_or(from)),
             None => true,
         }
+    };
+    // A struck word is drawn before the other version's next word, so a run that ends in one
+    // reaches to the kept word after it: moved to the start of the run, it must not pass a stop.
+    let drawn_before = |after: usize| match pairs.get(after) {
+        Some((_, None)) => after + 1,
+        _ => after,
     };
     let mut alone = vec![false; pairs.len()];
     // Where the run of differences and taken up words that reaches the pair `k` starts.
@@ -220,7 +226,7 @@ fn absorb_small_words(
             && differs(k - 1)
             && differs(k + 1)
             && whole(before, after, first, |p| p.0)
-            && whole(before, after, other, |p| p.1);
+            && whole(before, drawn_before(after), other, |p| p.1);
         match alone.get_mut(k) {
             Some(slot) if take => *slot = true,
             _ => before = k + 1,
@@ -837,5 +843,17 @@ mod tests {
         );
         let first_sentence = out.split('.').next().unwrap_or_default();
         assert!(!first_sentence.contains("girded"), "{out}");
+    }
+
+    /// BSB beside KJV, Leviticus 8:7, still: the "and" struck after the taken up word is
+    /// drawn before it, on the other side of the other version's full stop.
+    #[test]
+    fn pr190_struck_word_after_the_last_small_word_stays_behind_the_sentence_end() {
+        let out = compare(
+            "put the ephod upon him, and he went",
+            "put the ephod on him. He went",
+        );
+        let first_sentence = out.split('.').next().unwrap_or_default();
+        assert!(!first_sentence.contains("and"), "{out}");
     }
 }
