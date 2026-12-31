@@ -71,6 +71,32 @@ function useBackup() {
   };
 }
 
+/** Which item is open, and what the list holds, with the edits that are not saved. */
+function shownOf(
+  id: string | undefined,
+  phone: boolean,
+  drafts: ReadonlyMap<string, Draft>,
+  latest: string | null,
+  items: Item[] | undefined,
+) {
+  const fresh = drafts.get(NEW);
+  // A new note has no stored form to differ from: it is worth keeping once something is in it.
+  const unsaved = (id: string | undefined) => {
+    const draft = id ? drafts.get(id) : undefined;
+    return isChanged(draft) || (id === NEW && !!draft && draft.item.text !== "");
+  };
+
+  // A phone shows the list or one item; a wider window shows both, with an item always open.
+  // Coming back, what was edited last is open again. A phone's list leads to all but a new
+  // note that is not saved, so that one opens by itself.
+  const known = latest && (drafts.has(latest) || items?.some((i) => i.id === latest));
+  const reopen = fresh && (latest === NEW || unsaved(NEW)) ? NEW : undefined;
+  const open = id ?? (phone ? reopen : known ? latest : items?.[0]?.id);
+  // A new note that is not saved has a row too, or it could drop out of reach.
+  const rows = items && fresh && unsaved(NEW) ? [{ ...fresh.item, id: NEW }, ...items] : items;
+  return { unsaved, selected: open === NEW && !fresh ? undefined : open, rows };
+}
+
 export function Notes() {
   const api = useApi();
   const { id } = useParams();
@@ -90,19 +116,7 @@ export function Notes() {
     // The list stays while the next one is read, so typing does not blink.
     placeholderData: (previous) => previous,
   });
-  const fresh = drafts.get(NEW);
-  // A new note has no stored form to differ from: it is worth keeping once something is in it.
-  const unsaved = (id: string | undefined) => {
-    const draft = id ? drafts.get(id) : undefined;
-    return isChanged(draft) || (id === NEW && draft?.item.text !== "" && !!draft);
-  };
-
-  // A phone shows the list or one item; a wider window shows both, with an item always open.
-  // Coming back, what was being edited is open again. A phone's list leads to all but a new
-  // note, which has no row.
-  const back = latest && drafts.has(latest) ? latest : undefined;
-  const open = id ?? (phone ? (unsaved(NEW) ? NEW : undefined) : (back ?? list.data?.[0]?.id));
-  const selected = open === NEW && !fresh ? undefined : open;
+  const { unsaved, selected, rows } = shownOf(id, phone, drafts, latest, list.data);
 
   /** Do `then`, asking first when it would lose what is typed in `losing`. */
   const leave = (then: () => void, losing = selected) => {
@@ -135,7 +149,7 @@ export function Notes() {
     <div className="notes">
       {phone && detail ? null : (
         <NoteList
-          items={list.data}
+          items={rows}
           selected={selected ?? null}
           filter={filter}
           query={query}

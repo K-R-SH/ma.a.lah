@@ -27,7 +27,7 @@ export function isChanged(draft: Draft | null | undefined): boolean {
 interface Drafts {
   /** What is being edited, by item id: moving through history must not lose one for another. */
   drafts: ReadonlyMap<string, Draft>;
-  /** The id edited last. */
+  /** The id edited last, also when the edit was taken back: it is what opens again. */
   latest: string | null;
   setDraft: (draft: Draft) => void;
   dropDraft: (id: string) => void;
@@ -52,19 +52,26 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     latest: null,
   });
   const actions = useMemo(() => {
-    const change = (id: string, draft: Draft | null) =>
-      setState(({ drafts, latest }) => {
+    const edit = (id: string, draft: Draft | null) =>
+      setState(({ drafts }) => {
         const next = new Map(drafts);
         if (draft) next.set(id, draft);
         else next.delete(id);
-        return { drafts: next, latest: draft ? id : latest };
+        return { drafts: next, latest: id };
+      });
+    // Saved, deleted or discarded: there is nothing to come back to.
+    const forget = (id: string) =>
+      setState(({ drafts, latest }) => {
+        const next = new Map(drafts);
+        next.delete(id);
+        return { drafts: next, latest: latest === id ? null : latest };
       });
     return {
       // An edit taken back is no edit: the stored item shows again, with any later change to it.
       // A new note stays, as it is stored nowhere else.
       setDraft: (draft: Draft) =>
-        change(draft.id, draft.id === NEW || isChanged(draft) ? draft : null),
-      dropDraft: (id: string) => change(id, null),
+        edit(draft.id, draft.id === NEW || isChanged(draft) ? draft : null),
+      dropDraft: forget,
     };
   }, []);
   const value = useMemo(() => ({ ...state, ...actions }), [state, actions]);

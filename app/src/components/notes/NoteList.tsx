@@ -5,6 +5,7 @@ import { Button, IconButton } from "@/components/ds/Button";
 import { Chip } from "@/components/ds/Chip";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Icon } from "@/components/ds/Icon";
+import { NEW } from "@/components/notes/draft";
 import { placeOf, titleOf, useQuote } from "@/components/notes/reference";
 import type { Item, ItemKind } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -162,6 +163,7 @@ function Row({
         <span className="flex items-center gap-2">
           <span className="ml-row__title">{titleOf(placeOf(item))}</span>
           <Chip {...(selected ? {} : { tone: "muted" as const })}>{KIND_LABELS[item.kind]}</Chip>
+          {item.id === NEW ? <Chip tone="warn">Not saved</Chip> : null}
         </span>
         <span className="ml-row__meta notes__snippet">
           {item.text ? item.text : <Snippet item={item} />}
