@@ -32,7 +32,11 @@ export function useQuickLexicon(off: boolean) {
   const showing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hiding = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const stay = useCallback(() => clearTimeout(hiding.current), []);
+  // The pointer is in the popup: a word it crossed on the way does not take over.
+  const stay = useCallback(() => {
+    clearTimeout(hiding.current);
+    clearTimeout(showing.current);
+  }, []);
   const close = useCallback(() => {
     clearTimeout(showing.current);
     clearTimeout(hiding.current);
@@ -98,7 +102,10 @@ export function useQuickLexicon(off: boolean) {
           const inside = inPopup(e.target);
           const at = shown.current.key;
           close();
-          if (inside) findWord(document, at)?.focus();
+          if (!inside) return;
+          findWord(document, at)?.focus();
+          // The focus that comes back to the word does not open it again.
+          clearTimeout(showing.current);
         },
       ],
       [

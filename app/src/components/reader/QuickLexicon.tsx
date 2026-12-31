@@ -62,8 +62,11 @@ function QuickNumber({
 /** In how many verses, and what the word's grammar code says. */
 function Facts({ word, number }: { word: PickedWord; number: string }) {
   const count = useCountStrongs(word.group, number).data;
+  // As in the word panel: a code matched from the Hebrew or Greek belongs to one number.
+  const matched = word.matched?.find((m) => m.strongs === number);
+  const own = word.matched?.length ? (matched?.code ? [matched.code] : []) : word.morph;
   const morph = useMorphology(
-    word.strongs.length > 1 ? word.morph.filter((c) => !c.startsWith("strongMorph:")) : word.morph,
+    word.strongs.length > 1 ? own.filter((c) => !c.startsWith("strongMorph:")) : own,
   );
   const found =
     count?.state === "ready"

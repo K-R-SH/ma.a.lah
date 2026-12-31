@@ -91,6 +91,30 @@ fn a_verse_lists_each_number_once_with_its_counts() {
 }
 
 #[test]
+fn a_failed_index_build_still_lists_the_words() {
+    let tmp = tempfile::tempdir().unwrap();
+    let core = open(tmp.path(), &["ASV"]);
+    // a file where the indexes' folder belongs
+    std::fs::write(tmp.path().join("data/indexes"), "").unwrap();
+    core.search.ensure_index("ASV", true).unwrap();
+    let start = Instant::now();
+    let words = loop {
+        let words = core
+            .search
+            .verse_words(&core.library, "ASV", &verse("John", 3, 16))
+            .unwrap();
+        if words.failed.is_some() {
+            break words;
+        }
+        assert!(start.elapsed() < Duration::from_secs(60), "no failure");
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!(words.state, SearchState::Ready);
+    assert!(words.words.iter().any(|w| w.number == "G25"));
+    assert!(words.words.iter().all(|w| w.in_bible.is_none()));
+}
+
+#[test]
 fn related_by_vocabulary_matches_twice_and_leaves_the_verse_out() {
     let tmp = tempfile::tempdir().unwrap();
     let core = open(tmp.path(), &["ASV"]);

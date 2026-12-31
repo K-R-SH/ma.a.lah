@@ -1,12 +1,15 @@
 import { Tabs } from "@ark-ui/react/tabs";
 import { Link, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
+import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Progress } from "@/components/ds/Progress";
 import { Results } from "@/components/search/Results";
+import { useRemember } from "@/hooks/lastSearch";
 import { useBooksOf, useModules } from "@/hooks/queries";
 import { useFollowIndexes, useRelatedVerses, useVerseWords } from "@/hooks/search";
 import { type RelatedBy, toIpcError } from "@/ipc/api";
+import { useApi } from "@/ipc/context";
 import type { ModuleSummary } from "@/ipc/types";
 
 /** `John.3.16` as a place. */
@@ -57,6 +60,12 @@ export function Related() {
             </Tabs.Trigger>
           ))}
         </Tabs.List>
+        {words.isError && !words.data && by === "meaning" ? (
+          <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
+            Vocabulary is not available: {toIpcError(words.error).message}{" "}
+            <Button onClick={() => void words.refetch()}>Try again</Button>
+          </p>
+        ) : null}
         <Tabs.Content value={by} style={{ paddingTop: 16 }}>
           {bible ? (
             <List bible={bible} place={place} by={by} title={title} />
@@ -86,13 +95,25 @@ function List({
   by: RelatedBy;
   title: string;
 }) {
+  const api = useApi();
   const related = useRelatedVerses(bible.id, place, by);
-  if (related.isError)
+  useRemember(!!related.data && related.data.building.length === 0, true);
+  if (related.isError) {
+    const error = toIpcError(related.error);
     return (
       <Banner tone="danger" title="Could not find related verses">
-        {toIpcError(related.error).message}
+        {error.message}
+        {error.code === "index_failed" ? (
+          <Button
+            className="mt-2 block"
+            onClick={() => void api.ensureIndex(bible.id).then(() => related.refetch())}
+          >
+            Try again
+          </Button>
+        ) : null}
       </Banner>
     );
+  }
   const results = related.data;
   if (!results)
     return (

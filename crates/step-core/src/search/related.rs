@@ -25,7 +25,7 @@ use crate::library::Library;
 use crate::reading::{read_err, Handle, Place};
 use crate::search::Search;
 use crate::study::step_lexicon;
-use crate::study::StrongsNumber;
+use crate::study::{matched, Matched, StrongsLanguage, StrongsNumber};
 
 /// A number found in this many verses or more says too little about a verse to compare by.
 const COMMON: usize = 200;
@@ -42,6 +42,10 @@ pub struct VerseWord {
     pub number: String,
     /// The morphology codes of the first word of the verse that has the number.
     pub morph: Vec<String>,
+    /// What the Hebrew or Greek text says of it, where that word has no code of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub matched: Option<Matched>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub gloss: Option<String>,
@@ -68,6 +72,10 @@ pub struct VerseWords {
     pub words: Vec<VerseWord>,
     /// Whether the counts are ready.
     pub state: SearchState,
+    /// Why there are no counts, when the search index could not be built.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub failed: Option<String>,
 }
 
 /// The module's verse at a place.
@@ -85,9 +93,18 @@ fn ordinal_of(h: &Handle, place: &Place) -> Result<u32> {
     Ok(v11n.ordinal(key.book(), key.chapter(), key.verse()))
 }
 
-/// The numbers tagged in a verse, one for each time, with the word's codes.
+/// One number of one word.
+struct Tag {
+    number: StrongsNumber,
+    /// The word's morphology codes.
+    morph: Vec<String>,
+    /// The word is in a title that is part of the text, as a psalm's is.
+    in_title: bool,
+}
+
+/// The numbers tagged in a verse, one for each time.
 struct Tagged {
-    numbers: Vec<(StrongsNumber, Vec<String>)>,
+    numbers: Vec<Tag>,
     /// They are of a variant reading, which the search index does not hold.
     variant: bool,
 }
@@ -95,14 +112,18 @@ struct Tagged {
 /// The numbers of the text the reader shows. A verse made only of variant readings, as some of the
 /// Septuagint's are, gives those of its first reading.
 fn tagged(nodes: &[Node]) -> Tagged {
-    fn walk(nodes: &[Node], first_reading: bool, out: &mut Vec<(StrongsNumber, Vec<String>)>) {
+    fn walk(nodes: &[Node], first_reading: bool, in_title: bool, out: &mut Vec<Tag>) {
         for node in nodes {
             match node {
                 Node::Word(w) => {
                     for number in w.strongs.iter().filter_map(|s| StrongsNumber::parse(s)) {
-                        out.push((number.entry(), w.morph.clone()));
+                        out.push(Tag {
+                            number: number.entry(),
+                            morph: w.morph.clone(),
+                            in_title,
+                        });
                     }
-                    walk(&w.children, first_reading, out);
+                    walk(&w.children, first_reading, in_title, out);
                 }
                 // What is not part of the verse's text: see `verse_text`.
                 Node::Heading(heading)
@@ -110,6 +131,7 @@ fn tagged(nodes: &[Node]) -> Tagged {
                         .attrs
                         .iter()
                         .any(|(k, v)| k == "canonical" && v == "true") => {}
+                Node::Heading(heading) => walk(&heading.children, first_reading, true, out),
                 Node::Note(_) => {}
                 Node::Variant(variant) => {
                     let first = variant
@@ -117,23 +139,29 @@ fn tagged(nodes: &[Node]) -> Tagged {
                         .iter()
                         .any(|(k, v)| k == "subType" && v == "x-1");
                     if first_reading && first {
-                        walk(&variant.children, first_reading, out);
+                        walk(&variant.children, first_reading, in_title, out);
                     }
                 }
-                node => walk(node.children(), first_reading, out),
+                node => walk(node.children(), first_reading, in_title, out),
             }
         }
     }
     let mut out = Vec::new();
-    walk(nodes, false, &mut out);
+    walk(nodes, false, false, &mut out);
     let variant = out.is_empty();
     if variant {
-        walk(nodes, true, &mut out);
+        walk(nodes, true, false, &mut out);
     }
     Tagged {
         numbers: out,
         variant,
     }
+}
+
+/// `STEPBible`'s own numbers for prefixes, endings and punctuation, which the lexicon has no words
+/// for. A row of one would say nothing.
+fn affix(number: StrongsNumber) -> bool {
+    number.language == StrongsLanguage::Hebrew && number.number >= 9000
 }
 
 /// The numbers of one verse in verse order, as [`tagged`] gives them.
@@ -296,9 +324,11 @@ impl Search {
         place: &Place,
     ) -> Result<VerseWords> {
         let h = library.handle(module)?;
-        let Tagged { numbers, variant } = numbers_of(&h, ordinal_of(&h, place)?)?;
+        let ordinal = ordinal_of(&h, place)?;
+        let Tagged { numbers, variant } = numbers_of(&h, ordinal)?;
         let mut state = SearchState::Ready;
         let mut counted = None;
+        let mut failed = None;
         if !numbers.is_empty() && !variant {
             if let Some((dir, _)) = self.finished(module)? {
                 counted = index::open(&dir).ok();
@@ -307,17 +337,24 @@ impl Search {
                     state = SearchState::Building;
                 }
             } else {
+                // The words need no index: they are listed without their counts.
                 if let Some(e) = self.failure(module) {
-                    return Err(e);
+                    failed = Some(e.message);
+                } else {
+                    self.ensure_index(module, true)?;
+                    state = SearchState::Building;
                 }
-                self.ensure_index(module, true)?;
-                state = SearchState::Building;
             }
         }
         let v11n = h.v11n();
         let mut words = Vec::new();
         let mut seen = BTreeSet::new();
-        for (number, morph) in numbers {
+        for Tag {
+            number,
+            morph,
+            in_title,
+        } in numbers
+        {
             if !seen.insert(number.to_string()) {
                 continue;
             }
@@ -328,7 +365,20 @@ impl Search {
                 }
                 None => None,
             };
-            let sense = step_lexicon::senses(number).into_iter().next();
+            let matched = morph
+                .is_empty()
+                .then(|| matched::of(h.id(), v11n, ordinal, number, in_title))
+                .flatten();
+            let mut senses = step_lexicon::senses(number);
+            if senses.is_empty() && affix(number) {
+                continue;
+            }
+            // The sense the text means, as Joshua for G2424 in Heb 4:8, or else the first.
+            let meant = matched
+                .as_ref()
+                .and_then(|m| m.sense.as_deref())
+                .and_then(|sense| senses.iter().position(|s| s.number == sense));
+            let sense = (!senses.is_empty()).then(|| senses.swap_remove(meant.unwrap_or(0)));
             let (gloss, headword, transliteration) = sense.map_or_else(Default::default, |s| {
                 let full = |text: String| (!text.is_empty()).then_some(text);
                 (full(s.gloss), full(s.headword), full(s.transliteration))
@@ -336,6 +386,7 @@ impl Search {
             words.push(VerseWord {
                 number: number.to_string(),
                 morph,
+                matched,
                 gloss,
                 headword,
                 transliteration,
@@ -349,7 +400,11 @@ impl Search {
                 in_bible: found.map(|f| count(f.len())),
             });
         }
-        Ok(VerseWords { words, state })
+        Ok(VerseWords {
+            words,
+            state,
+            failed,
+        })
     }
 
     /// The verses the list of meanings puts beside a verse, in Bible order. Needs neither Strong's
@@ -416,7 +471,7 @@ impl Search {
         let mut kept = Vec::new();
         let mut any: Vec<(Occur, Box<dyn Query>)> = Vec::new();
         let mut matches: HashMap<u32, usize> = HashMap::new();
-        for (number, _) in numbers {
+        for Tag { number, .. } in numbers {
             let sought = Sought::Strongs(vec![number]);
             let query = sought.queries(fields)?.0;
             let found = matching(&index, query.as_ref())?;
@@ -473,8 +528,16 @@ mod tests {
         tagged(nodes)
             .numbers
             .iter()
-            .map(|(n, _)| n.to_string())
+            .map(|n| n.number.to_string())
             .collect()
+    }
+
+    #[test]
+    fn numbers_from_9000_are_prefixes_and_endings() {
+        let parsed = |text| StrongsNumber::parse(text).unwrap();
+        assert!(affix(parsed("H9003")));
+        assert!(!affix(parsed("H7225")));
+        assert!(!affix(parsed("G9003")));
     }
 
     #[test]

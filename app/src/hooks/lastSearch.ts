@@ -12,6 +12,9 @@ interface Last {
 /** Kept with the app's query cache: it lasts as long as the window does. */
 const kept = new WeakMap<QueryClient, Last>();
 
+/** The same for the list of related verses, which must not replace the last search. */
+const keptRelated = new WeakMap<QueryClient, Last>();
+
 const box = () => document.getElementById("main");
 
 /** For Clear, the one thing that forgets the last search. */
@@ -49,31 +52,32 @@ export function useBringBack(): boolean {
 
 /**
  * Remember the search on the screen and how far it is scrolled, and scroll there again once its
- * results (`ready`) are back.
+ * results (`ready`) are back. With `related`, the list of verses related to one.
  */
-export function useRemember(ready: boolean) {
+export function useRemember(ready: boolean, related = false) {
   const client = useQueryClient();
   const [params] = useSearchParams();
-  const search = params.get("q") ? params.toString() : "";
+  const search = params.get(related ? "related" : "q") ? params.toString() : "";
+  const store = related ? keptRelated : kept;
   // Where to scroll to, read before this visit writes over it.
-  const wanted = useRef(kept.get(client));
+  const wanted = useRef(store.get(client));
   // Set once this visit has remembered an address.
   const seen = useRef(false);
   useEffect(() => {
     // An address without words is not a cleared search: choosing Search while on it gives one.
     if (!search) return;
-    const before = kept.get(client);
+    const before = store.get(client);
     const main = box();
     // An address that changes under the reader, as when a subheading is opened, leaves the page
     // where it is. On arriving, what the box shows is not yet this search.
     const here = seen.current ? (main?.scrollTop ?? 0) : 0;
     seen.current = true;
-    kept.set(client, { search, top: before?.search === search ? before.top : here });
+    store.set(client, { search, top: before?.search === search ? before.top : here });
     if (!main) return;
-    const onScroll = () => kept.set(client, { search, top: main.scrollTop });
+    const onScroll = () => store.set(client, { search, top: main.scrollTop });
     main.addEventListener("scroll", onScroll, { passive: true });
     return () => main.removeEventListener("scroll", onScroll);
-  }, [client, search]);
+  }, [client, search, store]);
   useEffect(() => {
     const last = wanted.current;
     if (!ready || !last) return;

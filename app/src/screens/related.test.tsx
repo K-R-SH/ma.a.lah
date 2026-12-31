@@ -1,5 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useNavigate } from "react-router-dom";
+import { IpcError } from "@/ipc/api";
 import { createFakeApi } from "@/ipc/fake";
 import { violations } from "@/test/axe";
 import { mockColorScheme, renderApp } from "@/test/render";
@@ -11,6 +13,15 @@ beforeEach(() => {
 
 const heading = () =>
   screen.findByRole("heading", { level: 1, name: "Verses related to John 3:3" });
+
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      test back
+    </button>
+  );
+}
 
 describe("Related verses", () => {
   it("opens from the verse number, by meaning first, with vocabulary to choose", async () => {
@@ -40,5 +51,32 @@ describe("Related verses", () => {
     );
     await heading();
     expect(await screen.findByText("Building the search index for the BSB…")).toBeInTheDocument();
+  });
+
+  it("returns to where the list was scrolled after a verse is opened", async () => {
+    const list = () => screen.findByRole("list", { name: "Results" });
+    renderApp(createFakeApi(), "/search?related=Ps.119.1&in=BSB&by=vocabulary", <Back />);
+    await list();
+    const main = document.getElementById("main") as HTMLElement;
+    main.scrollTop = 2500;
+    main.dispatchEvent(new Event("scroll"));
+    await userEvent.click(screen.getByRole("link", { name: "Psalms 119:30" }));
+    await waitFor(() => expect(screen.queryByRole("list", { name: "Results" })).toBeNull());
+    // The reader has its own place in the same box.
+    main.scrollTop = 700;
+    main.dispatchEvent(new Event("scroll"));
+    await userEvent.click(screen.getByRole("button", { name: "test back" }));
+    await list();
+    await waitFor(() => expect(main.scrollTop).toBe(2500));
+  });
+
+  it("says why Vocabulary is not there when the words cannot be listed", async () => {
+    const api = createFakeApi();
+    api.getVerseWords = async () => {
+      throw new IpcError("unknown", "No space left on device");
+    };
+    renderApp(api, "/search?related=John.3.3&in=BSB");
+    expect(await screen.findByText(/No space left on device/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
