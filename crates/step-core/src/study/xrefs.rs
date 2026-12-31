@@ -94,7 +94,15 @@ fn label(passage: &Passage) -> String {
     let v11n = passage.versification();
     let mut out = String::new();
     let mut at: Option<(&str, u32)> = None;
-    for &(from, to) in passage.ranges() {
+    for &(mut from, mut to) in passage.ranges() {
+        // A range that starts at a book's introduction, or ends at any introduction, starts and
+        // ends, to a reader, at the verses inside it.
+        while from < to && v11n.decode_ordinal(from).1 == 0 {
+            from += 1;
+        }
+        while to > from && v11n.decode_ordinal(to).2 == 0 {
+            to -= 1;
+        }
         let (book, chapter, verse) = v11n.decode_ordinal(from);
         let (end_book, end_chapter, end_verse) = v11n.decode_ordinal(to);
         // A chapter's introduction says nothing beside verses of the same chapter.
@@ -277,7 +285,15 @@ fn without_marks(text: &str) -> String {
             out.push(c);
         }
     }
-    out.trim_end_matches([';', ',', ' ']).to_owned()
+    // `*title, marg:` leaves a second mark without its star: words and a colon, no number.
+    let kept: String = out
+        .split_inclusive([';', ','])
+        .filter(|part| {
+            let part = part.trim_end_matches([';', ',']).trim();
+            !part.ends_with(':') || part.chars().any(|c| c.is_ascii_digit())
+        })
+        .collect();
+    kept.trim_end_matches([';', ',', ' ']).to_owned()
 }
 
 /// The passage of one list of the entry for `at`. The target is `JSword`'s reading of the list;
@@ -605,6 +621,8 @@ mod tests {
             labelled("Lev.27.34-Num.1.1"),
             "Leviticus 27:34 - Numbers 1:1"
         );
+        assert_eq!(labelled("Judg.0.0-Judg.21.25"), "Judges 1-21");
+        assert_eq!(labelled("2Chr.13.22-2Chr.14.0"), "2 Chronicles 13:22");
     }
 
     #[test]
@@ -613,6 +631,7 @@ mod tests {
         let at = VerseKey::new(kjv, "Gen", 16, 13).expect("a verse");
         let read = |words| label(&passage_of(None, words, kjv, &at).expect("read"));
         assert_eq!(read("Ps 69:34; *marg:"), "Psalms 69:34");
+        assert_eq!(read("Ps 74:1; *title, marg:"), "Psalms 74:1");
         assert_eq!(
             read("38:26; Mt 27:24; *Gr:"),
             "Genesis 38:26; Matthew 27:24"
