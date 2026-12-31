@@ -7,16 +7,17 @@ import { ExternalLink } from "@/components/ds/ExternalLink";
 import { Icon } from "@/components/ds/Icon";
 import { Dock } from "@/components/reader/Dock";
 import { LexiconPicker, Senses } from "@/components/reader/Lexicon";
+import { VersesTab } from "@/components/reader/VersesTab";
 import type { PickedWord } from "@/components/reader/words";
 import { shortNumber } from "@/components/reader/words";
 import { useLexiconEntry, useMorphology } from "@/hooks/queries";
 import { useCountStrongs } from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
-import type { LexiconEntry, Morphology, Piece, StrongsCount } from "@/ipc/types";
+import type { LexiconEntry, Morphology, Piece, Place, StrongsCount } from "@/ipc/types";
 import { searchPath } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
-type Tab = "lexicon" | "morphology";
+export type PanelTab = "lexicon" | "morphology" | "verses";
 
 /** The code as the Bible writes it, without the name of the scheme (`robinson:ADV` is `ADV`). */
 const bareCode = (code: string) => code.replace(/^[A-Za-z]+:/, "");
@@ -511,10 +512,13 @@ const labelled = (parsing: string | null, from: string | null) =>
 
 /** The line that says where the words come from. */
 function Sources({
+  tab,
   entry,
   morph,
   matched,
 }: {
+  /** The list of verses is not from a lexicon, so it has no such line. */
+  tab: PanelTab;
   entry: LexiconEntry | undefined;
   morph: string | null;
   /** The code was matched from STEP Bible's Hebrew or Greek text. */
@@ -531,7 +535,7 @@ function Sources({
       : null,
     ...morphLines(morph, matched),
   ].filter(Boolean);
-  if (parts.length === 0) return null;
+  if (parts.length === 0 || tab === "verses") return null;
   return (
     <p className="muted" style={{ fontSize: 12.5, marginTop: 14 }}>
       {parts.join(" ")}
@@ -574,10 +578,13 @@ function morphSource(data: Morphology[] | undefined): string | null {
   return scriptures ? "Open Scriptures (CC BY 4.0)" : "STEP Bible (CC BY 4.0)";
 }
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "lexicon", label: "Lexicon" },
-  { id: "morphology", label: "Morphology" },
-];
+/** A word with no code has no Morphology tab, and one with no number no Verses. */
+function tabsFor(morphology: boolean, number: boolean): { id: PanelTab; label: string }[] {
+  const tabs: { id: PanelTab; label: string }[] = [{ id: "lexicon", label: "Lexicon" }];
+  if (morphology) tabs.push({ id: "morphology", label: "Morphology" });
+  if (number) tabs.push({ id: "verses", label: "Verses" });
+  return tabs;
+}
 
 /** The word itself: its headword, its numbers and the search for the number on show. */
 function Head({
@@ -675,9 +682,14 @@ function Content({
   onView,
   onAddNote,
   onVerse,
+  onPlace,
+  initialTab,
 }: {
   onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
+  /** Show a verse of the Verses tab, keeping that tab. */
+  onPlace: (place: Place) => void;
+  initialTab: PanelTab;
   word: PickedWord;
   title: string;
   stacked: boolean;
@@ -685,8 +697,7 @@ function Content({
   viewing: string | null;
   onView: (number: string) => void;
 }) {
-  const [chosen, setTab] = useState<Tab>("lexicon");
-  // A word without a morphology code has nothing for the Morphology tab, so it is not offered.
+  const [chosen, setTab] = useState<PanelTab>(initialTab);
   const entry = useLexiconEntry(viewing);
   // The KJV's verb codes belong to the verb: with several numbers, only the verb's tab shows them.
   const written = writtenAndRead(word);
@@ -701,7 +712,7 @@ function Content({
     ),
   ].filter((c) => !(written && WRITTEN_READ.test(c)));
   const from = matched?.code ? (viewing?.startsWith("H") ? "Hebrew" : "Greek") : null;
-  const tabs = codes.length > 0 ? TABS : TABS.slice(0, 1);
+  const tabs = tabsFor(codes.length > 0, viewing !== null);
   const tab = tabs.some((t) => t.id === chosen) ? chosen : "lexicon";
   const morph = useMorphology(codes);
   const count = useCountStrongs(word.group, viewing);
@@ -728,7 +739,7 @@ function Content({
       <div className={cn(!stacked && "min-w-0 flex-1 overflow-y-auto")}>
         <Tabs.Root
           value={tab}
-          onValueChange={(d) => setTab(d.value as Tab)}
+          onValueChange={(d) => setTab(d.value as PanelTab)}
           lazyMount
           unmountOnExit
         >
@@ -774,7 +785,13 @@ function Content({
               ) : null}
               <MorphologyTab query={morph} />
             </Tabs.Content>
+            <Tabs.Content value="verses">
+              {viewing ? (
+                <VersesTab module={word.group} number={viewing} onPlace={onPlace} />
+              ) : null}
+            </Tabs.Content>
             <Sources
+              tab={tab}
               entry={e}
               morph={codes.length > 0 ? morphSource(morph.data) : null}
               matched={!!from}
@@ -807,6 +824,8 @@ export function WordPanel({
   viewing,
   onView,
   onVerse,
+  onPlace,
+  initialTab,
   notice,
   onClose,
   onAddNote,
@@ -814,6 +833,8 @@ export function WordPanel({
   /** Write a note on the verse the word was tapped in. */
   onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
+  onPlace: (place: Place) => void;
+  initialTab: PanelTab;
   /** What to tell the person about the last thing they pressed. */
   notice: string | null;
   word: PickedWord;
@@ -864,6 +885,8 @@ export function WordPanel({
           onView={onView}
           onAddNote={onAddNote}
           onVerse={onVerse}
+          onPlace={onPlace}
+          initialTab={initialTab}
         />
       </Numbers>
     </Dock>

@@ -83,8 +83,7 @@ describe("Word study: opening", () => {
         "Lexicon: STEP Bible (CC BY 4.0). Meaning: Strong's Greek Dictionary, installed in Library. Morphology: STEP Bible (CC BY 4.0).",
       ),
     ).toBeInTheDocument();
-    // The board's Verses tab and Add note, and Search G509, are not here yet.
-    expect(within(panel).queryByRole("tab", { name: "Verses" })).toBeNull();
+    expect(within(panel).getByRole("tab", { name: "Verses" })).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: /Search/ })).toBeNull();
   });
 
@@ -809,5 +808,36 @@ describe("Word study: See also", () => {
     ).toEqual(["G25", "H160"]);
     expect(within(card()).queryByText(/see GREEK for/)).toBeNull();
     expect(within(list).getByRole("button", { name: "Open G25" })).toBeInTheDocument();
+  });
+});
+
+describe("Word study: verses", () => {
+  const openVerses = async () => {
+    await opened("John 3");
+    await userEvent.click(screen.getByRole("button", { name: "again" }));
+    await userEvent.click(within(card()).getByRole("tab", { name: "Verses" }));
+    return within(card()).findByRole("list", { name: "Verses with G509" });
+  };
+
+  it("lists the verses with the number and marks the word in them", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    const list = await openVerses();
+    expect(within(card()).getByText(/in the BSB (has|have) G509/)).toBeInTheDocument();
+    expect(within(list).getByRole("button", { name: "John 3:3" })).toBeInTheDocument();
+    expect(list.querySelector("mark")).toHaveTextContent("again");
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("shows a chosen verse with the panel still open on the list", async () => {
+    renderApp(createFakeApi(study), "/read/BSB/John/3");
+    const list = await openVerses();
+    await userEvent.click(within(list).getByRole("button", { name: "John 3:3" }));
+    expect(
+      await within(card()).findByRole("list", { name: "Verses with G509" }),
+    ).toBeInTheDocument();
+    expect(within(card()).getByRole("tab", { name: "Verses" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 });

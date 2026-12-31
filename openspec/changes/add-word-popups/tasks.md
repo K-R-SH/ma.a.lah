@@ -7,7 +7,7 @@ Each group is one pull request. Screen work waits for its approved board.
 - [ ] 1.2 Popup, setting, marking; hover, touch and keyboard tests; fake back end
 
 ## 2. Verses tab
-- [ ] 2.1 Tab, paging, states; screen and accessibility tests
+- [x] 2.1 Tab, paging, states; screen and accessibility tests
 
 ## 3. Verse words and related verses
 - [ ] 3.1 `get_verse_words`, `get_related_verses` and their tests; recorded STEP results for ten verses to compare

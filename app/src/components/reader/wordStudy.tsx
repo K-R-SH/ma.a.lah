@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { type Highlight, isCommon, litNumbers } from "@/components/reader/highlight";
-import { WordPanel } from "@/components/reader/WordPanel";
+import { type PanelTab, WordPanel } from "@/components/reader/WordPanel";
 import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
 import { useRelatedNumbers } from "@/hooks/queries";
@@ -19,6 +19,8 @@ interface Picked {
   viewing: string | null;
   /** The passage the word was tapped in, once the text has moved on from it. */
   from?: string;
+  /** The tab the panel opens on, when a verse of its list moved the text. */
+  tab?: PanelTab;
 }
 
 /** What a move to another passage carries along, so that the panel stays open there. */
@@ -61,11 +63,13 @@ export function useWordStudy(studyMarks: boolean) {
     byKeyboard: current?.byKeyboard ?? false,
     from: current?.from,
     /** The panel as it is now, to take to the passage `title` is leaving. */
-    carry: (title: string): Carried | undefined =>
+    tab: current?.tab ?? "lexicon",
+    carry: (title: string, tab?: PanelTab): Carried | undefined =>
       current
         ? {
             study: {
               ...current,
+              tab: tab ?? "lexicon",
               // The link that was pressed goes with this screen: the focus goes to the panel.
               byKeyboard: true,
               from: current.from ?? title,
@@ -153,7 +157,10 @@ export function WordStudyPanel({
         return;
       }
     }
-    onVerse(place, study.carry(title));
+    show(place);
+  };
+  const show = (place: Place, tab?: PanelTab) => {
+    onVerse(place, study.carry(title, tab));
     // Asked for again, the verse on show is already where the screen was taken to.
     requestAnimationFrame(() =>
       document.getElementById(`v${place.verse}`)?.scrollIntoView?.({ block: "center" }),
@@ -168,6 +175,8 @@ export function WordStudyPanel({
       stacked={stacked}
       byKeyboard={study.byKeyboard}
       onVerse={open}
+      onPlace={(place) => show(place, "verses")}
+      initialTab={study.tab}
       notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
       onAddNote={onAddNote}
