@@ -579,7 +579,8 @@ fn read_other(
     if same_language && word_data {
         for (verse, t) in verses.iter().zip(&targets) {
             let other = t.iter().filter_map(|o| read.get(o)).flatten();
-            Difference::new(compare::read(&verse.blocks), compare::read(other))
+            // Only the numbers are counted, which no language's small words change.
+            Difference::new(compare::read(&verse.blocks), compare::read(other), false)
                 .count(&mut agreement);
         }
     }
