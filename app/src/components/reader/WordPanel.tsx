@@ -685,6 +685,7 @@ function Content({
   onPlace,
   initialTab,
   initialScroll,
+  onScrolled,
 }: {
   onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
@@ -692,6 +693,7 @@ function Content({
   onPlace: (place: Place, scroll: number) => void;
   initialTab: PanelTab;
   initialScroll: number;
+  onScrolled: () => void;
   word: PickedWord;
   title: string;
   stacked: boolean;
@@ -794,6 +796,7 @@ function Content({
                   number={viewing}
                   onPlace={onPlace}
                   scroll={initialScroll}
+                  onScrolled={onScrolled}
                 />
               ) : null}
             </Tabs.Content>
@@ -836,6 +839,7 @@ export function WordPanel({
   onPlace,
   initialTab,
   initialScroll,
+  onScrolled,
   notice,
   onClose,
   onAddNote,
@@ -846,6 +850,7 @@ export function WordPanel({
   onPlace: (place: Place, scroll: number) => void;
   initialTab: PanelTab;
   initialScroll: number;
+  onScrolled: () => void;
   /** What to tell the person about the last thing they pressed. */
   notice: string | null;
   word: PickedWord;
@@ -899,6 +904,7 @@ export function WordPanel({
           onPlace={onPlace}
           initialTab={initialTab}
           initialScroll={initialScroll}
+          onScrolled={onScrolled}
         />
       </Numbers>
     </Dock>
