@@ -28,7 +28,7 @@ use crate::compare::{self, Agreement, Difference};
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
 use crate::reading::{check_place, name_of, read_err, Handle, Place, MAX_VERSIONS};
-use crate::study::{StrongsLanguage, StrongsNumber};
+use crate::study::{StrongsLanguage, StrongsNumber, STEP_LEXICON};
 use crate::view::{self, Block, Inline, Mark};
 use crate::ParallelPane;
 
@@ -592,10 +592,26 @@ fn read_other(
     })
 }
 
+/// The lexicons chosen in the word panel: `step` or a lexicon module's id for each language.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Lexicons {
+    pub greek: String,
+    pub hebrew: String,
+}
+
+impl Default for Lexicons {
+    fn default() -> Lexicons {
+        Lexicons {
+            greek: STEP_LEXICON.to_owned(),
+            hebrew: STEP_LEXICON.to_owned(),
+        }
+    }
+}
+
 impl Library {
     /// One chapter word by word. The first of `modules` gives the columns; `place` is in its
-    /// numbering. Dictionary forms come from the installed lexicons, and a number without an entry
-    /// has none.
+    /// numbering. Dictionary forms come from the chosen lexicons, as in the word panel, and a number
+    /// without an entry has none.
     ///
     /// # Errors
     ///
@@ -605,6 +621,7 @@ impl Library {
         modules: &[String],
         book: &str,
         chapter: u32,
+        lexicons: &Lexicons,
     ) -> Result<InterlinearChapter> {
         let Some((first, others)) = modules
             .split_first()
@@ -686,7 +703,7 @@ impl Library {
             }
         }
 
-        self.add_dictionary_forms(&mut out);
+        self.add_dictionary_forms(&mut out, lexicons);
         let (previous, next) = Self::neighbours(&base, book, chapter)?;
         Ok(InterlinearChapter {
             book: book.to_owned(),
@@ -701,14 +718,18 @@ impl Library {
     }
 
     /// The dictionary form and transliteration of each tagged word, each number looked up once.
-    fn add_dictionary_forms(&self, verses: &mut [InterlinearVerse]) {
+    fn add_dictionary_forms(&self, verses: &mut [InterlinearVerse], lexicons: &Lexicons) {
         let mut seen: HashMap<Key, (Option<String>, Option<String>)> = HashMap::new();
         for column in verses.iter_mut().flat_map(|v| &mut v.columns) {
             let mut forms = Vec::new();
             let mut sounds = Vec::new();
             for number in numbers_of(&column.top) {
                 let (form, sound) = seen.entry(key_of(number)).or_insert_with(|| {
-                    self.get_lexicon_entry(&number.to_string(), None)
+                    let source = match number.language {
+                        StrongsLanguage::Greek => &lexicons.greek,
+                        StrongsLanguage::Hebrew => &lexicons.hebrew,
+                    };
+                    self.get_lexicon_entry(&number.to_string(), Some(source))
                         .map(|e| (e.headword, e.transliteration))
                         .unwrap_or_default()
                 });

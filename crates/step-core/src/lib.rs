@@ -30,7 +30,9 @@ pub mod view;
 
 pub use error::{Error, ErrorCode, Result};
 pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, Skipped};
-pub use interlinear::{InterlinearChapter, InterlinearColumn, InterlinearPane, InterlinearVerse};
+pub use interlinear::{
+    InterlinearChapter, InterlinearColumn, InterlinearPane, InterlinearVerse, Lexicons,
+};
 pub use library::{
     Change, InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };

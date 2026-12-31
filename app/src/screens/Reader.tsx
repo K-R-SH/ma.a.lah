@@ -19,7 +19,8 @@ import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { Chapter, Place } from "@/ipc/types";
-import { PLAIN_LOOK, parseVerseParam, parseWithParam, readPath } from "@/lib/place";
+import { PLAIN_LOOK, parseLook, parseVerseParam, parseWithParam, readPath } from "@/lib/place";
+import { Interlinear } from "@/screens/Interlinear";
 import { Parallel } from "@/screens/Parallel";
 
 /** No other versions beside the one being read. */
@@ -83,6 +84,17 @@ export function Reader() {
   const also = phone ? NO_ALSO : wanted;
   const number = Number(chapter);
   if (!module || !book || !Number.isInteger(number)) return <RestorePlace />;
+  // A phone reads the text as it is (word by word comes with the phone layout in M4).
+  if (!phone && parseLook(search).view === "interlinear")
+    return (
+      <Interlinear
+        key={`${module}/${book}/${number}`}
+        module={module}
+        also={also}
+        book={book}
+        chapter={number}
+      />
+    );
   if (also.length > 0)
     return (
       <Parallel
@@ -194,8 +206,14 @@ function ChapterScreen({
               : {
                   value: PLAIN_LOOK,
                   noInterleaved: "Needs another version",
+                  noInterlinear:
+                    data && !data.empty && !hasWordData(data.blocks)
+                      ? `${module} has no Strong's numbers`
+                      : null,
                   noDifferences: "Needs another version",
-                  onChange: () => {},
+                  onChange: (next) =>
+                    next.view === "interlinear" &&
+                    navigate(readPath(module, place, NO_ALSO, next), { replace: true }),
                 }
           }
           noWordData={
