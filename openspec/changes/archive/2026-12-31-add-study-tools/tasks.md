@@ -3,8 +3,8 @@
 One PR per group, each after the one it needs has merged. No code is written before the plan is approved.
 
 ## 0. Before code
-- [ ] 0.1 You review this plan and `add-thml-parser`, and answer the questions in `design.md`
-- [ ] 0.2 Boards for what the design lacks (see `design.md`), approved before PRs C to E
+- [x] 0.1 You review this plan and `add-thml-parser`, and answer the questions in `design.md`
+- [x] 0.2 Boards for what the design lacks (see `design.md`), approved before PRs C to E
 
 ## 1. ThML (PR A)
 - [x] 1.1 The tasks of `add-thml-parser`
@@ -31,5 +31,5 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [x] 5.1 `cross_references` and `passage_text`, with numbering tests
 - [x] 5.1a Passage tables: conversion script, every reference form read, lookup from either side, BSD-3 notice
 - [x] 5.2 The panel, the floating preview (drag, resize, minimise, keyboard, phone width), references in notes, Back
-- [ ] 5.3 TSK in the bundled resources, ADR 0009, third-party notice; measure the installer and the longest entry
+- [x] 5.3 TSK in the bundled resources, ADR 0009, third-party notice; measure the installer and the longest entry
 - [x] 5.4 Screen and accessibility tests; screenshots compared with the boards; milestones and screens pages
