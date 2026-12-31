@@ -685,6 +685,7 @@ function Content({
   onPlace,
   initialTab,
   initialScroll,
+  onScrolled,
 }: {
   onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
@@ -692,6 +693,7 @@ function Content({
   onPlace: (place: Place, scroll: number) => void;
   initialTab: PanelTab;
   initialScroll: number;
+  onScrolled: () => void;
   word: PickedWord;
   title: string;
   stacked: boolean;
@@ -794,6 +796,7 @@ function Content({
                   number={viewing}
                   onPlace={onPlace}
                   scroll={initialScroll}
+                  onScrolled={onScrolled}
                 />
               ) : null}
             </Tabs.Content>
@@ -836,6 +839,7 @@ export function WordPanel({
   onPlace,
   initialTab,
   initialScroll,
+  onScrolled,
   notice,
   onClose,
   onAddNote,
@@ -846,6 +850,7 @@ export function WordPanel({
   onPlace: (place: Place, scroll: number) => void;
   initialTab: PanelTab;
   initialScroll: number;
+  onScrolled: () => void;
   /** What to tell the person about the last thing they pressed. */
   notice: string | null;
   word: PickedWord;
@@ -860,7 +865,14 @@ export function WordPanel({
   onClose: () => void;
 }) {
   return (
-    <Dock label="Word study" focusKey={word.key} focus={byKeyboard} onClose={onClose}>
+    <Dock
+      label="Word study"
+      focusKey={word.key}
+      focus={byKeyboard}
+      // A list closes as its word is chosen, so the panel takes the focus for each one.
+      chosen={word.listedFrom ? word : null}
+      onClose={onClose}
+    >
       <div
         className={cn(
           "flex flex-none items-center gap-2 pt-3",
@@ -899,6 +911,7 @@ export function WordPanel({
           onPlace={onPlace}
           initialTab={initialTab}
           initialScroll={initialScroll}
+          onScrolled={onScrolled}
         />
       </Numbers>
     </Dock>

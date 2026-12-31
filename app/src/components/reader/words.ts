@@ -31,7 +31,7 @@ export interface PickedWord {
   book?: string;
   chapter?: number;
   /** Set for a word chosen from a list of a verse, not in the text: what opened the list. */
-  listedFrom?: HTMLElement;
+  listedFrom?: HTMLElement | "moved";
 }
 
 /** A verse as its version numbers it. */

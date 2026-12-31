@@ -31,9 +31,6 @@ export interface Carried {
   study: Picked;
 }
 
-/** A listed word that went to another screen is still listed; its number is not there. */
-const MOVED = { listedFrom: document.createElement("span") };
-
 /** Which word the word study shows, and what opens and closes it. */
 export function useWordStudy(studyMarks: boolean) {
   // A new chapter is a new screen: it starts with nothing open, unless a verse link brought the
@@ -58,13 +55,16 @@ export function useWordStudy(studyMarks: boolean) {
   const onView = useCallback((viewing: string) => {
     setPicked((p) => p && { ...p, viewing });
   }, []);
+  const onScrolled = useCallback(() => {
+    setPicked((p) => p && { ...p, scroll: 0 });
+  }, []);
   const highlight = useHighlight(current?.word.strongs, current?.viewing ?? null);
   const key = current?.word.key;
   const listedFrom = current?.word.listedFrom;
   const onClose = useCallback(() => {
     setPicked(null);
     // The person is back in the text: on the word they were studying, or the verse number.
-    if (listedFrom) setTimeout(() => listedFrom.focus(), 0);
+    if (listedFrom instanceof HTMLElement) setTimeout(() => listedFrom.focus(), 0);
     else if (key) setTimeout(() => findWord(document, key)?.focus(), 0);
   }, [key, listedFrom]);
   return {
@@ -85,12 +85,19 @@ export function useWordStudy(studyMarks: boolean) {
               byKeyboard: true,
               from: current.from ?? title,
               // No word of the next passage is the tapped one.
-              word: { ...current.word, key: "", ...(current.word.listedFrom ? MOVED : {}) },
+              word: {
+                ...current.word,
+                key: "",
+                // A listed word is still listed, but its number stays behind: the history takes
+                // no page element.
+                ...(current.word.listedFrom ? { listedFrom: "moved" as const } : {}),
+              },
             },
           }
         : undefined,
     viewing: current?.viewing ?? null,
     onView,
+    onScrolled,
     /** Study marks are on. */
     marks: studyMarks,
     /** What the text needs to draw the chosen word and to hear the person. */
@@ -209,6 +216,7 @@ export function WordStudyPanel({
       onPlace={openListed}
       initialTab={study.tab}
       initialScroll={study.scroll}
+      onScrolled={study.onScrolled}
       notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
       onAddNote={onAddNote}

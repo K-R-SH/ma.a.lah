@@ -904,6 +904,13 @@ describe("Word study: verses, after the review", () => {
       const after = await within(card()).findByRole("list", { name: "Verses with G509" });
       expect(after).not.toBe(before);
       await waitFor(() => expect(after.closest(".overflow-y-auto")?.scrollTop).toBe(120));
+      // Only that once: a list opened afterwards, such as another number's, starts at its top.
+      const panel = after.closest(".overflow-y-auto") as HTMLElement;
+      panel.scrollTop = 0;
+      await userEvent.click(within(card()).getByRole("tab", { name: "Lexicon" }));
+      await userEvent.click(within(card()).getByRole("tab", { name: "Verses" }));
+      await within(card()).findByRole("list", { name: "Verses with G509" });
+      expect((card().querySelector(".overflow-y-auto") as HTMLElement).scrollTop).toBe(0);
     } finally {
       if (own) Object.defineProperty(Element.prototype, "scrollTop", own);
     }

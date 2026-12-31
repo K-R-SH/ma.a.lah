@@ -219,6 +219,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         strongs: [word.number],
         lemma: [],
         morph: word.morph,
+        ...(word.matched ? { matched: [word.matched] } : {}),
         verse: at.verse,
         book: at.book,
         chapter: at.chapter,
