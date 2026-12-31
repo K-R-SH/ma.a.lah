@@ -14,4 +14,4 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 3.1a Script and data for the meaning list, notice, numbering and its tests
 - [x] 3.2 Boards for the verse menu, word list and related results, approved
 - [x] 3.3 Verse menu in Reader and Parallel, fake back end, tests
-- [ ] 3.4 Help, screens and milestones pages
+- [x] 3.4 Help, screens and milestones pages
