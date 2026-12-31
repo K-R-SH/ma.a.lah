@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   type FormEvent,
   type ReactNode,
@@ -12,7 +13,7 @@ import { Dialog } from "@/components/ds/Dialog";
 import { Icon } from "@/components/ds/Icon";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { PHONE, useMediaQuery } from "@/hooks/media";
-import { useBooks } from "@/hooks/queries";
+import { keys, useBooks } from "@/hooks/queries";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { BookInfo, BookTestament, Place } from "@/ipc/types";
@@ -193,10 +194,12 @@ function NavigateForm({
   const typedNothing = !text.trim();
   const error = reading.kind === "error" && !typedNothing ? reading.message : null;
 
+  const chips = <RecentChips module={module} current={current} nameOf={nameOf} onGo={onGo} />;
+
   const go = (
     <button
       type="submit"
-      className={cn("ml-btn ml-btn--primary", phone && "w-full justify-center")}
+      className={cn("ml-btn ml-btn--primary", phone ? "w-full justify-center" : "ml-auto")}
       disabled={busy || typedNothing || error !== null || reading.kind !== "place"}
     >
       Go to {formatPlace(name, place)}
@@ -252,6 +255,8 @@ function NavigateForm({
           />
         </p>
 
+        {phone ? chips : null}
+
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.15fr)]">
           <BookSection
             books={inTestament}
@@ -286,7 +291,8 @@ function NavigateForm({
         </div>
 
         {phone ? null : (
-          <div className="mt-5 flex items-center justify-end border-t border-t-[var(--hairline)] pt-4">
+          <div className="mt-5 flex items-center gap-4 border-t border-t-[var(--hairline)] pt-4">
+            {chips}
             {go}
           </div>
         )}
@@ -297,6 +303,47 @@ function NavigateForm({
         </div>
       ) : null}
     </form>
+  );
+}
+
+/** How many recent places the dialog offers. */
+const RECENT_SHOWN = 3;
+
+/** The places visited last, without the one on show. */
+function RecentChips({
+  module,
+  current,
+  nameOf,
+  onGo,
+}: {
+  module: string;
+  current: Place;
+  nameOf: (osis: string) => string;
+  onGo: (place: Place) => void;
+}) {
+  const api = useApi();
+  const recent = useQuery({
+    queryKey: [...keys.recent, module],
+    queryFn: () => api.recentPlaces(module),
+  });
+  const places = (recent.data ?? [])
+    .filter((p) => p.book !== current.book || p.chapter !== current.chapter)
+    .slice(0, RECENT_SHOWN);
+  if (places.length === 0) return null;
+  return (
+    <section aria-label="Recent" className="flex min-w-0 flex-wrap items-center gap-2 max-sm:mb-4">
+      <span className="label">Recent</span>
+      {places.map((p) => (
+        <button
+          key={`${p.book}.${p.chapter}`}
+          type="button"
+          className="ml-chip ml-chip--action"
+          onClick={() => onGo(p)}
+        >
+          {formatPlace(nameOf(p.book), p)}
+        </button>
+      ))}
+    </section>
   );
 }
 

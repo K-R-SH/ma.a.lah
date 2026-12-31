@@ -24,6 +24,11 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
     body: 'Open Search, type and press Enter. Words finds verses that hold every word, in any order. There, "quoted words" must stand together, OR takes either word (faith OR hope), -world leaves a word out and lov* finds any ending. Where the Bible\'s language allows it, the "Other forms of a word" switch makes plain words find loved for love; Phrase finds the words next to each other; Strong\'s number finds a number such as G509 or H430. These three look at the text of the verses and psalm titles, not at footnotes, cross-references or section headings. Accents, Greek breathings and Hebrew points do not matter. With the switch off, words are matched whole: love does not find loved. You can tick several Bibles in "Search in": each verse is listed once, with the text of every Bible that matched. Each Bible has its own index, built in the background. Subject lists the topics of Nave\'s Topical Bible, in English, and the section headings of the ticked Bibles that hold every word typed; open a subheading to read its verses.',
   },
   {
+    id: "notes",
+    title: "Notes and bookmarks",
+    body: "In the Reader or Parallel, choose a verse number to bookmark the verse, highlight it or add a note. The Notes screen lists them all: filter by kind, search your own words or a reference such as “Ps 51”, and open one to read or change it. The plus button starts a note on a reference you type. They are kept on this device only; use Export notes to make a backup file and Import notes to read one back.",
+  },
+  {
     id: "adding",
     title: "Adding a Bible",
     body: "Open Library, then choose a module .zip file or a folder that holds modules. The files are checked first, and nothing changes if they are not valid. A module you already have is skipped, not replaced.",

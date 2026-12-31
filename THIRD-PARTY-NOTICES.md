@@ -23,6 +23,8 @@
 - The `getAnyKey` method of `StringConversionUtils` and the language tests of `JSwordUtils`, in the stand-ins under `tools/golden/step-stubs/` that the golden recorder compiles STEP's interlinear classes against.
 - STEP's bracketed words for common Hebrew words in the interlinear view (`MultiInterlinearProviderImpl`), in `crates/step-core/src/interlinear.rs`.
 
+- The list of verses related by meaning, the output of STEP's similarity model (`bible_semantic_export_minified.json`), as `crates/step-core/data/related-meaning.bin.gz`. `tools/related/build.py` packs the same lists into a smaller form.
+
 - Nave's Topical Bible (Orville J. Nave, 1896, public domain) as STEP prepared it (`nave.txt`), as `crates/step-core/data/nave.tsv.gz`. `tools/subjects/build.py` keeps each topic, subheading, reference and "see also", rewrites the references in one form and leaves out a line with neither.
 
 The design tokens (colours, fonts) follow STEP's look; they are values, not copied files.

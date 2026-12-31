@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
 import { Dialog } from "@/components/ds/Dialog";
+import { ITEM_KEY } from "@/components/reader/verses";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
@@ -27,7 +28,7 @@ export function NoteDialog(props: Props) {
   const api = useApi();
   const { id, title, onClose } = props;
   const stored = useQuery({
-    queryKey: ["item", id],
+    queryKey: [...ITEM_KEY, id],
     queryFn: () => api.getItem(id ?? ""),
     enabled: id !== null,
     // The words being edited must not change under the person.

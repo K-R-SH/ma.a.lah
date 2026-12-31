@@ -6,6 +6,7 @@
 mod index;
 mod merge;
 mod query;
+mod related;
 mod service;
 mod stem;
 mod subjects;
@@ -16,6 +17,7 @@ pub(crate) mod tokens;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+pub use related::{VerseWord, VerseWords};
 pub use service::Search;
 pub(crate) use stem::language as stemmer_language;
 pub use subjects::{BibleHeadings, SubjectEntry, SubjectHeading, SubjectResults, SubjectTopic};
@@ -164,7 +166,7 @@ pub struct SearchResults {
 
 impl SearchResults {
     /// Nothing found, yet or at all.
-    fn empty() -> SearchResults {
+    pub(super) fn empty() -> SearchResults {
         SearchResults {
             state: SearchState::Ready,
             building: Vec::new(),

@@ -23,9 +23,9 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [x] 3.4 Screenshots at 1360 px and 390 px, light and dark, compared with the boards
 
 ## 4. Notes screen and recent places (PR D, needs B and C)
-- [ ] 4.1 List, filters, search, detail, new note, delete with Undo, unsaved changes
-- [ ] 4.2 Export and import; Recent chips in Navigate; enable the Notes item
-- [ ] 4.3 Screen and accessibility tests; screenshots compared with the boards; help page
+- [x] 4.1 List, filters, search, detail, new note, delete with Undo, unsaved changes
+- [x] 4.2 Export and import; Recent chips in Navigate; enable the Notes item
+- [x] 4.3 Screen and accessibility tests; screenshots compared with the boards; help page
 
 ## 5. Cross-references (PR E, needs A and C)
 - [ ] 5.1 `cross_references` and `passage_text`, with numbering tests
