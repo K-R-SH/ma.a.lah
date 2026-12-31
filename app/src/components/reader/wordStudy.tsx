@@ -7,8 +7,9 @@ import { type PanelTab, WordPanel } from "@/components/reader/WordPanel";
 import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
 import { useRelatedNumbers, useSettings } from "@/hooks/queries";
-import { IpcError } from "@/ipc/api";
+import { IpcError, toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
+import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { Place } from "@/ipc/types";
 
 /** Under this width the word study is one column, as on a phone; from it, two. */
@@ -23,6 +24,8 @@ interface Picked {
   from?: string;
   /** The tab the panel opens on, when a verse of its list moved the text. */
   tab?: PanelTab;
+  /** How far that list was scrolled. */
+  scroll?: number;
 }
 
 /** What a move to another passage carries along, so that the panel stays open there. */
@@ -87,12 +90,14 @@ export function useWordStudy(studyMarks: boolean) {
     from: current?.from,
     /** The panel as it is now, to take to the passage `title` is leaving. */
     tab: current?.tab ?? "lexicon",
-    carry: (title: string, tab?: PanelTab): Carried | undefined =>
+    scroll: current?.scroll ?? 0,
+    carry: (title: string, tab?: PanelTab, scroll?: number): Carried | undefined =>
       current
         ? {
             study: {
               ...current,
               tab: tab ?? "lexicon",
+              scroll: scroll ?? 0,
               // The link that was pressed goes with this screen: the focus goes to the panel.
               byKeyboard: true,
               from: current.from ?? title,
@@ -201,8 +206,28 @@ export function WordStudyPanel({
     }
     show(place);
   };
-  const show = (place: Place, tab?: PanelTab) => {
-    onVerse(place, study.carry(title, tab));
+  // The list of the Verses tab is numbered as the Bible the word was tapped in, which in Parallel
+  // need not be the version the screen's places are numbered by.
+  const openListed = async (listed: Place, scroll: number) => {
+    setMissing(null);
+    let place = listed;
+    if (word.group !== module) {
+      try {
+        place = await api.convertPlace(word.group, module, listed);
+      } catch (error) {
+        const name = BOOK_NAMES[listed.book] ?? listed.book;
+        const text =
+          error instanceof IpcError && error.code === "invalid_reference"
+            ? `${name} ${listed.chapter}:${listed.verse} was not found in the ${module}.`
+            : toIpcError(error).message;
+        setMissing({ word, number: viewing, text });
+        return;
+      }
+    }
+    show(place, "verses", scroll);
+  };
+  const show = (place: Place, tab?: PanelTab, scroll?: number) => {
+    onVerse(place, study.carry(title, tab, scroll));
     // Asked for again, the verse on show is already where the screen was taken to.
     requestAnimationFrame(() =>
       document.getElementById(`v${place.verse}`)?.scrollIntoView?.({ block: "center" }),
@@ -217,8 +242,9 @@ export function WordStudyPanel({
       stacked={stacked}
       byKeyboard={study.byKeyboard}
       onVerse={open}
-      onPlace={(place) => show(place, "verses")}
+      onPlace={openListed}
       initialTab={study.tab}
+      initialScroll={study.scroll}
       notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
       onAddNote={onAddNote}
