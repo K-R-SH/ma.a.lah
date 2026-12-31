@@ -48,7 +48,7 @@ Java goldens record STEP's words for chosen verses of the test modules, includin
 | Transliteration | the same entry | on |
 | Grammar code | the word's `morph` codes | off |
 
-They are checkboxes in the View menu, kept as `interlinearLines` in the settings. A line with no source is left out and the menu says why. The Hebrew lexicon has no Hebrew letters, so a Hebrew word has a transliteration and no original word until STEP's lexicons arrive. An original word is a dictionary form, not the form in the text; the line's label says "Dictionary form". To see the text's own forms, add a Greek or Hebrew Bible as a version.
+They are checkboxes in the View menu, kept as `interlinearLines` in the settings. A line with no source is left out and the menu says why. A Hebrew word has what the chosen Hebrew lexicon gives: the BDB glosses have the Hebrew headword and no transliteration, so that line is left out with them. An original word is a dictionary form, not the form in the text; the line's label says "Dictionary form". To see the text's own forms, add a Greek or Hebrew Bible as a version.
 
 ## When it cannot be shown
 
@@ -109,4 +109,4 @@ The ASV module is flagged as carrying doubtful numbers in all 50 chapters of Gen
 
 ## BSB alignments (checked, not used)
 
-The [Clear-Bible](https://github.com/Clear-Bible/Alignments) BSB text matches our module: 98% of the verses of Genesis, the Psalms, Matthew, John and Romans have the same words (the rest are mostly psalm titles, which it leaves out, and spellings). The Hebrew and SBLGNT alignments are 59 MB as published and 5 MB compressed. They tie English words to words of the original text, not to Strong's numbers, so matching other versions would need more data besides. Waiting for the owner's decision.
+The [Clear-Bible](https://github.com/Clear-Bible/Alignments) BSB text matches our module: 98% of the verses of Genesis, the Psalms, Matthew, John and Romans have the same words (the rest are mostly psalm titles, which it leaves out, and spellings). The Hebrew and SBLGNT alignments are 59 MB as published and 5 MB compressed. They tie English words to words of the original text, not to Strong's numbers, so matching other versions would need more data besides. The owner decided "Not for now" (2026-12-30).

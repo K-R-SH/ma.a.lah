@@ -1,0 +1,195 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createFakeApi, type FakeOptions } from "@/ipc/fake";
+import type {
+  Inline,
+  InterlinearChapter,
+  InterlinearColumn,
+  InterlinearPane,
+  ParallelPane,
+} from "@/ipc/types";
+import { parseLook, readPath } from "@/lib/place";
+import { violations } from "@/test/axe";
+import { mockColorScheme, renderApp } from "@/test/render";
+
+beforeEach(() => {
+  localStorage.clear();
+  mockColorScheme(false);
+});
+
+const text = (t: string): Inline => ({ type: "text", text: t, marks: [] });
+
+const tagged = (t: string, n: string): Inline => ({
+  type: "word",
+  strongs: [n],
+  lemma: [],
+  morph: ["robinson:N-NSM"],
+  matched: [],
+  children: [text(t)],
+});
+
+const column = (top: Inline, extra: Partial<InterlinearColumn> = {}): InterlinearColumn => ({
+  top: [top],
+  under: [],
+  grammar: [],
+  ...extra,
+});
+
+const pane = (
+  module: string,
+  extra: Partial<InterlinearPane> = {},
+  look: Partial<ParallelPane> = {},
+): InterlinearPane => ({
+  pane: {
+    module,
+    description: `${module} description`,
+    direction: "ltr",
+    language: "en",
+    problem: null,
+    empty: false,
+    ...look,
+  },
+  wordData: true,
+  numbersSuspect: false,
+  ...extra,
+});
+
+const john = (panes: InterlinearPane[]): InterlinearChapter => ({
+  book: "John",
+  bookName: "John",
+  chapter: 3,
+  title: "John 3",
+  previous: null,
+  next: null,
+  panes,
+  verses: [16, 17].map((v) => ({
+    label: String(v),
+    headings: [],
+    columns: [
+      column(tagged(`God${v}`, "G2316"), {
+        original: "θεός",
+        transliteration: "theos",
+        grammar: ["robinson:N-NSM"],
+        under: panes.slice(1).map(() => `Dios${v}`),
+      }),
+      column(text(" so "), { under: panes.slice(1).map(() => "") }),
+    ],
+  })),
+});
+
+const chapter =
+  (extra: Record<string, Partial<InterlinearPane>> = {}): NonNullable<FakeOptions["interlinear"]> =>
+  (modules) =>
+    john(modules.map((m) => pane(m, extra[m])));
+
+const open = async (path: string, options: FakeOptions = {}) => {
+  const api = createFakeApi({ interlinear: chapter(), ...options });
+  const app = renderApp(api, path);
+  await screen.findByRole("heading", { level: 1, name: "John 3" });
+  await waitFor(() => expect(screen.queryByText(/^Loading /)).toBeNull());
+  return { ...app, api };
+};
+
+const lineTexts = (name: string) =>
+  [...document.querySelectorAll(`[data-line="${name}"]`)].map((el) => el.textContent?.trim());
+
+it("keeps the view in the address, also for one version", () => {
+  const look = { view: "interlinear" as const, differences: true };
+  const place = { book: "John", chapter: 3 };
+  expect(readPath("KJV", place, [], look)).toBe("/read/KJV/John/3?view=interlinear");
+  expect(readPath("KJV", place, ["ASV"], look)).toBe(
+    "/read/KJV/John/3?with=ASV&view=interlinear&diff=1",
+  );
+  expect(parseLook(new URLSearchParams("view=interlinear")).view).toBe("interlinear");
+});
+
+it("shows each word with its dictionary form, transliteration and the other versions", async () => {
+  await open("/read/KJV/John/3?with=ASV&view=interlinear");
+  expect(screen.getByText("The first version sets the word order.")).toBeInTheDocument();
+  expect(lineTexts("original")).toEqual(["θεός", "", "θεός", ""]);
+  expect(lineTexts("transliteration")).toEqual(["theos", "", "theos", ""]);
+  expect(lineTexts("ASV")).toEqual(["Dios16", "", "Dios17", ""]);
+  // The grammar code is off until it is asked for.
+  expect(lineTexts("grammar")).toEqual([]);
+  expect(await violations(document.body)).toEqual([]);
+});
+
+it("turns lines on and off in the View menu and keeps the choice", async () => {
+  const user = userEvent.setup();
+  const { api } = await open("/read/KJV/John/3?view=interlinear");
+  await user.click(screen.getByRole("button", { name: "View: Interlinear" }));
+  const menu = await screen.findByRole("menu");
+  await user.click(within(menu).getByRole("menuitemcheckbox", { name: "Grammar code" }));
+  await waitFor(() => expect(lineTexts("grammar")[0]).toBe("N-NSM"));
+  expect(api.saved.at(-1)?.interlinearLines).toContain("grammar");
+});
+
+it("says why a line has nothing to show", async () => {
+  const user = userEvent.setup();
+  await open("/read/KJV/John/3?view=interlinear", {
+    interlinear: (modules) => {
+      const data = john(modules.map((m) => pane(m)));
+      for (const v of data.verses)
+        for (const c of v.columns) {
+          delete c.original;
+          delete c.transliteration;
+        }
+      return data;
+    },
+  });
+  expect(lineTexts("original")).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "View: Interlinear" }));
+  const item = await screen.findByRole("menuitemcheckbox", { name: /Dictionary form/ });
+  expect(item).toHaveAttribute("aria-disabled", "true");
+  expect(item).toHaveTextContent("No installed Strong's lexicon");
+});
+
+it("says which version has no word data or doubtful numbers", async () => {
+  await open("/read/KJV/John/3?with=ASV,WEB&view=interlinear", {
+    interlinear: chapter({ ASV: { numbersSuspect: true }, WEB: { wordData: false } }),
+  });
+  expect(screen.getByText("Its numbers may be wrong")).toBeInTheDocument();
+  expect(screen.getByText("No word data")).toBeInTheDocument();
+  expect(lineTexts("WEB")).toEqual([]);
+});
+
+it("cannot show a first version without numbers, and offers the normal view", async () => {
+  const user = userEvent.setup();
+  const { api } = await open("/read/KJV/John/3?view=interlinear", {
+    interlinear: chapter({ KJV: { wordData: false } }),
+  });
+  expect(screen.getByText("KJV has no Strong's numbers here")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Show the normal view" }));
+  await waitFor(() => expect(api.state.reading.view).toBe("normal"));
+});
+
+it("opens the word study from the first line and the menu from the verse number", async () => {
+  const user = userEvent.setup();
+  await open("/read/KJV/John/3?view=interlinear", { settings: { studyMarks: true } });
+  const word = screen.getByRole("button", { name: "God16" });
+  word.focus();
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByRole("button", { name: "God17" })).toHaveFocus();
+  await user.keyboard("{ArrowLeft}{Enter}");
+  expect(await screen.findByRole("region", { name: /word study/i })).toHaveTextContent("G2316");
+  await user.click(screen.getByRole("button", { name: /Verse 16/ }));
+  expect(await screen.findByRole("menuitem", { name: "Bookmark" })).toBeInTheDocument();
+});
+
+it("is chosen from the View menu of one version, and remembered", async () => {
+  const user = userEvent.setup();
+  const { api } = await open("/read/BSB/John/3", {
+    interlinear: chapter(),
+    chapters: {
+      "BSB/John/3": {
+        blocks: [
+          { type: "paragraph", children: [{ type: "verse", number: 16 }, tagged("God", "G2316")] },
+        ],
+      },
+    },
+  });
+  await user.click(screen.getByRole("button", { name: "View: Normal" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Interlinear" }));
+  await waitFor(() => expect(lineTexts("transliteration")[0]).toBe("theos"));
+  await waitFor(() => expect(api.state.reading.view).toBe("interlinear"));
+});

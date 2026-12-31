@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
-import type { Place } from "@/ipc/types";
+import type { Place, ReadingView } from "@/ipc/types";
 import type { Look } from "@/lib/place";
 
 const MAX_VERSIONS = 6;
@@ -11,6 +11,20 @@ export const MARK_MS = 2500;
 
 export const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * The layout to remember. The interlinear view stands alone too; left for the normal view, it is
+ * not kept.
+ */
+function layoutToKeep(
+  kept: ReadingView,
+  shown: boolean,
+  phone: boolean,
+  look: Look | undefined,
+): ReadingView {
+  if (look && (shown || look.view === "interlinear")) return look.view;
+  return !phone && kept === "interlinear" ? "normal" : kept;
+}
 
 /** Remember where the person is, once the chapter has opened. */
 export function useRememberPlace(
@@ -40,7 +54,7 @@ export function useRememberPlace(
       ? compared.filter((m) => m !== module)
       : compared.slice(1);
     const modules = [module, ...partners.slice(0, MAX_VERSIONS - 1)];
-    const view = shown && look ? look.view : reading.view;
+    const view = layoutToKeep(reading.view, shown, keepParallel, look);
     const differences = shown && look ? look.differences : reading.differences;
     if (
       reading.view === view &&

@@ -262,6 +262,16 @@ export function useParallel(
   });
 }
 
+/** One chapter word by word, the first version giving the columns. */
+export function useInterlinear(modules: readonly string[], book: string, chapter: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["interlinear", modules.join(), book, chapter] as const,
+    queryFn: () => api.getInterlinear([...modules], book, chapter),
+    staleTime: 60_000,
+  });
+}
+
 /** Where the Reader was left: versions, parallel on or off, and the place. */
 export function useReadingState() {
   const api = useApi();
