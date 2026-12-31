@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ds/Toaster";
 import { NoteDialog } from "@/components/reader/NoteDialog";
 import { VerseMenu, type VerseMenuItem } from "@/components/reader/VerseMenu";
@@ -18,6 +19,7 @@ import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { HighlightColour, Item, ItemKind, VerseWord } from "@/ipc/types";
+import { relatedPath } from "@/lib/search";
 
 const KIND_NAMES: Record<ItemKind, string> = {
   bookmark: "Bookmark",
@@ -131,6 +133,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
   const api = useApi();
   const marks = useMarks(chapters);
   const notes = useContext(Notes);
+  const navigate = useNavigate();
   const [menu, setMenu] = useState<Opened | null>(null);
   const [listed, setListed] = useState<Opened | null>(null);
   const onVerse = useCallback(
@@ -166,6 +169,12 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         : [];
     return [
       ...vocabulary,
+      {
+        id: "related",
+        label: "Related verses",
+        icon: "link",
+        onSelect: () => navigate(relatedPath(at.module, at)),
+      },
       {
         id: "bookmark",
         label: on?.bookmark ? "Remove bookmark" : "Bookmark",

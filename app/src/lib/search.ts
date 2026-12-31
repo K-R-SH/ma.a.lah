@@ -74,3 +74,14 @@ export function typedNumbers(text: string): string[] {
     return m ? [`${m[1]?.toUpperCase()}${m[2]}${m[3]?.toLowerCase()}`] : [];
   });
 }
+
+/** The address of the verses related to one: `#/search?related=John.3.16&in=KJV`. */
+export function relatedPath(
+  module: string,
+  { book, chapter, verse }: { book: string; chapter: number; verse: number },
+  by?: "vocabulary",
+): string {
+  const params = new URLSearchParams({ related: `${book}.${chapter}.${verse}`, in: module });
+  if (by) params.set("by", by);
+  return `/search?${params}`;
+}

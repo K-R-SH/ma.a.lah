@@ -424,6 +424,33 @@ async fn get_verse_words(
     core.search.verse_words(&core.library, &module, &place)
 }
 
+/// What two verses have to share to be related.
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum RelatedBy {
+    Meaning,
+    Vocabulary,
+}
+
+/// The verses related to a verse: by the list of meanings, or by its less common words.
+#[tauri::command]
+async fn get_related_verses(
+    state: State<'_, AppState>,
+    module: String,
+    place: Place,
+    by: RelatedBy,
+) -> Result<SearchResults, Error> {
+    let core = &state.core;
+    match by {
+        RelatedBy::Meaning => core
+            .search
+            .related_by_meaning(&core.library, &module, &place),
+        RelatedBy::Vocabulary => core
+            .search
+            .related_by_vocabulary(&core.library, &module, &place),
+    }
+}
+
 /// In how many verses of a Bible a Strong's number stands.
 #[tauri::command]
 async fn count_strongs(
@@ -607,6 +634,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         ensure_index,
         count_strongs,
         get_verse_words,
+        get_related_verses,
         list_repositories,
         accept_network_notice,
         add_repository,

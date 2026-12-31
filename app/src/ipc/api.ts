@@ -38,6 +38,9 @@ import type {
 
 export type ImportSource = "zip" | "folder";
 
+/** What two verses have to share to be related. */
+export type RelatedBy = "meaning" | "vocabulary";
+
 /** Everything the UI asks of the Rust side. Screens depend on this, never on Tauri. */
 export interface Api {
   getSettings(): Promise<Settings>;
@@ -133,6 +136,11 @@ export interface Api {
    * queued and `state` is `building`. A Bible without Strong's numbers has no words.
    */
   getVerseWords(module: string, place: Place): Promise<VerseWords>;
+  /**
+   * The verses related to a verse: those the built-in list puts close in meaning, in Bible
+   * order, or those sharing its less common words, which needs Strong's numbers and an index.
+   */
+  getRelatedVerses(module: string, place: Place, by: RelatedBy): Promise<SearchResults>;
   /** How the builds of the search indexes go. Returns a function that stops listening. */
   onIndexEvent(listener: (e: IndexEvent) => void): Promise<() => void>;
   getReadingState(): Promise<ReadingState>;

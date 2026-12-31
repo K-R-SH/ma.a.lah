@@ -2,7 +2,7 @@
  * Search for the browser preview and the tests: a few invented verses, searched the plain way.
  * The real thing is step-core's index; this only has to behave like it at the screen.
  */
-import { type Api, IpcError } from "./api";
+import { type Api, IpcError, type RelatedBy } from "./api";
 import { FAKE_ENTRIES, FAKE_HEADINGS, fakeTopics, holds } from "./fakeSubjects";
 import type {
   BuildingBible,
@@ -433,6 +433,36 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
           ...HEADWORDS[n],
           ...(ready ? { inBook: verses(n, at), inBible: verses(n, () => true) } : {}),
         })),
+      };
+    },
+    async getRelatedVerses(module: string, place: Place, by: RelatedBy): Promise<SearchResults> {
+      known(module);
+      const same = (v: FakeVerse) =>
+        v.place.book === place.book &&
+        v.place.chapter === place.chapter &&
+        v.place.verse === place.verse;
+      const asked = FAKE_VERSES.find(same)?.words.flatMap((w) => (w.strongs ? [w.strongs] : []));
+      // The fake has one list of meanings for every verse: the verses of John 3.
+      const found = FAKE_VERSES.filter((v) => {
+        if (same(v)) return false;
+        if (by === "meaning") return v.place.book === "John" && v.place.chapter === 3;
+        return hasStrongs(module) && v.words.some((w) => asked?.includes(w.strongs ?? ""));
+      }).slice(0, 50);
+      const building = by === "vocabulary" && unindexed.has(module);
+      return {
+        state: building ? "building" : "ready",
+        building: building ? [{ module, progress: { done: 1, total: 4 } }] : [],
+        skipped: [],
+        total: building ? 0 : found.length,
+        hits: (building ? [] : found).map((v) => ({
+          key: v.place,
+          texts: [{ module, place: v.place, text: pieces(v, [], false) }],
+        })),
+        hasStrongsData: hasStrongs(module),
+        strongsMatches: [],
+        ...(found.length === 0 && !building
+          ? { scopeNote: "No other verse shares these words." }
+          : {}),
       };
     },
     async onIndexEvent(listener: (e: IndexEvent) => void) {

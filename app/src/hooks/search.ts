@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { keys } from "@/hooks/queries";
+import type { RelatedBy } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import type { Scope, SearchQuery } from "@/ipc/types";
 
@@ -136,6 +137,23 @@ export function useVerseWords(
     queryFn: () => api.getVerseWords(module, { book, chapter, verse }),
     enabled: at !== null,
     refetchInterval: (q) => (q.state.data?.state === "building" ? BUILDING_MS : false),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** The verses related to a verse, all of them. By vocabulary it waits for the index. */
+export function useRelatedVerses(
+  module: string,
+  place: { book: string; chapter: number; verse: number },
+  by: RelatedBy,
+) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.related(module, place, by),
+    queryFn: () => api.getRelatedVerses(module, place, by),
+    refetchInterval: (q) =>
+      !q.state.error && q.state.data && q.state.data.building.length > 0 ? BUILDING_MS : false,
     staleTime: 60_000,
     retry: false,
   });
