@@ -66,10 +66,17 @@ export function createFakeCrossRefs(options: FakeCrossRefOptions): FakeCrossRefs
   return {
     async crossReferences(_module, book, chapter, verse) {
       const installed = !options.noTreasury;
+      const groups = references(book, chapter, verse);
+      const found = installed ? entry(book, chapter, verse) : [];
+      const targets = [
+        ...groups.flatMap((g) => g.passages.map((p) => p.target)),
+        ...found.flatMap((p) => (p.type === "reference" && p.target ? [p.target] : [])),
+      ];
       return {
-        groups: references(book, chapter, verse),
+        groups,
         installed,
-        entry: installed ? entry(book, chapter, verse) : [],
+        entry: found,
+        firstWords: Object.fromEntries(targets.map((t) => [t, `The first words of ${t}`])),
       };
     },
     async passageText(module, target) {

@@ -11,4 +11,9 @@ installed: boolean,
  * TSK's entry as written; a `reference` with a target holds its label as its text. Empty
  * when the verse has no entry.
  */
-entry: Array<Inline>, };
+entry: Array<Inline>, 
+/**
+ * The first words of each passage above, by its target. A passage that no installed Bible
+ * has is left out.
+ */
+firstWords: { [key in string]: string }, };

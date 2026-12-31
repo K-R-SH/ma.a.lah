@@ -4,7 +4,7 @@ test("a preview is dragged, stays open and opens its passage", async ({ page }) 
   await page.goto("#/read/BSB/John/3");
   await page.getByRole("button", { name: "Verse 3", exact: true }).click();
   await page.getByRole("menuitem", { name: "Cross-references" }).click();
-  await page.getByRole("button", { name: "Matthew 4:4" }).click();
+  await page.getByRole("button", { name: /^Matthew 4:4/ }).click();
   const preview = page.getByRole("dialog", { name: "Matthew 4:4" });
   await expect(preview).toBeVisible();
 

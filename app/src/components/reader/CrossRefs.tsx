@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { IconButton } from "@/components/ds/Button";
@@ -53,7 +53,7 @@ export function CrossRefsDock({
       </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls takes the focus, so that keys scroll it */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" tabIndex={0}>
-        <div className="mx-auto" style={{ maxWidth: 640 }}>
+        <div className="mx-auto" style={{ maxWidth: 720 }}>
           {found.data ? (
             <Found module={module} title={title} found={found.data} />
           ) : found.error ? (
@@ -76,27 +76,25 @@ function Found({
   title: string;
   found: CrossReferences;
 }) {
-  const { groups, installed, entry } = found;
+  const { groups, installed, entry, firstWords } = found;
   const tables = [...new Set(groups.map((g) => g.table))];
   return (
     <>
       {tables.map((table) => (
         <section key={table} className="pt-3">
-          <h3 className="label pb-2" style={{ borderBottom: "1px solid var(--hairline)" }}>
-            {HEADINGS[table]}
-          </h3>
+          <h3 className="label">{HEADINGS[table]}</h3>
           {groups
             .filter((g) => g.table === table)
             .map((group, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: the rows never change order
-              <Row key={i} module={module} title={title} group={group} />
+              <Row key={i} module={module} title={title} group={group} firstWords={firstWords} />
             ))}
         </section>
       ))}
       {entry.length > 0 ? (
         <section className="pt-4">
           <h3 className="label pb-2">Treasury of Scripture Knowledge</h3>
-          <Entry module={module} entry={entry} />
+          <Entry module={module} entry={entry} firstWords={firstWords} />
         </section>
       ) : null}
       {/* No picture when TSK is missing: the dock is short, and the button must be in sight. */}
@@ -115,42 +113,62 @@ function Found({
   );
 }
 
-function Row({ module, title, group }: { module: string; title: string; group: PassageGroup }) {
+type FirstWords = CrossReferences["firstWords"];
+
+function Row({
+  module,
+  title,
+  group,
+  firstWords,
+}: {
+  module: string;
+  title: string;
+  group: PassageGroup;
+  firstWords: FirstWords;
+}) {
   const lead =
     group.title ?? (group.table === "used_in_new" ? `${title} is quoted in` : `${title} quotes`);
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-3">
-      <p className="basis-full @min-[600px]:basis-48" style={{ fontSize: 14 }}>
+    <div className="pt-2">
+      <p className="pb-1" style={{ fontSize: 14 }}>
         {lead}
       </p>
       {group.passages.map((p) => (
-        <Reference key={p.target} module={module} target={p.target}>
-          {p.label}
-        </Reference>
+        <Reference
+          key={p.target}
+          module={module}
+          target={p.target}
+          label={p.label}
+          words={firstWords[p.target]}
+        />
       ))}
     </div>
   );
 }
 
+/** A row that opens a preview: the reference above the first words of its passage. */
 function Reference({
   module,
   target,
-  children,
+  label,
+  words,
 }: {
   module: string;
   target: string;
-  children: ReactNode;
+  label: string;
+  words: string | undefined;
 }) {
   const { open, isOpen } = usePreviews();
   return (
     <button
       type="button"
-      className="ml-btn ml-btn--secondary ml-btn--sm ml-ref"
+      className="ml-ref"
       aria-haspopup="dialog"
       aria-expanded={isOpen(module, target)}
       onClick={() => open(module, target)}
     >
-      {children}
+      <span className="ml-ref__label">{label}</span>
+      {words ? <span className="ml-ref__words">{words}</span> : null}
     </button>
   );
 }
@@ -176,7 +194,15 @@ const hasReference = (line: Inline[] | undefined) =>
   !!line?.some((p) => p.type === "reference" && p.target);
 
 /** TSK's entry: its phrases and remarks, each followed by their references. */
-function Entry({ module, entry }: { module: string; entry: Inline[] }) {
+function Entry({
+  module,
+  entry,
+  firstWords,
+}: {
+  module: string;
+  entry: Inline[];
+  firstWords: FirstWords;
+}) {
   const lines = linesOf(entry);
   return (
     <>
@@ -188,7 +214,7 @@ function Entry({ module, entry }: { module: string; entry: Inline[] }) {
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: the lines never change order
             key={i}
-            className={references ? "flex flex-wrap items-center gap-2 pb-2" : "pb-1"}
+            className={references ? "pb-2" : "pb-1"}
             style={{
               fontFamily: "var(--font-serif)",
               fontSize: 16,
@@ -200,14 +226,18 @@ function Entry({ module, entry }: { module: string; entry: Inline[] }) {
               const key = j;
               if (piece.type === "reference" && piece.target)
                 return (
-                  <Reference key={key} module={module} target={piece.target}>
-                    {textOf(piece)}
-                  </Reference>
+                  <Reference
+                    key={key}
+                    module={module}
+                    target={piece.target}
+                    label={textOf(piece)}
+                    words={firstWords[piece.target]}
+                  />
                 );
               const words = textOf(piece);
-              // Between two buttons, a `;` says nothing.
-              if (references && !/[\p{L}\p{N}]/u.test(words)) return null;
-              return <Fragment key={key}>{words}</Fragment>;
+              if (!references) return <Fragment key={key}>{words}</Fragment>;
+              // Between two rows, a `;` says nothing; words there get a line of their own.
+              return /[\p{L}\p{N}]/u.test(words) ? <p key={key}>{words}</p> : null;
             })}
           </div>
         );

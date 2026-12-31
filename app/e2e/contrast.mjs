@@ -76,7 +76,7 @@ const SCREENS = [
       await page.getByRole("button", { name: "Verse 3", exact: true }).click();
       // A menu item, or on a phone a button of the sheet.
       await page.getByText("Cross-references", { exact: true }).click();
-      await page.getByRole("button", { name: "Matthew 4:4" }).click();
+      await page.getByRole("button", { name: /^Matthew 4:4/ }).click();
     },
     wait: "text=Open passage",
   },

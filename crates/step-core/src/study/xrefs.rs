@@ -1,6 +1,9 @@
 //! Cross-references for a verse: the rows of the passage tables and the verse's entry in the
 //! Treasury of Scripture Knowledge (TSK), and the words of a referenced passage for its preview.
 
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
 use jsword_rs::mapping::{map_passage, map_verse};
 use jsword_rs::osis::Node;
 use jsword_rs::passage::Passage;
@@ -21,6 +24,9 @@ pub const TSK: &str = "TSK";
 
 /// The most verses a preview shows.
 const MAX_PREVIEW: usize = 10;
+
+/// About how much of a verse a list of references shows; the screen cuts it to its width.
+const MAX_FIRST_WORDS: usize = 120;
 
 /// A passage that can be opened, written in the numbering of the Bible being read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -53,6 +59,9 @@ pub struct CrossReferences {
     /// TSK's entry as written; a `reference` with a target holds its label as its text. Empty
     /// when the verse has no entry.
     pub entry: Vec<Inline>,
+    /// The first words of each passage above, by its target. A passage that no installed Bible
+    /// has is left out.
+    pub first_words: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -270,19 +279,61 @@ impl Library {
         let tsk = match self.opened_module(TSK) {
             Ok(tsk) => tsk,
             Err(e) if e.code == ErrorCode::ModuleNotFound => {
+                let first_words = self.first_words(&h, &targets(&groups, &[]))?;
                 return Ok(CrossReferences {
                     groups,
                     installed: false,
                     entry: Vec::new(),
-                })
+                    first_words,
+                });
             }
             Err(e) => return Err(e),
         };
+        let entry = tsk_entry(&tsk, &key, v11n)?;
+        let first_words = self.first_words(&h, &targets(&groups, &entry))?;
         Ok(CrossReferences {
             groups,
             installed: true,
-            entry: tsk_entry(&tsk, &key, v11n)?,
+            entry,
+            first_words,
         })
+    }
+
+    /// The start of each passage, from the Bible that its preview would quote.
+    fn first_words(&self, h: &Handle, targets: &[&str]) -> Result<BTreeMap<String, String>> {
+        let mut out = BTreeMap::new();
+        // Opened only when `h` lacks a passage, and then once for the whole list.
+        let mut others: Option<Vec<Arc<Handle>>> = None;
+        for &target in targets {
+            let Some(passage) = read_target(h.v11n(), target) else {
+                continue;
+            };
+            let mut found = first_verse(h, &passage)?;
+            if found.is_none() {
+                if others.is_none() {
+                    others = Some(self.other_bibles(h.id())?);
+                }
+                // One that cannot be read is passed over.
+                found = others
+                    .iter()
+                    .flatten()
+                    .find_map(|other| first_verse(other, &passage).ok().flatten());
+            }
+            if let Some(words) = found {
+                out.insert(target.to_owned(), start_of(&words));
+            }
+        }
+        Ok(out)
+    }
+
+    /// The installed Bibles besides `module` that can be opened.
+    fn other_bibles(&self, module: &str) -> Result<Vec<Arc<Handle>>> {
+        Ok(self
+            .discover()?
+            .iter()
+            .filter(|i| i.id() != module && kind_of(i) == ModuleKind::Bible && !i.needs_key())
+            .filter_map(|i| self.handle(i.id()).ok())
+            .collect())
     }
 
     /// The words of a referenced passage, at most ten verses of it.
@@ -298,21 +349,55 @@ impl Library {
         if let Some(text) = preview(&h, &passage)? {
             return Ok(text);
         }
-        let others = self.discover()?;
-        for info in others
-            .iter()
-            .filter(|i| i.id() != module && kind_of(i) == ModuleKind::Bible && !i.needs_key())
-        {
+        for other in self.other_bibles(module)? {
             // One that cannot be read is passed over.
-            let Ok(other) = self.handle(info.id()) else {
-                continue;
-            };
             if let Ok(Some(text)) = preview(&other, &passage) {
                 return Ok(text);
             }
         }
         Err(not_found())
     }
+}
+
+/// The targets of the table rows and of the references in the entry.
+fn targets<'a>(groups: &'a [PassageGroup], entry: &'a [Inline]) -> Vec<&'a str> {
+    let rows = groups
+        .iter()
+        .flat_map(|g| g.passages.iter().map(|p| p.target.as_str()));
+    let written = entry.iter().filter_map(|piece| match piece {
+        Inline::Reference { target, .. } => target.as_deref(),
+        _ => None,
+    });
+    rows.chain(written).collect()
+}
+
+/// The words of the first verse of a passage that the Bible has.
+fn first_verse(h: &Handle, passage: &Passage) -> Result<Option<String>> {
+    let err = |e| read_err(h.id(), e);
+    let v11n = h.v11n();
+    let here = in_numbering(passage.clone(), v11n).map_err(err)?;
+    if here.versification().name != v11n.name {
+        return Ok(None);
+    }
+    for v in here.verses().filter(|v| v.verse() > 0).take(MAX_PREVIEW) {
+        let ordinal = v11n.ordinal(v.book(), v.chapter(), v.verse());
+        let doc = h.module.read_ordinal_doc(ordinal).map_err(err)?;
+        let text = words(&doc.nodes);
+        if !text.is_empty() {
+            return Ok(Some(text));
+        }
+    }
+    Ok(None)
+}
+
+/// The words a row has room for, cut between two of them.
+fn start_of(text: &str) -> String {
+    let Some((end, _)) = text.char_indices().nth(MAX_FIRST_WORDS) else {
+        return text.to_owned();
+    };
+    let cut = text.get(..end).unwrap_or(text);
+    let cut = cut.rsplit_once(' ').map_or(cut, |(whole, _)| whole);
+    format!("{cut}…")
 }
 
 /// TSK's entry for a verse of the Bible numbered `v11n`.
@@ -393,6 +478,16 @@ mod tests {
         assert_eq!(labelled("Gen.1.1-Gen.2.3"), "Genesis 1:1-2:3");
         assert_eq!(labelled("Ps.23.1-Ps.23.6"), "Psalms 23");
         assert_eq!(labelled("John.1.1 Rom.3.4"), "John 1:1; Romans 3:4");
+    }
+
+    #[test]
+    fn a_long_verse_is_cut_between_words() {
+        assert_eq!(start_of("In the beginning"), "In the beginning");
+        let long = "word ".repeat(40);
+        assert_eq!(
+            start_of(long.trim_end()),
+            format!("{}…", ["word"; 24].join(" "))
+        );
     }
 
     #[test]

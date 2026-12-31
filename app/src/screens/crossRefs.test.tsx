@@ -43,10 +43,10 @@ it("lists the tables and the Treasury's entry, and passes axe", async () => {
   const dock = await crossReferences(3);
   expect(await within(dock).findByText("Gospel harmony")).toBeInTheDocument();
   expect(within(dock).getByText("Jesus and Nicodemus")).toBeInTheDocument();
-  expect(within(dock).getByRole("button", { name: "Matthew 4:4" })).toBeInTheDocument();
+  expect(within(dock).getByRole("button", { name: /^Matthew 4:4/ })).toBeInTheDocument();
   expect(within(dock).getByText("Treasury of Scripture Knowledge")).toBeInTheDocument();
   expect(within(dock).getByText("without.")).toHaveStyle({ fontWeight: "700" });
-  expect(within(dock).getByRole("button", { name: "Isaiah 40:12-14" })).toBeInTheDocument();
+  expect(within(dock).getByRole("button", { name: /^Isaiah 40:12-14/ })).toBeInTheDocument();
   // One that cannot be read stays as text.
   expect(within(dock).getByText("see above")).toBeInTheDocument();
   expect(within(dock).queryByRole("button", { name: "see above" })).toBeNull();
@@ -56,14 +56,14 @@ it("lists the tables and the Treasury's entry, and passes axe", async () => {
 it("previews several verses, each once, and closes one at a time", async () => {
   await start();
   const dock = await crossReferences(3);
-  const first = await within(dock).findByRole("button", { name: "Matthew 4:4" });
+  const first = await within(dock).findByRole("button", { name: /^Matthew 4:4/ });
   noPointer();
   await userEvent.click(first);
   const matthew = await preview("Matthew 4:4");
   expect(await within(matthew).findByText(/The words of Matthew 4:4/)).toBeInTheDocument();
   expect(first).toHaveAttribute("aria-expanded", "true");
   await userEvent.click(first);
-  await userEvent.click(within(dock).getByRole("button", { name: "Isaiah 40:12-14" }));
+  await userEvent.click(within(dock).getByRole("button", { name: /^Isaiah 40:12-14/ }));
   await preview("Isaiah 40:12");
   expect(screen.getAllByRole("dialog")).toHaveLength(2);
 
@@ -76,7 +76,7 @@ it("minimises, restores and resizes a preview from the keyboard", async () => {
   await start();
   const dock = await crossReferences(3);
   noPointer();
-  await userEvent.click(await within(dock).findByRole("button", { name: "Matthew 4:4" }));
+  await userEvent.click(await within(dock).findByRole("button", { name: /^Matthew 4:4/ }));
   const panel = await preview("Matthew 4:4");
   const corner = within(panel).getByRole("button", { name: /Resize preview/ });
   const width = () => panel.closest<HTMLElement>(".ml-float")?.style.getPropertyValue("--width");
@@ -95,7 +95,7 @@ it("keeps a preview while the text moves, and opens its passage", async () => {
   await start();
   const dock = await crossReferences(3);
   noPointer();
-  await userEvent.click(await within(dock).findByRole("button", { name: "Matthew 4:4" }));
+  await userEvent.click(await within(dock).findByRole("button", { name: /^Matthew 4:4/ }));
   const panel = await preview("Matthew 4:4");
   await userEvent.click(within(panel).getByRole("button", { name: "Open passage" }));
   await screen.findByRole("heading", { level: 1, name: "Matthew 4" });
@@ -109,7 +109,7 @@ it("says so when the Treasury is removed, and still shows the tables", async () 
   const dock = await crossReferences(3);
   expect(await within(dock).findByText("The Treasury is not installed")).toBeInTheDocument();
   expect(within(dock).getByRole("link", { name: "Open Library" })).toBeInTheDocument();
-  expect(within(dock).getByRole("button", { name: "Matthew 4:4" })).toBeInTheDocument();
+  expect(within(dock).getByRole("button", { name: /^Matthew 4:4/ })).toBeInTheDocument();
 });
 
 it("says when a verse has none, and closes back to the number", async () => {
@@ -164,6 +164,6 @@ it("previews a reference in a note, and leaves one outside a note as text", asyn
   expect(screen.queryByRole("button", { name: "(John 1:13)" })).toBeNull();
   noPointer();
   await userEvent.click(await screen.findByRole("button", { name: "Note z" }));
-  await userEvent.click(screen.getByRole("button", { name: "Deuteronomy 8:3" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Deuteronomy 8:3/ }));
   await preview("Deuteronomy 8:3");
 });
