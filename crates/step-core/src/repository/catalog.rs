@@ -1,6 +1,7 @@
 //! A repository's `mods.d.tar.gz`, which holds the conf file of every module it offers. It is
 //! untrusted input: it is read in memory, within limits, and nothing is written under its names.
 
+use crate::study::TSK;
 use std::collections::BTreeMap;
 use std::io::Read;
 
@@ -142,7 +143,9 @@ pub(super) fn entries(
 ) -> Vec<CatalogEntry> {
     modules
         .iter()
-        .filter(|m| matches!(kind_of(m), ModuleKind::Bible | ModuleKind::Lexicon))
+        // Commentaries cannot be read yet; TSK is used for cross-references, and can be
+        // fetched again once removed.
+        .filter(|m| matches!(kind_of(m), ModuleKind::Bible | ModuleKind::Lexicon) || m.id() == TSK)
         .map(|m| {
             let id = m.id().to_owned();
             let version = m.conf.get("Version").unwrap_or(version::DEFAULT).to_owned();
