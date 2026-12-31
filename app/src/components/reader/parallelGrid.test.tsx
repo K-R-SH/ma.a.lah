@@ -20,10 +20,11 @@ describe("ParallelGrid", () => {
     expect(words).toBeGreaterThan(10_000); // four times the weight of the real chapter
     // Best of three, as for one version (chapterView.test.tsx). That test holds a chapter to 300 ms;
     // four versions are four times the words (314 ms measured in jsdom), so the limit here is more than twice
-    // that (800 ms, as coverage doubles it), and 2 s on a shared CI runner. The 300 ms target itself is checked in a real browser by
-    // hand (see the rendering page of the docs); jsdom is slower than a browser.
+    // that (800 ms, as coverage doubles it), and 3 s on a shared CI runner, where 2.1 s has been seen
+    // with coverage on. The 300 ms target itself is checked in a real browser by hand (see the
+    // rendering page of the docs); jsdom is slower than a browser.
     // biome-ignore lint/complexity/useLiteralKeys: strict TypeScript only allows env keys by index
-    const limit = process.env["CI"] ? 2000 : 800;
+    const limit = process.env["CI"] ? 3000 : 800;
     const times: number[] = [];
     let container = document.body;
     for (let i = 0; i < 3; i++) {
