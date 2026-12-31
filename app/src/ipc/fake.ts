@@ -1,4 +1,5 @@
 import { type Api, IpcError } from "./api";
+import { createFakeCrossRefs, type FakeCrossRefOptions } from "./fakeCrossRefs";
 import { createFakeRepositories, type FakeRepositoryOptions } from "./fakeRepositories";
 import { createFakeSearch, type FakeSearchOptions } from "./fakeSearch";
 import { createFakeUserData } from "./fakeUserData";
@@ -304,7 +305,7 @@ export interface FakeImport {
   progress?: ImportProgress[];
 }
 
-export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions {
+export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions, FakeCrossRefOptions {
   settings?: Partial<Settings>;
   modules?: ModuleSummary[];
   /** Milliseconds each call takes, to see loading states in the browser. */
@@ -590,6 +591,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
     ...repositories.api,
     repositories: repositories.state,
     ...createFakeUserData(),
+    ...createFakeCrossRefs(options),
     finishIndex: search.finishIndex,
     async getSettings() {
       await wait();

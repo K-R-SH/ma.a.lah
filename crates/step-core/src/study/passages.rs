@@ -9,10 +9,12 @@ use jsword_rs::passage::Passage;
 use jsword_rs::reference::VerseKey;
 use jsword_rs::versification::Versification;
 use jsword_rs::Result;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 /// Which table a row is from, in the order rows are shown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
 pub enum PassageTable {
     /// The verse is in the New Testament and uses the passages listed.
     UsedHere,

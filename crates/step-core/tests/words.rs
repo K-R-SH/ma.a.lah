@@ -43,7 +43,7 @@ fn a_transliteration_finds_words_and_places() {
     let good = &group(&found, Hebrew)[0];
     assert_eq!(good.forms[0].gloss, "pleasant");
     assert!(good.forms.iter().any(|f| f.reason == "in Aramaic"));
-    assert!(group(&found, Greek).is_empty());
+    assert_eq!(group(&found, Greek), []);
 }
 
 #[test]

@@ -70,6 +70,17 @@ const SCREENS = [
     wait: "button:has-text('Delete note')",
   },
   {
+    name: "Cross-references with a preview",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Verse 3", exact: true }).click();
+      // A menu item, or on a phone a button of the sheet.
+      await page.getByText("Cross-references", { exact: true }).click();
+      await page.getByRole("button", { name: /^Matthew 4:4/ }).click();
+    },
+    wait: "text=Open passage",
+  },
+  {
     name: "Go to passage",
     hash: "#/read/BSB/John/3?v=16",
     act: (page) => page.getByRole("button", { name: /Go to a passage/ }).click(),

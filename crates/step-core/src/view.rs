@@ -534,6 +534,12 @@ fn inline_children(nodes: &[Node], marks: &mut Vec<Mark>, notes: &mut u32) -> Ve
     out
 }
 
+/// The nodes of an entry that is read as one run of text, such as a commentary's.
+pub(crate) fn inline_of(nodes: &[Node]) -> Vec<Inline> {
+    let mut counted = 0;
+    tidy(inline_children(nodes, &mut Vec::new(), &mut counted))
+}
+
 #[expect(
     clippy::similar_names,
     reason = "`nodes` go in and `notes` are counted"

@@ -780,6 +780,30 @@ pub(crate) fn parse_list(v: &'static Versification, refs: &str) -> Result<Vec<(u
     parse_ranges(v, refs, None)
 }
 
+/// The ranges of the parts of a list that can be read from a verse, passing over the rest.
+pub(crate) fn parse_readable(v: &'static Versification, refs: &str, verse: Pos) -> Vec<(u32, u32)> {
+    let mut basis = Some(Basis {
+        end: verse,
+        whole_chapter: is_start_of_chapter(verse) && is_end_of_chapter(v, verse),
+    });
+    let mut out = Vec::new();
+    for p in refs.split([',', ';', '\n', '\r', '\t']).map(jtrim) {
+        if p.is_empty() {
+            continue;
+        }
+        match parse_range(v, p, basis.as_ref()) {
+            Ok((s, e, b)) => {
+                out.push((s, e));
+                basis = Some(b);
+            }
+            // It may have named another book.
+            Err(_) if p.chars().any(char::is_alphabetic) => basis = None,
+            Err(_) => {}
+        }
+    }
+    out
+}
+
 /// [`parse_list`] read from a verse: its first range is relative to it, like any later one.
 pub(crate) fn parse_list_from(
     v: &'static Versification,

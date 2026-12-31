@@ -33,6 +33,8 @@ export const ICON_PATHS = {
   mark: '<path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h10"/>',
   lines:
     '<path d="M4 6h16"/><path d="M4 12h16" stroke-dasharray="3 3"/><path d="M4 18h16" stroke-dasharray="1 3"/>',
+  minimise: '<path d="M5 18h14"/>',
+  restore: '<rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/>',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

@@ -103,13 +103,14 @@ The stems and forms behind the KJV's verb numbers (`TH8804`) are from the [Open 
 
 ## SWORD modules
 
-Three complete modules come with the app ([ADR 0009](docs/content/docs/adr/0009-ship-bsb-and-strongs-lexicons.mdx)). Their files are not in this repository: a script builds the installer's resource folder from copies kept outside it (`src-tauri/bundled/README.md`). Each module's About and copyright text was read on 2026-12-20, not only its `DistributionLicense` line, and both agree. The app installs them unchanged and shows each licence line in the Library.
+Four complete modules come with the app ([ADR 0009](docs/content/docs/adr/0009-ship-bsb-and-strongs-lexicons.mdx)). Their files are not in this repository: a script builds the installer's resource folder from copies kept outside it (`src-tauri/bundled/README.md`). Each module's About and copyright text was read on 2026-12-20, not only its `DistributionLicense` line, and both agree (TSK's on 2026-12-31). The app installs them unchanged and shows each licence line in the Library.
 
 | Module | From | Licence and credit |
 |---|---|---|
 | `BSB` | Berean Standard Bible, https://berean.bible/ (SWORD module version 2.0, converted from USFM by the bsb-to-sword project) | Creative Commons CC0, a dedication to the public domain. Its authors ask that derivative works which vary from the official text do not use the Berean name; the app ships the text unchanged under its own name. Produced in cooperation with Bible Hub, Discovery Bible, unfoldingWord, Bible Aquifer, OpenBible.com and the Berean Bible Translation Committee; terms at https://berean.bible/terms.htm |
 | `StrongsGreek` | Strong's Greek Bible Dictionary, from *Strong's Exhaustive Concordance* by James Strong, 1890 (SWORD module version 2.0, TEI), https://www.bf.org/ | Public domain |
 | `StrongsHebrew` | Strong's Hebrew Bible Dictionary, from the same work (SWORD module version 1.2), https://www.bf.org/ | Public domain ("Copy Freely", from the module's `STRONGS.DOC`). The e-text was produced by Michael Grier in 1996. |
+| `TSK` | Treasury of Scripture Knowledge, by Canne, Browne, Blayney, Scott and others, about 1880 (SWORD module version 1.4), https://crosswire.org/ | Public domain |
 
 Any other module a user adds has its own licence, which is theirs to respect.
 

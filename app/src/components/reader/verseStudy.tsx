@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toaster } from "@/components/ds/Toaster";
+import { CrossRefsDock } from "@/components/reader/CrossRefs";
 import { NoteDialog } from "@/components/reader/NoteDialog";
 import { VerseMenu, type VerseMenuItem } from "@/components/reader/VerseMenu";
 import { VerseWordsPopup } from "@/components/reader/VerseWordsPopup";
@@ -144,6 +145,12 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
   const words = useVerseWords(menu?.at ?? listed?.at ?? null);
 
   const { change, remove } = useMarkChanges();
+  const [related, setRelated] = useState<{ at: VerseRef; anchor: HTMLElement } | null>(null);
+  const closeRelated = (replaced?: boolean) => {
+    setRelated(null);
+    // Back to the number, unless another panel has taken the dock.
+    if (!replaced && related?.anchor.isConnected) related.anchor.focus();
+  };
 
   const write = (at: VerseRef, id: string | null, returnTo: HTMLElement) =>
     notes.write({ at, id, quote: quote(at), returnTo });
@@ -174,6 +181,12 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
         label: "Related verses",
         icon: "link",
         onSelect: () => navigate(relatedPath(at.module, at)),
+      },
+      {
+        id: "cross-references",
+        label: "Cross-references",
+        icon: "link",
+        onSelect: () => setRelated({ at, anchor }),
       },
       {
         id: "bookmark",
@@ -229,7 +242,7 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
     );
   };
 
-  const layer = menu ? (
+  const popup = menu ? (
     <VerseMenu
       title={titleOf(menu.at)}
       anchor={menu.anchor}
@@ -247,6 +260,14 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
       onClose={() => setListed(null)}
     />
   ) : null;
+  const layer = (
+    <>
+      {popup}
+      {related ? (
+        <CrossRefsDock at={related.at} chosen={related} focus onClose={closeRelated} />
+      ) : null}
+    </>
+  );
 
   const open = menu !== null || listed !== null;
   return { marks, onVerse, addNoteAt, layer, busy: open || notes.writing };

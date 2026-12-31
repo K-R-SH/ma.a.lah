@@ -15,12 +15,14 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use step_core::{
-    library::InstallProgress, AppInfo, BookInfo, Catalog, Chapter, Dirs, DownloadProgress, Error,
-    ErrorCode, ImportCounts, ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus,
-    InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, Lexicons, ModuleSummary,
-    Morphology, ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope,
-    SearchQuery, SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults,
-    VerseMarks, VerseWords, WordLanguage, WordSuggestions,
+    library::InstallProgress,
+    study::{CrossReferences, PassageText},
+    AppInfo, BookInfo, Catalog, Chapter, Dirs, DownloadProgress, Error, ErrorCode, ImportCounts,
+    ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus, InterlinearChapter, Item,
+    ItemFilter, LexiconEntry, LexiconSource, Lexicons, ModuleSummary, Morphology, ParallelChapter,
+    Place, ReadingState, Repository, RepositoryList, Scope, SearchQuery, SearchResults, Settings,
+    StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks, VerseWords, WordLanguage,
+    WordSuggestions,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -489,6 +491,31 @@ async fn set_reading_state(
     state.core.set_reading_state(reading)
 }
 
+/// The passage tables' rows and TSK's entry for a verse.
+#[tauri::command]
+async fn cross_references(
+    state: State<'_, AppState>,
+    module: String,
+    book: String,
+    chapter: u32,
+    verse: u32,
+) -> Result<CrossReferences, Error> {
+    state
+        .core
+        .library
+        .cross_references(&module, &book, chapter, verse)
+}
+
+/// The words of a referenced passage, for its preview.
+#[tauri::command]
+async fn passage_text(
+    state: State<'_, AppState>,
+    module: String,
+    target: String,
+) -> Result<PassageText, Error> {
+    state.core.library.passage_text(&module, &target)
+}
+
 /// The notes, bookmarks and highlights on the verses of a chapter.
 #[tauri::command]
 async fn chapter_marks(
@@ -659,6 +686,8 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         get_saved_catalog,
         download_module,
         cancel_download,
+        cross_references,
+        passage_text,
         chapter_marks,
         list_items,
         get_item,
