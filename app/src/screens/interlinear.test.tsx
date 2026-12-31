@@ -261,7 +261,9 @@ it("keeps Show differences through Single and a version added again", async () =
   await waitFor(() => expect(lineTexts("ASV")).toEqual([]));
   await user.click(screen.getByRole("button", { name: "Parallel" }));
   const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Show Berean Standard Bible beside" }));
+  await user.click(
+    within(dialog).getByRole("button", { name: "Show Berean Standard Bible beside" }),
+  );
   await waitFor(() => expect(lineTexts("BSB")).not.toEqual([]));
   await waitFor(async () => expect((await api.getReadingState()).modules).toContain("BSB"));
   expect((await api.getReadingState()).differences).toBe(true);
