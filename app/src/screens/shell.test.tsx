@@ -35,15 +35,11 @@ describe("navigation", () => {
     expect(inRail("Library")).toHaveAttribute("aria-current", "page");
   });
 
-  it("shows Notes as unavailable and does not open it", async () => {
+  it("opens the Notes screen", async () => {
     renderApp(createFakeApi(), "/library");
-    for (const name of ["Notes & bookmarks"]) {
-      const item = inRail(name);
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      await userEvent.click(item);
-    }
-    expect(screen.getByRole("heading", { name: "Library" })).toBeInTheDocument();
-    expect(inRail("Library")).toHaveAttribute("aria-current", "page");
+    await userEvent.click(inRail("Notes & bookmarks"));
+    expect(screen.getByRole("heading", { name: "Notes & bookmarks" })).toBeInTheDocument();
+    expect(inRail("Notes & bookmarks")).toHaveAttribute("aria-current", "page");
   });
 
   it("can be used with the keyboard alone", async () => {

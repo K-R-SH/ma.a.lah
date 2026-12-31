@@ -89,6 +89,7 @@ export function createFakeUserData(): FakeUserData {
             items.delete(other.id);
         }
       }
+      saved.refs = saved.refs.map((r) => ({ ...r, v11n: r.v11n || saved.v11n }));
       items.set(saved.id, saved);
       return { ...saved };
     },

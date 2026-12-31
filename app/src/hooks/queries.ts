@@ -24,6 +24,7 @@ export const keys = {
   catalog: (repository: string) => ["catalog", repository] as const,
   appInfo: ["appInfo"] as const,
   reading: ["reading"] as const,
+  recent: ["recent"] as const,
   books: (module: string) => ["books", module] as const,
   chapter: (module: string, book: string, chapter: number) =>
     ["chapter", module, book, chapter] as const,
