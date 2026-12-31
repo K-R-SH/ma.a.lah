@@ -5,8 +5,8 @@
 
 use crate::error::{Error, Result};
 use crate::reference::{
-    normalize_reference, parse_list, parse_list_from, pos_of, range_name, range_osis_ref, validate,
-    VerseKey,
+    normalize_reference, parse_list, parse_list_from, parse_readable, pos_of, range_name,
+    range_osis_ref, validate, VerseKey,
 };
 use crate::versification::Versification;
 
@@ -74,6 +74,22 @@ impl Passage {
             p.add_range(s, e);
         }
         Ok(p)
+    }
+
+    /// The parts of a list that [`Passage::parse_from`] can read, for a list it cannot read as a
+    /// whole. After a part with words that cannot be read, a bare number has no book to go by and
+    /// is left out too.
+    #[must_use]
+    pub fn parse_readable_from(
+        v11n: &'static Versification,
+        text: &str,
+        basis: &VerseKey,
+    ) -> Passage {
+        let mut p = Passage::empty(v11n);
+        for (s, e) in parse_readable(v11n, text, basis.pos()) {
+            p.add_range(s, e);
+        }
+        p
     }
 
     pub fn from_ordinals(

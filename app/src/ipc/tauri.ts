@@ -8,6 +8,7 @@ import type {
   BookInfo,
   Catalog,
   Chapter,
+  CrossReferences,
   DownloadProgress,
   ImportCounts,
   ImportProgress,
@@ -23,6 +24,7 @@ import type {
   ModuleSummary,
   Morphology,
   ParallelChapter,
+  PassageText,
   Place,
   ReadingState,
   Repository,
@@ -103,6 +105,9 @@ export const tauriApi: Api = {
   setReadingState: (reading) => call<ReadingState>("set_reading_state", { reading }),
   chapterMarks: (module, book, chapter) =>
     call<VerseMarks[]>("chapter_marks", { module, book, chapter }),
+  crossReferences: (module, book, chapter, verse) =>
+    call<CrossReferences>("cross_references", { module, book, chapter, verse }),
+  passageText: (module, target) => call<PassageText>("passage_text", { module, target }),
   listItems: (filter) => call<Item[]>("list_items", { filter }),
   getItem: (id) => call<Item>("get_item", { id }),
   saveItem: (item) => call<Item>("save_item", { item }),

@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
 import { markOf } from "@/components/reader/highlight";
+import { usePreviews } from "@/components/reader/Previews";
 import { titleInVerse } from "@/components/reader/verses";
 import {
   type PickedWord,
@@ -45,6 +46,8 @@ interface Walk {
   seq: number;
   /** The text being drawn is a heading's. */
   heading?: boolean;
+  /** The text being drawn is a note's: its references can be previewed. */
+  inNote?: boolean;
   /** Words drawn so far: a word keeps its key when the marks of differences add pieces. */
   words: number;
   /** The run of text drawn so far ends in white space, or nothing is drawn in it yet. */
@@ -210,6 +213,26 @@ function Note({
   );
 }
 
+/** A reference in a note: it previews the verse it names, from the Bible it is written in. */
+function NoteReference({ target, children }: { target: string; children: ReactNode }) {
+  const { open } = usePreviews();
+  return (
+    <button
+      type="button"
+      className="cursor-pointer bg-transparent p-0 text-(--brand-strong) underline [font:inherit]"
+      aria-haspopup="dialog"
+      onClick={(e) => {
+        const module = e.currentTarget
+          .closest<HTMLElement>("[data-group]")
+          ?.getAttribute("data-group");
+        if (module) open(module, target);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * A word that opens the word study, so the keyboard and screen readers reach it. It is a `span`
  * with the role of a button, not a `<button>`: a button never breaks across lines, so a tagged
@@ -335,7 +358,7 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
     case "note": {
       // The text of a note is not marked, and does not move the verse the walk is at.
       const { verses: _, ...plain } = w.opts;
-      const inside = { ...w, opts: { ...plain, marked: null } };
+      const inside = { ...w, inNote: true, opts: { ...plain, marked: null } };
       const inner = inlineList(node.children, inside);
       w.words = inside.words;
       w.spaced = false;
@@ -351,9 +374,18 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
         </Note>
       );
     }
-    case "reference":
-      // A cross-reference is shown as its text.
-      return <Fragment key={key(w, "r")}>{inlineList(node.children, w)}</Fragment>;
+    case "reference": {
+      const id = key(w, "r");
+      const inner = inlineList(node.children, w);
+      // Outside a note, or when it cannot be read, a reference is shown as its text.
+      return w.inNote && node.target ? (
+        <NoteReference key={id} target={node.target}>
+          {inner}
+        </NoteReference>
+      ) : (
+        <Fragment key={id}>{inner}</Fragment>
+      );
+    }
     case "variant":
       // A variant reading is kept in the data and not shown yet.
       return null;

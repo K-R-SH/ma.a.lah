@@ -246,10 +246,13 @@ impl Library {
     fn open_handle(&self, info: &ModuleInfo) -> Result<Handle> {
         let id = info.id();
         let kind = kind_of(info);
-        if !matches!(kind, ModuleKind::Bible | ModuleKind::Lexicon) {
+        if !matches!(
+            kind,
+            ModuleKind::Bible | ModuleKind::Lexicon | ModuleKind::Commentary
+        ) {
             return Err(Error::new(
                 ErrorCode::Module,
-                format!("{id} is neither a Bible nor a lexicon, so it cannot be read here."),
+                format!("{id} is a kind of module that cannot be read here."),
             ));
         }
         let module = Module::open(Arc::new(FsStorage::new(self.root())), info)

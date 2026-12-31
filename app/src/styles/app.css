@@ -693,3 +693,112 @@ button.ml-group-number[aria-expanded="true"] {
     padding: 8px 16px 32px;
   }
 }
+
+/* A verse preview: a window that floats over the text (Ark FloatingPanel). */
+.ml-float {
+  /* Ark numbers the previews: the one last used is on top. */
+  z-index: calc(40 + var(--z-index, 0));
+}
+.ml-float__panel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.ml-float__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 4px 2px var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface-sunken);
+}
+.ml-float__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-float__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.ml-float__body[hidden] {
+  display: none;
+}
+.ml-float__text {
+  font: 16px / 26px var(--font-serif);
+}
+.ml-float__corner {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 var(--radius-md) 0;
+  background: linear-gradient(
+    135deg,
+    transparent 55%,
+    var(--control-border) 55% 62%,
+    transparent 62% 73%,
+    var(--control-border) 73% 80%,
+    transparent 80%
+  );
+}
+.ml-float__edge[data-axis="e"],
+.ml-float__edge[data-axis="w"] {
+  width: 8px;
+}
+.ml-float__edge[data-axis="n"],
+.ml-float__edge[data-axis="s"] {
+  height: 8px;
+}
+.ml-float__panel[data-minimized] .ml-float__corner,
+.ml-float__panel[data-minimized] .ml-float__edge {
+  display: none;
+}
+
+/* A referenced passage, and the one whose preview is open. */
+.ml-ref {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ml-ref:hover {
+  background: var(--surface-sunken);
+}
+.ml-ref__label {
+  font: 600 14px / 18px var(--font-sans);
+}
+.ml-ref__words {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font: 400 14px / 20px var(--font-serif);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ml-ref[aria-expanded="true"] {
+  background: var(--brand-tint);
+  box-shadow: inset 3px 0 0 var(--saffron);
+}
