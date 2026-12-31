@@ -54,6 +54,6 @@ The set must be confirmed against real modules. It is derived from OSIS elements
 
 ## Hard parts
 
-- **Interlinear alignment** needs word-level data across modules. This is left for M3.
+- **Interlinear alignment** needs word-level data across modules. M3 matches words by Strong's number within each mapped verse, as STEP does: the first version gives the columns, and each other version's words are placed under the column with the same number. A word with no number gets no match. The result is its own type (`InterlinearChapter`: columns holding the first version's inline nodes, the matched text of the others, the dictionary form, transliteration and grammar codes), not a change to the document tree.
 - **Transchange and variants** have several styles in different modules.
 - **GBF** is not XML and needs its own tokenizer.
