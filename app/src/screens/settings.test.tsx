@@ -106,6 +106,7 @@ describe("Help", () => {
     expect(topics).toEqual([
       "Reading a chapter",
       "Going to a passage",
+      "Studying words and verses",
       "Comparing versions",
       "Searching",
       "Notes and bookmarks",

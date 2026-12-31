@@ -3,8 +3,8 @@
 Each group is one pull request. Screen work waits for its approved board.
 
 ## 1. Quick lexicon
-- [ ] 1.1 Boards for the popup (desktop and phone), approved
-- [ ] 1.2 Popup, setting, marking; hover, touch and keyboard tests; fake back end
+- [x] 1.1 Boards for the popup (desktop and phone), approved
+- [x] 1.2 Popup, setting, marking; hover, touch and keyboard tests; fake back end
 
 ## 2. Verses tab
 - [x] 2.1 Tab, paging, states; screen and accessibility tests
@@ -14,4 +14,4 @@ Each group is one pull request. Screen work waits for its approved board.
 - [x] 3.1a Script and data for the meaning list, notice, numbering and its tests
 - [x] 3.2 Boards for the verse menu, word list and related results, approved
 - [x] 3.3 Verse menu in Reader and Parallel, fake back end, tests
-- [ ] 3.4 Help, screens and milestones pages
+- [x] 3.4 Help, screens and milestones pages

@@ -15,6 +15,10 @@ textSize: number, redLetters: boolean, verseNumbers: boolean,
  */
 studyMarks: boolean, 
 /**
+ * A small popup with a word's meaning on hover, or on a first tap. Needs `study_marks`.
+ */
+quickLexicon: boolean, 
+/**
  * The lexicon the word panel shows Greek numbers from: `step` or a lexicon module's id.
  */
 greekLexicon: string, 
