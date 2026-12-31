@@ -77,6 +77,10 @@ pub struct WordForm {
     /// STEP's reason for listing the form: `named`, `in Greek` and so on. Empty for the word
     /// itself.
     pub reason: String,
+    /// How many verses of the chosen Bible have this form, where its index can say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub verses: Option<u32>,
 }
 
 /// One line of the data file, with what matching reads from it.
@@ -334,6 +338,7 @@ fn row(entry: &Entry) -> WordRow {
         transliteration: entry.transliteration.to_owned(),
         gloss: entry.gloss.to_owned(),
         reason: String::new(),
+        verses: None,
     };
     let others = entry.forms.split(';').filter_map(|form| {
         let mut cells = form.split('~');
@@ -345,6 +350,7 @@ fn row(entry: &Entry) -> WordRow {
             gloss,
             original: cell()?,
             transliteration: cell()?,
+            verses: None,
         })
     });
     WordRow {
@@ -359,6 +365,16 @@ fn row(entry: &Entry) -> WordRow {
         shared: entry.shared,
         verses: None,
     }
+}
+
+/// The row of one number, as a search that names it shows it. `gloss` picks among the names that
+/// share a number; without it, or when none has it, the most frequent is given.
+#[must_use]
+pub fn word(number: &str, gloss: Option<&str>) -> Option<WordRow> {
+    let mut held = entries().iter().filter(|e| e.number == number);
+    let first = held.clone().max_by_key(|e| e.frequency)?;
+    let named = gloss.and_then(|g| held.find(|e| e.gloss == g));
+    Some(row(named.unwrap_or(first)))
 }
 
 /// The words that match, in groups: exact matches first, then the most frequent. At most `limit`

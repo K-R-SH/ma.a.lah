@@ -169,4 +169,24 @@ fn counts_are_verses_and_any_form_is_enough() {
     assert!(any > 0);
     assert_eq!(row.verses, Some(any));
     assert!(count("H2896 H2895", Match::Any) > count("H2896 H2895", Match::All));
+
+    let good = core
+        .search
+        .word(&core.library, "H02896", None, "OSHB")
+        .unwrap()
+        .unwrap();
+    assert_eq!(good.forms[0].verses, Some(count("H2896", Match::Any)));
+    let joshua = core
+        .search
+        .word(&core.library, "G2424", Some("Joshua"), "OSHB")
+        .unwrap()
+        .unwrap();
+    assert_eq!(joshua.forms[0].gloss, "Joshua");
+    assert!(joshua.shared);
+    assert_eq!(
+        core.search
+            .word(&core.library, "H99999", None, "OSHB")
+            .unwrap(),
+        None
+    );
 }

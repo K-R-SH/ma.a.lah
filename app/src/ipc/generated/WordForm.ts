@@ -9,4 +9,8 @@ number: string, original: string, transliteration: string, gloss: string,
  * STEP's reason for listing the form: `named`, `in Greek` and so on. Empty for the word
  * itself.
  */
-reason: string, };
+reason: string, 
+/**
+ * How many verses of the chosen Bible have this form, where its index can say.
+ */
+verses?: number, };
