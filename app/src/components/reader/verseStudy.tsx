@@ -3,7 +3,14 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { toaster } from "@/components/ds/Toaster";
 import { NoteDialog } from "@/components/reader/NoteDialog";
 import { VerseMenu, type VerseMenuItem } from "@/components/reader/VerseMenu";
-import { type ChapterRef, chapterKey, MARKS_KEY, useMarks } from "@/components/reader/verses";
+import {
+  type ChapterRef,
+  chapterKey,
+  ITEM_KEY,
+  ITEMS_KEY,
+  MARKS_KEY,
+  useMarks,
+} from "@/components/reader/verses";
 import type { PickedWord, VerseRef } from "@/components/reader/words";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
@@ -35,7 +42,7 @@ const newItem = (at: VerseRef, kind: ItemKind): Item => ({
 });
 
 /** Save and delete the user's marks: the marks are read again, and a delete can be undone. */
-function useMarkChanges() {
+export function useMarkChanges() {
   const api = useApi();
   const client = useQueryClient();
   /** Change something, then read the marks again. A failure is said, not thrown. */
@@ -47,7 +54,9 @@ function useMarkChanges() {
       toaster.create({ type: "error", title: toIpcError(error).message });
       return false;
     } finally {
-      await client.invalidateQueries({ queryKey: MARKS_KEY });
+      await Promise.all(
+        [MARKS_KEY, ITEMS_KEY, ITEM_KEY].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
     }
   };
   const remove = (id: string) =>

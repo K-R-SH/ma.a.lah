@@ -175,6 +175,22 @@ fn saving_again_changes_the_text_and_undo_restores_a_deleted_item() {
 }
 
 #[test]
+fn a_reference_without_a_numbering_takes_the_items_own() {
+    let env = env();
+    let mut n = note("John", 3, 3, "x");
+    let mut saved = env.save(n.clone());
+    saved.refs = vec![ItemRef {
+        v11n: String::new(),
+        osis: "John.3.16".into(),
+    }];
+    let edited = env.save(saved.clone());
+    assert_eq!(edited.refs[0].v11n, edited.v11n);
+    n.refs = saved.refs;
+    let new = env.save(n);
+    assert_eq!(new.refs[0].v11n, new.v11n);
+}
+
+#[test]
 fn a_verse_that_does_not_exist_is_refused() {
     let e = env();
     for bad in [
