@@ -30,6 +30,8 @@ export interface PickedWord {
   /** Where that verse is, in its version's numbering, when the page says. */
   book?: string;
   chapter?: number;
+  /** Set for a word chosen from a list of a verse, not in the text: what opened the list. */
+  listedFrom?: HTMLElement;
 }
 
 /** A verse as its version numbers it. */
@@ -185,7 +187,13 @@ export function useWordKeys({
   onVerse,
 }: {
   /** A verse number was pressed: open its menu. */
-  onVerse?: ((verse: VerseRef, number: HTMLElement) => void) | undefined;
+  onVerse?:
+    | ((
+        verse: VerseRef,
+        number: HTMLElement,
+        pick?: (word: PickedWord, byKeyboard: boolean) => void,
+      ) => void)
+    | undefined;
   /** The versions whose words the element holds; each has one tab stop. */
   groups: readonly string[];
   selected: string | null;
@@ -209,6 +217,7 @@ export function useWordKeys({
             verse: Number(number.getAttribute("data-verse")),
           },
           number,
+          onPick,
         );
         return;
       }

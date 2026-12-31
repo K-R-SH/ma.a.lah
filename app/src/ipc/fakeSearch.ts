@@ -15,6 +15,7 @@ import type {
   SkippedBible,
   StrongsMatch,
   SubjectResults,
+  VerseWords,
 } from "./types";
 
 interface FakeWord {
@@ -411,6 +412,28 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
       const young = found.some((v) => !OT.includes(v.place.book));
       const scope = old === young ? ("both" as const) : old ? ("ot" as const) : ("nt" as const);
       return { state: "ready" as const, count: found.length, scope };
+    },
+    async getVerseWords(module: string, place: Place): Promise<VerseWords> {
+      known(module);
+      const at = (v: FakeVerse) => v.place.book === place.book;
+      const verse = FAKE_VERSES.find(
+        (v) => at(v) && v.place.chapter === place.chapter && v.place.verse === place.verse,
+      );
+      const numbers = hasStrongs(module)
+        ? [...new Set(verse?.words.flatMap((w) => (w.strongs ? [w.strongs] : [])))]
+        : [];
+      const ready = !unindexed.has(module);
+      const verses = (sought: string, within: (v: FakeVerse) => boolean) =>
+        FAKE_VERSES.filter((v) => within(v) && v.words.some((w) => w.strongs === sought)).length;
+      return {
+        state: ready || numbers.length === 0 ? "ready" : "building",
+        words: numbers.map((n) => ({
+          number: n,
+          morph: [],
+          ...HEADWORDS[n],
+          ...(ready ? { inBook: verses(n, at), inBible: verses(n, () => true) } : {}),
+        })),
+      };
     },
     async onIndexEvent(listener: (e: IndexEvent) => void) {
       listeners.add(listener);

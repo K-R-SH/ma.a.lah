@@ -808,7 +808,9 @@ const place = (word: PickedWord, title: string) =>
   word.verse > 0 ? `${title}:${word.verse}` : title;
 
 const tapped = (word: PickedWord, title: string) =>
-  `Tapped in ${place(word, title)}: “${word.text}”`;
+  word.listedFrom
+    ? `A word of ${place(word, title)}`
+    : `Tapped in ${place(word, title)}: “${word.text}”`;
 
 /**
  * The word study: what the lexicon and the morphology tables say of the word the person chose.
@@ -858,7 +860,7 @@ export function WordPanel({
       >
         {stacked ? (
           <p className="muted min-w-0 flex-1" style={{ fontSize: 13 }}>
-            {`“${word.text}” in ${place(word, title)}`}
+            {word.listedFrom ? tapped(word, title) : `“${word.text}” in ${place(word, title)}`}
           </p>
         ) : (
           <span className="label flex-1">Word study</span>

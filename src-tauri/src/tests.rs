@@ -681,6 +681,17 @@ fn a_search_crosses_the_boundary_and_tells_how_the_index_goes() {
         (&json!("ready"), &json!("nt"))
     );
     assert!(count["count"].as_u64().unwrap() > 0);
+    let words = invoke(
+        &h,
+        "get_verse_words",
+        json!({"module": "ASV", "place": {"book": "John", "chapter": 3, "verse": 16}}),
+    )
+    .unwrap();
+    assert!(words["words"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["number"] == "G25" && w["inBook"].as_u64().is_some_and(|n| n > 0)));
 }
 
 #[test]
