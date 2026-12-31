@@ -1,4 +1,4 @@
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { keys } from "@/hooks/queries";
 import { useApi } from "@/ipc/context";
@@ -24,6 +24,38 @@ export function useSearch(query: SearchQuery | null, page: number) {
     // Not after a failed build, which stays failed until the person asks to try again.
     refetchInterval: (q) =>
       !q.state.error && q.state.data && q.state.data.building.length > 0 ? BUILDING_MS : false,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** How many verses the word panel adds at a time. */
+export const VERSES_PAGE = 20;
+
+/**
+ * The verses of a Bible that have a Strong's number, in Bible order, a page more each time it is
+ * asked. Like `useSearch`, it waits for the index.
+ */
+export function useNumberVerses(module: string, number: string) {
+  const api = useApi();
+  const query: SearchQuery = {
+    modules: [module],
+    mode: "strongs",
+    text: number,
+    scope: { kind: "all" },
+    sort: "bible",
+    forms: false,
+  };
+  return useInfiniteQuery({
+    queryKey: [...keys.results(query), "verses"],
+    queryFn: ({ pageParam }) => api.search(query, pageParam, VERSES_PAGE),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const next = pages.length * VERSES_PAGE;
+      return next < last.total ? next : undefined;
+    },
+    refetchInterval: (q) =>
+      !q.state.error && q.state.data?.pages[0]?.building.length ? BUILDING_MS : false,
     staleTime: 60_000,
     retry: false,
   });
