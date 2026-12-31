@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { type Highlight, isCommon, litNumbers } from "@/components/reader/highlight";
-import { WordPanel } from "@/components/reader/WordPanel";
+import { type PanelTab, WordPanel } from "@/components/reader/WordPanel";
 import { findWord, type PickedWord } from "@/components/reader/words";
 import { useMediaQuery } from "@/hooks/media";
 import { useRelatedNumbers } from "@/hooks/queries";
-import { IpcError } from "@/ipc/api";
+import { IpcError, toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
+import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { Place } from "@/ipc/types";
 
 /** Under this width the word study is one column, as on a phone; from it, two. */
@@ -19,6 +20,10 @@ interface Picked {
   viewing: string | null;
   /** The passage the word was tapped in, once the text has moved on from it. */
   from?: string;
+  /** The tab the panel opens on, when a verse of its list moved the text. */
+  tab?: PanelTab;
+  /** How far that list was scrolled. */
+  scroll?: number;
 }
 
 /** What a move to another passage carries along, so that the panel stays open there. */
@@ -49,6 +54,9 @@ export function useWordStudy(studyMarks: boolean) {
   const onView = useCallback((viewing: string) => {
     setPicked((p) => p && { ...p, viewing });
   }, []);
+  const onScrolled = useCallback(() => {
+    setPicked((p) => p && { ...p, scroll: 0 });
+  }, []);
   const highlight = useHighlight(current?.word.strongs, current?.viewing ?? null);
   const key = current?.word.key;
   const onClose = useCallback(() => {
@@ -61,11 +69,15 @@ export function useWordStudy(studyMarks: boolean) {
     byKeyboard: current?.byKeyboard ?? false,
     from: current?.from,
     /** The panel as it is now, to take to the passage `title` is leaving. */
-    carry: (title: string): Carried | undefined =>
+    tab: current?.tab ?? "lexicon",
+    scroll: current?.scroll ?? 0,
+    carry: (title: string, tab?: PanelTab, scroll?: number): Carried | undefined =>
       current
         ? {
             study: {
               ...current,
+              tab: tab ?? "lexicon",
+              scroll: scroll ?? 0,
               // The link that was pressed goes with this screen: the focus goes to the panel.
               byKeyboard: true,
               from: current.from ?? title,
@@ -76,6 +88,7 @@ export function useWordStudy(studyMarks: boolean) {
         : undefined,
     viewing: current?.viewing ?? null,
     onView,
+    onScrolled,
     /** Study marks are on. */
     marks: studyMarks,
     /** What the text needs to draw the chosen word and to hear the person. */
@@ -153,7 +166,30 @@ export function WordStudyPanel({
         return;
       }
     }
-    onVerse(place, study.carry(title));
+    show(place);
+  };
+  // The list of the Verses tab is numbered as the Bible the word was tapped in, which in Parallel
+  // need not be the version the screen's places are numbered by.
+  const openListed = async (listed: Place, scroll: number) => {
+    setMissing(null);
+    let place = listed;
+    if (word.group !== module) {
+      try {
+        place = await api.convertPlace(word.group, module, listed);
+      } catch (error) {
+        const name = BOOK_NAMES[listed.book] ?? listed.book;
+        const text =
+          error instanceof IpcError && error.code === "invalid_reference"
+            ? `${name} ${listed.chapter}:${listed.verse} was not found in the ${module}.`
+            : toIpcError(error).message;
+        setMissing({ word, number: viewing, text });
+        return;
+      }
+    }
+    show(place, "verses", scroll);
+  };
+  const show = (place: Place, tab?: PanelTab, scroll?: number) => {
+    onVerse(place, study.carry(title, tab, scroll));
     // Asked for again, the verse on show is already where the screen was taken to.
     requestAnimationFrame(() =>
       document.getElementById(`v${place.verse}`)?.scrollIntoView?.({ block: "center" }),
@@ -168,6 +204,10 @@ export function WordStudyPanel({
       stacked={stacked}
       byKeyboard={study.byKeyboard}
       onVerse={open}
+      onPlace={openListed}
+      initialTab={study.tab}
+      initialScroll={study.scroll}
+      onScrolled={study.onScrolled}
       notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
       onAddNote={onAddNote}

@@ -46,11 +46,13 @@ test("the arrow keys move between the tabs", async ({ page }) => {
   await page.getByRole("button", { name: "again" }).click();
   const lexicon = panel(page).getByRole("tab", { name: "Lexicon" });
   const morphology = panel(page).getByRole("tab", { name: "Morphology" });
+  const verses = panel(page).getByRole("tab", { name: "Verses" });
   await lexicon.focus();
   for (const [key, tab] of [
     ["ArrowRight", morphology],
+    ["ArrowRight", verses],
     ["ArrowRight", lexicon],
-    ["ArrowLeft", morphology],
+    ["ArrowLeft", verses],
   ] as const) {
     await page.keyboard.press(key);
     await expect(tab).toBeFocused();
