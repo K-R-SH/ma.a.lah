@@ -1,6 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
-import { samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
+import { keys, samePlace, useReadingState, useRememberReading } from "@/hooks/queries";
+import { useApi } from "@/ipc/context";
 import type { Place } from "@/ipc/types";
 import type { Look } from "@/lib/place";
 
@@ -11,6 +13,27 @@ export const MARK_MS = 2500;
 
 export const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** How long a chapter must stay open to count as a place visited. */
+const VISIT_MS = 2000;
+
+/** Keep the chapter among the recent places, once the person has stayed on it. */
+function useRecordPlace(module: string, { book, chapter }: Place, opened: boolean) {
+  const api = useApi();
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!opened) return;
+    const timer = setTimeout(async () => {
+      try {
+        await api.recordPlace(module, { book, chapter });
+        await client.invalidateQueries({ queryKey: keys.recent });
+      } catch {
+        // A list of recent places is not worth a message over the text being read.
+      }
+    }, VISIT_MS);
+    return () => clearTimeout(timer);
+  }, [api, client, module, book, chapter, opened]);
+}
 
 /** Remember where the person is, once the chapter has opened. */
 export function useRememberPlace(
@@ -25,6 +48,7 @@ export function useRememberPlace(
 ) {
   const reading = useReadingState().data;
   const remember = useRememberReading();
+  useRecordPlace(module, place, opened);
   useEffect(() => {
     if (!opened || !reading) return;
     // The versions side by side are the ones in the address; with none, the choice is kept for

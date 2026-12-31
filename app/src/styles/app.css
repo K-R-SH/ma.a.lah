@@ -520,3 +520,56 @@ button.ml-group-number[aria-expanded="true"] {
   background: var(--brand);
   color: var(--on-brand);
 }
+
+/* The Notes screen: the list, and the item that is open beside it. */
+.notes {
+  display: flex;
+  min-height: 100%;
+}
+.notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 380px;
+  flex: none;
+  padding: 24px 20px;
+  border-right: 1px solid var(--hairline);
+}
+.notes__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+  min-width: 0;
+  max-width: 760px;
+  padding: 24px 36px 48px;
+}
+.notes__snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.ml-chip--action {
+  cursor: pointer;
+  --chip: var(--control-border);
+}
+.ml-chip--action[data-state="on"] {
+  --chip: var(--brand);
+  background: var(--brand-tint);
+}
+@media (max-width: 639px) {
+  .notes {
+    flex-direction: column;
+  }
+  .notes__list {
+    width: auto;
+    flex: 1;
+    padding: 12px 16px;
+    border-right: 0;
+  }
+  .notes__detail {
+    gap: 12px;
+    padding: 8px 16px 32px;
+  }
+}

@@ -437,6 +437,13 @@ impl UserData {
                     ..stored
                 };
             }
+            // A reference added on the screen is in the item's own numbering, which only the
+            // core knows.
+            for r in &mut next.refs {
+                if r.v11n.is_empty() {
+                    r.v11n.clone_from(&next.v11n);
+                }
+            }
             write(db, &next)?;
             Ok(next)
         })
