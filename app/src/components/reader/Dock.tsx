@@ -67,6 +67,27 @@ function reveal(key: string, dock: HTMLElement) {
   else if (rect.top < bar) page.scrollTop += rect.top - bar;
 }
 
+/** The panel now in the dock, by what closes it. */
+let docked: { close: (replaced: boolean) => void } | null = null;
+
+/** The dock holds one panel: opening one closes the other. */
+function useDockAlone(onClose: (replaced?: boolean) => void, shows: string) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  const [me] = useState(() => ({ close: (replaced: boolean) => close.current(replaced) }));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again when it shows something else
+  useEffect(() => {
+    if (docked && docked !== me) docked.close(true);
+    docked = me;
+  }, [me, shows]);
+  useEffect(
+    () => () => {
+      if (docked === me) docked = null;
+    },
+    [me],
+  );
+}
+
 /**
  * A panel docked to the bottom of the text, as a split: the text stays readable above it and
  * scrolls on its own, and a drag on the grip makes the dock taller or shorter. It holds nothing
@@ -77,23 +98,29 @@ export function Dock({
   focusKey,
   focus,
   onClose,
+  resizeLabel = "Resize word study",
   children,
 }: {
   label: string;
+  resizeLabel?: string;
   /** The word on show: the text is moved so that it is not hidden by the dock. */
   focusKey: string;
   /** Move the focus into the dock when it opens (it was opened with the keyboard). */
   focus: boolean;
-  onClose: () => void;
+  /** `replaced`: another panel is taking the dock, so the focus is its to set. */
+  onClose: (replaced?: boolean) => void;
   children: ReactNode;
 }) {
   const el = useRef<HTMLElement>(null);
   const { height, set, done, settled, clamp } = useDockHeight();
   const drag = useRef<{ y: number; from: number } | null>(null);
 
+  useDockAlone(onClose, focusKey);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again when it shows something else
   useEffect(() => {
-    if (focus) el.current?.focus();
-  }, [focus]);
+    // After whatever the panel it replaces does with the focus.
+    if (focus) setTimeout(() => el.current?.focus(), 0);
+  }, [focus, focusKey]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for a new word and when a resize is done
   useEffect(() => {
     if (el.current) reveal(focusKey, el.current);
@@ -152,7 +179,7 @@ export function Dock({
       <div
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize word study"
+        aria-label={resizeLabel}
         aria-valuemin={MIN}
         aria-valuemax={most()}
         aria-valuenow={height}

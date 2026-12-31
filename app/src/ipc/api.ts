@@ -4,6 +4,7 @@ import type {
   BookInfo,
   Catalog,
   Chapter,
+  CrossReferences,
   DownloadProgress,
   ErrorCode,
   ImportCounts,
@@ -21,6 +22,7 @@ import type {
   ModuleSummary,
   Morphology,
   ParallelChapter,
+  PassageText,
   Place,
   ReadingState,
   Repository,
@@ -129,6 +131,15 @@ export interface Api {
   appInfo(): Promise<AppInfo>;
   /** The notes, bookmarks and highlights on the verses of a chapter. */
   chapterMarks(module: string, book: string, chapter: number): Promise<VerseMarks[]>;
+  /** The passage tables' rows and TSK's entry for a verse. */
+  crossReferences(
+    module: string,
+    book: string,
+    chapter: number,
+    verse: number,
+  ): Promise<CrossReferences>;
+  /** The words of a referenced passage, at most ten verses of it. */
+  passageText(module: string, target: string): Promise<PassageText>;
   /** The user's items, the newest change first. */
   listItems(filter: ItemFilter): Promise<Item[]>;
   getItem(id: string): Promise<Item>;
