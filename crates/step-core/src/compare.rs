@@ -31,6 +31,12 @@ const FILLERS: [(char, u32); 2] = [('G', 3588), ('H', 853)];
 /// module has a verse near it; a longer one is left unmarked.
 const MAX_CELLS: usize = 16_000_000;
 
+/// Words too common to hold two differences apart: one kept alone between them is marked with
+/// them, so that a reworded phrase reads as one.
+const SMALL_WORDS: [&str; 14] = [
+    "the", "of", "and", "a", "to", "in", "that", "for", "is", "he", "his", "him", "it", "unto",
+];
+
 /// A word of a text being compared.
 #[derive(Debug, Clone)]
 struct Word {
@@ -58,12 +64,12 @@ pub(crate) fn read<'a>(blocks: impl IntoIterator<Item = &'a Block>) -> Text {
             } => {}
             Block::Heading { children, .. } | Block::Paragraph { children } => {
                 collect(children, &mut text, &mut tagged);
-                text.push(' ');
+                text.push('\n');
             }
             Block::Lines { lines } => {
                 for line in lines {
                     collect(&line.children, &mut text, &mut tagged);
-                    text.push(' ');
+                    text.push('\n');
                 }
             }
         }
@@ -93,7 +99,7 @@ fn collect(
     for inline in inlines {
         match inline {
             Inline::Text { text: t, .. } => text.push_str(t),
-            Inline::Break => text.push(' '),
+            Inline::Break => text.push('\n'),
             Inline::Word {
                 strongs, children, ..
             } => {
@@ -159,6 +165,119 @@ fn pair(first: &[Word], other: &[Word]) -> Vec<(Option<usize>, Option<usize>)> {
     out
 }
 
+/// One side of a pair: the word of the first version, or of the other.
+type Side = fn(&(Option<usize>, Option<usize>)) -> Option<usize>;
+
+/// Whether a sentence, a phrase set off by `;` or `:`, a line or a paragraph ends inside the
+/// words `from..=to`.
+fn ends_between(text: &Text, from: usize, to: usize) -> bool {
+    let start = text.words.get(from).map_or(0, |w| w.range.end);
+    let end = text.words.get(to).map_or(0, |w| w.range.start);
+    text.text
+        .get(start..end)
+        .is_some_and(|t| t.contains(['.', ';', ':', '!', '?', '\n']))
+}
+
+/// Unpair a small word that is the only one kept between two differences, so that they read as
+/// one, with what is missing before what is added. Not where a sentence or a line ends among
+/// them: the struck words of the second would be drawn back in the first.
+fn absorb_small_words(
+    pairs: &[(Option<usize>, Option<usize>)],
+    first: &Text,
+    other: &Text,
+) -> Vec<(Option<usize>, Option<usize>)> {
+    let differs = |k: usize| matches!(pairs.get(k), Some((None, _) | (_, None)));
+    // Whether the words of one side, over the pairs `before..=after`, stay in one phrase.
+    let whole = |before: usize, after: usize, text: &Text, side: Side| {
+        let mut words = pairs
+            .get(before..=after.min(pairs.len().saturating_sub(1)))
+            .into_iter()
+            .flatten()
+            .filter_map(side);
+        match words.next() {
+            Some(from) => !ends_between(text, from, words.next_back().unwrap_or(from)),
+            None => true,
+        }
+    };
+    // A struck word is drawn before the other version's next word, so a run that ends in one
+    // reaches to the kept word after it: moved to the start of the run, it must not pass a stop.
+    let drawn_before = |after: usize| match pairs.get(after) {
+        Some((_, None)) => after + 1,
+        _ => after,
+    };
+    let mut alone = vec![false; pairs.len()];
+    // Where the run of differences and taken up words that reaches the pair `k` starts.
+    let mut before = 0;
+    for (k, pair) in pairs.iter().enumerate() {
+        if differs(k) {
+            continue;
+        }
+        let small = pair
+            .0
+            .and_then(|i| first.words.get(i))
+            .is_some_and(|w| SMALL_WORDS.contains(&w.folded.as_str()));
+        let after = (k + 1..pairs.len())
+            .take_while(|&i| differs(i))
+            .last()
+            .unwrap_or(k);
+        let take = small
+            && pair.1.is_some()
+            && k > 0
+            && differs(k - 1)
+            && differs(k + 1)
+            && whole(before, after, first, |p| p.0)
+            && whole(before, drawn_before(after), other, |p| p.1);
+        match alone.get_mut(k) {
+            Some(slot) if take => *slot = true,
+            _ => before = k + 1,
+        }
+    }
+    let mut out = Vec::with_capacity(pairs.len());
+    // The run of differences being gathered, and whether a small word was taken into it.
+    let (mut missing, mut added, mut taken) = (Vec::new(), Vec::new(), false);
+    let mut run = Vec::new();
+    for (k, (&(i, j), alone)) in pairs.iter().zip(alone).enumerate() {
+        if alone {
+            missing.push((i, None));
+            added.push((None, j));
+            run.extend([(i, None), (None, j)]);
+            taken = true;
+        } else if differs(k) {
+            if j.is_none() {
+                missing.push((i, j));
+            } else {
+                added.push((i, j));
+            }
+            run.push((i, j));
+        } else {
+            flush_run(&mut out, &mut run, &mut missing, &mut added, &mut taken);
+            out.push((i, j));
+        }
+    }
+    flush_run(&mut out, &mut run, &mut missing, &mut added, &mut taken);
+    out
+}
+
+/// Add a run of differences: as it was, or sorted when a small word was taken into it.
+fn flush_run<T>(
+    out: &mut Vec<T>,
+    run: &mut Vec<T>,
+    missing: &mut Vec<T>,
+    added: &mut Vec<T>,
+    taken: &mut bool,
+) {
+    if *taken {
+        out.append(missing);
+        out.append(added);
+        run.clear();
+    } else {
+        out.append(run);
+        missing.clear();
+        added.clear();
+    }
+    *taken = false;
+}
+
 fn share_a_number(a: &[StrongsNumber], b: &HashSet<(char, u32)>) -> bool {
     a.iter().any(|n| b.contains(&key(n)))
 }
@@ -203,7 +322,10 @@ struct Missing {
 pub(crate) struct Difference {
     first: Text,
     other: Text,
+    /// The words as they pair up.
     pairs: Vec<(Option<usize>, Option<usize>)>,
+    /// The pairs that are marked: in English, with lone small words taken into the differences.
+    marked: Vec<(Option<usize>, Option<usize>)>,
 }
 
 impl Text {
@@ -213,12 +335,18 @@ impl Text {
 }
 
 impl Difference {
-    pub(crate) fn new(first: Text, other: Text) -> Difference {
+    pub(crate) fn new(first: Text, other: Text, english: bool) -> Difference {
         let pairs = pair(&first.words, &other.words);
+        let marked = if english {
+            absorb_small_words(&pairs, &first, &other)
+        } else {
+            pairs.clone()
+        };
         Difference {
             first,
             other,
             pairs,
+            marked,
         }
     }
 
@@ -245,7 +373,7 @@ impl Difference {
     /// with its number.
     fn grade(&self, use_numbers: bool) -> (Vec<Option<Mark>>, HashSet<usize>) {
         let missing: Vec<Missing> = self
-            .pairs
+            .marked
             .iter()
             .enumerate()
             .filter_map(|(at, p)| match *p {
@@ -259,7 +387,7 @@ impl Difference {
             .collect();
         let mut marks: Vec<Option<Mark>> = vec![None; self.other.words.len()];
         let mut said = HashSet::new();
-        for (at, p) in self.pairs.iter().enumerate() {
+        for (at, p) in self.marked.iter().enumerate() {
             let (None, Some(j)) = *p else { continue };
             let (Some(word), Some(mark)) = (self.other.words.get(j), marks.get_mut(j)) else {
                 continue;
@@ -291,7 +419,7 @@ impl Difference {
         // Missing words, by the word of the other version they stand before.
         let mut removed: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
         let mut at = 0;
-        for &(i, j) in &self.pairs {
+        for &(i, j) in &self.marked {
             if let Some(j) = j {
                 at = j + 1;
             } else if let Some((i, word)) = i.and_then(|i| Some((i, first.get(i)?))) {
@@ -484,9 +612,13 @@ mod tests {
     }
 
     fn compare(first: &str, other: &str) -> String {
+        compare_in(first, other, true)
+    }
+
+    fn compare_in(first: &str, other: &str, english: bool) -> String {
         let first = blocks(first);
         let mut other = blocks(other);
-        let difference = Difference::new(read(&first), read(&other));
+        let difference = Difference::new(read(&first), read(&other), english);
         let mut agreement = Agreement::default();
         difference.count(&mut agreement);
         difference.mark(&mut other, agreement.trusted());
@@ -515,6 +647,23 @@ mod tests {
         assert_eq!(compare("one two.", "one."), "one {-two}.");
         assert_eq!(compare("Oh one two", "one two"), "{-Oh} one two");
         assert_eq!(compare("one and two", "one"), "one {-and two}");
+    }
+
+    #[test]
+    fn a_small_word_alone_between_differences_is_part_of_them() {
+        assert_eq!(
+            compare("upon the face of the deep", "over the surface of the deep"),
+            "{-upon the face} {+over} {+the} {+surface} of the deep"
+        );
+        // A longer word, or two small words, still hold the differences apart.
+        assert_eq!(
+            compare("upon earth below", "over earth beneath"),
+            "{-upon} {+over} earth {-below} {+beneath}"
+        );
+        assert_eq!(
+            compare("upon of the face", "over of the surface"),
+            "{-upon} {+over} of the {-face} {+surface}"
+        );
     }
 
     #[test]
@@ -643,5 +792,68 @@ mod tests {
         assert!(a(0, 0));
         assert!(a(20, 7));
         assert!(!a(20, 8));
+    }
+
+    /// PR 190: the words both versions have still say whether their numbers can be trusted.
+    #[test]
+    fn pr190_unpairing_a_small_word_does_not_make_bad_numbers_trusted() {
+        // Shared words: "the" (numbers clash) and "dog" (numbers agree): 50%, over the 35% limit.
+        let first = r#"<w lemma="strong:G10">old</w> <w lemma="strong:G1">the</w> <w lemma="strong:G11">big</w> <w lemma="strong:G5">dog</w> <w lemma="strong:G166">everlasting</w>"#;
+        let other = r#"<w lemma="strong:G20">young</w> <w lemma="strong:G2">the</w> <w lemma="strong:G21">small</w> <w lemma="strong:G5">dog</w> <w lemma="strong:G166">eternal</w>"#;
+        let out = compare(first, other);
+        assert!(out.contains("{+eternal}"), "numbers were trusted: {out}");
+    }
+
+    /// PR 190, from BSB beside KJV, Genesis 1:8: what is struck stays near where it stood.
+    #[test]
+    fn pr190_struck_words_are_not_drawn_inside_an_earlier_phrase() {
+        let out = compare(
+            r#"God called the <w lemma="strong:H7549">firmament</w> <w lemma="strong:H8064">Heaven</w>. And the evening"#,
+            r#"God called the <w lemma="strong:H7549">expanse</w> <w lemma="strong:H8064">sky</w>. And there was evening"#,
+        );
+        assert!(!out.contains("called the {-And the}"), "{out}");
+    }
+
+    /// PR 190, the same across a paragraph, with no numbers.
+    #[test]
+    fn pr190_struck_words_stay_in_their_paragraph() {
+        let out = compare(
+            "Sing now. The earth waits",
+            "<p>Sing today.</p><p>The world waits</p>",
+        );
+        let first_paragraph = out.split('¶').next().unwrap_or_default();
+        assert!(!first_paragraph.contains("earth"), "{out}");
+    }
+
+    /// PR 190 says other languages are unaffected. French "à" folds to "a".
+    /// Shape of Genesis 4:3, `FreJND` beside `FreCrampon`.
+    #[test]
+    fn pr190_french_a_is_not_taken_for_the_english_word() {
+        let out = compare_in("offrit à Yahweh", "apporta à l'Éternel", false);
+        assert!(!out.contains("{+à}"), "the unchanged word is marked: {out}");
+    }
+
+    /// From BSB beside KJV, Leviticus 8:7: two small words in a row are taken in, and the
+    /// sentence end between them is not seen.
+    #[test]
+    fn pr190_struck_words_stay_behind_a_sentence_end_between_two_small_words() {
+        let out = compare(
+            "put the ephod upon him, and he girded him",
+            "put the ephod on him. He tied it",
+        );
+        let first_sentence = out.split('.').next().unwrap_or_default();
+        assert!(!first_sentence.contains("girded"), "{out}");
+    }
+
+    /// BSB beside KJV, Leviticus 8:7, still: the "and" struck after the taken up word is
+    /// drawn before it, on the other side of the other version's full stop.
+    #[test]
+    fn pr190_struck_word_after_the_last_small_word_stays_behind_the_sentence_end() {
+        let out = compare(
+            "put the ephod upon him, and he went",
+            "put the ephod on him. He went",
+        );
+        let first_sentence = out.split('.').next().unwrap_or_default();
+        assert!(!first_sentence.contains("and"), "{out}");
     }
 }

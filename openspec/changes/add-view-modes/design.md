@@ -46,7 +46,7 @@ The app marks the text itself instead:
 
 Rules:
 
-- `step-core` compares by word, not by character, with the same folding as search (`search::tokens`), so case, accents, Hebrew points and punctuation do not count. The diff is a longest common subsequence over the two word lists; no new crate.
+- `step-core` compares by word, not by character, with the same folding as search (`search::tokens`), so case, accents, Hebrew points and punctuation do not count. The diff is a longest common subsequence over the two word lists; no new crate. In English, a small word (`the`, `of`, `and` and eleven more) that is the only one kept between two differences is marked with them, so a reworded phrase reads as one. That is not done where a sentence, line or paragraph ends among them, and Strong's numbers are judged before it. git's Myers, patience and histogram methods were tried and changed far less.
 - The unit is the cell: the verse, or the verses a merged cell covers, against the same verses of the first version. Headings, notes and verse numbers are not compared.
 - Only versions in the first version's language are compared. The others are shown unmarked and their header says "Not compared: other language". When none can be compared, the switch is dimmed and says so (STEP refuses the view).
 - Text of languages written without spaces is compared character by character.

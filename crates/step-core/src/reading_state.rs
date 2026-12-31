@@ -31,6 +31,8 @@ pub enum ReadingView {
     Normal,
     /// Each verse, then that verse in each version.
     Interleaved,
+    /// Word by word, with what stands behind each word under it.
+    Interlinear,
 }
 
 /// A view this version does not know (the file of a later one) reads as the normal view.
@@ -38,6 +40,7 @@ impl<'de> Deserialize<'de> for ReadingView {
     fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<ReadingView, D::Error> {
         Ok(match serde_json::Value::deserialize(d)?.as_str() {
             Some("interleaved") => ReadingView::Interleaved,
+            Some("interlinear") => ReadingView::Interlinear,
             _ => ReadingView::Normal,
         })
     }

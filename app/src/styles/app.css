@@ -607,6 +607,40 @@ button.ml-group-number[aria-expanded="true"] {
   padding-top: 6px;
 }
 
+/* One word of the interlinear view and what stands under it. */
+.ml-inter {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+.ml-inter__name {
+  color: var(--ink-muted);
+  font: 600 12px / 1 var(--font-sans);
+  white-space: nowrap;
+}
+.ml-inter__original {
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+.ml-inter__transliteration {
+  color: var(--ink-muted);
+  font-style: italic;
+  font-size: 0.75em;
+  line-height: 1.5;
+}
+.ml-inter__grammar {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.65em;
+  line-height: 1.6;
+}
+.ml-inter__under {
+  color: var(--brand);
+  font-family: var(--font-sans);
+  font-size: 0.75em;
+  line-height: 1.5;
+}
+
 /* The Notes screen: the list, and the item that is open beside it. */
 .notes {
   display: flex;

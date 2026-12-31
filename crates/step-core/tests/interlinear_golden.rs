@@ -16,7 +16,7 @@ use std::sync::Arc;
 use common::*;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use step_core::{Inline, InterlinearChapter, Library, SettingsStore};
+use step_core::{Inline, InterlinearChapter, Lexicons, Library, SettingsStore};
 
 fn sha256(s: &str) -> String {
     Sha256::digest(s.as_bytes())
@@ -72,7 +72,10 @@ fn words_are_matched_as_step_matches_them() {
         );
         let chapter = chapters
             .entry(format!("{modules:?} {book} {number}"))
-            .or_insert_with(|| lib.interlinear(&modules, &book, number).unwrap());
+            .or_insert_with(|| {
+                lib.interlinear(&modules, &book, number, &Lexicons::default())
+                    .unwrap()
+            });
         let verse = g["verse"].as_u64().unwrap();
         let (words, under) = under(chapter, verse);
         checked += 1;

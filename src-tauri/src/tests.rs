@@ -467,7 +467,10 @@ fn a_chapter_word_by_word_comes_as_columns() {
     let p = invoke(
         &h,
         "get_interlinear",
-        json!({"modules": ["OSHB", "ASV"], "book": "Ps", "chapter": 23}),
+        json!({
+            "modules": ["OSHB", "ASV"], "book": "Ps", "chapter": 23,
+            "lexicons": {"greek": "step", "hebrew": "step"},
+        }),
     )
     .unwrap();
     assert_eq!(p["panes"][1]["pane"]["module"], "ASV");
