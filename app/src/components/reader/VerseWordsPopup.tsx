@@ -137,7 +137,11 @@ function WordList({ verse, data, error, onWord }: Props) {
         </tbody>
       </table>
       <p className="muted" role="status" style={{ fontSize: 12.5, marginTop: 10 }}>
-        {building ? "The counts appear when the search index is built." : "Counts are verses."}
+        {data.failed
+          ? `No counts: the search index could not be built. ${data.failed}`
+          : building
+            ? "The counts appear when the search index is built."
+            : "Counts are verses."}
       </p>
     </>
   );

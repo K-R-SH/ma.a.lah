@@ -151,6 +151,34 @@ fn title_verses(
     kjv_verses(v11n, v11n.ordinal(book, chapter, 0))
 }
 
+/// What [`apply`] gives a word without a code of its own, for one number of one verse of the
+/// module. `in_title` is for a word of a psalm's title, which the module keeps with verse 1.
+pub(crate) fn of(
+    module: &str,
+    v11n: &'static Versification,
+    ordinal: u32,
+    number: StrongsNumber,
+    in_title: bool,
+) -> Option<Matched> {
+    if (module != BSB && module != KJV)
+        || (module == KJV && number.language == StrongsLanguage::Greek)
+    {
+        return None;
+    }
+    let ordinal = if in_title {
+        let (book, chapter, verse) = v11n.decode_ordinal(ordinal);
+        (verse == 1).then(|| v11n.ordinal(book, chapter, 0))?
+    } else {
+        ordinal
+    };
+    let (code, sense) = agreed(&kjv_verses(v11n, ordinal), number);
+    (code.is_some() || sense.is_some()).then(|| Matched {
+        strongs: number.to_string(),
+        code,
+        sense,
+    })
+}
+
 /// Give the words of a listed Bible the codes of the Hebrew or Greek text. `ordinal_of` says which
 /// verse of the module a verse number in the blocks is. A heading is left alone unless it is part
 /// of the text, as a psalm's title is: that has the codes of the title, not of the verse after it.
@@ -259,6 +287,17 @@ mod tests {
         let (code, sense) = one("Gen.1.1", "H430");
         assert_eq!(code.as_deref(), Some("oshm:HNcmpa"));
         assert_eq!(sense.as_deref(), Some("H430G"));
+    }
+
+    #[test]
+    fn a_listed_word_is_matched_as_in_the_chapter() {
+        let v11n = Versification::kjv();
+        let heb = v11n.ordinal("Heb", 4, 8);
+        let joshua = of(BSB, v11n, heb, number("G2424"), false).unwrap();
+        assert_eq!(joshua.strongs, "G2424");
+        assert_eq!(joshua.sense.as_deref(), Some("G2424I"));
+        assert_eq!(of(KJV, v11n, heb, number("G2424"), false), None);
+        assert_eq!(of("ASV", v11n, heb, number("G2424"), false), None);
     }
 
     #[test]

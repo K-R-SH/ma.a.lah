@@ -31,9 +31,6 @@ export interface Carried {
   study: Picked;
 }
 
-/** A listed word that went to another screen is still listed; its number is not there. */
-const MOVED = { listedFrom: document.createElement("span") };
-
 /** Which word the word study shows, and what opens and closes it. */
 export function useWordStudy(studyMarks: boolean) {
   // A new chapter is a new screen: it starts with nothing open, unless a verse link brought the
@@ -67,7 +64,7 @@ export function useWordStudy(studyMarks: boolean) {
   const onClose = useCallback(() => {
     setPicked(null);
     // The person is back in the text: on the word they were studying, or the verse number.
-    if (listedFrom) setTimeout(() => listedFrom.focus(), 0);
+    if (listedFrom instanceof HTMLElement) setTimeout(() => listedFrom.focus(), 0);
     else if (key) setTimeout(() => findWord(document, key)?.focus(), 0);
   }, [key, listedFrom]);
   return {
@@ -88,7 +85,13 @@ export function useWordStudy(studyMarks: boolean) {
               byKeyboard: true,
               from: current.from ?? title,
               // No word of the next passage is the tapped one.
-              word: { ...current.word, key: "", ...(current.word.listedFrom ? MOVED : {}) },
+              word: {
+                ...current.word,
+                key: "",
+                // A listed word is still listed, but its number stays behind: the history takes
+                // no page element.
+                ...(current.word.listedFrom ? { listedFrom: "moved" as const } : {}),
+              },
             },
           }
         : undefined,

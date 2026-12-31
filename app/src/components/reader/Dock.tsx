@@ -76,6 +76,7 @@ export function Dock({
   label,
   focusKey,
   focus,
+  chosen = null,
   onClose,
   children,
 }: {
@@ -84,6 +85,8 @@ export function Dock({
   focusKey: string;
   /** Move the focus into the dock when it opens (it was opened with the keyboard). */
   focus: boolean;
+  /** Changes when the focus should move in again, though the dock is open. */
+  chosen?: object | null;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -91,9 +94,10 @@ export function Dock({
   const { height, set, done, settled, clamp } = useDockHeight();
   const drag = useRef<{ y: number; from: number } | null>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again for each word chosen from a list
   useEffect(() => {
     if (focus) el.current?.focus();
-  }, [focus]);
+  }, [focus, chosen]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for a new word and when a resize is done
   useEffect(() => {
     if (el.current) reveal(focusKey, el.current);

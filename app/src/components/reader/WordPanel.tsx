@@ -865,7 +865,14 @@ export function WordPanel({
   onClose: () => void;
 }) {
   return (
-    <Dock label="Word study" focusKey={word.key} focus={byKeyboard} onClose={onClose}>
+    <Dock
+      label="Word study"
+      focusKey={word.key}
+      focus={byKeyboard}
+      // A list closes as its word is chosen, so the panel takes the focus for each one.
+      chosen={word.listedFrom ? word : null}
+      onClose={onClose}
+    >
       <div
         className={cn(
           "flex flex-none items-center gap-2 pt-3",
