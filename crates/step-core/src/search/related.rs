@@ -25,7 +25,7 @@ use crate::library::Library;
 use crate::reading::{read_err, Handle, Place};
 use crate::search::Search;
 use crate::study::step_lexicon;
-use crate::study::{matched, Matched, StrongsLanguage, StrongsNumber};
+use crate::study::{matched, Matched, StrongsNumber};
 
 /// A number found in this many verses or more says too little about a verse to compare by.
 const COMMON: usize = 200;
@@ -156,12 +156,6 @@ fn tagged(nodes: &[Node]) -> Tagged {
         numbers: out,
         variant,
     }
-}
-
-/// `STEPBible`'s own numbers for prefixes, endings and punctuation, which the lexicon has no words
-/// for. A row of one would say nothing.
-fn affix(number: StrongsNumber) -> bool {
-    number.language == StrongsLanguage::Hebrew && number.number >= 9000
 }
 
 /// The numbers of one verse in verse order, as [`tagged`] gives them.
@@ -370,9 +364,6 @@ impl Search {
                 .then(|| matched::of(h.id(), v11n, ordinal, number, in_title))
                 .flatten();
             let mut senses = step_lexicon::senses(number);
-            if senses.is_empty() && affix(number) {
-                continue;
-            }
             // The sense the text means, as Joshua for G2424 in Heb 4:8, or else the first.
             let meant = matched
                 .as_ref()
@@ -530,14 +521,6 @@ mod tests {
             .iter()
             .map(|n| n.number.to_string())
             .collect()
-    }
-
-    #[test]
-    fn numbers_from_9000_are_prefixes_and_endings() {
-        let parsed = |text| StrongsNumber::parse(text).unwrap();
-        assert!(affix(parsed("H9003")));
-        assert!(!affix(parsed("H7225")));
-        assert!(!affix(parsed("G9003")));
     }
 
     #[test]

@@ -124,9 +124,6 @@ def lexicon(path, letter, with_meaning, report):
             if not base or not NUMBER.match(extended):
                 continue
             n = int(base[2])
-            # H9000 and above are prefixes, suffixes and punctuation, which no text tags.
-            if letter == "H" and n >= 9000:
-                continue
             sense = {"n": extended, "g": row[6].strip(), "w": row[3].strip(),
                      "t": row[4].strip(), "p": row[5].strip()}
             if with_meaning:
