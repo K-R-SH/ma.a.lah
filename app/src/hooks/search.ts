@@ -46,6 +46,7 @@ export function useNumberVerses(module: string, number: string) {
     scope: { kind: "all" },
     sort: "bible",
     forms: false,
+    match: "all",
   };
   return useInfiniteQuery({
     queryKey: [...keys.results(query), "verses"],

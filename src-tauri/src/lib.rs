@@ -20,7 +20,7 @@ use step_core::{
     InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, Lexicons, ModuleSummary,
     Morphology, ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope,
     SearchQuery, SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults,
-    VerseMarks, VerseWords,
+    VerseMarks, VerseWords, WordLanguage, WordSuggestions,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -462,6 +462,20 @@ async fn count_strongs(
     core.search.count_strongs(&core.library, &module, &number)
 }
 
+/// The words the Word search offers for what has been typed.
+#[tauri::command]
+async fn suggest_words(
+    state: State<'_, AppState>,
+    text: String,
+    language: WordLanguage,
+    module: String,
+    limit: u32,
+) -> Result<WordSuggestions, Error> {
+    let core = &state.core;
+    core.search
+        .suggest_words(&core.library, &text, language, &module, limit)
+}
+
 #[tauri::command]
 async fn get_reading_state(state: State<'_, AppState>) -> Result<ReadingState, Error> {
     state.core.reading_state()
@@ -633,6 +647,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         index_status,
         ensure_index,
         count_strongs,
+        suggest_words,
         get_verse_words,
         get_related_verses,
         list_repositories,

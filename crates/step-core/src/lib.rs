@@ -45,14 +45,15 @@ pub use repository::{
 };
 pub use search::{
     BibleHeadings, BuildingBible, CountScope, Hit, HitText, IndexEvent, IndexState, IndexStatus,
-    Marked, Progress, Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState,
+    Marked, Match, Progress, Scope, Search, SearchMode, SearchQuery, SearchResults, SearchState,
     SkippedBible, SortOrder, StrongsCount, StrongsMatch, SubjectEntry, SubjectHeading,
     SubjectResults, SubjectTopic, VerseWord, VerseWords,
 };
 pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
     LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run,
-    Sense, StrongsLanguage, StrongsNumber, STEP_LEXICON,
+    Sense, StrongsLanguage, StrongsNumber, WordForm, WordGroup, WordGroupKind, WordLanguage,
+    WordRow, WordSuggestions, STEP_LEXICON,
 };
 pub use userdata::{
     HighlightColour, HighlightMark, ImportCounts, Item, ItemFilter, ItemKind, ItemRef, UserData,
@@ -172,6 +173,8 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     study::LexiconSource::export_all(&cfg)?;
     study::StrongsLanguage::export_all(&cfg)?;
     study::Morphology::export_all(&cfg)?;
+    study::WordLanguage::export_all(&cfg)?;
+    study::WordSuggestions::export_all(&cfg)?;
     search::SearchQuery::export_all(&cfg)?;
     search::SearchResults::export_all(&cfg)?;
     search::VerseWords::export_all(&cfg)?;

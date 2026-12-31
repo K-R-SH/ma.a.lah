@@ -25,8 +25,8 @@ use jsword_rs::storage::FsStorage;
 use jsword_rs::sword::Module;
 use step_core::search::{fold, verse_text, VerseText};
 use step_core::{
-    CountScope, Dirs, ErrorCode, IndexEvent, IndexState, Place, Scope, SearchMode, SearchQuery,
-    SearchResults, SearchState, SortOrder, StepCore, SubjectResults,
+    CountScope, Dirs, ErrorCode, IndexEvent, IndexState, Match, Place, Scope, SearchMode,
+    SearchQuery, SearchResults, SearchState, SortOrder, StepCore, SubjectResults,
 };
 
 const BIBLES: [&str; 3] = ["ASV", "OSHB", "Tisch"];
@@ -59,6 +59,7 @@ fn query(module: &str, mode: SearchMode, text: &str, scope: Scope) -> SearchQuer
         scope,
         sort: SortOrder::Bible,
         forms: false,
+        matching: Match::All,
     }
 }
 

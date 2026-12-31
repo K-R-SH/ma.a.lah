@@ -4,9 +4,9 @@ Read from `STEPBible/step` at `64fb815f`: `SuggestionServiceImpl`, `AncientLangu
 
 ## Data
 
-`tools/lexicon/words.py <STEPBible/step checkout> crates/step-core/data` writes `words.tsv.gz`: for each number its original word, transliteration, gloss, English words (`@Translations`), type (word, verb, man, woman, place and so on), forms (`@STEP_DetailLexicalTag`, with STEP's reason: "named", "meaning", "in Greek"), related numbers and frequency. No definitions are copied, so Mounce's text is not involved. TBESG and TBESH do not carry the forms or the English words, which is why this reads STEP's repository (BSD-3, as `related-strongs.json` already does).
+`tools/lexicon/words.py <STEPBible/step checkout> crates/step-core/data` writes `words.tsv.gz`: for each number its original word, transliteration, gloss, English words (`@Translations`), type (word, verb, man, woman, place and so on), forms (`@STEP_DetailLexicalTag`, with STEP's reason: "named", "meaning", "in Greek") and frequency. Related numbers stay in `related-strongs.json`. No definitions are copied, so Mounce's text is not involved. TBESG and TBESH do not carry the forms or the English words, which is why this reads STEP's repository (BSD-3, as `related-strongs.json` already does).
 
-Extended numbers (H2896A, H2896B) are folded into their base number, since that is what Bibles tag; their glosses are kept as senses.
+Extended numbers (H2896A, H2896B) are folded into their base number, since that is what Bibles tag; their glosses are kept as senses. Names that share a number but not a gloss stay separate rows, marked as sharing it.
 
 ## The screen
 
@@ -36,7 +36,7 @@ Only the Word tab suggests. When a Words search finds nothing and what was typed
 ## Commands and types
 
 ```
-suggest_words(text, language, module)  -> { groups: { kind, rows: { numbers, forms, original, transliteration, gloss, type, verses? }[] }[], more }
+suggest_words(text, language, module, limit) -> { groups: { kind, rows: { numbers, forms, original, transliteration, gloss, type, verses? }[] }[], more }
 SearchQuery                            += match: "all" | "any"
 ```
 

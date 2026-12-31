@@ -19,6 +19,8 @@
 
 - The list of very common Strong's numbers that do not light up every place they stand (`suppressHighlight` in `step.util.js`), and those that light nothing (`blacklistedStrongs` in `step.passage.js`), in `app/src/components/reader/highlight.ts`.
 - The related numbers and stop words of STEP's lexicon files, as `crates/step-core/data/related-strongs.json`. `tools/lexicon/related_words.py` keeps each number and its related numbers, without the stop words.
+- The words of STEP's lexicon files (originals, transliterations, glosses, English words, kinds, frequencies and forms, no definitions), as `crates/step-core/data/words.tsv.gz`. `tools/lexicon/words.py` makes it.
+- The loose transliteration of the Word search (`adaptTransliterationForQuerying` and the Hebrew and Greek spelling rules), in `crates/step-core/src/study/words/translit.rs`. Its test cases are what STEP's Java gives.
 - The tables of Old Testament passages used in the New Testament, Old Testament parallels and the Harmony of the Gospels (`ot_in_nt_refs.json`, `ot_parallel.json`, `gospel_harmony.json`), as `crates/step-core/data/passage-tables.json`. `tools/passages/build.py` rewrites the references in one form, leaves out the quotation column and corrects one reference.
 - The `getAnyKey` method of `StringConversionUtils` and the language tests of `JSwordUtils`, in the stand-ins under `tools/golden/step-stubs/` that the golden recorder compiles STEP's interlinear classes against.
 - STEP's bracketed words for common Hebrew words in the interlinear view (`MultiInterlinearProviderImpl`), in `crates/step-core/src/interlinear.rs`.

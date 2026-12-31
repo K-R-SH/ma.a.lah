@@ -18,7 +18,7 @@ use ts_rs::TS;
 
 use super::index::{self, failed};
 use super::query::{alone, hit, matching, ranked, Searched, Sought};
-use super::{BuildingBible, Progress, SearchResults, SearchState};
+use super::{BuildingBible, Match, Progress, SearchResults, SearchState};
 use crate::count::count;
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::Library;
@@ -354,7 +354,7 @@ impl Search {
             }
             let found = match &counted {
                 Some((index, fields)) => {
-                    let sought = Sought::Strongs(vec![number]);
+                    let sought = Sought::Strongs(vec![number], Match::All);
                     Some(matching(index, sought.queries(*fields)?.0.as_ref())?)
                 }
                 None => None,
@@ -463,7 +463,7 @@ impl Search {
         let mut any: Vec<(Occur, Box<dyn Query>)> = Vec::new();
         let mut matches: HashMap<u32, usize> = HashMap::new();
         for Tag { number, .. } in numbers {
-            let sought = Sought::Strongs(vec![number]);
+            let sought = Sought::Strongs(vec![number], Match::All);
             let query = sought.queries(fields)?.0;
             let found = matching(&index, query.as_ref())?;
             if found.len() < COMMON {
@@ -487,7 +487,7 @@ impl Search {
                 "No other verse shares enough of this verse's less common words.".to_owned(),
             ));
         }
-        let mut results = listed(module, h, &found, Some(Sought::Strongs(kept)))?;
+        let mut results = listed(module, h, &found, Some(Sought::Strongs(kept, Match::All)))?;
         results.has_strongs_data = true;
         Ok(results)
     }
