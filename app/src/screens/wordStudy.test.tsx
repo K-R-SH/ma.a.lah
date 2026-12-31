@@ -841,3 +841,90 @@ describe("Word study: verses", () => {
     );
   });
 });
+
+describe("Word study: verses, after the review", () => {
+  const openVerses = async () => {
+    await opened("John 3");
+    await userEvent.click(screen.getAllByRole("button", { name: "again" })[0] as HTMLElement);
+    await userEvent.click(within(card()).getByRole("tab", { name: "Verses" }));
+    return within(card()).findByRole("list", { name: "Verses with G509" });
+  };
+
+  it("shows a verse of another pane's list in the first version's numbering", async () => {
+    const api = createFakeApi(study);
+    const real = api.search.bind(api);
+    // Whatever the KJV pane's word is tagged with, its list has the verses with G509.
+    vi.spyOn(api, "search").mockImplementation((query, offset, limit) =>
+      real({ ...query, text: "G509" }, offset, limit),
+    );
+    const convert = vi
+      .spyOn(api, "convertPlace")
+      .mockResolvedValue({ book: "John", chapter: 1, verse: 13 });
+    renderApp(api, "/read/BSB/John/3?with=KJV");
+    await opened("John 3");
+    const word = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-group="KJV"] [data-word-key]');
+      if (!found) throw new Error("no word in the KJV pane");
+      return found;
+    });
+    await userEvent.click(word);
+    await userEvent.click(within(card()).getByRole("tab", { name: "Verses" }));
+    const list = await within(card()).findByRole("list", { name: /^Verses with/ });
+    await userEvent.click(within(list).getByRole("button", { name: "John 3:3" }));
+    expect(convert).toHaveBeenCalledWith("KJV", "BSB", { book: "John", chapter: 3, verse: 3 });
+    await opened("John 1");
+  });
+
+  it("keeps the list scrolled where it was when the text moves", async () => {
+    const tops = new WeakMap<Element, number>();
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+    Object.defineProperty(Element.prototype, "scrollTop", {
+      configurable: true,
+      get() {
+        return tops.get(this) ?? 0;
+      },
+      set(top: number) {
+        tops.set(this, top);
+      },
+    });
+    try {
+      const api = createFakeApi(study);
+      const real = api.search.bind(api);
+      // The verses with G1080, one of which is in another chapter.
+      vi.spyOn(api, "search").mockImplementation((query, offset, limit) =>
+        real({ ...query, text: "G1080" }, offset, limit),
+      );
+      renderApp(api, "/read/BSB/John/3");
+      const list = await openVerses();
+      const box = list.closest(".overflow-y-auto") as HTMLElement;
+      box.scrollTop = 120;
+      const before = list;
+      await userEvent.click(within(list).getByRole("button", { name: "John 1:13" }));
+      await opened("John 1");
+      const after = await within(card()).findByRole("list", { name: "Verses with G509" });
+      expect(after).not.toBe(before);
+      await waitFor(() => expect(after.closest(".overflow-y-auto")?.scrollTop).toBe(120));
+    } finally {
+      if (own) Object.defineProperty(Element.prototype, "scrollTop", own);
+    }
+  });
+
+  it("moves the focus to the added verses when the last Show more goes", async () => {
+    const api = createFakeApi(study);
+    const real = api.search.bind(api);
+    vi.spyOn(api, "search").mockImplementation(async (query, offset) => {
+      const all = await real(query, 0, 100);
+      // Two pages of one verse each.
+      return { ...all, total: 21, hits: all.hits.slice(offset ? 1 : 0, offset ? 2 : 1) };
+    });
+    renderApp(api, "/read/BSB/John/3");
+    const list = await openVerses();
+    within(card())
+      .getByRole("button", { name: /Show \d+ more/ })
+      .focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(within(list).getByRole("button", { name: "John 3:7" })).toHaveFocus(),
+    );
+  });
+});

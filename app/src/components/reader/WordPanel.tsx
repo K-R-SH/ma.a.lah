@@ -684,12 +684,14 @@ function Content({
   onVerse,
   onPlace,
   initialTab,
+  initialScroll,
 }: {
   onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
   /** Show a verse of the Verses tab, keeping that tab. */
-  onPlace: (place: Place) => void;
+  onPlace: (place: Place, scroll: number) => void;
   initialTab: PanelTab;
+  initialScroll: number;
   word: PickedWord;
   title: string;
   stacked: boolean;
@@ -787,7 +789,12 @@ function Content({
             </Tabs.Content>
             <Tabs.Content value="verses">
               {viewing ? (
-                <VersesTab module={word.group} number={viewing} onPlace={onPlace} />
+                <VersesTab
+                  module={word.group}
+                  number={viewing}
+                  onPlace={onPlace}
+                  scroll={initialScroll}
+                />
               ) : null}
             </Tabs.Content>
             <Sources
@@ -826,6 +833,7 @@ export function WordPanel({
   onVerse,
   onPlace,
   initialTab,
+  initialScroll,
   notice,
   onClose,
   onAddNote,
@@ -833,8 +841,9 @@ export function WordPanel({
   /** Write a note on the verse the word was tapped in. */
   onAddNote: (word: PickedWord) => void;
   onVerse: (target: string) => void;
-  onPlace: (place: Place) => void;
+  onPlace: (place: Place, scroll: number) => void;
   initialTab: PanelTab;
+  initialScroll: number;
   /** What to tell the person about the last thing they pressed. */
   notice: string | null;
   word: PickedWord;
@@ -887,6 +896,7 @@ export function WordPanel({
           onVerse={onVerse}
           onPlace={onPlace}
           initialTab={initialTab}
+          initialScroll={initialScroll}
         />
       </Numbers>
     </Dock>
