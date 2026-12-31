@@ -187,13 +187,8 @@ fn absorb_small_words(
     other: &Text,
 ) -> Vec<(Option<usize>, Option<usize>)> {
     let differs = |k: usize| matches!(pairs.get(k), Some((None, _) | (_, None)));
-    // Whether the words of one side, over the differences around `k`, stay in one phrase.
-    let whole = |k: usize, text: &Text, side: Side| {
-        let before = (0..k).rev().take_while(|&i| differs(i)).last().unwrap_or(k);
-        let after = (k + 1..pairs.len())
-            .take_while(|&i| differs(i))
-            .last()
-            .unwrap_or(k);
+    // Whether the words of one side, over the pairs `before..=after`, stay in one phrase.
+    let whole = |before: usize, after: usize, text: &Text, side: Side| {
         let mut words = pairs
             .get(before..=after)
             .into_iter()
@@ -204,23 +199,33 @@ fn absorb_small_words(
             None => true,
         }
     };
-    let alone: Vec<bool> = pairs
-        .iter()
-        .enumerate()
-        .map(|(k, pair)| {
-            let small = pair
-                .0
-                .and_then(|i| first.words.get(i))
-                .is_some_and(|w| SMALL_WORDS.contains(&w.folded.as_str()));
-            small
-                && pair.1.is_some()
-                && k > 0
-                && differs(k - 1)
-                && differs(k + 1)
-                && whole(k, first, |p| p.0)
-                && whole(k, other, |p| p.1)
-        })
-        .collect();
+    let mut alone = vec![false; pairs.len()];
+    // Where the run of differences and taken up words that reaches the pair `k` starts.
+    let mut before = 0;
+    for (k, pair) in pairs.iter().enumerate() {
+        if differs(k) {
+            continue;
+        }
+        let small = pair
+            .0
+            .and_then(|i| first.words.get(i))
+            .is_some_and(|w| SMALL_WORDS.contains(&w.folded.as_str()));
+        let after = (k + 1..pairs.len())
+            .take_while(|&i| differs(i))
+            .last()
+            .unwrap_or(k);
+        let take = small
+            && pair.1.is_some()
+            && k > 0
+            && differs(k - 1)
+            && differs(k + 1)
+            && whole(before, after, first, |p| p.0)
+            && whole(before, after, other, |p| p.1);
+        match alone.get_mut(k) {
+            Some(slot) if take => *slot = true,
+            _ => before = k + 1,
+        }
+    }
     let mut out = Vec::with_capacity(pairs.len());
     // The run of differences being gathered, and whether a small word was taken into it.
     let (mut missing, mut added, mut taken) = (Vec::new(), Vec::new(), false);
@@ -820,5 +825,17 @@ mod tests {
     fn pr190_french_a_is_not_taken_for_the_english_word() {
         let out = compare_in("offrit à Yahweh", "apporta à l'Éternel", false);
         assert!(!out.contains("{+à}"), "the unchanged word is marked: {out}");
+    }
+
+    /// From BSB beside KJV, Leviticus 8:7: two small words in a row are taken in, and the
+    /// sentence end between them is not seen.
+    #[test]
+    fn pr190_struck_words_stay_behind_a_sentence_end_between_two_small_words() {
+        let out = compare(
+            "put the ephod upon him, and he girded him",
+            "put the ephod on him. He tied it",
+        );
+        let first_sentence = out.split('.').next().unwrap_or_default();
+        assert!(!first_sentence.contains("girded"), "{out}");
     }
 }
