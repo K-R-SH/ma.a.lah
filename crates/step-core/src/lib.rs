@@ -14,6 +14,7 @@ mod compare;
 mod count;
 pub mod error;
 pub mod import;
+pub mod interlinear;
 pub mod library;
 pub mod parallel;
 pub mod reading;
@@ -29,6 +30,7 @@ pub mod view;
 
 pub use error::{Error, ErrorCode, Result};
 pub use import::{ImportProgress, ImportReport, ImportStage, Limits, SkipReason, Skipped};
+pub use interlinear::{InterlinearChapter, InterlinearColumn, InterlinearPane, InterlinearVerse};
 pub use library::{
     Change, InstallProgress, InstallStatus, Library, ModuleKind, ModuleSummary, RemoveBlock,
 };
@@ -45,7 +47,7 @@ pub use search::{
     SkippedBible, SortOrder, StrongsCount, StrongsMatch, SubjectEntry, SubjectHeading,
     SubjectResults, SubjectTopic,
 };
-pub use settings::{Settings, SettingsStore, Theme};
+pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
     LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run,
     Sense, StrongsLanguage, StrongsNumber, STEP_LEXICON,
@@ -162,6 +164,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     reading::BookInfo::export_all(&cfg)?;
     reading::Chapter::export_all(&cfg)?;
     parallel::ParallelChapter::export_all(&cfg)?;
+    interlinear::InterlinearChapter::export_all(&cfg)?;
     reading_state::ReadingState::export_all(&cfg)?;
     study::LexiconEntry::export_all(&cfg)?;
     study::LexiconSource::export_all(&cfg)?;

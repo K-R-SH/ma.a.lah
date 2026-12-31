@@ -17,9 +17,9 @@ use serde::Deserialize;
 use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Catalog, Chapter, Dirs, DownloadProgress, Error,
     ErrorCode, ImportCounts, ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus,
-    Item, ItemFilter, LexiconEntry, LexiconSource, ModuleSummary, Morphology, ParallelChapter,
-    Place, ReadingState, Repository, RepositoryList, Scope, SearchQuery, SearchResults, Settings,
-    StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks,
+    InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, ModuleSummary, Morphology,
+    ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope, SearchQuery,
+    SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -269,6 +269,17 @@ async fn get_parallel(
         .core
         .library
         .parallel(&modules, &book, chapter, differences.unwrap_or(false))
+}
+
+/// One chapter word by word: the first version in columns, the others under its words.
+#[tauri::command]
+async fn get_interlinear(
+    state: State<'_, AppState>,
+    modules: Vec<String>,
+    book: String,
+    chapter: u32,
+) -> Result<InterlinearChapter, Error> {
+    state.core.library.interlinear(&modules, &book, chapter)
 }
 
 /// Turn what the user typed (`Jn 3:16`) into a place of this version.
@@ -563,6 +574,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         list_books,
         get_chapter,
         get_parallel,
+        get_interlinear,
         resolve_reference,
         convert_place,
         place_from_kjv,

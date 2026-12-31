@@ -164,12 +164,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": []})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"]})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": []}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"]}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -182,7 +182,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": []}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"]}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");
@@ -459,6 +459,20 @@ fn versions_side_by_side_come_as_rows_of_cells() {
     )
     .unwrap_err();
     assert_eq!(err["code"], "no_such_book");
+}
+
+#[test]
+fn a_chapter_word_by_word_comes_as_columns() {
+    let h = harness(&["ASV", "OSHB"], None);
+    let p = invoke(
+        &h,
+        "get_interlinear",
+        json!({"modules": ["OSHB", "ASV"], "book": "Ps", "chapter": 23}),
+    )
+    .unwrap();
+    assert_eq!(p["panes"][1]["pane"]["module"], "ASV");
+    assert_eq!(p["panes"][1]["wordData"], true);
+    assert!(p["verses"][0]["columns"][0]["under"].is_array());
 }
 
 #[test]
