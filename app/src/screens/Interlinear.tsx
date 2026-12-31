@@ -16,6 +16,7 @@ import {
   useBooks,
   useInterlinear,
   useModules,
+  useReadingState,
   useSettings,
   useUpdateSettings,
 } from "@/hooks/queries";
@@ -66,8 +67,10 @@ export function Interlinear({
   const [search] = useSearchParams();
   const verseParam = search.get("v");
   const range = useMemo(() => parseVerseParam(verseParam), [verseParam]);
-  // Differences are not drawn here, but the choice is carried back to the other views.
-  const differences = parseLook(search).differences;
+  // Differences are not drawn here, but the choice is carried back to the other views. With one
+  // version the address does not hold it, so the remembered choice stands.
+  const kept = useReadingState().data?.differences ?? false;
+  const differences = also.length > 0 ? parseLook(search).differences : kept;
   const look = useMemo<Look>(() => ({ view: "interlinear", differences }), [differences]);
   const place = useMemo<Place>(
     () => ({

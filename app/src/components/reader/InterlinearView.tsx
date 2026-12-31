@@ -284,7 +284,7 @@ function Verse({
           ))}
           {panes.slice(1).map(({ pane, wordData }) =>
             wordData ? (
-              <div key={pane.module} className="ml-inter__under">
+              <div key={pane.module} className="ml-inter__under" lang={pane.language}>
                 <RowName name={pane.module} />
               </div>
             ) : null,

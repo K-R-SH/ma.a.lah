@@ -252,3 +252,17 @@ it("asks for the dictionary forms of the chosen lexicons", async () => {
   });
   expect(asked).toEqual(["step/BDBGlosses_Strongs"]);
 });
+
+it("keeps Show differences through Single and a version added again", async () => {
+  const user = userEvent.setup();
+  const { api } = await open("/read/KJV/John/3?with=ASV&view=interlinear&diff=1");
+  await waitFor(async () => expect((await api.getReadingState()).differences).toBe(true));
+  await user.click(screen.getByRole("button", { name: "Single" }));
+  await waitFor(() => expect(lineTexts("ASV")).toEqual([]));
+  await user.click(screen.getByRole("button", { name: "Parallel" }));
+  const dialog = await screen.findByRole("dialog");
+  await user.click(within(dialog).getByRole("button", { name: "Show Berean Standard Bible beside" }));
+  await waitFor(() => expect(lineTexts("BSB")).not.toEqual([]));
+  await waitFor(async () => expect((await api.getReadingState()).modules).toContain("BSB"));
+  expect((await api.getReadingState()).differences).toBe(true);
+});

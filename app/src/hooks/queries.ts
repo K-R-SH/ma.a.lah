@@ -271,11 +271,15 @@ export function useInterlinear(modules: readonly string[], book: string, chapter
   // The dictionary forms come from the lexicons chosen in the word panel.
   const greek = settings?.greekLexicon ?? "step";
   const hebrew = settings?.hebrewLexicon ?? "step";
+  const queryKey = ["interlinear", modules.join(), book, chapter, greek, hebrew] as const;
   return useQuery({
-    queryKey: ["interlinear", modules.join(), book, chapter, greek, hebrew] as const,
+    queryKey,
     queryFn: () => api.getInterlinear([...modules], book, chapter, { greek, hebrew }),
     enabled: !!settings,
     staleTime: 60_000,
+    // Choosing another lexicon keeps the text, and the place in it, until the new forms arrive.
+    placeholderData: (previous, query) =>
+      query?.queryKey.slice(0, 4).join() === queryKey.slice(0, 4).join() ? previous : undefined,
   });
 }
 
