@@ -17,10 +17,10 @@ use serde::Deserialize;
 use step_core::{
     library::InstallProgress, AppInfo, BookInfo, Catalog, Chapter, Dirs, DownloadProgress, Error,
     ErrorCode, ImportCounts, ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus,
-    InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, ModuleSummary, Morphology,
-    ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope, SearchQuery,
-    SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks,
-    VerseWords,
+    InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, Lexicons, ModuleSummary,
+    Morphology, ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope,
+    SearchQuery, SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults,
+    VerseMarks, VerseWords,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -279,8 +279,12 @@ async fn get_interlinear(
     modules: Vec<String>,
     book: String,
     chapter: u32,
+    lexicons: Lexicons,
 ) -> Result<InterlinearChapter, Error> {
-    state.core.library.interlinear(&modules, &book, chapter)
+    state
+        .core
+        .library
+        .interlinear(&modules, &book, chapter, &lexicons)
 }
 
 /// Turn what the user typed (`Jn 3:16`) into a place of this version.

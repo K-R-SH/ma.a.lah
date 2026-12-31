@@ -14,10 +14,12 @@ export function canCompare(panes: readonly { language: string }[]): boolean {
   return !!first && others.some((p) => sameLanguage(first.language, p.language));
 }
 
+const VIEWS: readonly ReadingView[] = ["normal", "interleaved", "interlinear"];
+
 /** The layout in `?view=` and `?diff=1`; anything else reads as the normal view without marks. */
 export function parseLook(search: URLSearchParams): Look {
   return {
-    view: search.get("view") === "interleaved" ? "interleaved" : "normal",
+    view: VIEWS.find((v) => v === search.get("view")) ?? "normal",
     differences: search.get("diff") === "1",
   };
 }
@@ -29,7 +31,8 @@ export function sameLanguage(a: string, b: string): boolean {
 
 /**
  * The address of a place: `/read/BSB/John/3?v=16` or `?v=16-18`. With `also`, the versions shown
- * beside the first: `?with=KJV,WEB`, and then their layout: `&view=interleaved&diff=1`.
+ * beside the first: `?with=KJV,WEB`, and then their layout: `&view=interleaved&diff=1`. The
+ * interlinear view also shows one version alone.
  */
 export function readPath(
   module: string,
@@ -41,9 +44,10 @@ export function readPath(
   const query: string[] = [];
   if (also.length > 0) {
     query.push(`with=${also.map(encodeURIComponent).join(",")}`);
-    if (look.view !== "normal") query.push(`view=${look.view}`);
-    if (look.differences) query.push("diff=1");
+    if (look.view === "interleaved") query.push("view=interleaved");
   }
+  if (look.view === "interlinear") query.push("view=interlinear");
+  if (also.length > 0 && look.differences) query.push("diff=1");
   if (place.verse) {
     query.push(
       `v=${

@@ -68,8 +68,8 @@ export const tauriApi: Api = {
   getChapter: (module, book, chapter) => call<Chapter>("get_chapter", { module, book, chapter }),
   getParallel: (modules, book, chapter, differences) =>
     call<ParallelChapter>("get_parallel", { modules, book, chapter, differences }),
-  getInterlinear: (modules, book, chapter) =>
-    call<InterlinearChapter>("get_interlinear", { modules, book, chapter }),
+  getInterlinear: (modules, book, chapter, lexicons) =>
+    call<InterlinearChapter>("get_interlinear", { modules, book, chapter, lexicons }),
   resolveReference: (module, text) => call<Place>("resolve_reference", { module, text }),
   convertPlace: (from, to, place) => call<Place>("convert_place", { from, to, place }),
   placeFromKjv: (module, place) => call<Place>("place_from_kjv", { module, place }),
