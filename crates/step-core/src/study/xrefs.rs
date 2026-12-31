@@ -1,7 +1,7 @@
 //! Cross-references for a verse: the rows of the passage tables and the verse's entry in the
 //! Treasury of Scripture Knowledge (TSK), and the words of a referenced passage for its preview.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use jsword_rs::mapping::{map_passage, map_verse};
@@ -109,13 +109,32 @@ fn label(passage: &Passage) -> String {
             if !out.is_empty() {
                 out.push_str("; ");
             }
+            // Chapters from start to end are named alone: `Joshua 14-21`.
+            if verse <= 1
+                && (book, chapter) != (end_book, end_chapter)
+                && end_verse == v11n.last_verse(end_book, end_chapter)
+            {
+                write_to(&mut out, format_args!("{} {chapter}", name_of(book)));
+                if book == end_book {
+                    write_to(&mut out, format_args!("-{end_chapter}"));
+                } else {
+                    write_to(
+                        &mut out,
+                        format_args!(" - {} {end_chapter}", name_of(end_book)),
+                    );
+                }
+                at = None;
+                continue;
+            }
             write_to(&mut out, format_args!("{} {chapter}", name_of(book)));
             if !whole_chapter {
                 out.push(':');
             }
         }
         if !whole_chapter {
-            out.push_str(&verse.to_string());
+            // A range from a chapter's introduction starts, to a reader, at its first verse.
+            let first = if from == to { verse } else { verse.max(1) };
+            out.push_str(&first.to_string());
             if from != to {
                 if book != end_book {
                     write_to(
@@ -173,10 +192,29 @@ fn in_numbering(passage: Passage, to: &'static Versification) -> jsword_rs::Resu
     {
         let mapped = map_passage(&passage, to)?;
         if !mapped.is_empty() {
-            return Ok(mapped);
+            return Ok(without_lone_introductions(mapped));
         }
     }
     Ok(passage)
+}
+
+/// Leave out a chapter's introduction, verse 0, when none of its verses came with it: mapping a
+/// whole chapter of the KJV can leave one behind in a Hebrew Bible, with nothing to show.
+fn without_lone_introductions(passage: Passage) -> Passage {
+    let v11n = passage.versification();
+    let chapters: HashSet<(&str, u32)> = passage
+        .verses()
+        .filter(|v| v.verse() > 0)
+        .map(|v| (v.book(), v.chapter()))
+        .collect();
+    if chapters.is_empty() {
+        return passage;
+    }
+    let kept = passage
+        .verses()
+        .filter(|v| v.verse() > 0 || chapters.contains(&(v.book(), v.chapter())))
+        .map(|v| v.ordinal());
+    Passage::from_ordinals(v11n, kept)
 }
 
 /// The ranges of a passage gathered by the chapter they start in, so that each chapter of a long
@@ -201,9 +239,45 @@ fn by_chapter(passage: &Passage) -> Vec<Passage> {
     out
 }
 
+/// A list without TSK's `*marg:`, `*title` and `*Gr:`, which point at the margin, a psalm's title
+/// or the Greek. `JSword` reads them as Mark and Titus.
+fn without_marks(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut mark = false;
+    for c in text.chars() {
+        mark = c == '*' || (mark && (c.is_alphabetic() || c == '.' || c == ':'));
+        if !mark {
+            out.push(c);
+        }
+    }
+    out.trim_end_matches([';', ',', ' ']).to_owned()
+}
+
+/// The passage of one list of the entry for `at`. The target is `JSword`'s reading of the list;
+/// the words are read again when they hold a mark, or a part that `JSword` gave up the whole list
+/// for.
+fn passage_of(
+    target: Option<&str>,
+    words: &str,
+    tsk: &'static Versification,
+    at: &VerseKey,
+) -> Option<Passage> {
+    match target {
+        Some(target) if !words.contains('*') => read_target(tsk, target),
+        _ => {
+            let words = without_marks(words);
+            Passage::parse_from(tsk, &words, at)
+                .ok()
+                .or_else(|| Some(Passage::parse_readable_from(tsk, &words, at)))
+                .filter(|p| !p.is_empty())
+        }
+    }
+}
+
 /// TSK's entry with each reference written for the Bible being read.
 fn resolve(
     entry: Vec<Inline>,
+    at: &VerseKey,
     tsk: &'static Versification,
     to: &'static Versification,
 ) -> jsword_rs::Result<Vec<Inline>> {
@@ -213,7 +287,14 @@ fn resolve(
             out.push(piece);
             continue;
         };
-        let Some(passage) = target.as_deref().and_then(|t| read_target(tsk, t)) else {
+        let words: String = children
+            .iter()
+            .filter_map(|c| match c {
+                Inline::Text { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        let Some(passage) = passage_of(target.as_deref(), &words, tsk, at) else {
             out.push(Inline::Reference {
                 target: None,
                 children,
@@ -413,7 +494,7 @@ fn tsk_entry(tsk: &Handle, key: &VerseKey, v11n: &'static Versification) -> Resu
     };
     let ordinal = numbering.ordinal(at.book(), at.chapter(), at.verse());
     let doc = tsk.module.read_ordinal_doc(ordinal).map_err(err)?;
-    resolve(view::inline_of(&doc.nodes), numbering, v11n).map_err(err)
+    resolve(view::inline_of(&doc.nodes), &at, numbering, v11n).map_err(err)
 }
 
 /// The passage as a Bible has it, or `None` when it has no words for it.
@@ -478,6 +559,36 @@ mod tests {
         assert_eq!(labelled("Gen.1.1-Gen.2.3"), "Genesis 1:1-2:3");
         assert_eq!(labelled("Ps.23.1-Ps.23.6"), "Psalms 23");
         assert_eq!(labelled("John.1.1 Rom.3.4"), "John 1:1; Romans 3:4");
+    }
+
+    #[test]
+    fn a_range_of_chapters_has_no_verse_0() {
+        assert_eq!(labelled("Josh.14-Josh.21"), "Joshua 14-21");
+        assert_eq!(labelled("Zech.12-Zech.14"), "Zechariah 12-14");
+    }
+
+    #[test]
+    fn marks_and_bad_parts_leave_the_rest_of_a_list() {
+        let kjv = Versification::kjv();
+        let at = VerseKey::new(kjv, "Gen", 16, 13).expect("a verse");
+        let read = |words| label(&passage_of(None, words, kjv, &at).expect("read"));
+        assert_eq!(read("Ps 69:34; *marg:"), "Psalms 69:34");
+        assert_eq!(
+            read("38:26; Mt 27:24; *Gr:"),
+            "Genesis 38:26; Matthew 27:24"
+        );
+        assert_eq!(
+            read("32:30; 28:17:19; Jud 6:24"),
+            "Genesis 32:30; Judges 6:24"
+        );
+        assert!(passage_of(None, "see above", kjv, &at).is_none());
+    }
+
+    #[test]
+    fn a_lone_introduction_is_left_out() {
+        let kjv = Versification::kjv();
+        let mapped = Passage::parse(kjv, "Joel.2.0 Joel.3.1").expect("read");
+        assert_eq!(without_lone_introductions(mapped).osis_ref(), "Joel.3.1");
     }
 
     #[test]

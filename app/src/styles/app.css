@@ -576,7 +576,8 @@ button.ml-group-number[aria-expanded="true"] {
 
 /* A verse preview: a window that floats over the text (Ark FloatingPanel). */
 .ml-float {
-  z-index: 40;
+  /* Ark numbers the previews: the one last used is on top. */
+  z-index: calc(40 + var(--z-index, 0));
 }
 .ml-float__panel {
   display: flex;

@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { PHONE, useMediaQuery } from "@/hooks/media";
@@ -56,7 +56,9 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
           (el) => el.getAttribute("data-preview") === id,
         );
         if (panel) {
-          // Already open: brought to the front.
+          // Already open: brought to the front, and back to its size.
+          if (panel.hasAttribute("data-minimized"))
+            panel.querySelector<HTMLElement>('[aria-label="Restore"]')?.click();
           panel.focus();
           return;
         }
@@ -108,6 +110,7 @@ function PreviewPanel({
 }) {
   const api = useApi();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const phone = useMediaQuery(PHONE);
   const [first] = useState(() => firstRect(order, phone));
   const passage = useQuery({
@@ -120,11 +123,32 @@ function PreviewPanel({
   // The panel takes the focus once it is on the page. A portal puts it there a turn late, and
   // Ark gives no focus to a panel that starts open.
   const focused = useRef(false);
+  const content = useRef<HTMLDivElement | null>(null);
   const takeFocus = useCallback((panel: HTMLDivElement | null) => {
+    content.current = panel;
     if (!panel || focused.current) return;
     focused.current = true;
     requestAnimationFrame(() => panel.focus());
   }, []);
+
+  // Minimise and Restore take each other's place, and the focus goes with them.
+  const keepFocus = (minimized: boolean) => {
+    const panel = content.current;
+    const held = document.activeElement;
+    if (!panel?.contains(held)) return;
+    requestAnimationFrame(() => {
+      if (held !== document.activeElement && document.activeElement !== document.body) return;
+      if (held?.closest("[hidden]"))
+        panel
+          .querySelector<HTMLElement>(`[aria-label="${minimized ? "Restore" : "Minimise"}"]`)
+          ?.focus();
+    });
+  };
+
+  const openPassage = (to: string) => {
+    // Twice over would leave a step of Back that goes nowhere.
+    if (to !== `${pathname}${search}`) navigate(to);
+  };
 
   const close = () => {
     preview.returnTo?.focus();
@@ -140,6 +164,7 @@ function PreviewPanel({
       defaultPosition={first.position}
       minSize={MIN}
       persistRect
+      onStageChange={(e) => keepFocus(e.stage === "minimized")}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
@@ -192,7 +217,10 @@ function PreviewPanel({
                     {found.more ? "…" : null}
                   </p>
                   <div>
-                    <Button size="sm" onClick={() => navigate(readPath(found.module, found.place))}>
+                    <Button
+                      size="sm"
+                      onClick={() => openPassage(readPath(found.module, found.place))}
+                    >
                       Open passage
                     </Button>
                   </div>
