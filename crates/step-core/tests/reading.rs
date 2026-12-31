@@ -701,10 +701,19 @@ fn the_view_and_the_differences_switch_are_remembered_and_an_unknown_view_is_nor
         (ReadingView::Interleaved, true)
     );
 
+    store
+        .set(ReadingState {
+            view: ReadingView::Interlinear,
+            ..ReadingState::default()
+        })
+        .unwrap();
+    let again = ReadingStore::open(tmp.path()).unwrap().get();
+    assert_eq!(again.view, ReadingView::Interlinear);
+
     let file = tmp.path().join("reading.json");
     for text in [
         r#"{"version":1,"modules":["ASV"]}"#,
-        r#"{"version":1,"modules":["ASV"],"view":"interlinear"}"#,
+        r#"{"version":1,"modules":["ASV"],"view":"columns"}"#,
         r#"{"version":1,"modules":["ASV"],"view":7}"#,
     ] {
         std::fs::write(&file, text).unwrap();

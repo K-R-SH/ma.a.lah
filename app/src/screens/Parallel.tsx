@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 /** The most versions side by side. */
 const MAX_PANES = 6;
 
-type Dialog = "go" | "manage" | { pane: number } | null;
+export type Dialog = "go" | "manage" | { pane: number } | null;
 
 /** Every chapter that a version on show has verses from, in its own numbering. */
 function chaptersOf(data: ParallelChapter | undefined): ChapterRef[] {
@@ -72,6 +72,12 @@ function untagged(data: ParallelChapter, count: number): string[] {
     return blocks.length > 0 ? [{ module: pane.module, tagged: hasWordData(blocks) }] : [];
   });
   return panes.some((p) => p.tagged) ? [] : panes.map((p) => p.module);
+}
+
+/** Why the text cannot be shown word by word: the first version has no numbers to go by. */
+function noWordByWord(data: ParallelChapter | undefined): string | null {
+  const first = data && untagged(data, 1)[0];
+  return first ? `${first} has no Strong's numbers` : null;
 }
 
 /** Why differences cannot be shown, or `null` when some version can be compared. */
@@ -244,6 +250,7 @@ export function Parallel({
           view={{
             value: look,
             noInterleaved: null,
+            noInterlinear: noWordByWord(data),
             noDifferences: noComparison(data),
             studyLines: studyLinesChoice(settings.data, update),
             // The place stays, and Back does not step through the layouts.
@@ -351,7 +358,7 @@ export function Parallel({
 }
 
 /** Whichever dialog is open: go to a passage, change one version, or add and remove versions. */
-function Dialogs({
+export function Dialogs({
   dialog,
   module,
   versions,
@@ -397,7 +404,10 @@ function Dialogs({
         taken={versions}
         convert={dialog.pane === 0}
         onChoose={(id, to) => onReplace(dialog.pane, id, to)}
-        onStop={() => onRemove(versions[dialog.pane] ?? module)}
+        // The last version on show cannot be taken away.
+        {...(versions.length > 1
+          ? { onStop: () => onRemove(versions[dialog.pane] ?? module) }
+          : {})}
         onClose={onClose}
       />
     );

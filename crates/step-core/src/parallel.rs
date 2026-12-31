@@ -335,7 +335,7 @@ fn same_language(a: &str, b: &str) -> bool {
 
 /// Mark in `other` how each cell differs from the verses of `first` it stands beside. A verse
 /// with no counterpart is left alone. Strong's numbers count only if this chapter's agree.
-fn mark_differences(first: &PaneCells, other: &mut PaneCells) {
+fn mark_differences(first: &PaneCells, other: &mut PaneCells, english: bool) {
     let mut found = Vec::new();
     for (row, cell) in other.cells.iter().enumerate() {
         let Cell::Text { span, blocks, .. } = cell else {
@@ -356,7 +356,7 @@ fn mark_differences(first: &PaneCells, other: &mut PaneCells) {
         if row == 0 && beside.is_empty() {
             continue;
         }
-        found.push((row, Difference::new(beside, compare::read(blocks))));
+        found.push((row, Difference::new(beside, compare::read(blocks), english)));
     }
     let mut agreement = Agreement::default();
     for (_, difference) in &found {
@@ -448,7 +448,7 @@ impl Library {
                 let base = panes.first().map_or("", |p| p.language.as_str());
                 for (pane, part) in panes.iter().skip(1).zip(others) {
                     if same_language(base, &pane.language) {
-                        mark_differences(first, part);
+                        mark_differences(first, part, same_language(base, "en"));
                     }
                 }
             }
@@ -593,7 +593,7 @@ mod tests {
             vec![],
             vec![],
         );
-        mark_differences(&base, &mut other);
+        mark_differences(&base, &mut other, true);
         assert_eq!(marks_of(&other.cells[1]), "");
         // And a verse the base has whole, shown here as two verses in one cell.
         let base = part(
@@ -606,7 +606,7 @@ mod tests {
             vec![],
             vec![],
         );
-        mark_differences(&base, &mut other);
+        mark_differences(&base, &mut other, true);
         assert_eq!(marks_of(&other.cells[1]), "-two+four");
     }
 
