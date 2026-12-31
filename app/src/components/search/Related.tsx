@@ -1,4 +1,5 @@
 import { Tabs } from "@ark-ui/react/tabs";
+import { useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
@@ -32,6 +33,10 @@ export function Related() {
   // Only a verse with Strong's numbers has vocabulary to share.
   const words = useVerseWords({ module: id, ...place });
   useFollowIndexes();
+  const bar = useRef<HTMLDivElement>(null);
+  // A "Try again" button goes while its retry runs, and would drop the focus: to the chosen tab.
+  const toTab = () =>
+    bar.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   const tabs: { value: RelatedBy; label: string }[] = [{ value: "meaning", label: "Meaning" }];
   if (by === "vocabulary" || words.data?.words.length)
     tabs.push({ value: "vocabulary", label: "Vocabulary" });
@@ -53,7 +58,7 @@ export function Related() {
         lazyMount
         unmountOnExit
       >
-        <Tabs.List className="ml-tabs" aria-label="Related by">
+        <Tabs.List ref={bar} className="ml-tabs" aria-label="Related by">
           {tabs.map((t) => (
             <Tabs.Trigger key={t.value} value={t.value} className="ml-tabs__tab">
               {t.label}
@@ -63,12 +68,19 @@ export function Related() {
         {words.isError && !words.data && by === "meaning" ? (
           <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
             Vocabulary is not available: {toIpcError(words.error).message}{" "}
-            <Button onClick={() => void words.refetch()}>Try again</Button>
+            <Button
+              onClick={() => {
+                toTab();
+                void words.refetch();
+              }}
+            >
+              Try again
+            </Button>
           </p>
         ) : null}
         <Tabs.Content value={by} style={{ paddingTop: 16 }}>
           {bible ? (
-            <List bible={bible} place={place} by={by} title={title} />
+            <List bible={bible} place={place} by={by} title={title} onRetry={toTab} />
           ) : modules.data ? (
             <EmptyState icon="library" title={`${id} is not installed`}>
               Add it in the{" "}
@@ -89,7 +101,9 @@ function List({
   place,
   by,
   title,
+  onRetry,
 }: {
+  onRetry: () => void;
   bible: ModuleSummary;
   place: ReturnType<typeof placeOf>;
   by: RelatedBy;
@@ -106,7 +120,10 @@ function List({
         {error.code === "index_failed" ? (
           <Button
             className="mt-2 block"
-            onClick={() => void api.ensureIndex(bible.id).then(() => related.refetch())}
+            onClick={() => {
+              onRetry();
+              void api.ensureIndex(bible.id).then(() => related.refetch());
+            }}
           >
             Try again
           </Button>
