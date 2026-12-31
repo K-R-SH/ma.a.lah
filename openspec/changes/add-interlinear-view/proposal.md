@@ -8,7 +8,7 @@ Interlinear display shows a text word by word with what stands behind each word:
 
 - An **Interlinear** view in the View menu (from `add-view-modes`). The words of the first version are in their own order, each a column.
 - Under each word: the matching words of each other version, found by Strong's number in the same verse, as STEP does.
-- Lines the user can switch on under each word: **Original word** and **Transliteration** (from the installed Strong's lexicons) and **Grammar code** (from the module). So it works with one version too.
+- Lines the user can switch on under each word: **Original word** and **Transliteration** (from the lexicons chosen in the word panel) and **Grammar code** (from the module). So it works with one version too.
 
 Out of scope: editing the alignment, alignment for versions without Strong's numbers, an English gloss line (it needs STEP's lexicons from the word study change, and gets its own task then), STEP's vocabulary lines in other languages, accent and vowel switches, notes in this view, phone layout (M4), printing.
 
