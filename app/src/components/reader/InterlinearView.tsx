@@ -38,6 +38,32 @@ const plain = (nodes: readonly Inline[]): string =>
     .map((n) => (n.type === "text" ? n.text : "children" in n ? plain(n.children) : " "))
     .join("");
 
+/** The name of a line, and the shorter one for a narrow window. */
+const NAMES: Record<InterlinearLine, [name: string, short: string]> = {
+  original: ["Dictionary form", "Dict."],
+  transliteration: ["Transliteration", "Translit."],
+  grammar: ["Grammar", "Grammar"],
+};
+
+/** A row's name, as tall as the row it names: the box has the row's text size, the name a small one. */
+function RowName({ name, short }: { name: string; short?: string }) {
+  return (
+    // Left to right also where the words run the other way, so "Dict." keeps its stop.
+    <span dir="ltr" className="ml-inter__name">
+      {short && short !== name ? (
+        <>
+          <span className="@max-[700px]:sr-only">{name}</span>
+          <span aria-hidden="true" className="hidden @max-[700px]:inline">
+            {short}
+          </span>
+        </>
+      ) : (
+        name
+      )}
+    </span>
+  );
+}
+
 /** The words of a verse of the first version, to quote in a note. */
 export function interlinearQuote(data: InterlinearChapter | undefined, verse: number): string {
   const columns = data?.verses.find((v) => Number(v.label) === verse)?.columns ?? [];
@@ -234,55 +260,75 @@ function Verse({
           />
         </div>
       ) : null}
-      <div dir={first.direction} className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        {verse.columns.map((column, c) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the columns of a verse never move
-          <div key={c} className="ml-inter">
-            <div
-              lang={first.language}
-              className={cn("[&_p]:mb-0!", colour && `ml-hl ml-hl--${colour}`)}
-            >
-              <Blocks
-                blocks={[{ type: "paragraph", children: column.top }]}
-                opts={{
-                  ...opts,
-                  study: {
-                    selected: words.selected,
-                    highlight: words.highlight,
-                    group: first.module,
-                    scope: `${first.module}/${verse.label}/${c}`,
-                  },
-                }}
-              />
-            </div>
-            {lines.map((line) => {
-              const text = line === "grammar" ? codes(column.grammar) : column[line];
-              return (
-                <div
-                  key={line}
-                  data-line={line}
-                  className={`ml-inter__${line}`}
-                  dir={line === "original" ? "auto" : "ltr"}
-                >
-                  {text || "\u00a0"}
-                </div>
-              );
-            })}
-            {panes.slice(1).map(({ pane, wordData }, i) =>
-              wordData ? (
-                <div
-                  key={pane.module}
-                  data-line={pane.module}
-                  className="ml-inter__under"
-                  dir={pane.direction}
-                  lang={pane.language}
-                >
-                  {column.under[i] || "\u00a0"}
-                </div>
-              ) : null,
-            )}
+      <div dir={first.direction} className="flex items-start gap-x-5">
+        {/* The names of the rows, once for each verse, as STEP has them. Wrapped lines keep clear of them. */}
+        <div className="ml-inter shrink-0" data-rows="">
+          <div>
+            <RowName name={first.module} />
           </div>
-        ))}
+          {lines.map((line) => (
+            <div key={line} className={`ml-inter__${line}`}>
+              <RowName name={NAMES[line][0]} short={NAMES[line][1]} />
+            </div>
+          ))}
+          {panes.slice(1).map(({ pane, wordData }) =>
+            wordData ? (
+              <div key={pane.module} className="ml-inter__under">
+                <RowName name={pane.module} />
+              </div>
+            ) : null,
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-3">
+          {verse.columns.map((column, c) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the columns of a verse never move
+            <div key={c} className="ml-inter">
+              <div
+                lang={first.language}
+                className={cn("[&_p]:mb-0!", colour && `ml-hl ml-hl--${colour}`)}
+              >
+                <Blocks
+                  blocks={[{ type: "paragraph", children: column.top }]}
+                  opts={{
+                    ...opts,
+                    study: {
+                      selected: words.selected,
+                      highlight: words.highlight,
+                      group: first.module,
+                      scope: `${first.module}/${verse.label}/${c}`,
+                    },
+                  }}
+                />
+              </div>
+              {lines.map((line) => {
+                const text = line === "grammar" ? codes(column.grammar) : column[line];
+                return (
+                  <div
+                    key={line}
+                    data-line={line}
+                    className={`ml-inter__${line}`}
+                    dir={line === "original" ? "auto" : "ltr"}
+                  >
+                    {text || "\u00a0"}
+                  </div>
+                );
+              })}
+              {panes.slice(1).map(({ pane, wordData }, i) =>
+                wordData ? (
+                  <div
+                    key={pane.module}
+                    data-line={pane.module}
+                    className="ml-inter__under"
+                    dir={pane.direction}
+                    lang={pane.language}
+                  >
+                    {column.under[i] || "\u00a0"}
+                  </div>
+                ) : null,
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

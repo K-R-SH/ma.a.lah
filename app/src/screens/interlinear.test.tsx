@@ -193,3 +193,16 @@ it("is chosen from the View menu of one version, and remembered", async () => {
   await waitFor(() => expect(lineTexts("transliteration")[0]).toBe("theos"));
   await waitFor(() => expect(api.state.reading.view).toBe("interlinear"));
 });
+
+it("names the rows of each verse, only those that are shown", async () => {
+  await open("/read/KJV/John/3?with=ASV,WEB&view=interlinear", {
+    interlinear: chapter({ WEB: { wordData: false } }),
+  });
+  const rows = [...document.querySelectorAll("[data-rows]")].map((column) =>
+    [...column.children].map(
+      (row) => row.querySelector(".ml-inter__name")?.firstChild?.textContent,
+    ),
+  );
+  const names = ["KJV", "Dictionary form", "Transliteration", "ASV"];
+  expect(rows).toEqual([names, names]);
+});

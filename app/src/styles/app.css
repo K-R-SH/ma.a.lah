@@ -527,6 +527,11 @@ button.ml-group-number[aria-expanded="true"] {
   flex-direction: column;
   text-align: start;
 }
+.ml-inter__name {
+  color: var(--ink-muted);
+  font: 600 12px / 1 var(--font-sans);
+  white-space: nowrap;
+}
 .ml-inter__original {
   font-size: 0.85em;
   line-height: 1.5;
