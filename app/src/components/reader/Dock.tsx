@@ -94,10 +94,14 @@ export function Dock({
   const { height, set, done, settled, clamp } = useDockHeight();
   const drag = useRef<{ y: number; from: number } | null>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: again for each word chosen from a list
   useEffect(() => {
     if (focus) el.current?.focus();
-  }, [focus, chosen]);
+  }, [focus]);
+  // Only a word from a list: going from one back to a word of the text leaves the focus there.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again for each word chosen from a list
+  useEffect(() => {
+    if (focus && chosen) el.current?.focus();
+  }, [chosen]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for a new word and when a resize is done
   useEffect(() => {
     if (el.current) reveal(focusKey, el.current);

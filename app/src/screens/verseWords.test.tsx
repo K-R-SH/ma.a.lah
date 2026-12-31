@@ -94,6 +94,21 @@ describe("Words of a verse", () => {
     await choose(/γεννάω/);
   });
 
+  it("leaves the focus on a word of the text chosen after a listed one", async () => {
+    renderApp(createFakeApi({ settings: { studyMarks: true } }), "/read/BSB/John/3");
+    const table = await openWords();
+    within(table)
+      .getByRole("button", { name: /ἄνωθεν/ })
+      .focus();
+    await userEvent.keyboard("{Enter}");
+    const panel = screen.getByRole("region", { name: "Word study" });
+    await waitFor(() => expect(panel).toHaveFocus());
+    const word = screen.getAllByRole("button", { name: "again" })[0] as HTMLElement;
+    word.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(word).toHaveFocus();
+  });
+
   it("carries a listed word to another chapter with nothing the history cannot hold", async () => {
     const api = createFakeApi();
     const real = api.search.bind(api);

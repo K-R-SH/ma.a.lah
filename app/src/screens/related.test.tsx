@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { IpcError } from "@/ipc/api";
 import { createFakeApi } from "@/ipc/fake";
 import { violations } from "@/test/axe";
@@ -78,5 +78,55 @@ describe("Related verses", () => {
     renderApp(api, "/search?related=John.3.3&in=BSB");
     expect(await screen.findByText(/No space left on device/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("keeps each related list's place when one leads to another", async () => {
+    const list = () => screen.findByRole("list", { name: "Results" });
+    const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
+    const gone = () =>
+      waitFor(() => expect(screen.queryByRole("list", { name: "Results" })).toBeNull());
+    renderApp(
+      createFakeApi(),
+      "/search?related=Ps.119.1&in=BSB&by=vocabulary",
+      <>
+        <Back />
+        {/* What "Related verses" in the menu of another verse does. */}
+        <Link to="/search?related=Ps.119.2&in=BSB&by=vocabulary">test other verse</Link>
+      </>,
+    );
+    await list();
+    const main = document.getElementById("main") as HTMLElement;
+    const scroll = (top: number) => {
+      main.scrollTop = top;
+      main.dispatchEvent(new Event("scroll"));
+    };
+    const back = () => userEvent.click(screen.getByRole("button", { name: "test back" }));
+    scroll(2500);
+    await userEvent.click(screen.getByRole("link", { name: "Psalms 119:30" }));
+    await gone();
+    scroll(700);
+    await userEvent.click(screen.getByRole("link", { name: "test other verse" }));
+    await heading("Verses related to Psalms 119:2");
+    await list();
+    await back();
+    await gone();
+    scroll(700);
+    await back();
+    await heading("Verses related to Psalms 119:1");
+    await list();
+    await waitFor(() => expect(main.scrollTop).toBe(2500));
+  });
+
+  it("keeps the focus on the screen after Try again fails again", async () => {
+    const api = createFakeApi();
+    api.getVerseWords = async () => {
+      await new Promise((done) => setTimeout(done, 30));
+      throw new IpcError("unknown", "No space left on device");
+    };
+    renderApp(api, "/search?related=John.3.3&in=BSB");
+    (await screen.findByRole("button", { name: "Try again" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByRole("tab", { name: "Meaning" })).toHaveFocus();
   });
 });
