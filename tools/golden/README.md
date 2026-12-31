@@ -36,6 +36,19 @@ All of them are built and run like `Golden.java`, and `make_golden.py <java-out>
 
 `refs.tsv` is both input and answer: the first two columns of each line (system, reference) are the corpus, the rest is what JSword printed. To extend the corpus, add lines with only the first two columns to a file and run `KeyCorpus` on it.
 
+## The interlinear recording
+
+`InterlinearDump.java` records what STEP's own `InterlinearProviderImpl` puts under each tagged word of the fixture chapters, as one hash for each verse. `crates/step-core/tests/interlinear_golden.rs` compares the core with it. It needs a checkout of `STEPBible/step` besides the JSword build above; `step-stubs/` stands in for the few classes of STEP that the matching reaches into (there is no lexicon, so no gloss is recorded).
+
+```sh
+S=path/to/step/step-core/src/main/java/com/tyndalehouse/step/core
+javac -cp "$CP" -d cls InterlinearDump.java $(find step-stubs -name '*.java') \
+  $S/utils/StringUtils.java $S/xsl/InterlinearProvider.java $S/xsl/MultiInterlinearProvider.java \
+  $S/xsl/impl/{InterlinearProviderImpl,MultiInterlinearProviderImpl,DualKey,Word}.java
+java -Dfile.encoding=UTF-8 -cp "cls:$CP" InterlinearDump ../../crates/jsword-rs/tests/fixtures \
+  ../../crates/step-core/tests/golden/interlinear.jsonl
+```
+
 ## Fixtures and the full run
 
 The Rust tests that read modules run in two ways.

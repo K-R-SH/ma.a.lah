@@ -61,3 +61,14 @@ After a words or phrase search in a Bible that has Strong's data, the app SHALL 
 #### Scenario: Large result sets
 - **WHEN** a search has more than 100 hits
 - **THEN** the panel is based on the first 100 verses found, whichever page is shown, and says so
+
+### Requirement: Strong's search in several Bibles
+The app SHALL search Strong's numbers in every chosen Bible that has Strong's data, list each verse once, and name the chosen Bibles that were skipped for lack of data.
+
+#### Scenario: One Bible without data
+- **WHEN** the KJV and a Bible without Strong's data are chosen and the user searches G26
+- **THEN** the KJV's verses are listed and a note names the other Bible
+
+#### Scenario: No chosen Bible has data
+- **WHEN** none of the chosen Bibles has Strong's data
+- **THEN** the screen says so instead of showing an empty list

@@ -20,15 +20,15 @@ In a Bible with Strong's numbers, choosing a verse number SHALL list each distin
 - **THEN** its verse numbers offer no word list, and related verses by meaning only
 
 ### Requirement: Verses related by vocabulary
-The app SHALL list up to 50 other verses of the same Bible that share the verse's numbers found in fewer than 200 verses, most relevant first.
+The app SHALL list up to 50 other verses of the same Bible that match the verse's numbers found in fewer than 200 verses at least twice, most relevant first. A number the verse has twice counts twice.
 
 #### Scenario: Related verses
 - **WHEN** the user chooses "Vocabulary" among a verse's related verses
 - **THEN** the results are listed under a heading naming the verse, without the verse itself
 
 #### Scenario: Only common words
-- **WHEN** every number of the verse is in 200 or more verses
-- **THEN** the screen says there is nothing to compare by
+- **WHEN** every number of the verse is in 200 or more verses, or no other verse matches twice
+- **THEN** the screen says there is nothing to show
 
 ### Requirement: Verses related by meaning
 The app SHALL offer, before the vocabulary list, the verses that the built-in similarity list gives for a verse, in Bible order, without the verse itself.

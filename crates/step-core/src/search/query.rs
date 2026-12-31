@@ -41,7 +41,7 @@ const MATCH_BASIS: usize = 100;
 type Queries = (Box<dyn Query>, Option<Box<dyn Query>>);
 
 /// What is looked for, read from the query's text.
-enum Sought {
+pub(super) enum Sought {
     Words(Vec<Clause>),
     Phrase(Vec<String>),
     Strongs(Vec<StrongsNumber>),
@@ -84,7 +84,7 @@ impl Sought {
 
     /// What a verse must have, and what it must not have. The two are searched apart: with
     /// Tantivy's `MustNot`, an excluded phrase breaks an assertion inside Tantivy 0.27.
-    fn queries(&self, f: Fields) -> Result<Queries> {
+    pub(super) fn queries(&self, f: Fields) -> Result<Queries> {
         let term = |field: Field, text: &str| -> Box<dyn Query> {
             Box::new(TermQuery::new(
                 Term::from_field_text(field, text),
@@ -405,7 +405,7 @@ pub(super) fn matching(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
 }
 
 /// Every verse ordinal that matches, the best match first, ties in order.
-fn ranked(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
+pub(super) fn ranked(index: &Index, query: &dyn Query) -> Result<Vec<u32>> {
     let searcher = index.reader().map_err(failed)?.searcher();
     let all = usize::try_from(searcher.num_docs()).map_err(failed)?.max(1);
     let found = searcher
@@ -573,6 +573,11 @@ impl<'s> Searched<'s> {
             found: Vec::new(),
             best: None,
         }
+    }
+
+    /// Mark in the verses what `sought` matches.
+    pub(super) fn mark(&mut self, sought: Option<Sought>) {
+        self.sought = sought;
     }
 
     pub(super) fn v11n(&self) -> &'static Versification {

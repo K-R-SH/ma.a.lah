@@ -7,11 +7,11 @@ Two PRs, after `add-view-modes` has merged. No code is written before the plan i
 
 ## 1. Alignment in step-core (PR C)
 - [ ] 1.0 Check the Clear-Bible BSB alignments against our module and their size; ask the owner before using them
-- [ ] 1.1 Java recorder and goldens for STEP's word matching on the test modules
-- [ ] 1.2 `interlinear` module: columns, punctuation, matching rules, verse mapping; the goldens pass
-- [ ] 1.3 Original word and transliteration from the lexicons, many numbers at once; grammar code
-- [ ] 1.4 `interlinearLines` setting, TypeScript types, the Tauri command and the fake `Api`
-- [ ] 1.5 Measure filled places and Psalm 119 time on full modules kept outside the repository; put the numbers in the PR
+- [x] 1.1 Java recorder and goldens for STEP's word matching on the test modules
+- [x] 1.2 `interlinear` module: columns, punctuation, matching rules, verse mapping; the goldens pass
+- [x] 1.3 Original word and transliteration from the lexicons, many numbers at once; grammar code
+- [x] 1.4 `interlinearLines` setting, TypeScript types, the Tauri command and the fake `Api`
+- [x] 1.5 Measure filled places and Psalm 119 time on full modules kept outside the repository; put the numbers in the PR
 
 ## 2. The view (PR D)
 - [ ] 2.1 Interlinear component: wrapping columns, verse lines, right to left
