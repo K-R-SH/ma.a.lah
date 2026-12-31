@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { keys } from "@/hooks/queries";
 import type { RelatedBy } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
-import type { Scope, SearchQuery } from "@/ipc/types";
+import type { Scope, SearchQuery, WordLanguage } from "@/ipc/types";
 
 export const PAGE = 25;
 /** How often to ask again while an index is being built. */
@@ -168,6 +168,36 @@ export function useCountStrongs(module: string, number: string | null) {
     queryFn: () => api.countStrongs(module, number ?? ""),
     enabled: !!number && !!module,
     refetchInterval: (q) => (q.state.data?.state === "building" ? BUILDING_MS : false),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** The words that match what was typed in a word search. */
+export function useSuggestions(
+  text: string,
+  language: WordLanguage,
+  module: string,
+  limit: number,
+) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.words(text, language, module, limit),
+    queryFn: () => api.suggestWords(text, language, module, limit),
+    enabled: !!text,
+    placeholderData: (previous) => previous,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** The word a word search is of. */
+export function useWord(number: string | null, gloss: string | null, module: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.word(number ?? "", gloss, module),
+    queryFn: () => api.getWord(number ?? "", gloss, module),
+    enabled: !!number,
     staleTime: 60_000,
     retry: false,
   });

@@ -2,8 +2,10 @@
  * Search for the browser preview and the tests: a few invented verses, searched the plain way.
  * The real thing is step-core's index; this only has to behave like it at the screen.
  */
+
 import { type Api, IpcError, type RelatedBy } from "./api";
 import { FAKE_ENTRIES, FAKE_HEADINGS, fakeTopics, holds } from "./fakeSubjects";
+import { detail, suggestions } from "./fakeWords";
 import type {
   BuildingBible,
   IndexEvent,
@@ -16,6 +18,8 @@ import type {
   StrongsMatch,
   SubjectResults,
   VerseWords,
+  WordLanguage,
+  WordSuggestions,
 } from "./types";
 
 interface FakeWord {
@@ -72,7 +76,8 @@ function marks(v: FakeVerse, query: SearchQuery): number[] {
   const folded = v.words.map((w) => fold(w.text));
   if (query.mode === "strongs") {
     const sought = query.text.trim().toUpperCase().split(/\s+/).map(number);
-    if (!sought.every((s) => v.words.some((w) => w.strongs === s))) return [];
+    const held = (s: string) => v.words.some((w) => w.strongs === s);
+    if (!(query.match === "any" ? sought.some(held) : sought.every(held))) return [];
     return v.words.flatMap((w, i) => (w.strongs && sought.includes(w.strongs) ? [i] : []));
   }
   if (query.mode === "words") {
@@ -287,6 +292,13 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     return { searched, building, skipped };
   };
 
+  /** The verses of the fake's Bibles with any of the numbers, where the Bible can say. */
+  const counter = (module: string) => (numbers: string[]) =>
+    unindexed.has(module) || !hasStrongs(module)
+      ? undefined
+      : FAKE_VERSES.filter((v) => v.words.some((w) => w.strongs && numbers.includes(w.strongs)))
+          .length;
+
   const api = {
     async search(query: SearchQuery, offset: number, limit: number): Promise<SearchResults> {
       for (const module of query.modules) known(module);
@@ -399,6 +411,19 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
     async ensureIndex(module: string) {
       known(module);
       failed.delete(module);
+    },
+    async suggestWords(
+      text: string,
+      language: WordLanguage,
+      module: string,
+      limit: number,
+    ): Promise<WordSuggestions> {
+      known(module);
+      return suggestions(text, language, limit, counter(module));
+    },
+    async getWord(number: string, gloss: string | null, module: string) {
+      known(module);
+      return detail(number, gloss, counter(module));
     },
     async countStrongs(module: string, text: string) {
       known(module);

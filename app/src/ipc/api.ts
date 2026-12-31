@@ -36,6 +36,9 @@ import type {
   SubjectResults,
   VerseMarks,
   VerseWords,
+  WordDetail,
+  WordLanguage,
+  WordSuggestions,
 } from "./types";
 
 export type ImportSource = "zip" | "folder";
@@ -133,6 +136,18 @@ export interface Api {
   ensureIndex(module: string): Promise<void>;
   /** In how many verses of a Bible a Strong's number stands. */
   countStrongs(module: string, number: string): Promise<StrongsCount>;
+  /**
+   * The words the Word search offers for what was typed, at most `limit` a group, with their
+   * verses in a Bible. Without its index the counts are left out and one is queued.
+   */
+  suggestWords(
+    text: string,
+    language: WordLanguage,
+    module: string,
+    limit: number,
+  ): Promise<WordSuggestions>;
+  /** A word with the verses of each form and its related words; `gloss` picks among names. */
+  getWord(number: string, gloss: string | null, module: string): Promise<WordDetail | null>;
   /**
    * The words of a verse with their counts. Without an index the counts are left out, one is
    * queued and `state` is `building`. A Bible without Strong's numbers has no words.

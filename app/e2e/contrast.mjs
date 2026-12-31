@@ -178,6 +178,23 @@ const SCREENS = [
     wait: ".ml-pages",
   },
   { name: "Search, not a number", hash: "#/search?q=509&mode=strongs", wait: ".ml-banner" },
+  {
+    name: "Search, words suggested",
+    hash: "#/search?mode=word&lang=el",
+    act: (page) => page.getByRole("combobox", { name: "Search for" }).pressSequentially("gennao"),
+    wait: "[role=option]",
+  },
+  {
+    name: "Search, a word",
+    hash: "#/search?q=G1080+G509&mode=word&lang=el&of=G1080&in=KJV",
+    wait: "text=Forms",
+  },
+  {
+    name: "Search, no such word",
+    hash: "#/search?mode=word&lang=he",
+    act: (page) => page.getByRole("combobox", { name: "Search for" }).pressSequentially("tovx"),
+    wait: "text=matches",
+  },
   { name: "Library", hash: "#/library" },
   {
     name: "Library, before connecting",
