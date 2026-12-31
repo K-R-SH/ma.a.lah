@@ -44,6 +44,10 @@ export const keys = {
     ["found", "subject-verses", modules, id, scope, page] as const,
   index: (module: string) => ["found", "index", module] as const,
   count: (module: string, number: string) => ["found", "count", module, number] as const,
+  related: (module: string, place: Place, by: string) =>
+    ["found", "related", module, place.book, place.chapter, place.verse, by] as const,
+  verseWords: (module: string, place: Place) =>
+    ["found", "words", module, place.book, place.chapter, place.verse] as const,
   range: (module: string, text: string) => ["found", "range", module, text] as const,
 };
 

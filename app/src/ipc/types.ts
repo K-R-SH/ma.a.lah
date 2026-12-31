@@ -87,3 +87,5 @@ export type { SubjectResults } from "./generated/SubjectResults";
 export type { SubjectTopic } from "./generated/SubjectTopic";
 export type { Theme } from "./generated/Theme";
 export type { VerseMarks } from "./generated/VerseMarks";
+export type { VerseWord } from "./generated/VerseWord";
+export type { VerseWords } from "./generated/VerseWords";

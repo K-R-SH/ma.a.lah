@@ -9,4 +9,8 @@ export type VerseWords = { words: Array<VerseWord>,
 /**
  * Whether the counts are ready.
  */
-state: SearchState, };
+state: SearchState, 
+/**
+ * Why there are no counts, when the search index could not be built.
+ */
+failed?: string, };

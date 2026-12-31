@@ -10,6 +10,7 @@ import { formatPlace } from "@/components/reader/NavigateDialog";
 import { BibleMenu, BiblePicker, SearchIn } from "@/components/search/Bibles";
 import { QueryField, RangeField } from "@/components/search/Controls";
 import { Headword, Matches } from "@/components/search/Panels";
+import { Related } from "@/components/search/Related";
 import { Results } from "@/components/search/Results";
 import { type Opened, Subjects } from "@/components/search/Subjects";
 import { useBringBack, useForget, useRemember } from "@/hooks/lastSearch";
@@ -68,7 +69,13 @@ const PLACEHOLDER: Record<Mode, string> = {
 
 type Statuses = Map<string, IndexStatus | undefined>;
 
+/** The related verses of one verse have their own heading and no box to type in. */
 export function Search() {
+  const [params] = useSearchParams();
+  return params.get("related") ? <Related /> : <SearchPage />;
+}
+
+function SearchPage() {
   const modules = useModules();
   const reading = useReadingState();
   // Which Bibles match other forms is part of what is asked, so nothing is searched before.

@@ -34,6 +34,7 @@ import type {
   StrongsCount,
   SubjectResults,
   VerseMarks,
+  VerseWords,
 } from "./types";
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -87,6 +88,9 @@ export const tauriApi: Api = {
   indexStatus: (module) => call<IndexStatus>("index_status", { module }),
   ensureIndex: (module) => call<void>("ensure_index", { module }),
   countStrongs: (module, number) => call<StrongsCount>("count_strongs", { module, number }),
+  getVerseWords: (module, place) => call<VerseWords>("get_verse_words", { module, place }),
+  getRelatedVerses: (module, place, by) =>
+    call<SearchResults>("get_related_verses", { module, place, by }),
   onIndexEvent: async (listener) => {
     const stops = await Promise.all(
       ["index-progress", "index-done"].map((name) =>

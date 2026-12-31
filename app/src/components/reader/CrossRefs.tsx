@@ -21,10 +21,13 @@ const HEADINGS: Record<PassageTable, string> = {
 /** The cross-references of a verse, docked under the text. */
 export function CrossRefsDock({
   at,
+  chosen,
   focus,
   onClose,
 }: {
   at: VerseRef;
+  /** Changes each time the menu asks for cross-references. */
+  chosen: object;
   focus: boolean;
   onClose: () => void;
 }) {
@@ -42,6 +45,7 @@ export function CrossRefsDock({
       // No word to keep in view.
       focusKey={`xref ${module} ${book} ${chapter} ${verse}`}
       focus={focus}
+      chosen={chosen}
       onClose={onClose}
     >
       <div className="flex flex-none items-center gap-3 pt-3 pr-3 pl-5 @min-[600px]:pl-6">

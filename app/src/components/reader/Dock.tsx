@@ -97,6 +97,7 @@ export function Dock({
   label,
   focusKey,
   focus,
+  chosen = null,
   onClose,
   resizeLabel = "Resize word study",
   children,
@@ -107,6 +108,8 @@ export function Dock({
   focusKey: string;
   /** Move the focus into the dock when it opens (it was opened with the keyboard). */
   focus: boolean;
+  /** Changes when the focus should move in again, though the dock is open. */
+  chosen?: object | null;
   /** `replaced`: another panel is taking the dock, so the focus is its to set. */
   onClose: (replaced?: boolean) => void;
   children: ReactNode;
@@ -116,11 +119,16 @@ export function Dock({
   const drag = useRef<{ y: number; from: number } | null>(null);
 
   useDockAlone(onClose, focusKey);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again when it shows something else
   useEffect(() => {
     // After whatever the panel it replaces does with the focus.
     if (focus) setTimeout(() => el.current?.focus(), 0);
-  }, [focus, focusKey]);
+  }, [focus]);
+  // Only what was chosen from a list: going from that back to a word of the text leaves the
+  // focus there.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again for each choice
+  useEffect(() => {
+    if (focus && chosen) setTimeout(() => el.current?.focus(), 0);
+  }, [chosen]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for a new word and when a resize is done
   useEffect(() => {
     if (el.current) reveal(focusKey, el.current);

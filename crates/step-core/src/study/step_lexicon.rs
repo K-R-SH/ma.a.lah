@@ -177,3 +177,16 @@ fn extended(written: &str) -> String {
     };
     format!("{letter}{}", rest.trim_start_matches('0'))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hebrew_prefix_has_steps_label() {
+        let prefix = StrongsNumber::parse("H9003")
+            .map(senses)
+            .unwrap_or_default();
+        assert_eq!(prefix.first().map(|s| s.gloss.as_str()), Some("in/on/with"));
+    }
+}

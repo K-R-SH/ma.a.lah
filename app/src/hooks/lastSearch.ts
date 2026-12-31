@@ -12,6 +12,24 @@ interface Last {
 /** Kept with the app's query cache: it lasts as long as the window does. */
 const kept = new WeakMap<QueryClient, Last>();
 
+/**
+ * How far each list of related verses was scrolled, by its address: one list leads to another, and
+ * Back returns through them. They must not replace the last search.
+ */
+const keptRelated = new WeakMap<QueryClient, Map<string, number>>();
+
+/** How far the results at `search` were scrolled, if that is still known. */
+function topOf(client: QueryClient, search: string, related: boolean): number | undefined {
+  if (related) return keptRelated.get(client)?.get(search);
+  const last = kept.get(client);
+  return last?.search === search ? last.top : undefined;
+}
+
+function keep(client: QueryClient, search: string, related: boolean, top: number) {
+  if (!related) kept.set(client, { search, top });
+  else keptRelated.set(client, (keptRelated.get(client) ?? new Map()).set(search, top));
+}
+
 const box = () => document.getElementById("main");
 
 /** For Clear, the one thing that forgets the last search. */
@@ -49,36 +67,39 @@ export function useBringBack(): boolean {
 
 /**
  * Remember the search on the screen and how far it is scrolled, and scroll there again once its
- * results (`ready`) are back.
+ * results (`ready`) are back. With `related`, the list of verses related to one.
  */
-export function useRemember(ready: boolean) {
+export function useRemember(ready: boolean, related = false) {
   const client = useQueryClient();
   const [params] = useSearchParams();
-  const search = params.get("q") ? params.toString() : "";
+  const search = params.get(related ? "related" : "q") ? params.toString() : "";
   // Where to scroll to, read before this visit writes over it.
-  const wanted = useRef(kept.get(client));
+  const [before] = useState((): Last | undefined => {
+    if (!related) return kept.get(client);
+    const top = topOf(client, search, related);
+    return top === undefined ? undefined : { search, top };
+  });
+  const restored = useRef(false);
   // Set once this visit has remembered an address.
   const seen = useRef(false);
   useEffect(() => {
     // An address without words is not a cleared search: choosing Search while on it gives one.
     if (!search) return;
-    const before = kept.get(client);
     const main = box();
     // An address that changes under the reader, as when a subheading is opened, leaves the page
     // where it is. On arriving, what the box shows is not yet this search.
     const here = seen.current ? (main?.scrollTop ?? 0) : 0;
     seen.current = true;
-    kept.set(client, { search, top: before?.search === search ? before.top : here });
+    keep(client, search, related, topOf(client, search, related) ?? here);
     if (!main) return;
-    const onScroll = () => kept.set(client, { search, top: main.scrollTop });
+    const onScroll = () => keep(client, search, related, main.scrollTop);
     main.addEventListener("scroll", onScroll, { passive: true });
     return () => main.removeEventListener("scroll", onScroll);
-  }, [client, search]);
+  }, [client, search, related]);
   useEffect(() => {
-    const last = wanted.current;
-    if (!ready || !last) return;
-    wanted.current = undefined;
+    if (!ready || !before || restored.current) return;
+    restored.current = true;
     const main = box();
-    if (main && last.search === search) main.scrollTop = last.top;
-  }, [ready, search]);
+    if (main && before.search === search) main.scrollTop = before.top;
+  }, [ready, search, before]);
 }
