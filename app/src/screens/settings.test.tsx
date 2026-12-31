@@ -109,6 +109,7 @@ describe("Help", () => {
       "Comparing versions",
       "Searching",
       "Notes and bookmarks",
+      "Cross-references",
       "Adding a Bible",
       "Downloading and updating",
       "Settings",

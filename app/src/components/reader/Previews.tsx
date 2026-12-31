@@ -5,6 +5,7 @@ import {
   createContext,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useContext,
   useMemo,
   useRef,
@@ -109,13 +110,21 @@ function PreviewPanel({
   const navigate = useNavigate();
   const phone = useMediaQuery(PHONE);
   const [first] = useState(() => firstRect(order, phone));
-  const content = useRef<HTMLDivElement>(null);
   const passage = useQuery({
     queryKey: ["passage", preview.module, preview.target],
     queryFn: () => api.passageText(preview.module, preview.target),
   });
   const found = passage.data;
   const title = found?.label ?? (passage.error ? "Passage" : "Loading…");
+
+  // The panel takes the focus once it is on the page. A portal puts it there a turn late, and
+  // Ark gives no focus to a panel that starts open.
+  const focused = useRef(false);
+  const takeFocus = useCallback((panel: HTMLDivElement | null) => {
+    if (!panel || focused.current) return;
+    focused.current = true;
+    requestAnimationFrame(() => panel.focus());
+  }, []);
 
   const close = () => {
     preview.returnTo?.focus();
@@ -125,12 +134,12 @@ function PreviewPanel({
   return (
     <FloatingPanel.Root
       defaultOpen
+      closeOnEscape
       strategy="fixed"
       defaultSize={first.size}
       defaultPosition={first.position}
       minSize={MIN}
       persistRect
-      initialFocusEl={() => content.current}
       onOpenChange={(e) => {
         if (!e.open) close();
       }}
@@ -138,7 +147,7 @@ function PreviewPanel({
       <Portal>
         <FloatingPanel.Positioner className="ml-float">
           <FloatingPanel.Content
-            ref={content}
+            ref={takeFocus}
             data-preview={preview.id}
             className="ml-float__panel"
           >

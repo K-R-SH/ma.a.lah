@@ -29,6 +29,11 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
     body: "In the Reader or Parallel, choose a verse number to bookmark the verse, highlight it or add a note. The Notes screen lists them all: filter by kind, search your own words or a reference such as “Ps 51”, and open one to read or change it. The plus button starts a note on a reference you type. They are kept on this device only; use Export notes to make a backup file and Import notes to read one back.",
   },
   {
+    id: "cross-references",
+    title: "Cross-references",
+    body: "Choose a verse number, then Cross-references, to see other passages about that verse: where the Old Testament is quoted, parallel accounts, and the references of the Treasury of Scripture Knowledge. Choose a reference to read it in a small window that stays open while you go on reading. Drag it by its title, resize it from its corner, minimise it, or open the passage. References inside a Bible’s footnotes open the same way.",
+  },
+  {
     id: "adding",
     title: "Adding a Bible",
     body: "Open Library, then choose a module .zip file or a folder that holds modules. The files are checked first, and nothing changes if they are not valid. A module you already have is skipped, not replaced.",
@@ -46,7 +51,7 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
   {
     id: "about",
     title: "About and licences",
-    body: "The app includes the Berean Standard Bible and the Strong's lexicons. Each module's licence and credit is shown in the Library. The full guide is on the project website.",
+    body: "The app includes the Berean Standard Bible, the Strong's lexicons and the Treasury of Scripture Knowledge. Each module's licence and credit is shown in the Library. The full guide is on the project website.",
   },
 ];
 
