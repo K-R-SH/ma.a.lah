@@ -19,6 +19,7 @@ export function VersesTab({
   number,
   onPlace,
   scroll,
+  onScrolled,
 }: {
   module: string;
   number: string;
@@ -26,6 +27,8 @@ export function VersesTab({
   onPlace: (place: Place, scroll: number) => void;
   /** Where to scroll the list to, when it comes back after the text moved. */
   scroll: number;
+  /** The list is where it was: a later one, such as another number's, starts at its top. */
+  onScrolled: () => void;
 }) {
   const verses = useNumberVerses(module, number);
   const [books] = useBooksOf([module]);
@@ -45,9 +48,11 @@ export function VersesTab({
     (ul: HTMLUListElement | null) => {
       list.current = ul;
       const box = scroller(ul);
-      if (box && scroll) box.scrollTop = scroll;
+      if (!box || !scroll) return;
+      box.scrollTop = scroll;
+      onScrolled();
     },
-    [scroll],
+    [scroll, onScrolled],
   );
   if (verses.isError && !verses.data)
     return (

@@ -54,6 +54,9 @@ export function useWordStudy(studyMarks: boolean) {
   const onView = useCallback((viewing: string) => {
     setPicked((p) => p && { ...p, viewing });
   }, []);
+  const onScrolled = useCallback(() => {
+    setPicked((p) => p && { ...p, scroll: 0 });
+  }, []);
   const highlight = useHighlight(current?.word.strongs, current?.viewing ?? null);
   const key = current?.word.key;
   const onClose = useCallback(() => {
@@ -85,6 +88,7 @@ export function useWordStudy(studyMarks: boolean) {
         : undefined,
     viewing: current?.viewing ?? null,
     onView,
+    onScrolled,
     /** Study marks are on. */
     marks: studyMarks,
     /** What the text needs to draw the chosen word and to hear the person. */
@@ -203,6 +207,7 @@ export function WordStudyPanel({
       onPlace={openListed}
       initialTab={study.tab}
       initialScroll={study.scroll}
+      onScrolled={study.onScrolled}
       notice={missing?.word === word && missing.number === viewing ? missing.text : null}
       onClose={study.words.onClose}
       onAddNote={onAddNote}
