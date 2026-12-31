@@ -818,7 +818,9 @@ const place = (word: PickedWord, title: string) =>
   word.verse > 0 ? `${title}:${word.verse}` : title;
 
 const tapped = (word: PickedWord, title: string) =>
-  `Tapped in ${place(word, title)}: “${word.text}”`;
+  word.listedFrom
+    ? `A word of ${place(word, title)}`
+    : `Tapped in ${place(word, title)}: “${word.text}”`;
 
 /**
  * The word study: what the lexicon and the morphology tables say of the word the person chose.
@@ -863,7 +865,14 @@ export function WordPanel({
   onClose: () => void;
 }) {
   return (
-    <Dock label="Word study" focusKey={word.key} focus={byKeyboard} onClose={onClose}>
+    <Dock
+      label="Word study"
+      focusKey={word.key}
+      focus={byKeyboard}
+      // A list closes as its word is chosen, so the panel takes the focus for each one.
+      chosen={word.listedFrom ? word : null}
+      onClose={onClose}
+    >
       <div
         className={cn(
           "flex flex-none items-center gap-2 pt-3",
@@ -872,7 +881,7 @@ export function WordPanel({
       >
         {stacked ? (
           <p className="muted min-w-0 flex-1" style={{ fontSize: 13 }}>
-            {`“${word.text}” in ${place(word, title)}`}
+            {word.listedFrom ? tapped(word, title) : `“${word.text}” in ${place(word, title)}`}
           </p>
         ) : (
           <span className="label flex-1">Word study</span>

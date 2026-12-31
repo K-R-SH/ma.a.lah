@@ -125,6 +125,22 @@ export function useFollowIndexes() {
   }, [api, qc]);
 }
 
+/** The words of a verse. Without an index they come at once, and their counts when it is built. */
+export function useVerseWords(
+  at: { module: string; book: string; chapter: number; verse: number } | null,
+) {
+  const api = useApi();
+  const { module = "", book = "", chapter = 0, verse = 0 } = at ?? {};
+  return useQuery({
+    queryKey: keys.verseWords(module, { book, chapter, verse }),
+    queryFn: () => api.getVerseWords(module, { book, chapter, verse }),
+    enabled: at !== null,
+    refetchInterval: (q) => (q.state.data?.state === "building" ? BUILDING_MS : false),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 /** In how many verses of a Bible a number stands. Waits for the index, which it queues. */
 export function useCountStrongs(module: string, number: string | null) {
   const api = useApi();

@@ -33,6 +33,7 @@ import type {
   StrongsLanguage,
   SubjectResults,
   VerseMarks,
+  VerseWords,
 } from "./types";
 
 export type ImportSource = "zip" | "folder";
@@ -127,6 +128,11 @@ export interface Api {
   ensureIndex(module: string): Promise<void>;
   /** In how many verses of a Bible a Strong's number stands. */
   countStrongs(module: string, number: string): Promise<StrongsCount>;
+  /**
+   * The words of a verse with their counts. Without an index the counts are left out, one is
+   * queued and `state` is `building`. A Bible without Strong's numbers has no words.
+   */
+  getVerseWords(module: string, place: Place): Promise<VerseWords>;
   /** How the builds of the search indexes go. Returns a function that stops listening. */
   onIndexEvent(listener: (e: IndexEvent) => void): Promise<() => void>;
   getReadingState(): Promise<ReadingState>;

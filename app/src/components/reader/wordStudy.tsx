@@ -43,10 +43,11 @@ export function useWordStudy(studyMarks: boolean) {
   useEffect(() => {
     if (carried) navigate({ pathname, search }, { replace: true, state: null });
   }, [carried, navigate, pathname, search]);
-  // Without Study marks the words are not marked, so nothing is left open for them.
-  const current = studyMarks ? picked : null;
+  // Without Study marks the words are not marked, so nothing is left open for them. A word chosen
+  // from a list was never marked, and stays.
+  const current = studyMarks || picked?.word.listedFrom ? picked : null;
   useEffect(() => {
-    if (!studyMarks) setPicked(null);
+    if (!studyMarks) setPicked((p) => (p?.word.listedFrom ? p : null));
   }, [studyMarks]);
   const onPick = useCallback((word: PickedWord, byKeyboard: boolean) => {
     setPicked({ word, byKeyboard, viewing: word.strongs[0] ?? null });
@@ -59,11 +60,13 @@ export function useWordStudy(studyMarks: boolean) {
   }, []);
   const highlight = useHighlight(current?.word.strongs, current?.viewing ?? null);
   const key = current?.word.key;
+  const listedFrom = current?.word.listedFrom;
   const onClose = useCallback(() => {
     setPicked(null);
-    // The person is back in the text, on the word they were studying.
-    if (key) setTimeout(() => findWord(document, key)?.focus(), 0);
-  }, [key]);
+    // The person is back in the text: on the word they were studying, or the verse number.
+    if (listedFrom instanceof HTMLElement) setTimeout(() => listedFrom.focus(), 0);
+    else if (key) setTimeout(() => findWord(document, key)?.focus(), 0);
+  }, [key, listedFrom]);
   return {
     word: current?.word ?? null,
     byKeyboard: current?.byKeyboard ?? false,
@@ -82,7 +85,13 @@ export function useWordStudy(studyMarks: boolean) {
               byKeyboard: true,
               from: current.from ?? title,
               // No word of the next passage is the tapped one.
-              word: { ...current.word, key: "" },
+              word: {
+                ...current.word,
+                key: "",
+                // A listed word is still listed, but its number stays behind: the history takes
+                // no page element.
+                ...(current.word.listedFrom ? { listedFrom: "moved" as const } : {}),
+              },
             },
           }
         : undefined,

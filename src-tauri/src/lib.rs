@@ -20,7 +20,7 @@ use step_core::{
     InterlinearChapter, Item, ItemFilter, LexiconEntry, LexiconSource, Lexicons, ModuleSummary,
     Morphology, ParallelChapter, Place, ReadingState, Repository, RepositoryList, Scope,
     SearchQuery, SearchResults, Settings, StepCore, StrongsCount, StrongsLanguage, SubjectResults,
-    VerseMarks,
+    VerseMarks, VerseWords,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -413,6 +413,17 @@ async fn ensure_index(state: State<'_, AppState>, module: String) -> Result<(), 
     state.core.search.ensure_index(&module, true)
 }
 
+/// The words of a verse, with how often each is in the book and the Bible.
+#[tauri::command]
+async fn get_verse_words(
+    state: State<'_, AppState>,
+    module: String,
+    place: Place,
+) -> Result<VerseWords, Error> {
+    let core = &state.core;
+    core.search.verse_words(&core.library, &module, &place)
+}
+
 /// In how many verses of a Bible a Strong's number stands.
 #[tauri::command]
 async fn count_strongs(
@@ -595,6 +606,7 @@ pub fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         index_status,
         ensure_index,
         count_strongs,
+        get_verse_words,
         list_repositories,
         accept_network_notice,
         add_repository,

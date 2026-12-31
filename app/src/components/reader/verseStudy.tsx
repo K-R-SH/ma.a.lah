@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { toaster } from "@/components/ds/Toaster";
 import { NoteDialog } from "@/components/reader/NoteDialog";
 import { VerseMenu, type VerseMenuItem } from "@/components/reader/VerseMenu";
+import { VerseWordsPopup } from "@/components/reader/VerseWordsPopup";
 import {
   type ChapterRef,
   chapterKey,
@@ -11,11 +12,12 @@ import {
   MARKS_KEY,
   useMarks,
 } from "@/components/reader/verses";
-import type { PickedWord, VerseRef } from "@/components/reader/words";
+import { type PickedWord, shortNumber, type VerseRef } from "@/components/reader/words";
+import { useVerseWords } from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
-import type { HighlightColour, Item, ItemKind } from "@/ipc/types";
+import type { HighlightColour, Item, ItemKind, VerseWord } from "@/ipc/types";
 
 const KIND_NAMES: Record<ItemKind, string> = {
   bookmark: "Bookmark",
@@ -40,6 +42,13 @@ const newItem = (at: VerseRef, kind: ItemKind): Item => ({
   created: 0,
   updated: 0,
 });
+
+/** A verse number that was pressed, and how to study a word of its verse. */
+interface Opened {
+  at: VerseRef;
+  anchor: HTMLElement;
+  pick: ((word: PickedWord, byKeyboard: boolean) => void) | undefined;
+}
 
 /** Save and delete the user's marks: the marks are read again, and a delete can be undone. */
 export function useMarkChanges() {
@@ -122,15 +131,21 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
   const api = useApi();
   const marks = useMarks(chapters);
   const notes = useContext(Notes);
-  const [menu, setMenu] = useState<{ at: VerseRef; anchor: HTMLElement } | null>(null);
-  const onVerse = useCallback((at: VerseRef, anchor: HTMLElement) => setMenu({ at, anchor }), []);
+  const [menu, setMenu] = useState<Opened | null>(null);
+  const [listed, setListed] = useState<Opened | null>(null);
+  const onVerse = useCallback(
+    (at: VerseRef, anchor: HTMLElement, pick?: Opened["pick"]) => setMenu({ at, anchor, pick }),
+    [],
+  );
+  // Asked for when the menu opens: a Bible without Strong's numbers has no words to offer.
+  const words = useVerseWords(menu?.at ?? listed?.at ?? null);
 
   const { change, remove } = useMarkChanges();
 
   const write = (at: VerseRef, id: string | null, returnTo: HTMLElement) =>
     notes.write({ at, id, quote: quote(at), returnTo });
 
-  const items = (at: VerseRef, anchor: HTMLElement): VerseMenuItem[] => {
+  const items = ({ at, anchor, pick }: Opened): VerseMenuItem[] => {
     const on = marks.get(chapterKey(at))?.get(at.verse);
     const colour = (chosen: HighlightColour | null) => {
       const id = on?.highlight?.id;
@@ -138,7 +153,19 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
       else if (id) void remove(id);
     };
     const written = on?.notes ?? [];
+    const vocabulary: VerseMenuItem[] =
+      pick && words.data?.words.length
+        ? [
+            {
+              id: "words",
+              label: "Words in this verse",
+              icon: "read",
+              onSelect: () => setListed({ at, anchor, pick }),
+            },
+          ]
+        : [];
     return [
+      ...vocabulary,
       {
         id: "bookmark",
         label: on?.bookmark ? "Remove bookmark" : "Bookmark",
@@ -172,14 +199,46 @@ export function useVerseStudy(chapters: readonly ChapterRef[], quote: (verse: Ve
       write({ module, book, chapter, verse }, null, returnTo);
   };
 
+  /** Study a word of the list, as if it had been tapped in the verse. */
+  const study = ({ at, anchor, pick }: Opened, word: VerseWord, byKeyboard: boolean) => {
+    setListed(null);
+    pick?.(
+      {
+        key: "",
+        group: at.module,
+        text: word.headword ?? shortNumber(word.number),
+        strongs: [word.number],
+        lemma: [],
+        morph: word.morph,
+        ...(word.matched ? { matched: [word.matched] } : {}),
+        verse: at.verse,
+        book: at.book,
+        chapter: at.chapter,
+        listedFrom: anchor,
+      },
+      byKeyboard,
+    );
+  };
+
   const layer = menu ? (
     <VerseMenu
       title={titleOf(menu.at)}
       anchor={menu.anchor}
-      items={items(menu.at, menu.anchor)}
+      items={items(menu)}
       onClose={() => setMenu(null)}
+    />
+  ) : listed ? (
+    <VerseWordsPopup
+      verse={listed.at}
+      title={titleOf(listed.at)}
+      anchor={listed.anchor}
+      data={words.data}
+      error={words.error}
+      onWord={(word, byKeyboard) => study(listed, word, byKeyboard)}
+      onClose={() => setListed(null)}
     />
   ) : null;
 
-  return { marks, onVerse, addNoteAt, layer, busy: menu !== null || notes.writing };
+  const open = menu !== null || listed !== null;
+  return { marks, onVerse, addNoteAt, layer, busy: open || notes.writing };
 }
