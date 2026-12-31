@@ -31,7 +31,7 @@ STEP offers "meaning | vocabulary", meaning first. Both are here (owner, 2026-12
 
 The owner plans to use another sentence transformer later. The script therefore reads plain JSON, a reference and its list, so that another model's output can replace STEP's file.
 
-**Vocabulary.** STEP's rule: take the verse's numbers, drop those found in 200 or more verses, search for any of the rest, show the best 50. The verse itself is left out. It runs on the Bible's search index (BM25, ties in Bible order) and shows on the Search screen as "Verses related to John 3:16". An index still building says so. It needs a Bible with Strong's numbers.
+**Vocabulary.** STEP's rule: take the verse's numbers, drop those found in 200 or more verses, search for the rest, keep the verses that match at least twice (two numbers, or one that the verse asked about has twice), show the best 50. The verse itself is left out. It runs on the Bible's search index (BM25, ties in Bible order) and shows on the Search screen as "Verses related to John 3:16". An index still building says so. It needs a Bible with Strong's numbers.
 
 ## Verses tab
 
@@ -43,6 +43,8 @@ The word panel's third tab (board `Word`): the verses with the chosen number in 
 get_verse_words(module, place)     -> { words: { number, gloss?, headword?, transliteration?, morph?, inBook, inBible }[], indexState }
 get_related_verses(module, place, by: "meaning" | "vocabulary")  -> SearchResults
 ```
+
+**As built (core).** `get_verse_words` and `get_related_verses` are in `step-core` (`Search::verse_words`, `related_by_meaning`, `related_by_vocabulary`); the app commands come with the verse menu. The meaning list adds 5.7 MB. The comparison with STEP's recorded results (task 3.1) has not been made.
 
 ## Shared files
 
