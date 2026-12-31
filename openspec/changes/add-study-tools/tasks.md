@@ -32,4 +32,4 @@ One PR per group, each after the one it needs has merged. No code is written bef
 - [x] 5.1a Passage tables: conversion script, every reference form read, lookup from either side, BSD-3 notice
 - [x] 5.2 The panel, the floating preview (drag, resize, minimise, keyboard, phone width), references in notes, Back
 - [ ] 5.3 TSK in the bundled resources, ADR 0009, third-party notice; measure the installer and the longest entry
-- [ ] 5.4 Screen and accessibility tests; screenshots compared with the boards; milestones and screens pages
+- [x] 5.4 Screen and accessibility tests; screenshots compared with the boards; milestones and screens pages
