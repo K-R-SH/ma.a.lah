@@ -100,7 +100,7 @@ export function useRemoveModule() {
       // A removed Bible leaves the list of those searched with other word forms.
       qc.invalidateQueries({ queryKey: keys.settings });
       // Nothing read from the removed module, or the place that names it, may be shown again.
-      for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["books"]])
+      for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["interlinear"], ["books"]])
         qc.removeQueries({ queryKey });
       qc.invalidateQueries({ queryKey: keys.study });
       qc.invalidateQueries({ queryKey: keys.found });
@@ -124,6 +124,7 @@ export function useImportModules() {
       qc.invalidateQueries({ queryKey: keys.modules });
       qc.invalidateQueries({ queryKey: keys.catalogs });
       // A lexicon or a morphology module that came or went changes what a word can say.
+      qc.invalidateQueries({ queryKey: ["interlinear"] });
       qc.invalidateQueries({ queryKey: keys.study });
       qc.invalidateQueries({ queryKey: keys.found });
     },
@@ -266,9 +267,14 @@ export function useParallel(
 /** One chapter word by word, the first version giving the columns. */
 export function useInterlinear(modules: readonly string[], book: string, chapter: number) {
   const api = useApi();
+  const settings = useSettings().data;
+  // The dictionary forms come from the lexicons chosen in the word panel.
+  const greek = settings?.greekLexicon ?? "step";
+  const hebrew = settings?.hebrewLexicon ?? "step";
   return useQuery({
-    queryKey: ["interlinear", modules.join(), book, chapter] as const,
-    queryFn: () => api.getInterlinear([...modules], book, chapter),
+    queryKey: ["interlinear", modules.join(), book, chapter, greek, hebrew] as const,
+    queryFn: () => api.getInterlinear([...modules], book, chapter, { greek, hebrew }),
+    enabled: !!settings,
     staleTime: 60_000,
   });
 }

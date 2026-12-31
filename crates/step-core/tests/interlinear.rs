@@ -12,7 +12,7 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
-use step_core::{ErrorCode, Inline, InterlinearChapter, Library, SettingsStore};
+use step_core::{ErrorCode, Inline, InterlinearChapter, Lexicons, Library, SettingsStore};
 
 fn chapter(ids: &[&str], book: &str, number: u32) -> InterlinearChapter {
     let tmp = tempfile::tempdir().unwrap();
@@ -22,7 +22,8 @@ fn chapter(ids: &[&str], book: &str, number: u32) -> InterlinearChapter {
     let settings = Arc::new(SettingsStore::open(&tmp.path().join("config")).unwrap());
     let lib = Library::new(root, None, settings);
     let modules: Vec<String> = ids.iter().map(|s| (*s).to_owned()).collect();
-    lib.interlinear(&modules, book, number).unwrap()
+    lib.interlinear(&modules, book, number, &Lexicons::default())
+        .unwrap()
 }
 
 fn text(nodes: &[Inline]) -> String {
@@ -65,6 +66,9 @@ fn a_hebrew_psalm_is_matched_across_its_numbering() {
     assert_eq!(c.panes[1].pane.problem, None);
     let first = c.verses.iter().find(|v| v.label == "1").unwrap();
     assert!(first.columns.iter().any(|c| !c.under[0].is_empty()));
+    // STEP's lexicon is the chosen one, and gives the Hebrew words their sound, which the
+    // installed BDB glosses would not.
+    assert!(first.columns.iter().any(|c| c.transliteration.is_some()));
 }
 
 #[test]
@@ -84,6 +88,8 @@ fn no_version_or_too_many_is_an_error() {
     let tmp = tempfile::tempdir().unwrap();
     let settings = Arc::new(SettingsStore::open(tmp.path()).unwrap());
     let lib = Library::new(tmp.path().to_path_buf(), None, settings);
-    let err = lib.interlinear(&[], "John", 1).unwrap_err();
+    let err = lib
+        .interlinear(&[], "John", 1, &Lexicons::default())
+        .unwrap_err();
     assert_eq!(err.code, ErrorCode::Module);
 }

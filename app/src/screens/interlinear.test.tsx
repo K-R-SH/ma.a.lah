@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { interlinearQuote } from "@/components/reader/InterlinearView";
 import { createFakeApi, type FakeOptions } from "@/ipc/fake";
 import type {
+  Block,
   Inline,
   InterlinearChapter,
   InterlinearColumn,
@@ -141,7 +143,7 @@ it("says why a line has nothing to show", async () => {
   await user.click(screen.getByRole("button", { name: "View: Interlinear" }));
   const item = await screen.findByRole("menuitemcheckbox", { name: /Dictionary form/ });
   expect(item).toHaveAttribute("aria-disabled", "true");
-  expect(item).toHaveTextContent("No installed Strong's lexicon");
+  expect(item).toHaveTextContent("The lexicon chosen in the word panel");
 });
 
 it("says which version has no word data or doubtful numbers", async () => {
@@ -205,4 +207,48 @@ it("names the rows of each verse, only those that are shown", async () => {
   );
   const names = ["KJV", "Dictionary form", "Transliteration", "ASV"];
   expect(rows).toEqual([names, names]);
+});
+
+it("draws no row names above the first verse", async () => {
+  await open("/read/KJV/John/3?view=interlinear", {
+    interlinear: (modules) => {
+      const data = john(modules.map((m) => pane(m)));
+      const title: Block = { type: "heading", canonical: false, children: [text("CHAPTER 3.")] };
+      data.verses.unshift({ label: "", headings: [title], columns: [] });
+      return data;
+    },
+  });
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-rows]")];
+  expect(rows.map((r) => r.parentElement?.hidden)).toEqual([true, false, false]);
+});
+
+it("quotes a verse with no space after an opening mark", () => {
+  const data = john([pane("BSB")]);
+  const [verse] = data.verses;
+  if (verse) verse.columns = ["Jesus said,", "“", "Truly—", "truly”"].map((w) => column(text(w)));
+  expect(interlinearQuote(data, 16)).toBe("Jesus said, “Truly—truly”");
+});
+
+it("keeps Show differences for the other views and the focus on the View button", async () => {
+  const user = userEvent.setup();
+  const { api } = await open("/read/KJV/John/3?with=ASV&view=interlinear&diff=1");
+  const button = () => screen.getByRole("button", { name: /^View: / });
+  await user.click(button());
+  const menu = await screen.findByRole("menu");
+  await user.click(within(menu).getByRole("menuitemradio", { name: "Normal" }));
+  await waitFor(() => expect(button()).toHaveAccessibleName("View: Normal"));
+  await waitFor(() => expect(button()).toHaveFocus());
+  await waitFor(async () => expect((await api.getReadingState()).differences).toBe(true));
+});
+
+it("asks for the dictionary forms of the chosen lexicons", async () => {
+  const asked: string[] = [];
+  await open("/read/KJV/John/3?view=interlinear", {
+    settings: { hebrewLexicon: "BDBGlosses_Strongs" },
+    interlinear: (modules, _book, _chapter, lexicons) => {
+      asked.push(`${lexicons.greek}/${lexicons.hebrew}`);
+      return john(modules.map((m) => pane(m)));
+    },
+  });
+  expect(asked).toEqual(["step/BDBGlosses_Strongs"]);
 });

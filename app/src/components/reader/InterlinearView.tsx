@@ -64,13 +64,19 @@ function RowName({ name, short }: { name: string; short?: string }) {
   );
 }
 
+/** What the next word follows with no space between. */
+const OPENS = /[“‘([{¿¡«—]$/;
+
 /** The words of a verse of the first version, to quote in a note. */
 export function interlinearQuote(data: InterlinearChapter | undefined, verse: number): string {
   const columns = data?.verses.find((v) => Number(v.label) === verse)?.columns ?? [];
   return columns
     .map((c) => plain(c.top).trim())
     .filter(Boolean)
-    .join(" ");
+    .reduce((quote, word) => {
+      const joined = quote === "" || OPENS.test(quote);
+      return `${quote}${joined ? "" : " "}${word}`;
+    }, "");
 }
 
 /** What a version's chip adds: why its words are missing or may be wrong. */
@@ -260,10 +266,15 @@ function Verse({
           />
         </div>
       ) : null}
-      <div dir={first.direction} className="flex items-start gap-x-5">
+      {/* A block of headings alone, before verse 1, has no rows to name. */}
+      <div
+        dir={first.direction}
+        className="flex items-start gap-x-5"
+        hidden={!verse.columns.length}
+      >
         {/* The names of the rows, once for each verse, as STEP has them. Wrapped lines keep clear of them. */}
         <div className="ml-inter shrink-0" data-rows="">
-          <div>
+          <div lang={first.language}>
             <RowName name={first.module} />
           </div>
           {lines.map((line) => (

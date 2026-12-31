@@ -24,19 +24,17 @@ import { type IpcError, toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
 import type { InterlinearChapter, InterlinearLine, Place, Settings } from "@/ipc/types";
-import { type Look, parseVerseParam, readPath } from "@/lib/place";
+import { type Look, parseLook, parseVerseParam, readPath } from "@/lib/place";
 import { type Dialog, Dialogs, paneLimits } from "@/screens/Parallel";
 
 /** The most versions under one another. */
 const MAX_PANES = 6;
 
-const LOOK: Look = { view: "interlinear", differences: false };
-
 /** Why a line under the words cannot be shown in this chapter. */
 function whyNoLine(data: InterlinearChapter | undefined, line: InterlinearLine): string | null {
   if (!data || availableLines(data).includes(line)) return null;
   if (line === "grammar") return `${data.panes[0]?.pane.module} has no grammar codes here`;
-  return "No installed Strong's lexicon gives this for these words";
+  return "The lexicon chosen in the word panel has none for these words";
 }
 
 /** The Septuagint and other Greek texts number the Old Testament apart from the Hebrew. */
@@ -68,6 +66,9 @@ export function Interlinear({
   const [search] = useSearchParams();
   const verseParam = search.get("v");
   const range = useMemo(() => parseVerseParam(verseParam), [verseParam]);
+  // Differences are not drawn here, but the choice is carried back to the other views.
+  const differences = parseLook(search).differences;
+  const look = useMemo<Look>(() => ({ view: "interlinear", differences }), [differences]);
   const place = useMemo<Place>(
     () => ({
       book,
@@ -87,7 +88,7 @@ export function Interlinear({
   const [dialog, setDialog] = useState<Dialog>(null);
 
   const opened = !!data && data.panes[0]?.pane.empty === false;
-  useRememberPlace(module, place, opened, also, false, LOOK);
+  useRememberPlace(module, place, opened, also, false, look);
   const { top, faded } = useShowVerse(
     !!data && !!settings.data,
     range,
@@ -96,9 +97,9 @@ export function Interlinear({
   const go = useMemo(
     () => (to: Place, state?: Carried) => {
       setDialog(null);
-      navigate(readPath(module, to, also, LOOK), { state });
+      navigate(readPath(module, to, also, look), { state });
     },
-    [navigate, module, also],
+    [navigate, module, also, look],
   );
   const chapters = useMemo(() => [{ module, book, chapter: chapterNo }], [module, book, chapterNo]);
   const verses = useVerseStudy(chapters, (at) => interlinearQuote(data, at.verse));
@@ -113,7 +114,7 @@ export function Interlinear({
 
   const show = (next: readonly string[], to: Place = place) => {
     setDialog(null);
-    navigate(readPath(next[0] ?? module, to, next.slice(1), LOOK));
+    navigate(readPath(next[0] ?? module, to, next.slice(1), look));
   };
   const remove = async (id: string) => {
     const left = versions.filter((v) => v !== id);
@@ -147,7 +148,7 @@ export function Interlinear({
           onGoTo={() => setDialog("go")}
           noWordData={untagged ? `${module} has no Strong's numbers` : undefined}
           view={{
-            value: LOOK,
+            value: look,
             noInterleaved: also.length === 0 ? "Needs another version" : null,
             noInterlinear: null,
             noDifferences: "Not in the interlinear view",
@@ -182,10 +183,10 @@ export function Interlinear({
             onAsk={() => setDialog("go")}
             onVersion={() => setDialog({ pane: 0 })}
             onNormal={() => navigate(readPath(module, place, also), { replace: true })}
-            view={(shown, look) => (
+            view={(shown, chosen) => (
               <InterlinearView
                 data={shown}
-                settings={look}
+                settings={chosen}
                 marked={range}
                 faded={faded}
                 note={blankNote(shown, found?.testament === "ot")}

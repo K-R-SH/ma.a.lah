@@ -1,4 +1,5 @@
 import { Menu } from "@ark-ui/react/menu";
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { toaster } from "@/components/ds/Toaster";
 import type { InterlinearLine, ReadingView } from "@/ipc/types";
@@ -57,6 +58,12 @@ const tell = (why: string) => toaster.create({ id: "no-view", type: "info", titl
 
 const TICK = "ml-auto inline-flex w-4 justify-center";
 
+/**
+ * The view just chosen. Another screen draws some views, with a button of its own, which takes
+ * the focus the old one had.
+ */
+let chosen: ReadingView | null = null;
+
 /** How versions are laid out: side by side or line by line, and their differences. */
 export function ViewMenu({
   value,
@@ -67,6 +74,12 @@ export function ViewMenu({
   studyLines,
   lines,
 }: ViewChoice) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (chosen !== value.view) return;
+    chosen = null;
+    trigger.current?.focus();
+  }, [value.view]);
   const whyNot: Record<ReadingView, string | null> = {
     normal: null,
     interleaved: noInterleaved,
@@ -74,7 +87,7 @@ export function ViewMenu({
   };
   return (
     <Menu.Root positioning={{ placement: "bottom-end" }}>
-      <Menu.Trigger className="ml-btn" aria-label={`View: ${NAMES[value.view]}`}>
+      <Menu.Trigger ref={trigger} className="ml-btn" aria-label={`View: ${NAMES[value.view]}`}>
         <span>
           View<span className="@max-[900px]:sr-only">: {NAMES[value.view]}</span>
         </span>
@@ -88,7 +101,10 @@ export function ViewMenu({
               const view = VIEWS.find((v) => v === next) ?? "normal";
               const why = whyNot[view];
               if (why) tell(why);
-              else onChange({ ...value, view });
+              else {
+                if (view !== value.view) chosen = view;
+                onChange({ ...value, view });
+              }
             }}
           >
             {VIEWS.map((view) => {

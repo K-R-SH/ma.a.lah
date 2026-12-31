@@ -44,7 +44,7 @@ Java goldens record STEP's words for chosen verses of the test modules, includin
 
 | Line | From | Default |
 | --- | --- | --- |
-| Original word | headword of the installed Strong's lexicon | on |
+| Original word | headword from the Strong's lexicon chosen in the word panel | on |
 | Transliteration | the same entry | on |
 | Grammar code | the word's `morph` codes | off |
 

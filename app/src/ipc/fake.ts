@@ -325,7 +325,12 @@ export interface FakeOptions extends FakeSearchOptions, FakeRepositoryOptions {
    * For the shapes that need real numbering (a cell that spans rows, an extra verse).
    */
   /** The word-by-word chapter to answer with; without it the fake has empty columns. */
-  interlinear?: (modules: string[], book: string, chapter: number) => InterlinearChapter | null;
+  interlinear?: (
+    modules: string[],
+    book: string,
+    chapter: number,
+    lexicons: { greek: string; hebrew: string },
+  ) => InterlinearChapter | null;
   parallel?: (
     modules: string[],
     book: string,
@@ -672,8 +677,8 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
         ...options.chapters?.[`${module}/${book}/${chapter}`],
       };
     },
-    async getInterlinear(modules, book, chapter) {
-      const given = options.interlinear?.(modules, book, chapter);
+    async getInterlinear(modules, book, chapter, lexicons) {
+      const given = options.interlinear?.(modules, book, chapter, lexicons);
       if (given) return given;
       const parallel = await this.getParallel(modules, book, chapter);
       return {
