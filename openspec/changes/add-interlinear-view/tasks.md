@@ -20,4 +20,4 @@ Two PRs, after `add-view-modes` has merged. No code is written before the plan i
 - [x] 2.3 Word study from the first line, with keyboard movement; red letters, Study marks, grammar marks
 - [x] 2.4 Tests including axe checks; render time within the Reader limits
 - [x] 2.5 Screenshots at 1360 px and 700 px, light and dark, compared with the mockup (STEP's words were compared verse by verse in PR C)
-- [ ] 2.6 Update the screens, milestones and document-model pages; add the boards
+- [x] 2.6 Update the screens, milestones and document-model pages; add the boards
