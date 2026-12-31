@@ -14,6 +14,11 @@ const SECTIONS: { id: string; title: string; body: string }[] = [
     body: "Choose the passage name at the top, for example “John 3”. Type a reference such as “jn 3:16” or “John 3:16-18”, or pick the book, chapter and verse from the lists; the line under the field says how it reads. A verse you go to is marked for a moment.",
   },
   {
+    id: "words",
+    title: "Studying words and verses",
+    body: "With Study marks on, rest the pointer or the keyboard on a marked word to see its meaning at a glance; on a touch screen, tap it once. Click it, press Enter, tap it again or choose More to open the word panel, whose Verses tab lists the verses that have the word. The switch for this Quick lexicon is in Settings. Choose a verse number for Words in this verse, which lists the original words with the number of verses that have each, and Related verses, which shows verses close in meaning or sharing the less common words. Words in this verse and the vocabulary list need a Bible with Strong's numbers.",
+  },
+  {
     id: "compare",
     title: "Comparing versions",
     body: "On a wide window, choose Parallel at the top to read versions side by side. Add a version with Add version, change one with its name above the text, and drag the line between two versions to give one more room. Verses line up by reference. On a phone the app shows one version at a time.",

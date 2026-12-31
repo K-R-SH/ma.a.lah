@@ -40,6 +40,8 @@ pub struct Settings {
     pub verse_numbers: bool,
     /// A 2px line below each word that has Strong's data. Off means clean text.
     pub study_marks: bool,
+    /// A small popup with a word's meaning on hover, or on a first tap. Needs `study_marks`.
+    pub quick_lexicon: bool,
     /// The lexicon the word panel shows Greek numbers from: `step` or a lexicon module's id.
     pub greek_lexicon: String,
     /// The same for Hebrew numbers.
@@ -73,6 +75,7 @@ impl Default for Settings {
             red_letters: true,
             verse_numbers: true,
             study_marks: false,
+            quick_lexicon: true,
             greek_lexicon: STEP_LEXICON.to_owned(),
             hebrew_lexicon: STEP_LEXICON.to_owned(),
             version_reference: false,
@@ -159,6 +162,7 @@ impl Stored {
                 red_letters: flag("redLetters", d.red_letters),
                 verse_numbers: flag("verseNumbers", d.verse_numbers),
                 study_marks: flag("studyMarks", d.study_marks),
+                quick_lexicon: flag("quickLexicon", d.quick_lexicon),
                 greek_lexicon: text("greekLexicon", d.greek_lexicon),
                 hebrew_lexicon: text("hebrewLexicon", d.hebrew_lexicon),
                 version_reference: flag("versionReference", d.version_reference),

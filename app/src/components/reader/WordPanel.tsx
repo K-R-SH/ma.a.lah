@@ -55,7 +55,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const COUNTED_IN = {
+export const COUNTED_IN = {
   ot: "In the Old Testament",
   nt: "In the New Testament",
   both: "In this Bible",
@@ -552,7 +552,7 @@ function partOfSpeech(data: Morphology[] | undefined): string | null {
 }
 
 /** The code and what it says in one line, for the Lexicon tab. */
-function parsingLine(data: Morphology[] | undefined): string | null {
+export function parsingLine(data: Morphology[] | undefined): string | null {
   const lines = (data ?? []).flatMap((m) =>
     m.kind === "expanded"
       ? [
