@@ -1,7 +1,7 @@
 //! Cross-references for a verse: the rows of the passage tables and the verse's entry in the
 //! Treasury of Scripture Knowledge (TSK), and the words of a referenced passage for its preview.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use jsword_rs::mapping::{map_passage, map_verse};
@@ -97,6 +97,10 @@ fn label(passage: &Passage) -> String {
     for &(from, to) in passage.ranges() {
         let (book, chapter, verse) = v11n.decode_ordinal(from);
         let (end_book, end_chapter, end_verse) = v11n.decode_ordinal(to);
+        // A chapter's introduction says nothing beside verses of the same chapter.
+        if from == to && verse == 0 && has_verses_of(passage, book, chapter) {
+            continue;
+        }
         let whole_chapter = verse <= 1
             && book == end_book
             && chapter == end_chapter
@@ -135,7 +139,7 @@ fn label(passage: &Passage) -> String {
             // A range from a chapter's introduction starts, to a reader, at its first verse.
             let first = if from == to { verse } else { verse.max(1) };
             out.push_str(&first.to_string());
-            if from != to {
+            if from != to && (end_book, end_chapter, end_verse) != (book, chapter, first) {
                 if book != end_book {
                     write_to(
                         &mut out,
@@ -152,6 +156,17 @@ fn label(passage: &Passage) -> String {
             .then_some((book, chapter));
     }
     out
+}
+
+/// Whether the passage has verses of a chapter, besides its introduction.
+fn has_verses_of(passage: &Passage, book: &str, chapter: u32) -> bool {
+    let v11n = passage.versification();
+    passage.ranges().iter().any(|&(from, to)| {
+        let start = v11n.decode_ordinal(from);
+        let end = v11n.decode_ordinal(to);
+        (start.0, start.1) == (book, chapter) && (start.2 > 0 || to > from)
+            || (end.0, end.1) == (book, chapter) && end.2 > 0
+    })
 }
 
 fn reference_of(passage: &Passage) -> PassageRef {
@@ -185,6 +200,9 @@ fn read_target(v11n: &'static Versification, target: &str) -> Option<Passage> {
 
 /// The same passage in the numbering of `to`. One `to` has no book for stays as it is.
 fn in_numbering(passage: Passage, to: &'static Versification) -> jsword_rs::Result<Passage> {
+    if passage.versification().name == to.name {
+        return Ok(passage);
+    }
     if passage
         .verses()
         .next()
@@ -199,22 +217,31 @@ fn in_numbering(passage: Passage, to: &'static Versification) -> jsword_rs::Resu
 }
 
 /// Leave out a chapter's introduction, verse 0, when none of its verses came with it: mapping a
-/// whole chapter of the KJV can leave one behind in a Hebrew Bible, with nothing to show.
+/// whole chapter of the KJV can leave one behind in a Hebrew Bible, with nothing to show. One
+/// inside a range stays, so that the range is not cut in two.
 fn without_lone_introductions(passage: Passage) -> Passage {
     let v11n = passage.versification();
-    let chapters: HashSet<(&str, u32)> = passage
-        .verses()
-        .filter(|v| v.verse() > 0)
-        .map(|v| (v.book(), v.chapter()))
-        .collect();
-    if chapters.is_empty() {
-        return passage;
+    let lone = |ordinal: u32| {
+        let (book, chapter, verse) = v11n.decode_ordinal(ordinal);
+        verse == 0 && !has_verses_of(&passage, book, chapter)
+    };
+    let mut kept = Passage::empty(v11n);
+    for &(mut from, mut to) in passage.ranges() {
+        while from < to && lone(from) {
+            from += 1;
+        }
+        while to > from && lone(to) {
+            to -= 1;
+        }
+        if !(from == to && lone(from)) {
+            kept.add_range(from, to);
+        }
     }
-    let kept = passage
-        .verses()
-        .filter(|v| v.verse() > 0 || chapters.contains(&(v.book(), v.chapter())))
-        .map(|v| v.ordinal());
-    Passage::from_ordinals(v11n, kept)
+    if kept.is_empty() {
+        passage
+    } else {
+        kept
+    }
 }
 
 /// The ranges of a passage gathered by the chapter they start in, so that each chapter of a long
@@ -565,6 +592,19 @@ mod tests {
     fn a_range_of_chapters_has_no_verse_0() {
         assert_eq!(labelled("Josh.14-Josh.21"), "Joshua 14-21");
         assert_eq!(labelled("Zech.12-Zech.14"), "Zechariah 12-14");
+    }
+
+    #[test]
+    fn an_introduction_is_not_shown_as_a_verse() {
+        assert_eq!(labelled("Mic.5.0-Mic.5.1"), "Micah 5:1");
+        assert_eq!(
+            labelled("1Sam.21.0 1Sam.21.2-1Sam.21.15"),
+            "1 Samuel 21:2-15"
+        );
+        assert_eq!(
+            labelled("Lev.27.34-Num.1.1"),
+            "Leviticus 27:34 - Numbers 1:1"
+        );
     }
 
     #[test]
