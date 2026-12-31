@@ -5,7 +5,14 @@ import { toaster } from "@/components/ds/Toaster";
 import { NoteDialog } from "@/components/reader/NoteDialog";
 import { VerseMenu, type VerseMenuItem } from "@/components/reader/VerseMenu";
 import { VerseWordsPopup } from "@/components/reader/VerseWordsPopup";
-import { type ChapterRef, chapterKey, MARKS_KEY, useMarks } from "@/components/reader/verses";
+import {
+  type ChapterRef,
+  chapterKey,
+  ITEM_KEY,
+  ITEMS_KEY,
+  MARKS_KEY,
+  useMarks,
+} from "@/components/reader/verses";
 import { type PickedWord, shortNumber, type VerseRef } from "@/components/reader/words";
 import { useVerseWords } from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
@@ -46,7 +53,7 @@ interface Opened {
 }
 
 /** Save and delete the user's marks: the marks are read again, and a delete can be undone. */
-function useMarkChanges() {
+export function useMarkChanges() {
   const api = useApi();
   const client = useQueryClient();
   /** Change something, then read the marks again. A failure is said, not thrown. */
@@ -58,7 +65,9 @@ function useMarkChanges() {
       toaster.create({ type: "error", title: toIpcError(error).message });
       return false;
     } finally {
-      await client.invalidateQueries({ queryKey: MARKS_KEY });
+      await Promise.all(
+        [MARKS_KEY, ITEMS_KEY, ITEM_KEY].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
     }
   };
   const remove = (id: string) =>

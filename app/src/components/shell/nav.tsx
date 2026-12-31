@@ -23,7 +23,6 @@ export const NAV_ITEMS: NavItem[] = [
     shortLabel: "Notes",
     icon: "notes",
     to: "/notes",
-    disabled: true,
   },
   { id: "settings", label: "Settings", icon: "settings", to: "/settings" },
 ];
