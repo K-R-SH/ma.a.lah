@@ -51,9 +51,9 @@ pub use search::{
 };
 pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
-    LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece, Run,
-    Sense, StrongsLanguage, StrongsNumber, WordForm, WordGroup, WordGroupKind, WordLanguage,
-    WordRow, WordSuggestions, STEP_LEXICON,
+    LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece,
+    RelatedWord, Run, Sense, StrongsLanguage, StrongsNumber, WordDetail, WordForm, WordGroup,
+    WordGroupKind, WordLanguage, WordRow, WordSuggestions, STEP_LEXICON,
 };
 pub use userdata::{
     HighlightColour, HighlightMark, ImportCounts, Item, ItemFilter, ItemKind, ItemRef, UserData,
@@ -175,6 +175,7 @@ pub fn export_types(dir: &std::path::Path) -> std::result::Result<(), ts_rs::Exp
     study::Morphology::export_all(&cfg)?;
     study::WordLanguage::export_all(&cfg)?;
     study::WordSuggestions::export_all(&cfg)?;
+    study::WordDetail::export_all(&cfg)?;
     study::CrossReferences::export_all(&cfg)?;
     study::PassageText::export_all(&cfg)?;
     search::SearchQuery::export_all(&cfg)?;

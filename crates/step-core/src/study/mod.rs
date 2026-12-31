@@ -15,5 +15,8 @@ pub use morphology::{MorphPart, MorphRow, MorphRun, Morphology};
 pub use passages::{related_passages, PassageTable, RelatedPassages};
 pub use step_lexicon::{Run, Sense, STEP_LEXICON};
 pub use strongs::{StrongsLanguage, StrongsNumber};
-pub use words::{WordForm, WordGroup, WordGroupKind, WordLanguage, WordRow, WordSuggestions};
+pub use words::{
+    RelatedWord, WordDetail, WordForm, WordGroup, WordGroupKind, WordLanguage, WordRow,
+    WordSuggestions,
+};
 pub use xrefs::{CrossReferences, PassageGroup, PassageRef, PassageText, PreviewVerse, TSK};

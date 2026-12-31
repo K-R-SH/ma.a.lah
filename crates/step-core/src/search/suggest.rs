@@ -9,7 +9,7 @@ use crate::count::count;
 use crate::error::Result;
 use crate::library::Library;
 use crate::study::words::{matching_words, word};
-use crate::study::{StrongsNumber, WordForm, WordLanguage, WordRow, WordSuggestions};
+use crate::study::{StrongsNumber, WordDetail, WordForm, WordLanguage, WordRow, WordSuggestions};
 
 impl Search {
     /// The words that match `text`, at most `limit` a group. The counts are of verses in `module`
@@ -39,11 +39,11 @@ impl Search {
         number: &str,
         gloss: Option<&str>,
         module: &str,
-    ) -> Result<Option<WordRow>> {
+    ) -> Result<Option<WordDetail>> {
         let number = StrongsNumber::parse(number).map(|n| n.entry().to_string());
         let mut found = number.and_then(|n| word(&n, gloss));
-        if let Some(row) = &mut found {
-            self.count_words(library, module, std::iter::once(row), true)?;
+        if let Some(detail) = &mut found {
+            self.count_words(library, module, std::iter::once(&mut detail.word), true)?;
         }
         Ok(found)
     }

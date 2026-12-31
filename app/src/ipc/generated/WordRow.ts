@@ -19,6 +19,10 @@ senses: Array<string>,
  */
 shared: boolean, 
 /**
+ * What was typed is the whole gloss, word, number or transliteration.
+ */
+exact: boolean, 
+/**
  * How many verses of the chosen Bible have one of the forms, where its index can say.
  */
 verses?: number, };

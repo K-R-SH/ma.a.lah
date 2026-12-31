@@ -41,6 +41,7 @@ fn a_transliteration_finds_words_and_places() {
     assert!(hebrew.starts_with(&["H2896", "H2895"]), "{hebrew:?}");
     assert!(numbers(group(&found, Names)).contains(&"H2897"));
     let good = &group(&found, Hebrew)[0];
+    assert!(good.exact);
     assert_eq!(good.forms[0].gloss, "pleasant");
     assert!(good.forms.iter().any(|f| f.reason == "in Aramaic"));
     assert_eq!(group(&found, Greek), []);
@@ -175,14 +176,15 @@ fn counts_are_verses_and_any_form_is_enough() {
         .word(&core.library, "H02896", None, "OSHB")
         .unwrap()
         .unwrap();
-    assert_eq!(good.forms[0].verses, Some(count("H2896", Match::Any)));
+    assert_eq!(good.word.forms[0].verses, Some(count("H2896", Match::Any)));
     let joshua = core
         .search
         .word(&core.library, "G2424", Some("Joshua"), "OSHB")
         .unwrap()
         .unwrap();
-    assert_eq!(joshua.forms[0].gloss, "Joshua");
-    assert!(joshua.shared);
+    assert_eq!(joshua.word.forms[0].gloss, "Joshua");
+    assert!(joshua.word.shared);
+    assert!(good.related.iter().any(|r| r.number == "H2895"));
     assert_eq!(
         core.search
             .word(&core.library, "H99999", None, "OSHB")

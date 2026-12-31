@@ -21,8 +21,8 @@ use step_core::{
     ImportProgress, ImportReport, IndexEvent, IndexStatus, InstallStatus, InterlinearChapter, Item,
     ItemFilter, LexiconEntry, LexiconSource, Lexicons, ModuleSummary, Morphology, ParallelChapter,
     Place, ReadingState, Repository, RepositoryList, Scope, SearchQuery, SearchResults, Settings,
-    StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks, VerseWords, WordLanguage,
-    WordRow, WordSuggestions,
+    StepCore, StrongsCount, StrongsLanguage, SubjectResults, VerseMarks, VerseWords, WordDetail,
+    WordLanguage, WordSuggestions,
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
@@ -471,7 +471,7 @@ async fn get_word(
     number: String,
     gloss: Option<String>,
     module: String,
-) -> Result<Option<WordRow>, Error> {
+) -> Result<Option<WordDetail>, Error> {
     let core = &state.core;
     core.search
         .word(&core.library, &number, gloss.as_deref(), &module)

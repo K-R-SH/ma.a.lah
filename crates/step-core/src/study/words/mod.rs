@@ -13,6 +13,7 @@ use ts_rs::TS;
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
 
+use super::lexicon::related_numbers;
 use crate::search::stem::Stemming;
 use crate::search::tokens::tokens;
 
@@ -61,10 +62,26 @@ pub struct WordRow {
     pub senses: Vec<String>,
     /// Another name has the same number, so a tagged Bible cannot tell them apart.
     pub shared: bool,
+    /// What was typed is the whole gloss, word, number or transliteration.
+    pub exact: bool,
     /// How many verses of the chosen Bible have one of the forms, where its index can say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub verses: Option<u32>,
+}
+
+/// One word with what a search of it shows above the verses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct WordDetail {
+    pub word: WordRow,
+    /// STEP's related words, without its stop words.
+    pub related: Vec<RelatedWord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct RelatedWord {
+    pub number: String,
+    pub gloss: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -363,18 +380,41 @@ fn row(entry: &Entry) -> WordRow {
             .map(str::to_owned)
             .collect(),
         shared: entry.shared,
+        exact: false,
         verses: None,
     }
+}
+
+/// The most frequent word of a number.
+fn chief(number: &str) -> Option<&'static Entry> {
+    entries()
+        .iter()
+        .filter(|e| e.number == number)
+        .max_by_key(|e| e.frequency)
 }
 
 /// The row of one number, as a search that names it shows it. `gloss` picks among the names that
 /// share a number; without it, or when none has it, the most frequent is given.
 #[must_use]
-pub fn word(number: &str, gloss: Option<&str>) -> Option<WordRow> {
-    let mut held = entries().iter().filter(|e| e.number == number);
-    let first = held.clone().max_by_key(|e| e.frequency)?;
-    let named = gloss.and_then(|g| held.find(|e| e.gloss == g));
-    Some(row(named.unwrap_or(first)))
+pub fn word(number: &str, gloss: Option<&str>) -> Option<WordDetail> {
+    let first = chief(number)?;
+    let named = gloss.and_then(|g| {
+        entries()
+            .iter()
+            .find(|e| e.number == number && e.gloss == g)
+    });
+    let related = related_numbers(number)
+        .iter()
+        .filter_map(|n| chief(n))
+        .map(|e| RelatedWord {
+            number: e.number.to_owned(),
+            gloss: e.gloss.to_owned(),
+        })
+        .collect();
+    Some(WordDetail {
+        word: row(named.unwrap_or(first)),
+        related,
+    })
 }
 
 /// The words that match, in groups: exact matches first, then the most frequent. At most `limit`
@@ -410,7 +450,10 @@ pub fn matching_words(text: &str, language: WordLanguage, limit: u32) -> WordSug
                 WordGroupKind::Greek => !e.name() && e.greek(),
                 WordGroupKind::Names => e.name(),
             })
-            .map(|(_, e)| row(e))
+            .map(|&(closeness, e)| WordRow {
+                exact: closeness == 0,
+                ..row(e)
+            })
             .filter(|r| {
                 let mut numbers: Vec<_> = r.forms.iter().map(|f| f.number.clone()).collect();
                 numbers.sort();

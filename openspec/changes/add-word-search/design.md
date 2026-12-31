@@ -37,7 +37,7 @@ Only the Word tab suggests. When a Words search finds nothing and what was typed
 
 ```
 suggest_words(text, language, module, limit) -> { groups: { kind, rows: { numbers, forms, original, transliteration, gloss, type, verses? }[] }[], more }
-get_word(number, gloss?, module)       -> one row with the verses of each form, for the results
+get_word(number, gloss?, module)       -> the row with the verses of each form, and the related words
 SearchQuery                            += match: "all" | "any"
 ```
 
