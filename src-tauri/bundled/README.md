@@ -17,8 +17,7 @@ module the app cannot work without (the lexicons): it cannot be removed.
 
 Then build the app as usual (`tauri build`). The folder ends up in the installer as a resource.
 
-TSK adds about 2.8 MB on disk (2.6 MB zipped); the installer with it has not been measured.
-
-Size, measured on Linux (`tauri build --bundles deb`, 2026-12-20): the installer is 4.05 MiB without
-the three modules and 12.89 MiB with them, so they add about 8.8 MiB. On disk the modules take
-about 10.8 MB in the installed app, and another 10.8 MB in the user's library after the first start.
+Size, measured on Linux (`tauri build --bundles deb`, 2026-12-31): the installer is 20.98 MiB with
+no modules, 29.82 MiB with the BSB and the lexicons, and 32.35 MiB with TSK too, so TSK adds about
+2.5 MiB and the four modules about 11.4 MiB. TSK takes about 2.8 MB on disk in the installed app,
+and as much again in the user's library after the first start.

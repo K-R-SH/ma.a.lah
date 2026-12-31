@@ -72,3 +72,10 @@ Navigation SHALL work by keyboard, and the current place SHALL be part of the pa
 #### Scenario: Reload
 - **WHEN** the page is reloaded at Romans 8
 - **THEN** Romans 8 is shown again
+
+### Requirement: Recent places
+The Go to passage dialog SHALL offer the places most recently visited, newest first, without repeats, and remember them after a restart.
+
+#### Scenario: Return to a recent place
+- **WHEN** the user chooses a recent place
+- **THEN** it opens in the current version, in that version's numbering
