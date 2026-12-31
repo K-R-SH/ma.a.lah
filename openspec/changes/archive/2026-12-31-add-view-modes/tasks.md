@@ -22,4 +22,4 @@ Two PRs, the second after the first has merged. No code is written before the pl
 - [x] 2.5 Tests: word study, `?v=`, right-to-left beside left-to-right, a missing book, keyboard and axe checks
 - [x] 2.6 Screenshots at 1360 px and 700 px, light and dark, compared with the mockup; check the underline against Study marks
 - [x] 2.7 Update the screens, milestones and inventory pages
-- [ ] 2.7a Add the boards
+- [x] 2.7a Add the boards

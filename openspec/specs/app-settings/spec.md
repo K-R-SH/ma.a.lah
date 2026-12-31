@@ -37,3 +37,25 @@ A text size outside 14 to 28 px SHALL be rejected with an error that names the a
 #### Scenario: Size too large
 - **WHEN** a text size of 60 is submitted
 - **THEN** the call fails with an error that names 14 to 28 and the saved size is unchanged
+
+### Requirement: Keep the version reference switch
+The app SHALL keep the Version reference switch with the reading settings. It is off by default.
+
+#### Scenario: Survives a restart
+- **WHEN** the user turns it on and restarts the app
+- **THEN** it is on
+
+#### Scenario: Older settings file
+- **WHEN** the settings file has no value for it
+- **THEN** it is off and the other settings are kept
+
+### Requirement: Keep the interlinear lines
+The app SHALL keep which interlinear lines are on. Dictionary form and transliteration are on by default; grammar code is off.
+
+#### Scenario: Survives a restart
+- **WHEN** the user turns the grammar code line on and restarts the app
+- **THEN** the line is on
+
+#### Scenario: Broken value
+- **WHEN** the saved value is not a list of known lines
+- **THEN** the defaults are used and the other settings are kept
