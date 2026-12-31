@@ -273,7 +273,7 @@ test("the address carries the layout only beside other versions", () => {
     "/read/BSB/John/3?with=KJV&view=interleaved&diff=1",
   );
   expect(readPath("BSB", place, [], look)).toBe("/read/BSB/John/3");
-  expect(parseLook(new URLSearchParams("view=interlinear&diff=yes"))).toEqual({
+  expect(parseLook(new URLSearchParams("view=columns&diff=yes"))).toEqual({
     view: "normal",
     differences: false,
   });

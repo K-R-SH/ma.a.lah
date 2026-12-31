@@ -95,7 +95,7 @@ export function useDownload() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: keys.modules });
       qc.invalidateQueries({ queryKey: keys.catalogs });
-      for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["books"]])
+      for (const queryKey of [keys.reading, ["chapter"], ["parallel"], ["interlinear"], ["books"]])
         qc.removeQueries({ queryKey });
       qc.invalidateQueries({ queryKey: keys.study });
       qc.invalidateQueries({ queryKey: keys.found });

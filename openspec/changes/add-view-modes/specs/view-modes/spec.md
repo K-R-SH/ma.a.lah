@@ -45,6 +45,10 @@ With Show differences on, the app SHALL mark, in every other version of the firs
 - **WHEN** a Greek Bible is shown beside two English ones
 - **THEN** the English pair is compared, and the Greek text is unmarked and says it is not compared
 
+#### Scenario: A reworded phrase reads as one
+- **WHEN** one version says "upon the face of the deep" and the other "over the surface of the deep"
+- **THEN** "upon the face" is marked missing and "over the surface" is marked added, with "the" inside them
+
 #### Scenario: Nothing to compare
 - **WHEN** no other version is in the first version's language
 - **THEN** Show differences is dimmed and pressing it says why

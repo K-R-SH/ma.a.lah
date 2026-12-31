@@ -3,4 +3,4 @@
 /**
  * How the versions are laid out.
  */
-export type ReadingView = "normal" | "interleaved";
+export type ReadingView = "normal" | "interleaved" | "interlinear";
