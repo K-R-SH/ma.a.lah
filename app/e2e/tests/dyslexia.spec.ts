@@ -1,0 +1,69 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+async function switchOn(page: Page) {
+  await page.goto("#/settings");
+  await page.getByRole("switch", { name: /Dyslexia-friendly font/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-dyslexia", "");
+}
+
+const go = async (page: Page, hash: string) => {
+  await page.evaluate((h) => {
+    location.hash = h;
+  }, hash);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => document.fonts.ready);
+};
+
+/** The element whose text is cut or spills: its content is wider than its box. */
+const overflows = (el: Locator) => el.evaluate((e) => e.scrollWidth - e.clientWidth);
+
+test("Hebrew text keeps its own font", async ({ page }) => {
+  await page.goto("#/read/BSB/John/3");
+  await expect(page.locator("#v1")).toBeVisible();
+  // The fake has no Hebrew Bible: draw Hebrew the way a pane of OSHB does (`lang="he"`).
+  await page.evaluate(() => {
+    document
+      .querySelector(".ml-scripture")
+      ?.insertAdjacentHTML(
+        "beforeend",
+        '<div lang="he" dir="rtl"><span id="he">בְּרֵאשִׁית</span></div>',
+      );
+  });
+  const family = () => page.locator("#he").evaluate((e) => getComputedStyle(e).fontFamily);
+  const before = await family();
+  await page.evaluate(() => document.documentElement.toggleAttribute("data-dyslexia", true));
+  expect(await family()).toBe(before);
+});
+
+test.describe("on a 390 px phone, with the font on", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("each search tab holds its own word", async ({ page }) => {
+    await switchOn(page);
+    await go(page, "#/search");
+    for (const name of ["Phrase", "Strong", "Subject"]) {
+      const tab = page.locator(".ml-seg__btn", { hasText: name });
+      expect(await overflows(tab), name).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
+test.describe("at the window's smallest width, 360 px, with the font on", () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test("the passage button shows John 3 whole", async ({ page }) => {
+    await switchOn(page);
+    await go(page, "#/read/BSB/John/3");
+    const label = page.locator(".reader-bar").getByText("John 3", { exact: true });
+    expect(await overflows(label)).toBeLessThanOrEqual(0);
+  });
+
+  test("the Library's Remove buttons are inside the window", async ({ page }) => {
+    await switchOn(page);
+    await go(page, "#/library");
+    for (const button of await page.getByRole("button", { name: /^Remove/ }).all()) {
+      const box = await button.boundingBox();
+      expect(box && box.x + box.width).toBeLessThanOrEqual(360);
+    }
+  });
+});
