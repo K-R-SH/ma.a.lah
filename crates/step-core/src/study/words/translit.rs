@@ -113,12 +113,16 @@ pub(crate) fn spellings(typed: &str, greek: bool) -> Vec<String> {
             break;
         }
     }
-    options
-        .into_iter()
-        .map(|(_, spelling)| spelling)
-        .filter(|s| !s.is_empty())
-        .take(MOST)
-        .collect()
+    // The cut-off can leave only half-built spellings: what was typed is always one of them.
+    let grown = options.into_iter().map(|(_, spelling)| spelling);
+    let mut spellings: Vec<String> = grown
+        .filter(|s| !s.is_empty() && *s != text)
+        .take(MOST - 1)
+        .collect();
+    if !text.is_empty() {
+        spellings.insert(0, text);
+    }
+    spellings
 }
 
 #[cfg(test)]
