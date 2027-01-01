@@ -3,13 +3,13 @@
 Four PRs, each after the previous one has merged. No code is written before the plan is approved.
 
 ## 0. Before code
-- [ ] 0.1 You review this plan and answer the questions in `design.md`
+- [x] 0.1 You review this plan and answer the questions in `design.md`
 
 ## 1. step-core (PR A)
-- [ ] 1.1 The new settings, including the chosen marks and saved sets, with tests for defaults, a wrong type, an old settings file and a round trip
-- [ ] 1.2 The grammar type (verb and noun parts) and reader of codes, with a test for every row of the tables in `design.md`, joined Hebrew codes, KJV verb numbers and several codes
-- [ ] 1.3 `grammar` on `Inline::Word`, in Reader and Parallel chapters; TypeScript types and the fake `Api`
-- [ ] 1.4 Measure on the full KJV, OSHB and a tagged Greek module (kept outside the repository): verbs per shape and colour, and codes that give nothing; put the numbers in the PR
+- [x] 1.1 The new settings, including the chosen marks and saved sets, with tests for defaults, a wrong type, an old settings file and a round trip
+- [x] 1.2 The grammar type (verb and noun parts) and reader of codes, with a test for every row of the tables in `design.md`, joined Hebrew codes, KJV verb numbers and several codes
+- [x] 1.3 `grammar` on `Inline::Word`, in Reader and Parallel chapters; TypeScript types and the fake `Api`
+- [x] 1.4 Measure on the full KJV, OSHB and a tagged Greek module (kept outside the repository): verbs per shape and colour, and codes that give nothing; put the numbers in the PR
 
 ## 2. Display switches and font (PR B)
 - [ ] 2.1 Settings rows for Headings and Verses on separate lines; the preview follows them

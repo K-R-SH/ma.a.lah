@@ -487,6 +487,7 @@ impl Rewrite<'_> {
                     lemma,
                     morph,
                     matched,
+                    grammar,
                     mut children,
                 } => {
                     self.inlines(&mut children);
@@ -496,6 +497,7 @@ impl Rewrite<'_> {
                         lemma,
                         morph,
                         matched,
+                        grammar,
                         children,
                     });
                     inlines.extend(after);

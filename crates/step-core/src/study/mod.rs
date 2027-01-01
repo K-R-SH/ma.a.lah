@@ -1,5 +1,6 @@
 //! Study tools: Strong's numbers, lexicon entries, morphology and passage tables.
 
+pub mod grammar;
 pub mod lexicon;
 pub mod matched;
 pub mod morphology;
@@ -9,6 +10,10 @@ pub mod strongs;
 pub mod words;
 pub mod xrefs;
 
+pub use grammar::{
+    Gender, Grammar, GrammarMark, GrammarStyle, GrammaticalNumber, GreekMood, GreekTense,
+    HebrewForm, LineShape, StemGroup, Voice,
+};
 pub use lexicon::{LexiconEntry, LexiconSource, Piece};
 pub use matched::Matched;
 pub use morphology::{MorphPart, MorphRow, MorphRun, Morphology};

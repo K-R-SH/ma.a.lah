@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use common::*;
 use step_core::{
-    Block, Chapter, Direction, Dirs, ErrorCode, Inline, Library, Mark, Place, ReadingState,
-    ReadingStore, ReadingView, SettingsStore, StepCore,
+    Block, Chapter, Direction, Dirs, ErrorCode, Grammar, GreekMood, GreekTense, Inline, Library,
+    Mark, Place, ReadingState, ReadingStore, ReadingView, SettingsStore, StepCore,
 };
 
 struct Env {
@@ -725,4 +725,35 @@ fn the_view_and_the_differences_switch_are_remembered_and_an_unknown_view_is_nor
         );
         assert_eq!(state.modules, vec!["ASV"], "{text}");
     }
+}
+
+#[test]
+fn words_say_what_grammar_their_codes_give() {
+    let e = env(&["Tisch"]);
+    let c = e.lib.chapter("Tisch", "John", 1).unwrap();
+    let grammar: Vec<_> = c
+        .blocks
+        .iter()
+        .flat_map(inlines)
+        .filter_map(|i| match i {
+            Inline::Word { morph, grammar, .. } => Some((morph.clone(), *grammar)),
+            _ => None,
+        })
+        .collect();
+    // Εν ἀρχῇ ἦν: the verb is the imperfect indicative of "to be".
+    let (_, was) = grammar
+        .iter()
+        .find(|(morph, _)| morph.iter().any(|m| m == "robinson:V-IAI-3S"))
+        .unwrap();
+    assert!(matches!(
+        was,
+        Some(Grammar::GreekVerb {
+            tense: Some(GreekTense::Imperfect),
+            mood: Some(GreekMood::Indicative),
+            ..
+        })
+    ));
+    assert!(grammar
+        .iter()
+        .any(|(morph, g)| morph.iter().any(|m| m == "robinson:PREP") && g.is_none()));
 }

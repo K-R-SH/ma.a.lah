@@ -139,11 +139,14 @@ describe("Word search", () => {
     };
     renderApp(api, "/search?mode=word&lang=el&q=G509&of=G509");
     await user.click(within(await about()).getByRole("button", { name: /light/ }));
-    await waitFor(async () => expect(await about()).toHaveTextContent("H216"));
+    // H216 is already listed as a related word before it is opened: wait for the language itself.
     const group = screen.getByRole("group", { name: "Language of the word" });
-    expect(within(group).getByRole("button", { name: "Hebrew" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await waitFor(() =>
+      expect(within(group).getByRole("button", { name: "Hebrew" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
     );
+    expect(await about()).toHaveTextContent("H216");
   });
 });

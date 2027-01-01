@@ -1,6 +1,7 @@
 //! Reading settings: one JSON file, defaults for anything missing, atomic writes.
 
 use crate::sync::Locked;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -9,7 +10,7 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::error::{Error, ErrorCode, Result};
-use crate::study::STEP_LEXICON;
+use crate::study::{GrammarStyle, STEP_LEXICON};
 
 pub const TEXT_SIZE_MIN: u8 = 14;
 pub const TEXT_SIZE_MAX: u8 = 28;
@@ -54,6 +55,18 @@ pub struct Settings {
     pub word_forms: Vec<String>,
     /// The lines the interlinear view shows under each word.
     pub interlinear_lines: Vec<InterlinearLine>,
+    /// Headings that are not part of the Bible's text.
+    pub headings: bool,
+    /// Start every verse on a new line.
+    pub verse_lines: bool,
+    /// The line below a verb also shows its grammar. Needs `study_marks`.
+    pub grammar_marks: bool,
+    /// English text in `OpenDyslexic`.
+    pub dyslexia_font: bool,
+    /// How the grammar is marked.
+    pub grammar_style: GrammarStyle,
+    /// Marks the person saved, by the name given to them.
+    pub grammar_sets: BTreeMap<String, GrammarStyle>,
 }
 
 /// A line under a word in the interlinear view.
@@ -82,6 +95,12 @@ impl Default for Settings {
             differences_hide_study: true,
             word_forms: Vec::new(),
             interlinear_lines: vec![InterlinearLine::Original, InterlinearLine::Transliteration],
+            headings: true,
+            verse_lines: false,
+            grammar_marks: false,
+            dyslexia_font: false,
+            grammar_style: GrammarStyle::default(),
+            grammar_sets: BTreeMap::new(),
         }
     }
 }
@@ -172,6 +191,26 @@ impl Stored {
                     .get("interlinearLines")
                     .and_then(|v| serde_json::from_value(v.clone()).ok())
                     .unwrap_or(d.interlinear_lines),
+                headings: flag("headings", d.headings),
+                verse_lines: flag("verseLines", d.verse_lines),
+                grammar_marks: flag("grammarMarks", d.grammar_marks),
+                dyslexia_font: flag("dyslexiaFont", d.dyslexia_font),
+                grammar_style: o
+                    .get("grammarStyle")
+                    .and_then(GrammarStyle::from_saved)
+                    .unwrap_or(d.grammar_style),
+                grammar_sets: o
+                    .get("grammarSets")
+                    .and_then(Value::as_object)
+                    .map(|sets| {
+                        sets.iter()
+                            .filter(|(name, _)| !name.trim().is_empty())
+                            .filter_map(|(name, style)| {
+                                Some((name.clone(), GrammarStyle::from_saved(style)?))
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             },
             removed_bundled: ids("removedBundled"),
         }

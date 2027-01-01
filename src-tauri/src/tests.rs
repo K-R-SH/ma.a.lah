@@ -164,12 +164,12 @@ fn settings_cross_the_boundary_in_camel_case() {
     let h = harness(&[], None);
     assert_eq!(
         invoke(&h, "get_settings", json!({})).unwrap(),
-        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "quickLexicon": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"]})
+        json!({"theme": "system", "textSize": 19, "redLetters": true, "verseNumbers": true, "studyMarks": false, "quickLexicon": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"], "headings": true, "verseLines": false, "grammarMarks": false, "dyslexiaFont": false, "grammarStyle": {"tenses": {}, "moods": {}, "forms": {}, "stems": {}, "swap": false, "voiceTint": false, "nouns": false}, "grammarSets": {}})
     );
     let saved = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "quickLexicon": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"]}}),
+        json!({"settings": {"theme": "dark", "textSize": 22, "redLetters": false, "verseNumbers": true, "studyMarks": true, "quickLexicon": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"], "headings": true, "verseLines": false, "grammarMarks": false, "dyslexiaFont": false, "grammarStyle": {"tenses": {}, "moods": {}, "forms": {}, "stems": {}, "swap": false, "voiceTint": false, "nouns": false}, "grammarSets": {}}}),
     )
     .unwrap();
     assert_eq!(saved["textSize"], 22);
@@ -182,7 +182,7 @@ fn a_refused_setting_comes_back_as_code_and_message() {
     let err = invoke(
         &h,
         "set_settings",
-        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "quickLexicon": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"]}}),
+        json!({"settings": {"theme": "dark", "textSize": 60, "redLetters": true, "verseNumbers": true, "studyMarks": false, "quickLexicon": true, "greekLexicon": "step", "hebrewLexicon": "step", "versionReference": false, "differencesHideStudy": true, "wordForms": [], "interlinearLines": ["original", "transliteration"], "headings": true, "verseLines": false, "grammarMarks": false, "dyslexiaFont": false, "grammarStyle": {"tenses": {}, "moods": {}, "forms": {}, "stems": {}, "swap": false, "voiceTint": false, "nouns": false}, "grammarSets": {}}}),
     )
     .unwrap_err();
     assert_eq!(err["code"], "invalid_text_size");
