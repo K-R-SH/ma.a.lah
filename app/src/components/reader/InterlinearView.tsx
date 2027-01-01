@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ds/Button";
 import { Icon } from "@/components/ds/Icon";
 import { InfoPopover } from "@/components/ds/InfoPopover";
-import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
+import { Blocks, isHidden, type ViewOptions } from "@/components/reader/ChapterView";
 import type { Highlight } from "@/components/reader/highlight";
 import { paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
 import { chapterKey, type Marks } from "@/components/reader/verses";
@@ -232,6 +232,13 @@ function Verse({
   const number = Number(verse.label);
   const id = verse.label ? `v${verse.label}` : "v0";
   const colour = marks?.get(number)?.highlight?.colour;
+  // A block of hidden headings alone would be an empty band.
+  const nothing =
+    number === 0 &&
+    !verse.columns.length &&
+    verse.headings.length > 0 &&
+    verse.headings.every((b) => isHidden(b, settings));
+  if (nothing) return null;
   const opts: ViewOptions = {
     settings,
     marked: null,

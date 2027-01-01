@@ -8,6 +8,7 @@ import {
   CellBody,
   isMarked,
   NotCompared,
+  onlyHidden,
   paneNote,
   ScriptureBox,
 } from "@/components/reader/ParallelCell";
@@ -261,43 +262,46 @@ export function ParallelGrid({
             );
           })}
           {data.rows.map((row, i) =>
-            panes.map((pane, p) => {
-              const cell = row.cells[p];
-              if (paneNote(pane, data.title) || !cell || cell.kind === "covered") return null;
-              const span = cell.kind === "text" ? cell.span : 1;
-              return (
-                <div
-                  key={`${keys[i]}/${pane.module}`}
-                  id={p === 0 && row.label ? `v${row.label}` : undefined}
-                  data-row={i + 1}
-                  data-span={span}
-                  className={cn(
-                    "border-t border-t-[var(--hairline)] py-3 transition-colors",
-                    p < count - 1 && "border-r border-r-[var(--hairline)]",
-                    isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
-                  )}
-                  style={{
-                    gridColumn: p + 1,
-                    gridRow: `${i + 1} / span ${span}`,
-                    ...padding(p, count),
-                  }}
-                >
-                  <CellBody
-                    cell={cell}
-                    pane={pane}
-                    marks={marks}
-                    settings={settings}
-                    prefix={`p${p}v`}
-                    study={{
-                      selected: words.selected,
-                      highlight: words.highlight,
-                      group: pane.module,
-                      scope: `${pane.module}/${keys[i]}`,
-                    }}
-                  />
-                </div>
-              );
-            }),
+            // A row of nothing but hidden headings is left out; the grid gives it no height.
+            onlyHidden(row.cells.slice(0, count), settings)
+              ? null
+              : panes.map((pane, p) => {
+                  const cell = row.cells[p];
+                  if (paneNote(pane, data.title) || !cell || cell.kind === "covered") return null;
+                  const span = cell.kind === "text" ? cell.span : 1;
+                  return (
+                    <div
+                      key={`${keys[i]}/${pane.module}`}
+                      id={p === 0 && row.label ? `v${row.label}` : undefined}
+                      data-row={i + 1}
+                      data-span={span}
+                      className={cn(
+                        "border-t border-t-[var(--hairline)] py-3 transition-colors",
+                        p < count - 1 && "border-r border-r-[var(--hairline)]",
+                        isMarked(row, marked, faded) && "bg-[var(--surface-sunken)]",
+                      )}
+                      style={{
+                        gridColumn: p + 1,
+                        gridRow: `${i + 1} / span ${span}`,
+                        ...padding(p, count),
+                      }}
+                    >
+                      <CellBody
+                        cell={cell}
+                        pane={pane}
+                        marks={marks}
+                        settings={settings}
+                        prefix={`p${p}v`}
+                        study={{
+                          selected: words.selected,
+                          highlight: words.highlight,
+                          group: pane.module,
+                          scope: `${pane.module}/${keys[i]}`,
+                        }}
+                      />
+                    </div>
+                  );
+                }),
           )}
         </ScriptureBox>
       </div>

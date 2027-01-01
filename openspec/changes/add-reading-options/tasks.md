@@ -12,10 +12,10 @@ Four PRs, each after the previous one has merged. No code is written before the 
 - [x] 1.4 Measure on the full KJV, OSHB and a tagged Greek module (kept outside the repository): verbs per shape and colour, and codes that give nothing; put the numbers in the PR
 
 ## 2. Display switches and font (PR B)
-- [ ] 2.1 Settings rows for Headings and Verses on separate lines; the preview follows them
-- [ ] 2.2 `ChapterView` rules for the three switches, and Parallel's heading rows
-- [ ] 2.3 Dyslexia-friendly font: package, root attribute, CSS, notice; check that the font has no gaps in the text shown and that Greek and Hebrew keep theirs
-- [ ] 2.4 Tests: canonical title stays, poetry unchanged, verse anchors and `?v=` still work, keyboard and axe checks
+- [x] 2.1 Settings rows for Headings and Verses on separate lines; the preview follows them
+- [x] 2.2 `ChapterView` rules for the three switches, and Parallel's heading rows
+- [x] 2.3 Dyslexia-friendly font: package, root attribute, CSS, notice; check that the font has no gaps in the text shown and that Greek and Hebrew keep theirs
+- [x] 2.4 Tests: canonical title stays, poetry unchanged, verse anchors and `?v=` still work, keyboard and axe checks
 - [ ] 2.5 Screenshots at 1360 px and 390 px, light and dark, compared with the boards; list what the boards do not show
 
 ## 3. Grammar (PR C)
