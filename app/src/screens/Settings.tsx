@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
@@ -8,7 +7,7 @@ import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { Slider } from "@/components/ds/Slider";
 import { Switch } from "@/components/ds/Switch";
-import { lineOf } from "@/components/reader/grammar";
+import { inked, lineOf } from "@/components/reader/grammar";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
 import type { Settings as SettingsData, Theme } from "@/ipc/types";
 
@@ -50,13 +49,7 @@ export function Preview({ settings }: { settings: SettingsData }) {
   const words = (
     <>
       Verily, verily, I say unto thee, Except a man be{" "}
-      <StrongsWord
-        line={
-          grammar
-            ? { "data-line": grammar.shape, style: { "--gl": grammar.colour } as CSSProperties }
-            : {}
-        }
-      >
+      <StrongsWord line={grammar ? { "data-line": grammar.shape, ...inked(grammar.colour) } : {}}>
         born
       </StrongsWord>{" "}
       <StrongsWord>again</StrongsWord>, he cannot see the kingdom of God.

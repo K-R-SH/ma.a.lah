@@ -80,3 +80,11 @@ describe("Parallel: grammar lines", () => {
     expect(key()).toBeNull();
   });
 });
+
+describe("Settings: grammar preview", () => {
+  it("colours the preview's verb by the swatch of its mood", async () => {
+    const { container } = renderApp(createFakeApi(on), "/settings");
+    await screen.findByRole("region", { name: "Preview" });
+    expect(verb(container)?.getAttribute("data-ink")).toBe("orange");
+  });
+});
