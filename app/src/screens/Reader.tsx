@@ -147,10 +147,7 @@ function useParallelStart(module: string) {
 /** The verbs of the chapter, why the Grammar button is dimmed, and the key when it is drawn. */
 function useGrammar(data: Chapter | undefined, settings: Settings | undefined) {
   const { shown, versions } = useMemo(
-    () =>
-      shownIn(
-        data ? [{ module: data.module, blocks: data.blocks, rtl: data.direction === "rtl" }] : [],
-      ),
+    () => shownIn(data ? [{ module: data.module, blocks: data.blocks }] : []),
     [data],
   );
   const on = !!settings?.studyMarks && settings.grammarMarks;

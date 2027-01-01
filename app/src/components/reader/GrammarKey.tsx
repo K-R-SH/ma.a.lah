@@ -1,12 +1,4 @@
-import {
-  FORMS,
-  inked,
-  MOODS,
-  pointing,
-  type Shown,
-  STEMS,
-  TENSES,
-} from "@/components/reader/grammar";
+import { FORMS, inked, MOODS, type Shown, STEMS, TENSES } from "@/components/reader/grammar";
 import type { GrammarMark, GrammarStyle, LineShape } from "@/ipc/types";
 
 interface Entry {
@@ -77,7 +69,7 @@ export function GrammarKey({ shown, style }: { shown: Shown; style: GrammarStyle
     shown.hebrew && {
       name: "Hebrew",
       line: entries(FORMS, style.forms, (id, value) => ({
-        shape: pointing(style.forms[id]?.shape ?? value, shown.rtl),
+        shape: style.forms[id]?.shape ?? value,
         colour: INK,
       })),
       colour: entries(STEMS, style.stems, (id, value) => ({

@@ -2,7 +2,7 @@ import { Collapsible } from "@ark-ui/react/collapsible";
 import { Fragment, type ReactNode, useState } from "react";
 import { Icon } from "@/components/ds/Icon";
 import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/Scripture";
-import { inked, type Line, lineOf, pointing } from "@/components/reader/grammar";
+import { inked, type Line, lineOf } from "@/components/reader/grammar";
 import { markOf } from "@/components/reader/highlight";
 import { usePreviews } from "@/components/reader/Previews";
 import { titleInVerse } from "@/components/reader/verses";
@@ -247,8 +247,8 @@ function NoteReference({ target, children }: { target: string; children: ReactNo
 }
 
 /** The attributes that give a word its grammar line. */
-const lineProps = (line: Line | null, rtl: boolean) =>
-  line ? { "data-line": pointing(line.shape, rtl), ...inked(line.colour) } : {};
+const lineProps = (line: Line | null) =>
+  line ? { "data-line": line.shape, ...inked(line.colour) } : {};
 
 /**
  * A word that opens the word study, so the keyboard and screen readers reach it. It is a `span`
@@ -335,10 +335,7 @@ function wordNode(node: Extract<Inline, { type: "word" }>, w: Walk): ReactNode {
   };
   const study = w.opts.study;
   const { grammarMarks, grammarStyle } = w.opts.settings;
-  const line = lineProps(
-    grammarMarks && node.grammar ? lineOf(node.grammar, grammarStyle) : null,
-    w.opts.direction === "rtl",
-  );
+  const line = lineProps(grammarMarks && node.grammar ? lineOf(node.grammar, grammarStyle) : null);
   // Only a word with data has anything to study; the others are marked and left alone.
   if (study && (data.strongs || data.morph)) {
     const wordKey = `${study.scope}/${id}`;

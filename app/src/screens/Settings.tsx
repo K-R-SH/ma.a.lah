@@ -189,7 +189,7 @@ export function Settings() {
             />
             <Toggle
               title="Grammar"
-              meta="The line below a verb also shows its tense and mood, or its form and stem"
+              meta="The line shows the verb form"
               checked={settings.studyMarks && settings.grammarMarks}
               onChange={(grammarMarks) =>
                 update(grammarMarks ? { grammarMarks, studyMarks: true } : { grammarMarks })

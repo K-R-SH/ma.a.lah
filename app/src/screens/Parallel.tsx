@@ -99,7 +99,6 @@ function useGrammar(
       shownIn(
         (data?.panes.slice(0, count) ?? []).map((pane, p) => ({
           module: pane.module,
-          rtl: pane.direction === "rtl",
           blocks: (data?.rows ?? []).flatMap((r) => {
             const cell = r.cells[p];
             return cell?.kind === "text" ? cell.blocks : [];

@@ -45,18 +45,18 @@ export const MOODS: Part<GreekMood, string>[] = [
 ];
 
 export const FORMS: Part<HebrewForm, LineShape>[] = [
-  part<HebrewForm, LineShape>("past", "Did", "short_back_arrow"),
-  part<HebrewForm, LineShape>("future", "Will do", "arrow"),
-  part<HebrewForm, LineShape>("wish", "Wish", "dash_dot_dot"),
+  part<HebrewForm, LineShape>("past", "Perfect", "back_arrow"),
+  part<HebrewForm, LineShape>("future", "Imperfect", "arrow"),
   part<HebrewForm, LineShape>("imperative", "Command", "dash_dot"),
-  part<HebrewForm, LineShape>("infinitive", "To do", "solid"),
-  part<HebrewForm, LineShape>("participle", "Doing", "dashes"),
+  part<HebrewForm, LineShape>("wish", "Wish", "dash_dot_dot"),
+  part<HebrewForm, LineShape>("participle", "Participle", "dashes"),
+  part<HebrewForm, LineShape>("infinitive", "Infinitive", "solid"),
 ];
 
 export const STEMS: Part<StemGroup, string>[] = [
   part<StemGroup, string>("simple", "Simple", "ink"),
   part<StemGroup, string>("intensive", "Intensive", "red"),
-  part<StemGroup, string>("causative", "Causative", "blue"),
+  part<StemGroup, string>("causative", "Causing", "blue"),
 ];
 
 /**
@@ -110,32 +110,19 @@ export function lineOf(grammar: Grammar, style: GrammarStyle): Line | null {
   return null;
 }
 
-const MIRRORED: Partial<Record<LineShape, LineShape>> = {
-  arrow: "back_arrow",
-  back_arrow: "arrow",
-  short_arrow: "short_back_arrow",
-  short_back_arrow: "short_arrow",
-};
-
-/** In text that reads right to left, forward is leftward: the arrows turn round. */
-export const pointing = (shape: LineShape, rtl: boolean): LineShape =>
-  (rtl && MIRRORED[shape]) || shape;
-
 /** Which kinds of verb are on show, and whether any of their codes were matched. */
 export interface Shown {
   greek: boolean;
   hebrew: boolean;
-  /** Hebrew text that reads right to left, so its arrows point the other way. */
-  rtl: boolean;
   matched: boolean;
 }
 
-export const NONE_SHOWN: Shown = { greek: false, hebrew: false, rtl: false, matched: false };
+export const NONE_SHOWN: Shown = { greek: false, hebrew: false, matched: false };
 
 export const hasGrammar = (shown: Shown) => shown.greek || shown.hebrew;
 
 /** Add the verbs of these blocks to what is shown. Words inside notes are not drawn with lines. */
-export function addShown(shown: Shown, blocks: Block[], rtl: boolean): Shown {
+export function addShown(shown: Shown, blocks: Block[]): Shown {
   const out = { ...shown };
   const walk = (node: Inline) => {
     if (node.type === "word") {
@@ -143,7 +130,6 @@ export function addShown(shown: Shown, blocks: Block[], rtl: boolean): Shown {
       if (type === "greek_verb") out.greek = true;
       else if (type === "hebrew_verb") {
         out.hebrew = true;
-        out.rtl ||= rtl;
       }
       if (type && type !== "noun" && node.matched?.length) out.matched = true;
     }
@@ -157,13 +143,13 @@ export function addShown(shown: Shown, blocks: Block[], rtl: boolean): Shown {
 }
 
 /** The verbs of these runs of text, each read its own way, and which versions have text. */
-export function shownIn(runs: readonly { module: string; blocks: Block[]; rtl: boolean }[]): {
+export function shownIn(runs: readonly { module: string; blocks: Block[] }[]): {
   shown: Shown;
   versions: string[];
 } {
   const full = runs.filter((run) => run.blocks.length > 0);
   return {
-    shown: full.reduce((shown, run) => addShown(shown, run.blocks, run.rtl), NONE_SHOWN),
+    shown: full.reduce((shown, run) => addShown(shown, run.blocks), NONE_SHOWN),
     versions: full.map((run) => run.module),
   };
 }

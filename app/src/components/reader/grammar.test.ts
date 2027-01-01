@@ -6,7 +6,6 @@ import {
   MOODS,
   NONE_SHOWN,
   noGrammarMessage,
-  pointing,
   STEMS,
   shownIn,
   TENSES,
@@ -52,14 +51,7 @@ describe("the lines of verbs", () => {
       (f) =>
         lineOf({ type: "hebrew_verb", form: f.id, stem: "simple", voice: "active" }, style)?.shape,
     );
-    expect(shapes).toEqual([
-      "short_back_arrow",
-      "arrow",
-      "dash_dot_dot",
-      "dash_dot",
-      "solid",
-      "dashes",
-    ]);
+    expect(shapes).toEqual(["back_arrow", "arrow", "dash_dot", "dash_dot_dot", "dashes", "solid"]);
     const colours = STEMS.map(
       (s) =>
         lineOf({ type: "hebrew_verb", form: "past", stem: s.id, voice: "active" }, style)?.colour,
@@ -90,13 +82,6 @@ describe("the lines of verbs", () => {
     });
     expect(lineOf({ type: "greek_verb", tense: "future" }, style)?.shape).toBe("dots");
   });
-
-  it("turns only the arrows round for right-to-left text", () => {
-    expect(pointing("arrow", true)).toBe("back_arrow");
-    expect(pointing("short_back_arrow", true)).toBe("short_arrow");
-    expect(pointing("dash_dot", true)).toBe("dash_dot");
-    expect(pointing("arrow", false)).toBe("arrow");
-  });
 });
 
 describe("what the key has to explain", () => {
@@ -108,18 +93,17 @@ describe("what the key has to explain", () => {
       type: "lines",
       lines: [{ indent: 0, children: [{ type: "reference", children: [hebrew] }] }],
     };
-    expect(addShown(NONE_SHOWN, [paragraph(greek), lines], true)).toEqual({
+    expect(addShown(NONE_SHOWN, [paragraph(greek), lines])).toEqual({
       greek: true,
       hebrew: true,
-      rtl: true,
       matched: true,
     });
   });
 
   it("names only the versions that have text", () => {
     const { versions, shown } = shownIn([
-      { module: "BSB", blocks: [paragraph(greek)], rtl: false },
-      { module: "ASV", blocks: [], rtl: false },
+      { module: "BSB", blocks: [paragraph(greek)] },
+      { module: "ASV", blocks: [] },
     ]);
     expect(versions).toEqual(["BSB"]);
     expect(shown.greek).toBe(true);
