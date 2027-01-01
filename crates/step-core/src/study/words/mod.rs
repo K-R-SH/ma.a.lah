@@ -17,6 +17,11 @@ use super::lexicon::related_numbers;
 use crate::search::stem::Stemming;
 use crate::search::tokens::tokens;
 
+/// Punctuation that stands beside a word in a Bible.
+const BESIDE: [char; 14] = [
+    ',', '.', ';', ':', '!', '?', '(', ')', '[', ']', '“', '”', '·', '׃',
+];
+
 /// The longest text looked up.
 const LONGEST: usize = 64;
 
@@ -144,12 +149,17 @@ impl Entry {
     }
 }
 
-/// Lower case without points, accents and apostrophes, and one form of sigma.
+/// Lower case without points, accents and apostrophes, one form of sigma, and a space where a
+/// maqaf joins two words.
 fn plain(text: &str) -> String {
     text.to_lowercase()
         .nfd()
         .filter(|&c| !is_combining_mark(c) && !matches!(c, '\'' | '‘' | '’' | 'ʼ' | 'ʻ'))
-        .map(|c| if c == 'ς' { 'σ' } else { c })
+        .map(|c| match c {
+            'ς' => 'σ',
+            '־' => ' ',
+            _ => c,
+        })
         .collect()
 }
 
@@ -188,10 +198,12 @@ fn read(line: &'static str, stemming: Option<&Stemming>) -> Option<Entry> {
         .flat_map(|t| words_of(t))
         .map(str::to_lowercase)
         .collect();
-    let mut spellings = vec![
-        transliteration_key(transliteration, greek),
-        transliteration_key(strongs_transliteration, greek),
-    ];
+    // A word may have several spellings, with commas between: each is found by itself.
+    let mut spellings: Vec<String> = [transliteration, strongs_transliteration]
+        .iter()
+        .flat_map(|t| t.split(','))
+        .map(|t| transliteration_key(t.trim(), greek))
+        .collect();
     spellings.dedup();
     spellings.retain(|s| !s.is_empty());
     Some(Entry {
@@ -208,7 +220,7 @@ fn read(line: &'static str, stemming: Option<&Stemming>) -> Option<Entry> {
             .map(|s| words.iter().map(|w| s.stem(w)).collect())
             .unwrap_or_default(),
         words,
-        scripts: original.split(", ").map(plain).collect(),
+        scripts: original.split(',').map(|o| plain(o.trim())).collect(),
         spellings,
         shared: false,
     })
@@ -261,7 +273,10 @@ enum Typed {
 
 impl Typed {
     fn read(text: &str, language: WordLanguage) -> Option<Typed> {
-        let text = text.trim().to_lowercase();
+        // A word copied from a Bible may bring the punctuation beside it.
+        let text = text
+            .trim_matches(|c: char| c.is_whitespace() || BESIDE.contains(&c))
+            .to_lowercase();
         let length = text.chars().count();
         if length == 0 || length > LONGEST {
             return None;
@@ -441,8 +456,9 @@ pub fn matching_words(text: &str, language: WordLanguage, limit: u32) -> WordSug
         WordGroupKind::Greek,
         WordGroupKind::Names,
     ] {
-        // A name in both languages is listed by STEP under each number: keep the first.
-        let mut listed = HashSet::new();
+        // A name in both languages is listed by STEP under each number: keep the first. Two names
+        // with one number stay two rows.
+        let mut listed: HashMap<Vec<String>, String> = HashMap::new();
         let mut rows = found
             .iter()
             .filter(|(_, e)| match kind {
@@ -455,9 +471,13 @@ pub fn matching_words(text: &str, language: WordLanguage, limit: u32) -> WordSug
                 ..row(e)
             })
             .filter(|r| {
+                if kind != WordGroupKind::Names {
+                    return true;
+                }
                 let mut numbers: Vec<_> = r.forms.iter().map(|f| f.number.clone()).collect();
+                let own = numbers.first().cloned().unwrap_or_default();
                 numbers.sort();
-                kind != WordGroupKind::Names || listed.insert(numbers)
+                *listed.entry(numbers).or_insert_with(|| own.clone()) == own
             });
         let limit = usize::try_from(limit).unwrap_or(usize::MAX);
         let group: Vec<WordRow> = rows.by_ref().take(limit).collect();

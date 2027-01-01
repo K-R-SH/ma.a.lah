@@ -192,3 +192,48 @@ fn counts_are_verses_and_any_form_is_enough() {
         None
     );
 }
+
+fn rows(text: &str, language: WordLanguage) -> Vec<WordRow> {
+    words(text, language)
+        .groups
+        .into_iter()
+        .flat_map(|g| g.rows)
+        .collect()
+}
+
+fn finds(text: &str, language: WordLanguage, number: &str) -> bool {
+    rows(text, language)
+        .iter()
+        .any(|r| r.forms.iter().any(|f| f.number == number))
+}
+
+#[test]
+fn each_spelling_of_a_word_is_found() {
+    for (typed, number) in [
+        ("arsēn", "G730"),
+        ("helkō", "G1670"),
+        ("magadan", "G3093"),
+        ("Βηθανία", "G962"),
+    ] {
+        assert!(finds(typed, WordLanguage::Greek, number), "{typed}");
+    }
+}
+
+#[test]
+fn two_names_with_one_number_are_both_listed() {
+    let found = rows("G2266", WordLanguage::Greek);
+    let glosses: Vec<_> = found.iter().map(|r| &*r.forms[0].gloss).collect();
+    assert_eq!(glosses, ["Herodias", "[Salome]"]);
+}
+
+#[test]
+fn a_word_copied_from_a_bible_is_found() {
+    assert!(finds("בֵּית־לֶחֶם", WordLanguage::Hebrew, "H1035"));
+    assert!(finds("ἀγάπη,", WordLanguage::Greek, "G26"));
+}
+
+#[test]
+fn a_long_transliteration_is_exact() {
+    let first = rows("ye.ho.vah sham.mah", WordLanguage::Hebrew).remove(0);
+    assert_eq!((&*first.forms[0].number, first.exact), ("H3074", true));
+}
