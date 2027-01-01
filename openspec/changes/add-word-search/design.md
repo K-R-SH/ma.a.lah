@@ -54,7 +54,8 @@ Code starts after the search improvements' several-Bibles and sort work is merge
 
 ## Mockup
 
-There is **no board** for the Word tab, the suggestion list, forms or related words. They are drawn for desktop and phone and approved first.
+The boards are on the word study canvas the owner approved: suggestions while typing, search by
+English meaning, results with forms and related words, the messages, and the phone.
 
 ## Questions for review
 

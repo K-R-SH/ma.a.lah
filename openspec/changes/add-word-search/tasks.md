@@ -8,6 +8,6 @@ Two pull requests, in order. Nothing starts until the plan is reviewed.
 - [x] 1.3 `match: any` in search, `suggest_words`, types; time limit test for a keystroke
 
 ## 2. PR B: screen
-- [ ] 2.1 Boards for the Word tab, suggestions, forms and related words, approved
-- [ ] 2.2 Combobox, address, results, fake back end, screen and accessibility tests
-- [ ] 2.3 Help, screens and milestones pages
+- [x] 2.1 Boards for the Word tab, suggestions, forms and related words, approved
+- [x] 2.2 Combobox, address, results, fake back end, screen and accessibility tests
+- [x] 2.3 Help, screens and milestones pages

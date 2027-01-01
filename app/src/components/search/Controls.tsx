@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /** How long to wait after typing before asking what the range means. */
 const TYPING_MS = 200;
 
-const FIELD =
+export const FIELD =
   "ml-field focus-within:border-[var(--brand)] focus-within:shadow-[0_0_0_3px_var(--surface-sunken)]";
 
 /** The words to look for. Enter searches. */

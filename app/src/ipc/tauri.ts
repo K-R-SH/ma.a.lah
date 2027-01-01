@@ -35,6 +35,8 @@ import type {
   SubjectResults,
   VerseMarks,
   VerseWords,
+  WordDetail,
+  WordSuggestions,
 } from "./types";
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -88,6 +90,10 @@ export const tauriApi: Api = {
   indexStatus: (module) => call<IndexStatus>("index_status", { module }),
   ensureIndex: (module) => call<void>("ensure_index", { module }),
   countStrongs: (module, number) => call<StrongsCount>("count_strongs", { module, number }),
+  suggestWords: (text, language, module, limit) =>
+    call<WordSuggestions>("suggest_words", { text, language, module, limit }),
+  getWord: (number, gloss, module) =>
+    call<WordDetail | null>("get_word", { number, gloss, module }),
   getVerseWords: (module, place) => call<VerseWords>("get_verse_words", { module, place }),
   getRelatedVerses: (module, place, by) =>
     call<SearchResults>("get_related_verses", { module, place, by }),

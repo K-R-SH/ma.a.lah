@@ -1,7 +1,18 @@
-import type { Scope, SearchMode, SortOrder } from "@/ipc/types";
+import type { Scope, SearchMode, SortOrder, WordLanguage } from "@/ipc/types";
 
-/** The kind of search on the screen: a search of the verses, or of subjects. */
-export type Mode = SearchMode | "subject";
+/** The kind of search on the screen: a search of the verses, of subjects, or of a chosen word. */
+export type Mode = SearchMode | "subject" | "word";
+
+/** The languages of a word search, as the address names them. */
+const LANGS: Record<string, WordLanguage> = { en: "english", he: "hebrew", el: "greek" };
+
+export function parseLanguage(value: string | null): WordLanguage {
+  return LANGS[value ?? ""] ?? "english";
+}
+
+export function languageCode(language: WordLanguage): string {
+  return Object.keys(LANGS).find((code) => LANGS[code] === language) ?? "en";
+}
 
 /** What the address of the Search screen says: `#/search?q=born+again&mode=phrase&in=KJV`. */
 export interface SearchAddress {
@@ -13,6 +24,12 @@ export interface SearchAddress {
   scope?: string;
   /** Left out for Bible order. */
   sort?: "relevance" | undefined;
+  /** A word search's language: `en`, `he` or `el`. */
+  lang?: string | undefined;
+  /** The number of the word chosen; `q` holds the forms ticked. */
+  of?: string | undefined;
+  /** Which of the names that share the number. */
+  as?: string | undefined;
 }
 
 /**
@@ -56,7 +73,8 @@ export function searchPath(address: SearchAddress): string {
 }
 
 export function parseMode(value: string | null): Mode {
-  return value === "phrase" || value === "strongs" || value === "subject" ? value : "words";
+  const known = ["phrase", "strongs", "subject", "word"] as const;
+  return known.find((mode) => mode === value) ?? "words";
 }
 
 export function parseScope(value: string | null): Scope {

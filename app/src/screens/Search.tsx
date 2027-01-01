@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
+import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Progress } from "@/components/ds/Progress";
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
@@ -13,6 +14,7 @@ import { Headword, Matches } from "@/components/search/Panels";
 import { Related } from "@/components/search/Related";
 import { Results } from "@/components/search/Results";
 import { type Opened, Subjects } from "@/components/search/Subjects";
+import { LANGUAGES, numbersOf, WordAbout, WordField, wordLabel } from "@/components/search/Word";
 import { useBringBack, useForget, useRemember } from "@/hooks/lastSearch";
 import { PHONE, useMediaQuery } from "@/hooks/media";
 import {
@@ -29,7 +31,9 @@ import {
   useIndexStatuses,
   useSearch,
   useSubjects,
+  useSuggestions,
   useTypedReference,
+  useWord,
 } from "@/hooks/search";
 import { toIpcError } from "@/ipc/api";
 import { useApi } from "@/ipc/context";
@@ -41,12 +45,16 @@ import type {
   SearchQuery,
   SearchResults,
   SortOrder,
+  WordLanguage,
+  WordRow,
 } from "@/ipc/types";
 import { readPath } from "@/lib/place";
 import {
   BOOK_GROUPS,
   inGroup,
+  languageCode,
   type Mode,
+  parseLanguage,
   parseMode,
   parseScope,
   parseSort,
@@ -65,6 +73,8 @@ const PLACEHOLDER: Record<Mode, string> = {
   phrase: "Words in this order",
   strongs: "A number such as G509 or H430",
   subject: "A subject, such as forgiveness",
+  // The word field has its own, by language.
+  word: "",
 };
 
 type Statuses = Map<string, IndexStatus | undefined>;
@@ -124,7 +134,16 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-type Change = { q?: string; mode?: Mode; in?: string; scope?: string; sort?: SortOrder };
+type Change = {
+  q?: string;
+  mode?: Mode;
+  in?: string;
+  scope?: string;
+  sort?: SortOrder;
+  lang?: string;
+  of?: string;
+  as?: string | undefined;
+};
 
 /** The installed Bibles among `ids`, each once, in that order. */
 function installed(bibles: ModuleSummary[], ids: string[]): ModuleSummary[] {
@@ -142,6 +161,9 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
     asked === "words" && q.trim() && typedNumbers(q).length === numbers ? "strongs" : asked;
   const scope = params.get("scope") ?? "";
   const sort = parseSort(params.get("sort"));
+  const language = parseLanguage(params.get("lang"));
+  const of = params.get("of");
+  const as = params.get("as");
   let chosen = installed(bibles, params.get("in")?.split(",") ?? []);
   if (chosen.length === 0) chosen = installed(bibles, reading);
   if (chosen.length === 0) chosen = bibles.slice(0, 1);
@@ -157,7 +179,23 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
   /** The address with some of it changed; every search is a step that Back undoes. */
   const go = (change: Change) => {
     // The mode asked for, not the one a typed number stands for: the next words are words.
-    const next = { q: text.trim(), mode: asked, in: ids.join(","), scope, sort, ...change };
+    const to = change.mode ?? asked;
+    // A word search's `q` is the numbers chosen, not words: neither is carried into the other.
+    const carried =
+      to === "word" ? (asked === "word" ? q : "") : asked === "word" ? "" : text.trim();
+    const chosenWord =
+      to === "word" && asked === "word"
+        ? { lang: languageCode(language), of: of ?? undefined, as: as ?? undefined }
+        : {};
+    const next = {
+      q: carried,
+      mode: asked,
+      in: ids.join(","),
+      scope,
+      sort,
+      ...chosenWord,
+      ...change,
+    };
     // Without a page: a changed search starts at its first one.
     const relevance = next.sort === "relevance" ? next.sort : undefined;
     setParams(searchPath({ ...next, sort: relevance }).split("?")[1] ?? "");
@@ -205,30 +243,48 @@ function useAddress(bibles: ModuleSummary[], reading: string[]) {
         { replace: true },
       ),
   };
-  return { q, mode, scope, sort, bible, chosen, ids, page, text, setText, go, turn, opened };
+  /** Searches every form of a word. */
+  const search = (row: WordRow, lang: WordLanguage) =>
+    go({
+      mode: "word",
+      lang: languageCode(lang),
+      q: numbersOf(row).join(" "),
+      of: row.forms[0]?.number ?? "",
+      as: row.shared ? row.forms[0]?.gloss : undefined,
+    });
+  const word = { language, of, as, search };
+  return { q, mode, scope, sort, bible, chosen, ids, page, text, setText, go, turn, opened, word };
 }
 
 type Address = ReturnType<typeof useAddress>;
+
+/** What is asked of the verses. A subject search is not a search of them, and is asked for apart. */
+function verseQuery(
+  { q, mode, scope, sort, ids }: Pick<Address, "q" | "mode" | "scope" | "sort" | "ids">,
+  forms: boolean,
+): SearchQuery | null {
+  if (!q.trim() || mode === "subject") return null;
+  const numbered = mode === "strongs" || mode === "word";
+  return {
+    modules: ids,
+    // A word is searched by its numbers, any one of them.
+    mode: mode === "word" ? "strongs" : mode,
+    text: q,
+    scope: parseScope(scope),
+    // A number is in a verse or it is not: there is no better match to put first. Nor can the
+    // scores of different indexes be compared.
+    sort: numbered || ids.length > 1 ? "bible" : sort,
+    forms,
+    match: mode === "word" ? "any" : "all",
+  };
+}
 
 /** The results of what the address says, with what to keep on the screen while it is refused. */
 function useFound({ q, mode, scope, sort, chosen, ids, page }: Address, phone: boolean) {
   const wordForms = useSettings().data?.wordForms ?? [];
   const stemmable = chosen.filter((b) => b.stemmable).map((b) => b.id);
-  // A subject search is not a search of the verses, and is asked for apart.
-  const query: SearchQuery | null =
-    q.trim() && mode !== "subject"
-      ? {
-          modules: ids,
-          mode,
-          text: q,
-          scope: parseScope(scope),
-          // A number is in a verse or it is not: there is no better match to put first. Nor can
-          // the scores of different indexes be compared.
-          sort: mode === "strongs" || ids.length > 1 ? "bible" : sort,
-          forms: mode === "words" && stemmable.some((id) => wordForms.includes(id)),
-          match: "all",
-        }
-      : null;
+  const forms = mode === "words" && stemmable.some((id) => wordForms.includes(id));
+  const query = verseQuery({ q, mode, scope, sort, ids }, forms);
   const search = useSearch(query, page);
   const first = search.data;
   const error = search.isError ? toIpcError(search.error) : null;
@@ -239,7 +295,7 @@ function useFound({ q, mode, scope, sort, chosen, ids, page }: Address, phone: b
           bibles: chosen,
           first: ready,
           hits: ready.hits,
-          line: countLine(ready, query, chosen, scope, phone),
+          line: countLine(ready, query, chosen, scope, phone, mode === "word"),
         }
       : null;
   // What was found last stays on the screen when the next text cannot be searched.
@@ -276,6 +332,11 @@ function SearchScreen({
     mode === "subject" && q.trim() ? { modules: ids, text: q, scope: parseScope(scope) } : null;
   const subjects = useSubjects(subjectQuery);
   useRemember(!!ready || !!subjects.data);
+  const chosenWord = useWord(
+    mode === "word" ? address.word.of : null,
+    address.word.as,
+    address.bible.id,
+  ).data?.word;
   const forget = useForget();
   const api = useApi();
   /** Enter. A build that failed is tried again only when the person asks. */
@@ -302,17 +363,33 @@ function SearchScreen({
   return (
     <div className="page">
       <h1 className="page__title">Search</h1>
-      <QueryField
-        value={text}
-        placeholder={PLACEHOLDER[mode]}
-        onChange={setText}
-        onSubmit={submit}
-        onClear={() => {
-          setText("");
-          forget();
-          go({ q: "" });
-        }}
-      />
+      {mode === "word" ? (
+        <WordField
+          // Another language starts the field afresh.
+          key={address.word.language}
+          language={address.word.language}
+          module={address.bible.id}
+          chosen={chosenWord ? wordLabel(chosenWord) : ""}
+          searched={`${address.word.of} ${address.word.as}`}
+          onChoose={(row) => address.word.search(row, address.word.language)}
+          onClear={() => {
+            forget();
+            go({ q: "", of: "", as: undefined });
+          }}
+        />
+      ) : (
+        <QueryField
+          value={text}
+          placeholder={PLACEHOLDER[mode]}
+          onChange={setText}
+          onSubmit={submit}
+          onClear={() => {
+            setText("");
+            forget();
+            go({ q: "" });
+          }}
+        />
+      )}
       <Toolbar address={address} bibles={bibles} statuses={statuses} phone={phone} />
       {mode === "words" ? (
         // The switch is not in the address, so going to the first page is no step for Back.
@@ -343,6 +420,12 @@ function SearchScreen({
   );
 }
 
+/** The verse that what was typed names, when it reads as a reference. */
+function useReference(module: string, text: string): Place | undefined {
+  const place = useTypedReference(module, text).data;
+  return text.trim() ? place : undefined;
+}
+
 /** The verses found, beside what narrows the search down. */
 function VerseBody({
   address,
@@ -363,9 +446,8 @@ function VerseBody({
 }) {
   const { q, mode, bible, ids, page, go } = address;
   const { ready } = found;
-  const numbered = mode === "strongs";
-  const place = useTypedReference(bible.id, numbered ? "" : q).data;
-  const reference = !numbered && q.trim() ? place : undefined;
+  const numbered = mode === "strongs" || mode === "word";
+  const reference = useReference(bible.id, numbered ? "" : q);
   const matches =
     ready && ready.strongsMatches.length > 0 ? (
       <Matches
@@ -378,15 +460,12 @@ function VerseBody({
   return (
     <div className="mt-4 grid items-start gap-6 min-[992px]:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0">
+        <RelatedAbout address={address} />
         {/* Always on the page, so that a new count is read out. */}
         <div role="status" className={found.shown?.line ? "muted mb-3 text-[14px]" : "sr-only"}>
           {found.shown ? <CountLine line={found.shown.line} /> : null}
         </div>
-        {(numbered ? typedNumbers(q) : []).map((n) => (
-          <div key={n} className="mb-3">
-            <Headword number={n} />
-          </div>
-        ))}
+        <Headwords numbers={mode === "strongs" ? q : ""} />
         {reference ? <GoTo bible={bible} place={reference} phone={phone} /> : null}
         {narrow && matches ? <div className="mb-4">{matches}</div> : null}
         {ready ? <Partly results={ready} /> : null}
@@ -397,6 +476,7 @@ function VerseBody({
           bibles={bibles}
           offered={!!reference}
         />
+        <OfferedWord address={address} none={ready?.total === 0 && !reference} />
         {found.shown && found.shown.hits.length > 0 ? (
           <Results
             hits={found.shown.hits}
@@ -421,6 +501,69 @@ function VerseBody({
         </aside>
       )}
     </div>
+  );
+}
+
+/** What the lexicon calls each number searched. */
+function Headwords({ numbers }: { numbers: string }) {
+  return typedNumbers(numbers).map((n) => (
+    <div key={n} className="mb-3">
+      <Headword number={n} />
+    </div>
+  ));
+}
+
+/** The word of the search, its forms and its related words. */
+function RelatedAbout({ address: { q, mode, bible, go, word } }: { address: Address }) {
+  const api = useApi();
+  if (mode !== "word" || !word.of) return null;
+  return (
+    <WordAbout
+      number={word.of}
+      gloss={word.as}
+      module={bible.id}
+      ticked={typedNumbers(q)}
+      onTick={(numbers) => go({ q: numbers.join(" ") })}
+      onRelated={(number) =>
+        void api.getWord(number, null, bible.id).then((found) => {
+          if (!found) return;
+          // A related word may be of the other language; English lists both.
+          const other = found.word.forms[0]?.number.startsWith("G") ? "greek" : "hebrew";
+          word.search(found.word, word.language === "english" ? "english" : other);
+        })
+      }
+    />
+  );
+}
+
+/** When no verse holds a typed word that is a Hebrew or Greek word or a name, the way to it. */
+function OfferedWord({
+  address: { q, mode, bible, word },
+  none,
+}: {
+  address: Address;
+  /** No verse holds what was typed. */
+  none: boolean;
+}) {
+  const text = mode === "words" && none ? q.trim() : "";
+  const single = text && !/\s/.test(text) ? text : "";
+  const inGreek = useSuggestions(single, "greek", bible.id, 1);
+  const inHebrew = useSuggestions(single, "hebrew", bible.id, 1);
+  // An answer for the word typed before is not an offer for this one.
+  const greek = inGreek.isPlaceholderData ? undefined : inGreek.data;
+  const hebrew = inHebrew.isPlaceholderData ? undefined : inHebrew.data;
+  const rows = [
+    ...(greek?.groups ?? []).map((g) => ({ language: "greek" as const, row: g.rows[0] })),
+    ...(hebrew?.groups ?? []).map((g) => ({ language: "hebrew" as const, row: g.rows[0] })),
+  ];
+  const { language, row } = rows.find((r) => r.row?.exact) ?? {};
+  const own = row?.forms[0];
+  if (!language || !row || !own) return null;
+  return (
+    <Button className="mx-auto" onClick={() => word.search(row, language)}>
+      Search the {LANGUAGES[language]} word{" "}
+      <span lang={language === "greek" ? "grc" : "he"}>{own.original}</span> ({own.gloss})
+    </Button>
   );
 }
 
@@ -507,7 +650,7 @@ function subjectLine(topics: number, headings: number, text: string, phone: bool
 
 /** The kind of search, the Bible and the part of it. */
 function Toolbar({
-  address: { mode, scope, sort, chosen, ids, go },
+  address: { mode, scope, sort, chosen, ids, go, word },
   bibles,
   statuses,
   phone,
@@ -549,8 +692,22 @@ function Toolbar({
             { value: "phrase", label: "Phrase" },
             { value: "strongs", label: phone ? "Strong's" : "Strong's number" },
             { value: "subject", label: "Subject" },
+            { value: "word", label: "Word" },
           ]}
         />
+        {mode === "word" ? (
+          <SegmentedControl
+            label="Language of the word"
+            fill={phone}
+            value={word.language}
+            // Another language has other words: what was chosen goes.
+            onChange={(value) => go({ lang: languageCode(value), q: "", of: "", as: undefined })}
+            options={(Object.keys(LANGUAGES) as WordLanguage[]).map((value) => ({
+              value,
+              label: LANGUAGES[value],
+            }))}
+          />
+        ) : null}
         {phone ? <BiblePicker {...bibleChoice} /> : <BibleMenu {...bibleChoice} />}
         <Select
           label="Part of the Bible"
@@ -573,7 +730,7 @@ function Toolbar({
             { value: "range", label: "Book or range…", separated: true },
           ]}
         />
-        {mode === "strongs" || mode === "subject" ? null : (
+        {mode === "strongs" || mode === "subject" || mode === "word" ? null : (
           <Select
             label="Order of the results"
             chip={phone}
@@ -587,7 +744,7 @@ function Toolbar({
           />
         )}
       </div>
-      {chosen.length > 1 && mode !== "strongs" && mode !== "subject" ? (
+      {chosen.length > 1 && (mode === "words" || mode === "phrase") ? (
         <p className="muted mt-2 text-[13px]">Sorting by relevance needs one Bible.</p>
       ) : null}
       {choice === "range" ? (
@@ -650,7 +807,7 @@ function GoTo({ bible, place, phone }: { bible: ModuleSummary; place: Place; pho
 
 /** What is said in place of results, or above them. */
 function Notice({
-  address: { scope, bible, chosen },
+  address: { mode, scope, bible, chosen, word },
   found: { query, first, error, ready },
   statuses,
   bibles,
@@ -667,7 +824,11 @@ function Notice({
   if (!query)
     return (
       <EmptyState icon="search" title={`Search ${named(chosen, bible.description)}`}>
-        Type words, a phrase or a Strong's number such as G509, then press Enter.
+        {mode !== "word"
+          ? "Type words, a phrase or a Strong's number such as G509, then press Enter."
+          : word.of
+            ? "Choose at least one form."
+            : "Type a word and choose it from the list."}
       </EmptyState>
     );
   if (!first)
@@ -693,7 +854,7 @@ function Notice({
   return (
     <EmptyState icon="search" title="Nothing found">
       No verse of {chosen.length > 1 ? "the chosen Bibles" : theName(bible.description)}
-      {where(scope)} {sought(query, false)}.
+      {where(scope)} {mode === "word" ? "has this word" : sought(query, false)}.
     </EmptyState>
   );
 }
@@ -790,6 +951,8 @@ function countLine(
   bibles: ModuleSummary[],
   scope: string,
   phone: boolean,
+  /** The word searched is named above the verses. */
+  ofWord: boolean,
 ): string {
   if (results.total === 0) return "";
   const many = results.total !== 1;
@@ -797,7 +960,12 @@ function countLine(
   // Several Bibles are not named: each row says which it is from.
   const [only, ...more] = bibles;
   const within = only && more.length === 0 ? ` in ${theName(only.description)}` : "";
-  const rest = phone ? phoneSought(query, many) : `${sought(query, many)}${where(scope)}${within}`;
+  const what = ofWord ? "" : sought(query, many);
+  const rest = phone
+    ? ofWord
+      ? ""
+      : phoneSought(query, many)
+    : `${what}${where(scope)}${within}`.trim();
   return `${count}|${rest}`;
 }
 
