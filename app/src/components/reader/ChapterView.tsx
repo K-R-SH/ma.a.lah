@@ -115,6 +115,7 @@ function Marked({ on, faded, children }: { on: boolean; faded: boolean; children
   if (!on) return <>{children}</>;
   return (
     <mark
+      data-faded={faded || undefined}
       className={cn(
         "rounded-sm text-inherit transition-colors duration-700",
         faded ? "bg-transparent" : "bg-[var(--phrase-highlight)]",

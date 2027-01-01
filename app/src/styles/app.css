@@ -410,16 +410,19 @@ a.ml-btn--primary:hover {
   border-radius: 2px;
 }
 .ml-hl--yellow {
-  background: var(--hl-yellow);
+  --hl: var(--hl-yellow);
 }
 .ml-hl--green {
-  background: var(--hl-green);
+  --hl: var(--hl-green);
 }
 .ml-hl--blue {
-  background: var(--hl-blue);
+  --hl: var(--hl-blue);
 }
 .ml-hl--pink {
-  background: var(--hl-pink);
+  --hl: var(--hl-pink);
+}
+.ml-hl {
+  background: var(--hl);
 }
 /* The chosen word, the words that light up with it and the one under the pointer stay on top. */
 .ml-sw[data-state] .ml-hl,
@@ -942,6 +945,40 @@ button.ml-group-number[aria-expanded="true"] {
 :is(.ml-sw, .ml-gram)[data-ink="magenta"] {
   --gl: var(--gram-magenta);
 }
+/* A highlight, and the mark of a linked verse, lie inside the word and would paint over its line:
+   with Grammar on they stop above it. */
+.ml-scripture--study.ml-scripture--grammar
+  .ml-sw:not([data-state], [role="button"]:hover)
+  :is(.ml-hl, mark:not([data-faded])) {
+  --hl: var(--phrase-highlight);
+  background-color: transparent;
+  background-image: linear-gradient(var(--hl), var(--hl));
+  background-repeat: no-repeat;
+  background-size: 100% calc(100% - var(--line-room));
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw {
+  --line-room: 2px;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-line] {
+  --line-room: 6px;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl {
+  /* Its own room below the text, which the line has too. */
+  padding-bottom: 0;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--yellow {
+  --hl: var(--hl-yellow);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--green {
+  --hl: var(--hl-green);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--blue {
+  --hl: var(--hl-blue);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--pink {
+  --hl: var(--hl-pink);
+}
+
 /* The shapes. */
 :is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="solid"] {
   background-image: linear-gradient(var(--gl), var(--gl));
