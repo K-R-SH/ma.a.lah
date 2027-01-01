@@ -7,9 +7,10 @@ import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { Slider } from "@/components/ds/Slider";
 import { Switch } from "@/components/ds/Switch";
-import { inked, lineOf } from "@/components/reader/grammar";
+import { ChangeMarks } from "@/components/reader/ChangeMarks";
+import { marksOf } from "@/components/reader/grammar";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
-import type { Settings as SettingsData, Theme } from "@/ipc/types";
+import type { Grammar, Settings as SettingsData, Theme } from "@/ipc/types";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
@@ -42,16 +43,17 @@ function Toggle({
 /** What the reader will look like with the current settings (John 3:3, KJV, public domain). */
 export function Preview({ settings }: { settings: SettingsData }) {
   const { textSize, redLetters, verseNumbers, studyMarks, headings, verseLines } = settings;
-  // "born" is an aorist subjunctive (γεννηθῇ).
-  const grammar = settings.grammarMarks
-    ? lineOf({ type: "greek_verb", tense: "aorist", mood: "subjunctive" }, settings.grammarStyle)
-    : null;
+  // "born" is an aorist subjunctive passive (γεννηθῇ).
+  const born: Grammar = {
+    type: "greek_verb",
+    tense: "aorist",
+    mood: "subjunctive",
+    voice: "passive",
+  };
+  const marks = settings.grammarMarks ? marksOf(born, settings.grammarStyle, false) : {};
   const words = (
     <>
-      Verily, verily, I say unto thee, Except a man be{" "}
-      <StrongsWord line={grammar ? { "data-line": grammar.shape, ...inked(grammar.colour) } : {}}>
-        born
-      </StrongsWord>{" "}
+      Verily, verily, I say unto thee, Except a man be <StrongsWord line={marks}>born</StrongsWord>{" "}
       <StrongsWord>again</StrongsWord>, he cannot see the kingdom of God.
     </>
   );
@@ -194,6 +196,11 @@ export function Settings() {
               onChange={(grammarMarks) =>
                 update(grammarMarks ? { grammarMarks, studyMarks: true } : { grammarMarks })
               }
+            />
+            <ListRow
+              title="Grammar marks"
+              meta="The shapes and colours of the lines, and what is marked"
+              trailing={<ChangeMarks />}
             />
             <Toggle
               title="Quick lexicon"

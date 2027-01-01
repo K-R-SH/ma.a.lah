@@ -113,6 +113,7 @@ describe("what the key has to explain", () => {
       hebrew: true,
       rtl: true,
       matched: true,
+      nouns: false,
     });
   });
 

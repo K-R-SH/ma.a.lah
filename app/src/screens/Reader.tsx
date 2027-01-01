@@ -155,9 +155,14 @@ function useGrammar(data: Chapter | undefined, settings: Settings | undefined) {
   );
   const on = !!settings?.studyMarks && settings.grammarMarks;
   return {
-    noGrammar: data && !data.empty && !hasGrammar(shown) ? noGrammarMessage(versions) : undefined,
+    noGrammar:
+      data && !data.empty && !hasGrammar(shown, settings?.grammarStyle)
+        ? noGrammarMessage(versions)
+        : undefined,
     key:
-      on && hasGrammar(shown) ? <GrammarKey shown={shown} style={settings.grammarStyle} /> : null,
+      on && hasGrammar(shown, settings.grammarStyle) ? (
+        <GrammarKey shown={shown} style={settings.grammarStyle} />
+      ) : null,
   };
 }
 

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { WordMarks } from "@/components/reader/grammar";
 import { cn } from "@/lib/utils";
 
 export function Scripture({
@@ -76,7 +77,7 @@ export function StrongsWord({
 }: {
   children: ReactNode;
   /** The grammar the line below shows. */
-  line?: { "data-line"?: string; "data-ink"?: string; style?: CSSProperties };
+  line?: WordMarks;
   /** What the word study will use. Not shown. */
   data?: { strongs: string; lemma: string; morph: string };
 }) {

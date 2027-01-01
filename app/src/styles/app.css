@@ -918,6 +918,40 @@ button.ml-group-number[aria-expanded="true"] {
 :is(.ml-sw, .ml-gram)[data-ink="magenta"] {
   --gl: var(--gram-magenta);
 }
+:is(.ml-sw, .ml-gram)[data-ink="green"] {
+  --gl: var(--gram-green);
+}
+:is(.ml-sw, .ml-gram)[data-ink="teal"] {
+  --gl: var(--gram-teal);
+}
+:is(.ml-sw, .ml-gram)[data-ink="brown"] {
+  --gl: var(--gram-brown);
+}
+/* Voice, as a tint behind the word; the chosen word's and a related word's fill win. */
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-voice="passive"]:not([data-state]),
+.ml-gram[data-voice="passive"] {
+  background-color: var(--gram-passive);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-voice="middle"]:not([data-state]),
+.ml-gram[data-voice="middle"] {
+  background-color: var(--gram-middle);
+}
+/* Nouns by gender and number. The words of Jesus stay red. */
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-gender="masculine"],
+.ml-gram[data-gender="masculine"] {
+  color: var(--gram-masculine);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-gender="feminine"],
+.ml-gram[data-gender="feminine"] {
+  color: var(--gram-feminine);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-rl .ml-sw[data-gender] {
+  color: inherit;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-number="plural"],
+.ml-gram[data-number="plural"] {
+  font-weight: 700;
+}
 /* The shapes. */
 :is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="solid"] {
   background-image: linear-gradient(var(--gl), var(--gl));
@@ -991,4 +1025,53 @@ button.ml-group-number[aria-expanded="true"] {
 /* The chosen word has its saffron ledge in place of the line. */
 .ml-scripture--study.ml-scripture--grammar .ml-sw[data-state="selected"] {
   background-image: none;
+}
+
+/* The Grammar marks screen's colour picker (components/ds/ColorPicker). */
+.ml-colour {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+.ml-colour--pick {
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.ml-colour--pick[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.ml-colours {
+  display: flex;
+  width: 224px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.ml-colours__area {
+  position: relative;
+  height: 120px;
+}
+.ml-colours__hue {
+  position: relative;
+  height: 20px;
+}
+.ml-colours__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+.ml-colours__thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000;
+}
+.ml-colours__hue .ml-colours__thumb {
+  top: 50%;
+  transform: translate(-50%, -50%);
 }

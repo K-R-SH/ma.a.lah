@@ -244,6 +244,27 @@ const SCREENS = [
     act: (page) => page.getByRole("button", { name: "Grammar" }).click(),
     wait: "[aria-label='Grammar key']",
   },
+  {
+    name: "Reader, grammar marks",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Grammar" }).click();
+      await page.getByRole("button", { name: "Change marks" }).click();
+      await page.getByRole("switch", { name: "Tint passive and middle verbs" }).click();
+      await page.getByRole("switch", { name: "Colour nouns" }).click();
+    },
+    wait: "[role=dialog]",
+  },
+  {
+    name: "Reader, colour picker",
+    hash: "#/read/BSB/John/3",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Grammar" }).click();
+      await page.getByRole("button", { name: "Change marks" }).click();
+      await page.getByRole("button", { name: "Greek mood Statement, colour Ink" }).click();
+    },
+    wait: ".ml-colours",
+  },
   { name: "Settings", hash: "#/settings" },
   { name: "Help", hash: "#/help" },
 ];
