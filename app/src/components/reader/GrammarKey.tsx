@@ -74,18 +74,17 @@ const plain = (name: string, extra: WordMarks): Entry => ({
   extra,
 });
 
-/** The voices that are tinted, each behind its name. */
+/** The voices that are tinted, each behind its name, without a line. */
 function voiceRows(style: GrammarStyle) {
-  const verb = (voice: "passive" | "middle") =>
-    marksOf({ type: "greek_verb", voice }, style)["data-tint"]
-      ? [plain(voice === "passive" ? "Passive" : "Middle", tintOnly(voice, style))]
+  return (["passive", "middle"] as const).flatMap((voice) => {
+    const marks = marksOf({ type: "greek_verb", voice }, style);
+    const tint = marks["data-tint"];
+    const name = voice === "passive" ? "Passive" : "Middle";
+    return tint
+      ? [plain(name, { "data-tint": tint, ...(marks.style ? { style: marks.style } : {}) })]
       : [];
-  return [...verb("passive"), ...verb("middle")];
+  });
 }
-
-/** A word's tint without a line. */
-const tintOnly = (voice: "passive" | "middle", style: GrammarStyle): WordMarks =>
-  marksOf({ type: "greek_verb", voice }, style);
 
 const NOUNS = [
   ["Masculine", "masculine", "singular"],

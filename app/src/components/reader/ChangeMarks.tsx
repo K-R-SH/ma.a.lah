@@ -111,7 +111,7 @@ function Editor({ onClose }: { onClose: () => void }) {
         </div>
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-3 max-sm:overflow-y-auto max-sm:p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 max-sm:overflow-y-auto max-sm:p-4 [&>*]:shrink-0">
         {error ? (
           <p role="alert" className="m-0 text-[var(--danger)]">
             That change was not saved: {error.message}

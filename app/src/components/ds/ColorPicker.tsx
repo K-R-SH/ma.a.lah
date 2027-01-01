@@ -152,7 +152,7 @@ export function ColorPicker({
     <>
       <button
         type="button"
-        className="ml-select__trigger"
+        className="ml-select__trigger !w-[68px] shrink-0"
         aria-label={`${label}: ${name}`}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}

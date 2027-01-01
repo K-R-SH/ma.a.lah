@@ -10,7 +10,7 @@ import type { LineShape } from "@/ipc/types";
 const Picture = ({ shape }: { shape: LineShape }) => (
   <span
     aria-hidden="true"
-    className="ml-gram block h-0 w-[60px]"
+    className="ml-gram block h-0 w-[60px] shrink-0"
     data-line={shape}
     data-ink="ink"
   />
@@ -37,7 +37,7 @@ export function ShapePicker({
     <>
       <button
         type="button"
-        className="ml-select__trigger"
+        className="ml-select__trigger !w-[104px] shrink-0"
         aria-label={`${label}: ${name}`}
         aria-haspopup="dialog"
         disabled={disabled ?? false}

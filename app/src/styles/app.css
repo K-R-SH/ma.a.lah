@@ -1135,8 +1135,8 @@ button.ml-group-number[aria-expanded="true"] {
   height: 16px;
 }
 .ml-colours__fill {
-  position: absolute;
-  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: var(--radius-sm);
 }
 .ml-colours__thumb {
