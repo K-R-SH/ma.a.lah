@@ -1,6 +1,16 @@
 import { ColorPicker as Ark, parseColor } from "@ark-ui/react/color-picker";
-import { useEffect, useState } from "react";
-import { cssOf, faintOn, SWATCHES } from "./colour";
+import { Portal } from "@ark-ui/react/portal";
+import { useState } from "react";
+import { PHONE, useMediaQuery } from "@/hooks/media";
+import { Button } from "./Button";
+import { cssOf, SWATCHES, seenOn } from "./colour";
+import { Dialog } from "./Dialog";
+import { Icon } from "./Icon";
+
+export interface Swatch {
+  id: string;
+  name: string;
+}
 
 /** The colour as `#rrggbb` for the picker's area: a swatch's value on this page. */
 function hexNow(colour: string): string {
@@ -10,75 +20,157 @@ function hexNow(colour: string): string {
   return /^#[\da-f]{6}$/i.test(value) ? value : "#26231c";
 }
 
+/** Any colour by area, hue or hex. It is taken only when the reader says so. */
+function Custom({
+  from,
+  onUse,
+  onSwatches,
+}: {
+  from: string;
+  onUse: (colour: string) => void;
+  onSwatches: () => void;
+}) {
+  const [color, setColor] = useState(() => parseColor(hexNow(from)));
+  const hex = color.toString("hex").toLowerCase();
+  return (
+    <Ark.Root inline value={color} onValueChange={(d) => setColor(d.value)}>
+      <Ark.Content className="flex flex-col gap-3">
+        <Ark.Area className="ml-colours__area">
+          <Ark.AreaBackground className="ml-colours__fill" />
+          <Ark.AreaThumb className="ml-colours__thumb" />
+        </Ark.Area>
+        <Ark.ChannelSlider channel="hue" className="ml-colours__hue">
+          <Ark.ChannelSliderTrack className="ml-colours__fill" />
+          <Ark.ChannelSliderThumb className="ml-colours__thumb" />
+        </Ark.ChannelSlider>
+        <div className="flex items-end gap-3">
+          <div className="ml-field min-w-0 flex-1">
+            <span aria-hidden="true" className="text-[13px] text-muted">
+              Hex
+            </span>
+            <Ark.ChannelInput channel="hex" aria-label="Hex colour" />
+          </div>
+          <span
+            aria-hidden="true"
+            className="ml-colour ml-colour--pick"
+            style={{ background: hex }}
+          />
+        </div>
+        <p role="status" className="m-0 text-[13px] text-muted">
+          {seenOn(hex)}
+        </p>
+        <div className="flex justify-between gap-3">
+          <Button onClick={onSwatches}>Swatches</Button>
+          <Button variant="primary" onClick={() => onUse(hex)}>
+            Use colour
+          </Button>
+        </div>
+      </Ark.Content>
+    </Ark.Root>
+  );
+}
+
+/** The tested colours first, and a way to any other. */
+function Chooser({
+  title,
+  value,
+  swatches,
+  onChoose,
+  onClose,
+}: {
+  title: string;
+  value: string;
+  swatches: readonly Swatch[];
+  onChoose: (colour: string) => void;
+  onClose: () => void;
+}) {
+  const phone = useMediaQuery(PHONE);
+  const [custom, setCustom] = useState(false);
+  const choose = (colour: string) => {
+    onChoose(colour);
+    onClose();
+  };
+  return (
+    <Dialog title={title} bottom={phone} width={390} onClose={onClose}>
+      <div className="flex flex-col gap-4 max-sm:px-4 max-sm:pb-4">
+        {custom ? (
+          <Custom from={value} onUse={choose} onSwatches={() => setCustom(false)} />
+        ) : (
+          <>
+            <fieldset className="m-0 grid grid-cols-4 gap-x-2 gap-y-3 border-0 p-0">
+              <legend className="sr-only">Tested colours</legend>
+              {swatches.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="flex cursor-pointer flex-col items-center gap-2 border-0 bg-transparent p-0 text-[13px] text-[var(--ink)]"
+                  aria-pressed={value === s.id}
+                  onClick={() => choose(s.id)}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="ml-colour ml-colour--pick"
+                    style={{
+                      background: cssOf(s.id),
+                      ...(value === s.id
+                        ? { outline: "3px solid var(--highlight)", outlineOffset: 2 }
+                        : {}),
+                    }}
+                  />
+                  {s.name}
+                </button>
+              ))}
+            </fieldset>
+            <Button onClick={() => setCustom(true)}>Custom colour…</Button>
+          </>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
 /**
- * Chooses a line's colour: the tested swatches first, then any other by area, hue or hex.
- * `value` is a swatch's name or `#rrggbb`.
+ * A colour's square, which opens the choice of another. `value` is a swatch's name or `#rrggbb`.
  */
 export function ColorPicker({
   label,
+  title,
   value,
   onChange,
+  swatches = SWATCHES,
 }: {
   label: string;
+  /** The heading of the chooser. */
+  title: string;
   value: string;
   onChange: (colour: string) => void;
+  swatches?: readonly Swatch[];
 }) {
-  const name = SWATCHES.find((s) => s.id === value)?.name ?? value;
-  const warning = faintOn(value);
-  // The area follows the pointer here; the choice is saved when it is let go.
-  const [color, setColor] = useState(() => parseColor(hexNow(value)));
-  useEffect(() => setColor(parseColor(hexNow(value))), [value]);
+  const [open, setOpen] = useState(false);
+  const name = swatches.find((s) => s.id === value)?.name ?? value;
   return (
-    <Ark.Root
-      value={color}
-      onValueChange={(d) => setColor(d.value)}
-      onValueChangeEnd={(d) => onChange(d.value.toString("hex").toLowerCase())}
-      positioning={{ placement: "bottom-end" }}
-      lazyMount
-      unmountOnExit
-    >
-      <Ark.Label className="sr-only">{label}</Ark.Label>
-      <Ark.Control>
-        <Ark.Trigger className="ml-select__trigger min-w-[150px]" aria-label={name}>
-          <span aria-hidden="true" className="ml-colour" style={{ background: cssOf(value) }} />
-          <span className="truncate">{name}</span>
-        </Ark.Trigger>
-      </Ark.Control>
-      <Ark.Positioner>
-        <Ark.Content className="ml-menu ml-colours">
-          <fieldset className="m-0 grid grid-cols-4 gap-2 border-0 p-0">
-            <legend className="sr-only">Tested colours</legend>
-            {SWATCHES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className="ml-colour ml-colour--pick"
-                aria-label={s.name}
-                title={s.name}
-                aria-pressed={value === s.id}
-                style={{ background: cssOf(s.id) }}
-                onClick={() => onChange(s.id)}
-              />
-            ))}
-          </fieldset>
-          <Ark.Area className="ml-colours__area">
-            <Ark.AreaBackground className="ml-colours__fill" />
-            <Ark.AreaThumb className="ml-colours__thumb" />
-          </Ark.Area>
-          <Ark.ChannelSlider channel="hue" className="ml-colours__hue">
-            <Ark.ChannelSliderTrack className="ml-colours__fill" />
-            <Ark.ChannelSliderThumb className="ml-colours__thumb" />
-          </Ark.ChannelSlider>
-          <div className="ml-field">
-            <Ark.ChannelInput channel="hex" aria-label="Hex colour" />
-          </div>
-          {warning ? (
-            <p role="status" className="m-0 text-[13px] text-[var(--danger)]">
-              {warning}
-            </p>
-          ) : null}
-        </Ark.Content>
-      </Ark.Positioner>
-    </Ark.Root>
+    <>
+      <button
+        type="button"
+        className="ml-select__trigger"
+        aria-label={`${label}: ${name}`}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <span aria-hidden="true" className="ml-colour" style={{ background: cssOf(value) }} />
+        <Icon name="down" size={18} />
+      </button>
+      {open ? (
+        <Portal>
+          <Chooser
+            title={title}
+            value={value}
+            swatches={swatches}
+            onChoose={onChange}
+            onClose={() => setOpen(false)}
+          />
+        </Portal>
+      ) : null}
+    </>
   );
 }

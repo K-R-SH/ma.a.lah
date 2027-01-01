@@ -50,7 +50,7 @@ export function Preview({ settings }: { settings: SettingsData }) {
     mood: "subjunctive",
     voice: "passive",
   };
-  const marks = settings.grammarMarks ? marksOf(born, settings.grammarStyle, false) : {};
+  const marks = settings.grammarMarks ? marksOf(born, settings.grammarStyle) : {};
   const words = (
     <>
       Verily, verily, I say unto thee, Except a man be <StrongsWord line={marks}>born</StrongsWord>{" "}
@@ -191,17 +191,13 @@ export function Settings() {
             />
             <Toggle
               title="Grammar"
-              meta="The line below a verb also shows its tense and mood, or its form and stem"
+              meta="The line shows the verb form"
               checked={settings.studyMarks && settings.grammarMarks}
               onChange={(grammarMarks) =>
                 update(grammarMarks ? { grammarMarks, studyMarks: true } : { grammarMarks })
               }
             />
-            <ListRow
-              title="Grammar marks"
-              meta="The shapes and colours of the lines, and what is marked"
-              trailing={<ChangeMarks />}
-            />
+            <ChangeMarks row />
             <Toggle
               title="Quick lexicon"
               meta="With Study marks on, a word shows its meaning on hover or a first tap"

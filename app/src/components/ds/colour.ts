@@ -7,15 +7,16 @@ export const SWATCHES = [
   { id: "magenta", name: "Magenta" },
   { id: "green", name: "Green" },
   { id: "teal", name: "Teal" },
-  { id: "brown", name: "Brown" },
+  { id: "purple", name: "Purple" },
 ] as const;
+
+const NAMED = ["passive", "middle", "masculine", "feminine"];
 
 /** A colour as CSS: a swatch by its token, a custom value as it is. */
 export function cssOf(colour: string): string {
   if (colour.startsWith("#")) return colour;
-  return colour === "ink" || !SWATCHES.some((s) => s.id === colour)
-    ? "var(--ink)"
-    : `var(--gram-${colour})`;
+  const known = SWATCHES.some((s) => s.id === colour) || NAMED.includes(colour);
+  return colour === "ink" || !known ? "var(--ink)" : `var(--gram-${colour})`;
 }
 
 /** The two pages a custom colour is used on as typed (`--surface` in each theme). */
@@ -34,10 +35,9 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** What to say about a custom colour that is under 3:1 on a page, or nothing. */
-export function faintOn(colour: string): string | undefined {
-  if (!colour.startsWith("#")) return undefined;
-  const faint = (["light", "dark"] as const).filter((p) => contrast(colour, PAGES[p]) < 3);
-  if (faint.length === 0) return undefined;
-  return `Hard to see on the ${faint.join(" and ")} page`;
+/** What to say about how a custom colour reads on each page: easy from 3:1. */
+export function seenOn(colour: string): string {
+  const say = (page: keyof typeof PAGES) =>
+    `${contrast(colour, PAGES[page]) < 3 ? "Hard" : "Easy"} to see on the ${page} page.`;
+  return `${say("light")} ${say("dark")}`;
 }

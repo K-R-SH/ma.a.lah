@@ -13,7 +13,10 @@ export function Dialog({
   returnTo,
   focusRef,
   bottom,
+  width,
 }: {
+  /** A width other than the design system's, for a dialog on a wide window. */
+  width?: number;
   /** What takes the focus on opening, instead of the dialog itself. */
   focusRef?: RefObject<HTMLElement | null>;
   /** Where the focus goes on closing, when it is not where it was on opening. */
@@ -70,7 +73,9 @@ export function Dialog({
               ? { width: "100%", maxHeight: "none", borderRadius: 0, border: 0 }
               : wide
                 ? { width: "min(880px, 100%)" }
-                : undefined
+                : width
+                  ? { width: `min(${width}px, 100%)` }
+                  : undefined
           }
           ref={ref}
         >

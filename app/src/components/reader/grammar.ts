@@ -6,15 +6,18 @@
 import type { CSSProperties } from "react";
 import type {
   Block,
+  Gender,
   Grammar,
   GrammarMark,
   GrammarStyle,
+  GrammaticalNumber,
   GreekMood,
   GreekTense,
   HebrewForm,
   Inline,
   LineShape,
   StemGroup,
+  Weight,
 } from "@/ipc/types";
 
 /** A tense, mood, form or stem with its name in plain words and its default mark. */
@@ -53,18 +56,18 @@ export const MOODS: Part<GreekMood, string, LineShape>[] = [
 ];
 
 export const FORMS: Part<HebrewForm, LineShape>[] = [
-  part<HebrewForm, LineShape>("past", "Did", "short_back_arrow"),
-  part<HebrewForm, LineShape>("future", "Will do", "arrow"),
-  part<HebrewForm, LineShape>("wish", "Wish", "dash_dot_dot"),
+  part<HebrewForm, LineShape>("past", "Perfect", "back_arrow"),
+  part<HebrewForm, LineShape>("future", "Imperfect", "arrow"),
   part<HebrewForm, LineShape>("imperative", "Command", "dash_dot"),
-  part<HebrewForm, LineShape>("infinitive", "To do", "solid"),
-  part<HebrewForm, LineShape>("participle", "Doing", "dashes"),
+  part<HebrewForm, LineShape>("wish", "Wish", "dash_dot_dot"),
+  part<HebrewForm, LineShape>("participle", "Participle", "dashes"),
+  part<HebrewForm, LineShape>("infinitive", "Infinitive", "solid"),
 ];
 
 export const STEMS: Part<StemGroup, string>[] = [
   part<StemGroup, string>("simple", "Simple", "ink"),
   part<StemGroup, string>("intensive", "Intensive", "red"),
-  part<StemGroup, string>("causative", "Causative", "blue"),
+  part<StemGroup, string>("causative", "Causing", "blue"),
 ];
 
 export const SHAPES: { value: LineShape; label: string }[] = [
@@ -84,7 +87,7 @@ export const SHAPES: { value: LineShape; label: string }[] = [
  * The attributes that colour a line: the name of a swatch, which the style sheet knows, or a
  * custom value in `--gl`. An inline style on every verb of a long chapter is slow to draw.
  */
-export const inked = (colour: string) =>
+export const inked = (colour: string): { style?: CSSProperties; "data-ink"?: string } =>
   colour.startsWith("#") ? { style: { "--gl": colour } as CSSProperties } : { "data-ink": colour };
 
 type Marks<K extends string> = Partial<Record<K, GrammarMark>>;
@@ -105,6 +108,19 @@ export interface Line {
   /** A swatch's name, or a custom value as `#rrggbb`. */
   colour: string;
 }
+
+type Noun = Extract<Grammar, { type: "noun" }>;
+
+export const DEFAULT_GENDER: Record<Gender, string> = {
+  masculine: "masculine",
+  feminine: "feminine",
+  neuter: "ink",
+};
+
+export const DEFAULT_WEIGHT: Record<GrammaticalNumber, Weight> = {
+  plural: "bold",
+  singular: "normal",
+};
 
 type Greek = Extract<Grammar, { type: "greek_verb" }>;
 
@@ -142,76 +158,71 @@ export function lineOf(grammar: Grammar, style: GrammarStyle): Line | null {
   return null;
 }
 
-/** The voice to tint behind a verb, if tinting is on: passive, or middle. */
+/** The tint behind a verb, if the style has one for its voice. */
 function tintOf(grammar: Grammar, style: GrammarStyle) {
-  if (!style.voiceTint || grammar.type === "noun" || !grammar.voice) return undefined;
-  if (grammar.voice === "active") return undefined;
-  return grammar.voice === "passive" ? "passive" : "middle";
+  if (grammar.type === "noun" || !grammar.voice || grammar.voice === "active") return undefined;
+  const voice = grammar.voice === "passive" ? "passive" : "middle";
+  const tint = voice === "passive" ? style.passiveTint : style.middleTint;
+  return tint.on ? { voice, colour: tint.colour ?? voice } : undefined;
 }
 
 export interface WordMarks {
   "data-line"?: string;
   "data-ink"?: string;
   style?: CSSProperties;
-  "data-voice"?: string;
-  "data-gender"?: string | undefined;
-  "data-number"?: string | undefined;
+  "data-tint"?: string;
+  "data-noun"?: string;
+  "data-weight"?: string | undefined;
 }
 
-/** Everything that marks a word's grammar: its line, its voice's tint, a noun's colour. */
-export function marksOf(grammar: Grammar, style: GrammarStyle, rtl: boolean): WordMarks {
-  if (grammar.type === "noun") {
-    return style.nouns
-      ? {
-          "data-gender": grammar.gender,
-          "data-number": grammar.number === "plural" ? "plural" : undefined,
-        }
-      : {};
-  }
-  const line = lineOf(grammar, style);
-  const voice = tintOf(grammar, style);
+/** A noun's colour by gender and weight by number. */
+function nounMarks({ gender, number }: Noun, style: GrammarStyle): WordMarks {
+  if (!style.nouns) return {};
+  const colour = gender ? (style.genders[gender]?.colour ?? DEFAULT_GENDER[gender]) : undefined;
+  const weight = number ? (style[number] ?? DEFAULT_WEIGHT[number]) : undefined;
   return {
-    ...(line ? { "data-line": pointing(line.shape, rtl), ...inked(line.colour) } : {}),
-    ...(voice ? { "data-voice": voice } : {}),
+    ...(colour?.startsWith("#")
+      ? { "data-noun": "custom", style: { "--noun": colour } as CSSProperties }
+      : colour
+        ? { "data-noun": colour }
+        : {}),
+    "data-weight": weight === "bold" ? "bold" : undefined,
   };
 }
 
-const MIRRORED: Partial<Record<LineShape, LineShape>> = {
-  arrow: "back_arrow",
-  back_arrow: "arrow",
-  short_arrow: "short_back_arrow",
-  short_back_arrow: "short_arrow",
-};
-
-/** In text that reads right to left, forward is leftward: the arrows turn round. */
-export const pointing = (shape: LineShape, rtl: boolean): LineShape =>
-  (rtl && MIRRORED[shape]) || shape;
+/** Everything that marks a word's grammar: its line, its voice's tint, a noun's colour. */
+export function marksOf(grammar: Grammar, style: GrammarStyle): WordMarks {
+  if (grammar.type === "noun") return nounMarks(grammar, style);
+  const line = lineOf(grammar, style);
+  const ink = line ? inked(line.colour) : {};
+  const tint = tintOf(grammar, style);
+  const custom = tint?.colour.startsWith("#");
+  const css = { ...ink.style, ...(custom ? { "--tint": tint?.colour } : {}) } as CSSProperties;
+  return {
+    ...(line ? { "data-line": line.shape } : {}),
+    ...(ink["data-ink"] ? { "data-ink": ink["data-ink"] } : {}),
+    ...(tint ? { "data-tint": custom ? "custom" : tint.colour } : {}),
+    ...(Object.keys(css).length > 0 ? { style: css } : {}),
+  };
+}
 
 /** Which kinds of verb are on show, and whether any of their codes were matched. */
 export interface Shown {
   greek: boolean;
   hebrew: boolean;
-  /** Hebrew text that reads right to left, so its arrows point the other way. */
-  rtl: boolean;
   matched: boolean;
   /** Nouns with a gender, which are coloured when the style says so. */
   nouns: boolean;
 }
 
-export const NONE_SHOWN: Shown = {
-  greek: false,
-  hebrew: false,
-  rtl: false,
-  matched: false,
-  nouns: false,
-};
+export const NONE_SHOWN: Shown = { greek: false, hebrew: false, matched: false, nouns: false };
 
 /** Whether the style has something to mark in what is on show. */
 export const hasGrammar = (shown: Shown, style?: GrammarStyle) =>
   shown.greek || shown.hebrew || (!!style?.nouns && shown.nouns);
 
 /** Add the verbs of these blocks to what is shown. Words inside notes are not drawn with lines. */
-export function addShown(shown: Shown, blocks: Block[], rtl: boolean): Shown {
+export function addShown(shown: Shown, blocks: Block[]): Shown {
   const out = { ...shown };
   const walk = (node: Inline) => {
     if (node.type === "word") {
@@ -219,7 +230,6 @@ export function addShown(shown: Shown, blocks: Block[], rtl: boolean): Shown {
       if (type === "greek_verb") out.greek = true;
       else if (type === "hebrew_verb") {
         out.hebrew = true;
-        out.rtl ||= rtl;
       }
       if (node.grammar?.type === "noun") out.nouns ||= !!node.grammar.gender;
       else if (type && node.matched?.length) out.matched = true;
@@ -234,13 +244,13 @@ export function addShown(shown: Shown, blocks: Block[], rtl: boolean): Shown {
 }
 
 /** The verbs of these runs of text, each read its own way, and which versions have text. */
-export function shownIn(runs: readonly { module: string; blocks: Block[]; rtl: boolean }[]): {
+export function shownIn(runs: readonly { module: string; blocks: Block[] }[]): {
   shown: Shown;
   versions: string[];
 } {
   const full = runs.filter((run) => run.blocks.length > 0);
   return {
-    shown: full.reduce((shown, run) => addShown(shown, run.blocks, run.rtl), NONE_SHOWN),
+    shown: full.reduce((shown, run) => addShown(shown, run.blocks), NONE_SHOWN),
     versions: full.map((run) => run.module),
   };
 }

@@ -331,10 +331,7 @@ function wordNode(node: Extract<Inline, { type: "word" }>, w: Walk): ReactNode {
   };
   const study = w.opts.study;
   const { grammarMarks, grammarStyle } = w.opts.settings;
-  const line =
-    grammarMarks && node.grammar
-      ? marksOf(node.grammar, grammarStyle, w.opts.direction === "rtl")
-      : {};
+  const line = grammarMarks && node.grammar ? marksOf(node.grammar, grammarStyle) : {};
   // Only a word with data has anything to study; the others are marked and left alone.
   if (study && (data.strongs || data.morph)) {
     const wordKey = `${study.scope}/${id}`;

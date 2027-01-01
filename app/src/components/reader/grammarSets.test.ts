@@ -1,4 +1,4 @@
-import { faintOn } from "@/components/ds/colour";
+import { seenOn } from "@/components/ds/colour";
 import { lineOf, marksOf } from "@/components/reader/grammar";
 import { DEFAULT_STYLE, READY_MADE, sameStyle, withMark } from "@/components/reader/grammarSets";
 import type { Grammar, GrammarStyle, GreekMood, GreekTense } from "@/ipc/types";
@@ -16,7 +16,7 @@ describe("ready-made sets", () => {
   it("draws STEP's values", () => {
     expect(verb("imperfect", "indicative", set("Tense"))?.shape).toBe("back_arrow");
     expect(verb("future", "indicative", set("Tense"))?.shape).toBe("short_arrow");
-    expect(verb("aorist", "infinitive", set("2019 colours"))).toEqual({
+    expect(verb("aorist", "infinitive", set("STEP 2019 colours"))).toEqual({
       shape: "dots",
       colour: "#fff700",
     });
@@ -24,8 +24,8 @@ describe("ready-made sets", () => {
       shape: "solid",
       colour: "#ed12ed",
     });
-    expect(verb("present", "indicative", set("Imperatives only"))).toBeNull();
-    expect(verb("present", "imperative", set("Imperatives only"))).toEqual({
+    expect(verb("present", "indicative", set("Commands only"))).toBeNull();
+    expect(verb("present", "imperative", set("Commands only"))).toEqual({
       shape: "solid",
       colour: "red",
     });
@@ -34,9 +34,9 @@ describe("ready-made sets", () => {
   it("colours only nouns in the gender and number set", () => {
     const style = set("Gender and number");
     expect(verb("aorist", "imperative", style)).toBeNull();
-    expect(marksOf({ type: "noun", gender: "feminine", number: "plural" }, style, false)).toEqual({
-      "data-gender": "feminine",
-      "data-number": "plural",
+    expect(marksOf({ type: "noun", gender: "feminine", number: "plural" }, style)).toEqual({
+      "data-noun": "feminine",
+      "data-weight": "bold",
     });
   });
 
@@ -67,21 +67,39 @@ describe("swap and voice", () => {
   });
 
   it("tints passive and middle verbs only when asked", () => {
-    expect(marksOf(grammar, DEFAULT_STYLE, false)["data-voice"]).toBeUndefined();
-    const tinted = { ...DEFAULT_STYLE, voiceTint: true };
-    expect(marksOf(grammar, tinted, false)["data-voice"]).toBe("passive");
-    expect(marksOf({ ...grammar, voice: "middle_or_passive" }, tinted, false)["data-voice"]).toBe(
-      "middle",
-    );
-    expect(marksOf({ ...grammar, voice: "active" }, tinted, false)["data-voice"]).toBeUndefined();
+    expect(marksOf(grammar, DEFAULT_STYLE)["data-tint"]).toBeUndefined();
+    const tinted = { ...DEFAULT_STYLE, passiveTint: { on: true } };
+    expect(marksOf(grammar, tinted)["data-tint"]).toBe("passive");
+    expect(
+      marksOf({ ...grammar, voice: "middle_or_passive" }, tinted)["data-tint"],
+    ).toBeUndefined();
+    const both = { ...tinted, middleTint: { on: true, colour: "#112233" } };
+    expect(marksOf({ ...grammar, voice: "middle_or_passive" }, both)).toMatchObject({
+      "data-tint": "custom",
+      style: { "--tint": "#112233" },
+    });
+    expect(marksOf({ ...grammar, voice: "active" }, both)["data-tint"]).toBeUndefined();
+  });
+
+  it("colours and weights a noun as chosen", () => {
+    const style: GrammarStyle = {
+      ...DEFAULT_STYLE,
+      nouns: true,
+      genders: { neuter: { colour: "#123456", off: false } },
+      plural: "normal",
+    };
+    expect(marksOf({ type: "noun", gender: "neuter", number: "plural" }, style)).toEqual({
+      "data-noun": "custom",
+      "data-weight": undefined,
+      style: { "--noun": "#123456" },
+    });
   });
 });
 
 describe("a custom colour", () => {
-  it("is warned about where it is under 3:1", () => {
-    expect(faintOn("#fff700")).toBe("Hard to see on the light page");
-    expect(faintOn("#000099")).toBe("Hard to see on the dark page");
-    expect(faintOn("#008000")).toBeUndefined();
-    expect(faintOn("red")).toBeUndefined();
+  it("is said to be hard to see where it is under 3:1", () => {
+    expect(seenOn("#fff700")).toBe("Hard to see on the light page. Easy to see on the dark page.");
+    expect(seenOn("#000099")).toBe("Easy to see on the light page. Hard to see on the dark page.");
+    expect(seenOn("#008000")).toBe("Easy to see on the light page. Easy to see on the dark page.");
   });
 });

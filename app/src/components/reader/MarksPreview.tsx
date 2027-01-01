@@ -1,77 +1,85 @@
-import {
-  type FORMS,
-  type MOODS,
-  marksOf,
-  type STEMS,
-  type TENSES,
-} from "@/components/reader/grammar";
+import { marksOf } from "@/components/reader/grammar";
 import type { Grammar, GrammarStyle } from "@/ipc/types";
 
-const greek = (
-  tense: (typeof TENSES)[number]["id"],
-  mood: (typeof MOODS)[number]["id"],
-  voice: "active" | "middle" | "passive" = "active",
-): Grammar => ({ type: "greek_verb", tense, mood, voice });
+/** A run of the sentence: plain text, or a tagged word with what its codes say. */
+type Piece = string | [string, Grammar | null];
 
-const hebrew = (
-  form: (typeof FORMS)[number]["id"],
-  stem: (typeof STEMS)[number]["id"],
-  voice: "active" | "passive" = "active",
-): Grammar => ({ type: "hebrew_verb", form, stem, voice });
+const noun = (
+  gender: "masculine" | "feminine" | "neuter",
+  number: "singular" | "plural" = "singular",
+): Grammar => ({ type: "noun", gender, number });
 
-const LINES: { title: string; words: [string, Grammar][] }[] = [
-  {
-    title: "Greek",
-    words: [
-      ["he says", greek("present", "indicative")],
-      ["was teaching", greek("imperfect", "indicative")],
-      ["Go", greek("aorist", "imperative")],
-      ["it may be written", greek("perfect", "subjunctive", "passive")],
-      ["to ask for yourselves", greek("future", "infinitive", "middle")],
-      ["seeing", greek("aorist", "participle")],
-    ],
-  },
-  {
-    title: "Hebrew",
-    words: [
-      ["he made", hebrew("past", "simple")],
-      ["he will bless", hebrew("future", "intensive")],
-      ["let him bring", hebrew("wish", "causative")],
-      ["Hear", hebrew("imperative", "simple")],
-      ["to be sanctified", hebrew("infinitive", "intensive", "passive")],
-      ["ruling", hebrew("participle", "causative")],
-    ],
-  },
-  {
-    title: "Nouns",
-    words: [
-      ["a man", { type: "noun", gender: "masculine", number: "singular" }],
-      ["women", { type: "noun", gender: "feminine", number: "plural" }],
-      ["a word", { type: "noun", gender: "neuter", number: "singular" }],
-    ],
-  },
+/** Matthew 28:19, King James Version. */
+const GREEK: Piece[] = [
+  ["Go ye", { type: "greek_verb", tense: "aorist", mood: "participle", voice: "passive" }],
+  " ",
+  ["therefore", null],
+  ", ",
+  ["and teach", { type: "greek_verb", tense: "aorist", mood: "imperative", voice: "active" }],
+  " ",
+  ["all", null],
+  " ",
+  ["nations", noun("neuter", "plural")],
+  ", ",
+  ["baptizing", { type: "greek_verb", tense: "present", mood: "participle", voice: "active" }],
+  " ",
+  ["them", null],
+  " ",
+  ["in", null],
+  " the ",
+  ["name", noun("neuter")],
+  " ",
+  ["of the Father", noun("masculine")],
+  ", ",
+  ["and", null],
+  " ",
+  ["of the Son", noun("masculine")],
+  ", ",
+  ["and", null],
+  " ",
+  ["of the Holy Ghost", noun("neuter")],
+  ":",
 ];
 
-/** A few words marked as the style says, so that every change shows at once. */
-export function MarksPreview({ style }: { style: GrammarStyle }) {
+const hebrew = (form: string, stem: string): Grammar =>
+  ({ type: "hebrew_verb", form, stem, voice: "active" }) as Grammar;
+
+/** From Genesis 12:1-2, King James Version. */
+const HEBREW: Piece[] = [
+  "Now the LORD ",
+  ["had said", hebrew("past", "simple")],
+  " unto Abram, ",
+  ["Get thee out", hebrew("imperative", "simple")],
+  " of thy country: and ",
+  ["I will make", hebrew("future", "simple")],
+  " of thee a great nation, and ",
+  ["I will bless", hebrew("future", "intensive")],
+  " thee; and ",
+  ["thou shalt be", hebrew("imperative", "simple")],
+  " a blessing, in a land that ",
+  ["I will shew", hebrew("future", "causative")],
+  " thee.",
+];
+
+/** A sentence marked as the style says, so that every change shows at once. */
+export function MarksPreview({ style, language }: { style: GrammarStyle; language: string }) {
   return (
     <section
       aria-label="Marks preview"
-      // On a phone it keeps to the top third of the screen and scrolls, by keyboard too.
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region needs it
-      tabIndex={0}
-      className="flex flex-col gap-1 text-[16px] max-sm:max-h-[28dvh] max-sm:overflow-y-auto max-sm:text-[14px]"
+      className="ml-scripture ml-scripture--study ml-scripture--grammar rounded-[var(--radius-md)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2"
+      style={{ fontSize: 16, lineHeight: "32px" }}
     >
-      {LINES.filter((line) => line.title !== "Nouns" || style.nouns).map((line) => (
-        <p key={line.title} className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="label w-14 shrink-0">{line.title}</span>
-          {line.words.map(([text, grammar]) => (
-            <span key={text} className="ml-gram" {...marksOf(grammar, style, false)}>
-              {text}
-            </span>
-          ))}
-        </p>
-      ))}
+      {(language === "hebrew" ? HEBREW : GREEK).map((piece, i) => {
+        // The sentence never changes, so its place is its name.
+        const key = `${i}`;
+        if (typeof piece === "string") return <span key={key}>{piece}</span>;
+        const [text, grammar] = piece;
+        return (
+          <span key={key} className="ml-sw" {...(grammar ? marksOf(grammar, style) : {})}>
+            {text}
+          </span>
+        );
+      })}
     </section>
   );
 }

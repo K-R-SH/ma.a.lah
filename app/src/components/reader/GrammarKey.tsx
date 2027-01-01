@@ -3,8 +3,8 @@ import {
   FORMS,
   inked,
   MOODS,
+  marksOf,
   type Part,
-  pointing,
   type Shown,
   STEMS,
   TENSES,
@@ -52,7 +52,10 @@ function Row({ title, items }: { title: string; items: Entry[] }) {
       >
         {items.map((item) => (
           <li key={item.name}>
-            <span className="ml-gram" data-line={item.shape} {...inked(item.colour)}>
+            <span
+              className="ml-gram"
+              {...(item.extra ?? { "data-line": item.shape, ...inked(item.colour) })}
+            >
               {item.name}
             </span>
           </li>
@@ -71,17 +74,31 @@ const plain = (name: string, extra: WordMarks): Entry => ({
   extra,
 });
 
-const VOICES = [
-  plain("Passive", { "data-voice": "passive" }),
-  plain("Middle", { "data-voice": "middle" }),
-];
+/** The voices that are tinted, each behind its name. */
+function voiceRows(style: GrammarStyle) {
+  const verb = (voice: "passive" | "middle") =>
+    marksOf({ type: "greek_verb", voice }, style)["data-tint"]
+      ? [plain(voice === "passive" ? "Passive" : "Middle", tintOnly(voice, style))]
+      : [];
+  return [...verb("passive"), ...verb("middle")];
+}
+
+/** A word's tint without a line. */
+const tintOnly = (voice: "passive" | "middle", style: GrammarStyle): WordMarks =>
+  marksOf({ type: "greek_verb", voice }, style);
 
 const NOUNS = [
-  plain("Masculine", { "data-gender": "masculine" }),
-  plain("Feminine", { "data-gender": "feminine" }),
-  plain("Neuter", { "data-gender": "neuter" }),
-  plain("Plural", { "data-number": "plural" }),
-];
+  ["Masculine", "masculine", "singular"],
+  ["Feminine", "feminine", "singular"],
+  ["Neuter", "neuter", "singular"],
+  ["Plural", undefined, "plural"],
+] as const;
+
+/** Each gender and the plural, drawn as the style draws such a noun. */
+const nounRows = (style: GrammarStyle) =>
+  NOUNS.map(([name, gender, number]) =>
+    plain(name, marksOf({ type: "noun", ...(gender ? { gender } : {}), number }, style)),
+  );
 
 /** The Greek rows: the line and the colour, which tense and mood can swap. */
 function greekRows(shown: Shown, style: GrammarStyle) {
@@ -112,7 +129,7 @@ function hebrewRows(shown: Shown, style: GrammarStyle) {
   return {
     name: "Hebrew",
     line: entries(FORMS, style.forms, (id, value) => ({
-      shape: pointing(style.forms[id]?.shape ?? value, shown.rtl),
+      shape: style.forms[id]?.shape ?? value,
       colour: INK,
     })),
     colour: entries(STEMS, style.stems, (id, value) => ({
@@ -148,8 +165,8 @@ export function GrammarKey({ shown, style }: { shown: Shown; style: GrammarStyle
             </div>
           ),
       )}
-      {style.voiceTint && verbs ? <Row title="Voice" items={VOICES} /> : null}
-      {style.nouns && shown.nouns ? <Row title="Nouns" items={NOUNS} /> : null}
+      {verbs ? <Row title="Voice" items={voiceRows(style)} /> : null}
+      {style.nouns && shown.nouns ? <Row title="Nouns" items={nounRows(style)} /> : null}
       <ChangeMarks className="self-start" />
       {shown.matched ? (
         <p className="text-muted">Some grammar is matched from the Hebrew and Greek texts.</p>

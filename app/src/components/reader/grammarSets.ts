@@ -4,6 +4,7 @@
  */
 import { FORMS, MOODS, TENSES } from "@/components/reader/grammar";
 import type {
+  Gender,
   GrammarMark,
   GrammarStyle,
   GreekMood,
@@ -19,8 +20,10 @@ export const DEFAULT_STYLE: GrammarStyle = {
   forms: {},
   stems: {},
   swap: false,
-  voiceTint: false,
+  passiveTint: { on: false },
+  middleTint: { on: false },
   nouns: false,
+  genders: {},
 };
 
 type TenseMarks = GrammarStyle["tenses"];
@@ -49,7 +52,7 @@ export interface NamedSet {
 }
 
 export const READY_MADE: NamedSet[] = [
-  { name: "Aspect (default)", style: DEFAULT_STYLE },
+  { name: "Aspect (STEP default)", style: DEFAULT_STYLE },
   {
     name: "Tense",
     style: {
@@ -62,7 +65,7 @@ export const READY_MADE: NamedSet[] = [
     },
   },
   {
-    name: "2019 colours",
+    name: "STEP 2019 colours",
     style: {
       ...DEFAULT_STYLE,
       tenses: shapes(
@@ -85,7 +88,7 @@ export const READY_MADE: NamedSet[] = [
     },
   },
   {
-    name: "Imperatives only",
+    name: "Commands only",
     style: {
       ...DEFAULT_STYLE,
       tenses: everyTense({ shape: "solid" }),
@@ -119,8 +122,13 @@ function written(style: GrammarStyle): string {
     group(style.forms),
     group(style.stems),
     style.swap,
-    style.voiceTint,
+    [style.passiveTint, style.middleTint].map((t) => [t.on, t.colour ?? ""]),
     style.nouns,
+    Object.keys(style.genders)
+      .sort()
+      .map((g) => [g, style.genders[g as Gender]?.colour ?? ""]),
+    style.plural ?? "bold",
+    style.singular ?? "normal",
   ]);
 }
 
