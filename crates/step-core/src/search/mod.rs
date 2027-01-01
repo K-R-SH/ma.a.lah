@@ -8,8 +8,9 @@ mod merge;
 mod query;
 mod related;
 mod service;
-mod stem;
+pub(crate) mod stem;
 mod subjects;
+mod suggest;
 mod syntax;
 mod text;
 pub(crate) mod tokens;
@@ -73,6 +74,17 @@ pub struct SearchQuery {
     /// Plain words in Words mode also match their other forms, where the language has a stemmer.
     #[serde(default)]
     pub forms: bool,
+    /// Whether a Strong's search wants a verse to have every number or any one of them.
+    #[serde(default, rename = "match")]
+    pub matching: Match,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum Match {
+    #[default]
+    All,
+    Any,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

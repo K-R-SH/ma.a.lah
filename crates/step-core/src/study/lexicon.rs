@@ -920,7 +920,7 @@ fn is_hebrew_verb(number: u32) -> bool {
     reason = "the table is built into the crate, and tests read it"
 )]
 /// The related numbers of `G25` (`data/related-strongs.json`).
-fn related_numbers(number: &str) -> Vec<String> {
+pub(crate) fn related_numbers(number: &str) -> Vec<String> {
     #[derive(serde::Deserialize)]
     struct Related {
         numbers: HashMap<String, Vec<String>>,

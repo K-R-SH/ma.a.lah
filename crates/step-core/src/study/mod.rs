@@ -6,6 +6,7 @@ pub mod morphology;
 pub mod passages;
 pub mod step_lexicon;
 pub mod strongs;
+pub mod words;
 pub mod xrefs;
 
 pub use lexicon::{LexiconEntry, LexiconSource, Piece};
@@ -14,4 +15,8 @@ pub use morphology::{MorphPart, MorphRow, MorphRun, Morphology};
 pub use passages::{related_passages, PassageTable, RelatedPassages};
 pub use step_lexicon::{Run, Sense, STEP_LEXICON};
 pub use strongs::{StrongsLanguage, StrongsNumber};
+pub use words::{
+    RelatedWord, WordDetail, WordForm, WordGroup, WordGroupKind, WordLanguage, WordRow,
+    WordSuggestions,
+};
 pub use xrefs::{CrossReferences, PassageGroup, PassageRef, PassageText, PreviewVerse, TSK};

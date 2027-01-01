@@ -21,7 +21,7 @@ use super::syntax::{self, Clause, Item};
 use super::text::{verse_text, VerseText};
 use super::tokens::{tokens, Word};
 use super::{
-    BuildingBible, CountScope, Hit, HitText, Marked, Progress, Scope, Search, SearchMode,
+    BuildingBible, CountScope, Hit, HitText, Marked, Match, Progress, Scope, Search, SearchMode,
     SearchQuery, SearchResults, SearchState, SkippedBible, SortOrder, StrongsCount, StrongsMatch,
 };
 use crate::count::count;
@@ -44,12 +44,17 @@ type Queries = (Box<dyn Query>, Option<Box<dyn Query>>);
 pub(super) enum Sought {
     Words(Vec<Clause>),
     Phrase(Vec<String>),
-    Strongs(Vec<StrongsNumber>),
+    Strongs(Vec<StrongsNumber>, Match),
 }
 
 impl Sought {
     /// `None` when there is nothing to look for.
-    fn read(mode: SearchMode, text: &str, stemming: Option<&Stemming>) -> Result<Option<Sought>> {
+    fn read(
+        mode: SearchMode,
+        matching: Match,
+        text: &str,
+        stemming: Option<&Stemming>,
+    ) -> Result<Option<Sought>> {
         let words = || {
             tokens(text)
                 .into_iter()
@@ -72,12 +77,13 @@ impl Sought {
                         })
                     })
                     .collect::<Result<_>>()?,
+                matching,
             ),
         };
         let empty = match &sought {
             Sought::Words(c) => c.is_empty(),
             Sought::Phrase(w) => w.is_empty(),
-            Sought::Strongs(n) => n.is_empty(),
+            Sought::Strongs(n, _) => n.is_empty(),
         };
         Ok((!empty).then_some(sought))
     }
@@ -166,10 +172,14 @@ impl Sought {
                 (all(needed), left_out)
             }
             Sought::Phrase(w) => (phrase(w), None),
-            Sought::Strongs(n) => (
-                all(n.iter().map(|n| term(f.strongs, &n.to_string())).collect()),
-                None,
-            ),
+            Sought::Strongs(n, matching) => {
+                let numbers = n.iter().map(|n| term(f.strongs, &n.to_string())).collect();
+                let query = match matching {
+                    Match::All => all(numbers),
+                    Match::Any => either(numbers),
+                };
+                (query, None)
+            }
         })
     }
 
@@ -217,7 +227,7 @@ impl Sought {
                 found.into_iter().fold(Vec::new(), join)
             }
             Sought::Phrase(sought) => runs(sought).into_iter().fold(Vec::new(), join),
-            Sought::Strongs(sought) => verse
+            Sought::Strongs(sought, _) => verse
                 .tagged
                 .iter()
                 .filter(|(_, numbers)| {
@@ -709,7 +719,8 @@ impl Search {
             }
         }
         // Read before an index is looked for, so that a bad query is refused at once.
-        let asked_for_something = Sought::read(query.mode, &query.text, None)?.is_some();
+        let asked_for_something =
+            Sought::read(query.mode, query.matching, &query.text, None)?.is_some();
         let mut results = SearchResults::empty();
         let mut bibles = self.gather(library, query, &modules, &mut results)?;
         if !asked_for_something {
@@ -837,12 +848,14 @@ impl Search {
         if let Allowed::Nothing(why) = allowed {
             return Ok(One::Nothing(why));
         }
-        let Some(sought) = Sought::read(query.mode, &query.text, stemming.as_ref())? else {
+        let Some(sought) =
+            Sought::read(query.mode, query.matching, &query.text, stemming.as_ref())?
+        else {
             return Ok(One::Searched(Box::new(Searched::nothing(h, &meta))));
         };
         let by_relevance = query.modules.len() == 1
             && query.sort == SortOrder::Relevance
-            && !matches!(sought, Sought::Strongs(_));
+            && !matches!(sought, Sought::Strongs(..));
         let found = index::open(&dir).and_then(|(index, fields)| {
             let (asked, left_out) = sought.queries(fields)?;
             let mut found = matching(&index, asked.as_ref())?;
@@ -905,7 +918,7 @@ impl Search {
                 scope: CountScope::Both,
             });
         };
-        let sought = Sought::Strongs(vec![number]);
+        let sought = Sought::Strongs(vec![number], Match::All);
         let found = index::open(&dir)
             .and_then(|(index, fields)| matching(&index, sought.queries(fields)?.0.as_ref()));
         let Ok(found) = found else {
@@ -999,7 +1012,7 @@ mod tests {
             .unwrap();
         writer.commit().unwrap();
         let searcher = index.reader().unwrap().searcher();
-        let sought = Sought::read(SearchMode::Words, "lumiere", Some(&french))
+        let sought = Sought::read(SearchMode::Words, Match::All, "lumiere", Some(&french))
             .unwrap()
             .unwrap();
         let (needed, _) = sought.queries(f).unwrap();

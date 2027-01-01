@@ -226,6 +226,7 @@ function useFound({ q, mode, scope, sort, chosen, ids, page }: Address, phone: b
           // the scores of different indexes be compared.
           sort: mode === "strongs" || ids.length > 1 ? "bible" : sort,
           forms: mode === "words" && stemmable.some((id) => wordForms.includes(id)),
+          match: "all",
         }
       : null;
   const search = useSearch(query, page);
