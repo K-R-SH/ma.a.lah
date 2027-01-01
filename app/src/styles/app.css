@@ -82,8 +82,9 @@
   --font-serif: "OpenDyslexic", "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --font-sans: "OpenDyslexic", "Figtree Variable", "Figtree", system-ui, sans-serif;
 }
-/* Their punctuation and spaces stay in the usual font too. */
-:root[data-dyslexia] .ml-scripture :is(:lang(grc), :lang(el), :lang(hbo), :lang(he), :lang(arc)) {
+/* Their punctuation and spaces stay in the usual font too. Hebrew has its own rule further down,
+   which this one must not win over. */
+:root[data-dyslexia] .ml-scripture :is(:lang(grc), :lang(el), :lang(arc)) {
   font-family: "Source Serif 4 Variable", "Source Serif 4", "Iowan Old Style", Georgia, serif;
 }
 
@@ -409,16 +410,19 @@ a.ml-btn--primary:hover {
   border-radius: 2px;
 }
 .ml-hl--yellow {
-  background: var(--hl-yellow);
+  --hl: var(--hl-yellow);
 }
 .ml-hl--green {
-  background: var(--hl-green);
+  --hl: var(--hl-green);
 }
 .ml-hl--blue {
-  background: var(--hl-blue);
+  --hl: var(--hl-blue);
 }
 .ml-hl--pink {
-  background: var(--hl-pink);
+  --hl: var(--hl-pink);
+}
+.ml-hl {
+  background: var(--hl);
 }
 /* The chosen word, the words that light up with it and the one under the pointer stay on top. */
 .ml-sw[data-state] .ml-hl,
@@ -866,6 +870,29 @@ button.ml-group-number[aria-expanded="true"] {
   flex: 1 0 auto;
 }
 @media (width < 640px) {
+  :root[data-dyslexia] .reader-bar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  /* The passage keeps its whole name: less room inside and between the bar's buttons. */
+  :root[data-dyslexia] .reader-bar > button:not(.ml-chip) {
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  :root[data-dyslexia] .reader-bar > div {
+    gap: 4px;
+  }
+  :root[data-dyslexia] .ml-seg__btn {
+    /* A longer word takes more of the row, where the tabs would share it evenly. */
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  :root[data-dyslexia] .ml-row {
+    gap: 8px;
+    padding-inline: 12px;
+  }
   :root[data-dyslexia] .reader-bar,
   :root[data-dyslexia] .reader-bar :is(button, .ml-chip) {
     font-size: 13px;
@@ -1033,6 +1060,40 @@ button.ml-group-number[aria-expanded="true"] {
 .ml-gram[data-weight="bold"] {
   font-weight: 700;
 }
+/* A highlight, and the mark of a linked verse, lie inside the word and would paint over its line:
+   with Grammar on they stop above it. */
+.ml-scripture--study.ml-scripture--grammar
+  .ml-sw:not([data-state], [role="button"]:hover)
+  :is(.ml-hl, mark:not([data-faded])) {
+  --hl: var(--phrase-highlight);
+  background-color: transparent;
+  background-image: linear-gradient(var(--hl), var(--hl));
+  background-repeat: no-repeat;
+  background-size: 100% calc(100% - var(--line-room));
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw {
+  --line-room: 2px;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-line] {
+  --line-room: 6px;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl {
+  /* Its own room below the text, which the line has too. */
+  padding-bottom: 0;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--yellow {
+  --hl: var(--hl-yellow);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--green {
+  --hl: var(--hl-green);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--blue {
+  --hl: var(--hl-blue);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl.ml-hl--pink {
+  --hl: var(--hl-pink);
+}
+
 /* The shapes. */
 :is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="solid"] {
   background-image: linear-gradient(var(--gl), var(--gl));
