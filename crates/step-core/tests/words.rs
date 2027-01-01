@@ -237,3 +237,32 @@ fn a_long_transliteration_is_exact() {
     let first = rows("ye.ho.vah sham.mah", WordLanguage::Hebrew).remove(0);
     assert_eq!((&*first.forms[0].number, first.exact), ("H3074", true));
 }
+
+#[test]
+fn a_meaning_keeps_its_own_punctuation() {
+    for (typed, number) in [
+        ("Red [Sea]", "H5488"),
+        ("El [Elohe]", "H410"),
+        ("Come, Lord!", "G3134"),
+    ] {
+        let found = rows(typed, WordLanguage::English);
+        assert!(
+            found
+                .iter()
+                .any(|r| r.exact && r.forms[0].number == number && r.forms[0].gloss == typed),
+            "{typed}"
+        );
+    }
+}
+
+#[test]
+fn a_word_copied_with_its_signs_is_found() {
+    for (copied, clean, language) in [
+        ("⸀Καῦδα", "Καῦδα", WordLanguage::Greek),
+        ("אֱמֹ֣ר׀", "אֱמֹ֣ר", WordLanguage::Hebrew),
+        ("הוּא־", "הוּא", WordLanguage::Hebrew),
+    ] {
+        assert!(!rows(clean, language).is_empty(), "{clean}");
+        assert_eq!(rows(copied, language), rows(clean, language), "{copied}");
+    }
+}

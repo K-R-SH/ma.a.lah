@@ -149,12 +149,15 @@ impl Entry {
     }
 }
 
-/// Lower case without points, accents and apostrophes, one form of sigma, and a space where a
-/// maqaf joins two words.
+/// Lower case without points, accents, apostrophes and editors' signs (U+2E00 to U+2E3B, as
+/// STEP), one form of sigma, and a space where a maqaf joins two words.
 fn plain(text: &str) -> String {
     text.to_lowercase()
         .nfd()
-        .filter(|&c| !is_combining_mark(c) && !matches!(c, '\'' | '‘' | '’' | 'ʼ' | 'ʻ'))
+        .filter(|&c| {
+            !is_combining_mark(c)
+                && !matches!(c, '\'' | '‘' | '’' | 'ʼ' | 'ʻ' | '\u{2e00}'..='\u{2e3b}')
+        })
         .map(|c| match c {
             'ς' => 'σ',
             '־' => ' ',
@@ -273,10 +276,14 @@ enum Typed {
 
 impl Typed {
     fn read(text: &str, language: WordLanguage) -> Option<Typed> {
-        // A word copied from a Bible may bring the punctuation beside it.
-        let text = text
-            .trim_matches(|c: char| c.is_whitespace() || BESIDE.contains(&c))
-            .to_lowercase();
+        // A word copied from a Bible may bring the punctuation beside it. A meaning is left as it
+        // is: some have brackets or a comma of their own.
+        let text = if language == WordLanguage::English {
+            text.trim()
+        } else {
+            text.trim_matches(|c: char| c.is_whitespace() || BESIDE.contains(&c))
+        }
+        .to_lowercase();
         let length = text.chars().count();
         if length == 0 || length > LONGEST {
             return None;
@@ -289,7 +296,10 @@ impl Typed {
             return (length >= 2 && !words.is_empty()).then_some(Typed::Meaning(text, words));
         }
         if original_script(&text) {
-            return Some(Typed::Script(plain(&text)));
+            // A maqaf or a paseq may be left at either end.
+            let word = plain(&text);
+            let word = word.trim_matches(|c: char| !c.is_alphanumeric());
+            return (!word.is_empty()).then(|| Typed::Script(word.to_owned()));
         }
         let greek = language == WordLanguage::Greek;
         let letter = if greek { 'g' } else { 'h' };
