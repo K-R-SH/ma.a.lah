@@ -250,8 +250,13 @@ const SCREENS = [
     act: async (page) => {
       await page.getByRole("button", { name: "Grammar" }).click();
       await page.getByRole("button", { name: "Change marks" }).click();
-      await page.getByRole("switch", { name: "Tint passive and middle verbs" }).click();
-      await page.getByRole("switch", { name: "Colour nouns" }).click();
+      await page
+        .getByRole("button", { name: "Voice and swap…" })
+        .or(page.getByRole("button", { name: "Voice", exact: true }))
+        .click();
+      await page.getByRole("switch", { name: "Passive tint" }).click();
+      await page.getByRole("button", { name: "Nouns", exact: true }).click();
+      await page.getByRole("switch", { name: "Colour nouns by gender" }).click();
     },
     wait: "[role=dialog]",
   },
@@ -261,9 +266,13 @@ const SCREENS = [
     act: async (page) => {
       await page.getByRole("button", { name: "Grammar" }).click();
       await page.getByRole("button", { name: "Change marks" }).click();
-      await page.getByRole("button", { name: "Greek mood Statement, colour Ink" }).click();
+      // A wide window shows the colours beside the lines; a phone has a tab for them.
+      const colours = page.getByRole("button", { name: "Colours", exact: true });
+      if (await colours.count()) await colours.click();
+      await page.getByRole("button", { name: "Indicative colour: Ink" }).click();
+      await page.getByRole("button", { name: "Custom colour…" }).click();
     },
-    wait: ".ml-colours",
+    wait: "[data-scope=color-picker][data-part=area]",
   },
   { name: "Settings", hash: "#/settings" },
   { name: "Help", hash: "#/help" },

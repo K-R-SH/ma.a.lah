@@ -483,6 +483,29 @@ impl GrammarStyle {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_saved_style_keeps_what_is_right_of_tints_and_nouns() {
+        let saved = serde_json::json!({
+            "passiveTint": { "on": true, "colour": "#112233" },
+            "middleTint": { "on": "yes", "colour": "not a colour!" },
+            "genders": { "neuter": { "colour": "teal" }, "other": { "colour": "red" } },
+            "plural": "normal",
+            "singular": "huge",
+        });
+        let style = GrammarStyle::from_saved(&saved).unwrap_or_default();
+        assert_eq!(
+            style.passive_tint,
+            Tint {
+                on: true,
+                colour: Some("#112233".to_owned())
+            }
+        );
+        assert_eq!(style.middle_tint, Tint::default());
+        assert_eq!(style.genders.keys().collect::<Vec<_>>(), [&Gender::Neuter]);
+        assert_eq!(style.plural, Some(Weight::Normal));
+        assert_eq!(style.singular, None);
+    }
+
     fn read(codes: &[&str]) -> Option<Grammar> {
         of(&codes.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>())
     }

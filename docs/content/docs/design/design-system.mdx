@@ -45,6 +45,9 @@ Each token has a light value (Vellum) and a dark value (Lamplight) and compiles 
 | `gram-orange` | `#b87a00` | `#c29000` | Line of a Greek subjunctive or optative. |
 | `gram-blue` | `#1548c8` | `#2f74ee` | Line of a Greek infinitive or a Hebrew causative stem. |
 | `gram-magenta` | `#d04fc3` | `#d96fd0` | Line of a Greek participle. |
+| `gram-green`, `gram-teal`, `gram-purple` | `#1f7a3a`, `#0e7c86`, `#6b3fa0` | `#3fae62`, `#2fb5c0`, `#a87fe0` | Further line colours a reader can choose. |
+| `gram-passive`, `gram-middle` | `#ffd6b8`, `#a3fefe` | `#55321c`, `#0f4747` | Optional tint behind passive and middle verbs (STEP's two). |
+| `gram-masculine`, `gram-feminine` | `#000099`, `#c90000` | `#a9b8ff`, `#ff9d94` | Text colour of nouns by gender, when switched on. |
 | `phrase-highlight` | `#fbe7a9` | `#4d3a14` | Search hit or phrase emphasis inside scripture text. Keep ink text on it. |
 | `success` | `#1f6f5b` | `#6fd0b0` | Success icon tile and text, always with a word (Installed, Done). Teal-green, so it is not told from danger by hue alone. |
 | `warning` | `#8a5a00` | `#f3c75a` | Warning icon tile and text, always with a word. |
@@ -236,7 +239,7 @@ Thirty components, one behaviour card for word marking and six motion cards. Eac
 | Tooltip | Tooltip |
 | Button, IconButton, Chip, Card, ListRow, Banner, EmptyState, NavRail, TabBar, ChapterCircle and the Scripture components | none, ma.a.lah's own |
 
-A popover and pagination have no card here yet; they take Ark UI's Popover and Pagination.
+A popover, pagination and the colour picker have no card here yet; they take Ark UI's Popover, Pagination and Color Picker. The colour picker is a square of the chosen colour that opens the eight tested swatches first. "Custom colour" shows an area, a hue slider and a hex field, says how the colour reads on the light and the dark page (easy from 3:1), and takes it only on "Use colour".
 
 The Scripture components are rendered from the [document tree](/docs/domain/document-model), one component per node type.
 

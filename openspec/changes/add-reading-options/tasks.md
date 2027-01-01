@@ -28,9 +28,9 @@ Four PRs, each after the previous one has merged. No code is written before the 
 - [x] 3.7 Update the screens, milestones and design-system pages and the two grammar boards
 
 ## 4. Change the marks (PR D)
-- [ ] 4.1 The style model, STEP's six ready-made sets and saved sets
-- [ ] 4.2 The "Grammar marks" screen with its preview: Greek, Hebrew, voice, swap and nouns
-- [ ] 4.3 Ark UI Color Picker with swatches, custom colour and the contrast warning; add it to `components/ds`
-- [ ] 4.4 Entry from the key and from Settings; the text and key follow the style
-- [ ] 4.5 Tests: each set, save and reload, reset, a broken saved value, keyboard and axe checks
-- [ ] 4.6 Screenshots compared with the mockup; update the design-system page
+- [x] 4.1 The style model, STEP's six ready-made sets and saved sets
+- [x] 4.2 The "Grammar marks" screen with its preview: Greek, Hebrew, voice, swap and nouns
+- [x] 4.3 Ark UI Color Picker with swatches, custom colour and the contrast warning; add it to `components/ds`
+- [x] 4.4 Entry from the key and from Settings; the text and key follow the style
+- [x] 4.5 Tests: each set, save and reload, reset, a broken saved value, keyboard and axe checks
+- [x] 4.6 Screenshots compared with the mockup; update the design-system page
