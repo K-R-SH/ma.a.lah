@@ -30,6 +30,10 @@ While Grammar shows something, the app SHALL show a key that names each shape an
 - **WHEN** Grammar is on in the KJV at Matthew 28
 - **THEN** the key names the Greek tenses by shape and the moods by colour
 
+#### Scenario: Matched codes
+- **WHEN** Grammar is on in the BSB
+- **THEN** the key says its codes are matched from the Hebrew and Greek
+
 ### Requirement: Switch Grammar
 The app SHALL switch Grammar on and off from the top bar of the Reader and from Settings, and both SHALL show the same saved setting. Switching it on SHALL also switch Study marks on.
 
@@ -44,9 +48,9 @@ The app SHALL switch Grammar on and off from the top bar of the Reader and from 
 ### Requirement: No grammar data
 When no verb on show has a known code, the Grammar button SHALL be dimmed, and pressing it SHALL name the versions that have no grammar data without changing a setting.
 
-#### Scenario: BSB
-- **WHEN** the BSB is shown alone and the user presses Grammar
-- **THEN** a message says the BSB has no grammar data here
+#### Scenario: ASV
+- **WHEN** the ASV is shown alone and the user presses Grammar
+- **THEN** a message says the ASV has no grammar data here
 
 ### Requirement: Change the marks
 The user SHALL be able to choose the line shape and colour for each tense, mood, form and stem, switch any of them off, tint passive and middle verbs, colour nouns by gender and number, and swap which of tense and mood the shape shows. The text and the key SHALL follow at once, and the choice MUST still be there after a restart.

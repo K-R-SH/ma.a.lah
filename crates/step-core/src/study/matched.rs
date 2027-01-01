@@ -240,6 +240,7 @@ fn walk_one(
             strongs,
             morph,
             matched,
+            grammar,
             ..
         } if morph.is_empty() => {
             for text in strongs.iter() {
@@ -263,6 +264,7 @@ fn walk_one(
                     });
                 }
             }
+            *grammar = crate::study::grammar::of(morph);
         }
         _ => {}
     }
@@ -328,6 +330,7 @@ mod tests {
             lemma: Vec::new(),
             morph: Vec::new(),
             matched: Vec::new(),
+            grammar: None,
             children: Vec::new(),
         };
         let heading = |canonical| Block::Heading {

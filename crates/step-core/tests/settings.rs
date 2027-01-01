@@ -1,4 +1,12 @@
-use step_core::{ErrorCode, Settings, SettingsStore, Theme};
+#![allow(
+    clippy::unwrap_used,
+    reason = "test helpers may panic, and a panic fails the test"
+)]
+
+use step_core::{
+    ErrorCode, GrammarMark, GrammarStyle, GreekMood, GreekTense, LineShape, Settings,
+    SettingsStore, Theme,
+};
 
 #[test]
 fn first_start_uses_defaults() {
@@ -122,4 +130,96 @@ fn saving_leaves_no_temporary_file() {
         .map(|e| e.unwrap().file_name())
         .collect();
     assert_eq!(names, vec![std::ffi::OsString::from("settings.json")]);
+}
+
+fn open_with(json: &str) -> Settings {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("settings.json"), json).unwrap();
+    SettingsStore::open(dir.path()).unwrap().get()
+}
+
+fn a_style() -> GrammarStyle {
+    let mut style = GrammarStyle {
+        swap: true,
+        ..GrammarStyle::default()
+    };
+    style.moods.insert(
+        GreekMood::Imperative,
+        GrammarMark {
+            colour: Some("#aa0011".to_owned()),
+            ..GrammarMark::default()
+        },
+    );
+    style.tenses.insert(
+        GreekTense::Aorist,
+        GrammarMark {
+            shape: Some(LineShape::ShortBackArrow),
+            off: true,
+            ..GrammarMark::default()
+        },
+    );
+    style
+}
+
+#[test]
+fn an_earlier_settings_file_gets_the_reading_defaults() {
+    let s = open_with(r#"{"version":1,"theme":"dark","studyMarks":true}"#);
+    assert!(s.study_marks && s.headings);
+    assert!(!s.verse_lines && !s.grammar_marks && !s.dyslexia_font);
+    assert_eq!(s.grammar_style, GrammarStyle::default());
+    assert!(s.grammar_sets.is_empty());
+}
+
+#[test]
+fn reading_settings_of_a_wrong_type_get_their_default() {
+    let s = open_with(
+        r#"{"headings":"no","verseLines":1,"grammarMarks":null,"dyslexiaFont":[],
+            "grammarStyle":"aspect","grammarSets":[1]}"#,
+    );
+    assert_eq!(s, Settings::default());
+}
+
+#[test]
+fn a_wrong_entry_in_the_marks_is_left_out() {
+    let s = open_with(
+        r##"{"grammarStyle":{
+                "tenses":{"aorist":{"shape":"wave","off":true},"never":{"off":true}},
+                "moods":{"imperative":{"colour":"url(x)"},"participle":{"colour":"#00ff00"}},
+                "stems":7,"nouns":true,"swap":"yes"},
+            "grammarSets":{"mine":{"swap":true},"  ":{"swap":true},"broken":3}}"##,
+    );
+    let style = s.grammar_style;
+    assert_eq!(
+        style.tenses.get(&GreekTense::Aorist),
+        Some(&GrammarMark {
+            off: true,
+            ..GrammarMark::default()
+        })
+    );
+    assert_eq!(style.tenses.len(), 1);
+    // The imperative had nothing but a bad colour.
+    assert_eq!(
+        style.moods.keys().collect::<Vec<_>>(),
+        [&GreekMood::Participle]
+    );
+    assert!(style.stems.is_empty() && style.nouns && !style.swap);
+    assert_eq!(s.grammar_sets.keys().collect::<Vec<_>>(), ["mine"]);
+}
+
+#[test]
+fn reading_settings_and_marks_survive_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SettingsStore::open(dir.path()).unwrap();
+    let wanted = Settings {
+        headings: false,
+        verse_lines: true,
+        grammar_marks: true,
+        dyslexia_font: true,
+        grammar_style: a_style(),
+        grammar_sets: [("commands".to_owned(), a_style())].into(),
+        ..store.get()
+    };
+    store.set(wanted.clone()).unwrap();
+    drop(store);
+    assert_eq!(SettingsStore::open(dir.path()).unwrap().get(), wanted);
 }

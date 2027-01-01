@@ -83,7 +83,7 @@ Because the marks can change, `step-core` returns the parts of the grammar (tens
 - Hebrew (`oshm:`): stem and form of a `V` code. A joined code uses the word part, by the rule of `hebrew_parts`.
 - KJV Old Testament (`strongMorph:`): stem and form from `morphology-verbs.json`.
 - A word with several codes takes the first verb code, else the first noun code.
-- Other schemes (`packard:`, `TOS:`) and stems outside STEP's groups give nothing. Nothing is guessed from a Strong's number.
+- Other schemes (`packard:`, `TOS:`) and stems outside STEP's groups (such as Polel and Poel) give nothing. Nothing is guessed from a Strong's number here: a word has a matched code only where issue #116's rule gives it one.
 
 ### Drawing
 
@@ -91,7 +91,7 @@ Because the marks can change, `step-core` returns the parts of the grammar (tens
 - The chosen word keeps the saffron ledge, and related words keep their fill, over the grammar line.
 - The lines show while Study marks are on. Pressing Grammar with Study marks off turns both on. Turning Study marks off hides both and keeps the Grammar setting.
 - The key under the top bar shows every shape and colour with its name in plain words. Shape carries tense without colour; mood is told by colour alone in the text, and the word panel's Morphology tab says both in words.
-- When no verb on show has a known code, the Grammar button is dimmed and pressing it says so, as Study marks do ("BSB has no grammar data here"). The saved setting does not change.
+- When no verb on show has a known code, the Grammar button is dimmed and pressing it says so, as Study marks do ("ASV has no grammar data here"). The saved setting does not change.
 
 ## Dyslexia-friendly font
 
@@ -122,5 +122,5 @@ The view modes change should reuse `ViewOptions` rather than add a second set of
 The plan assumes the answer in bold.
 
 1. Answered (owner, 2026-12-26): reuse the Strong's line and change its shape and colour as STEP does. STEP's editor, voice tints and noun colours are in (owner, 2026-12-27).
-2. Should this change also show grammar in untagged Bibles such as the BSB by matching Strong's numbers (issue #116)? **No, #116 stays its own change**, and Grammar will pick it up.
+2. Answered: #116 was done as its own change. Grammar picks up its matched codes, so the BSB shows grammar, and the key says the codes are matched from the Hebrew and Greek.
 3. Copy with options **as its own later change**, after cross-references?

@@ -51,9 +51,11 @@ pub use search::{
 };
 pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
-    LexiconEntry, LexiconSource, Matched, MorphPart, MorphRow, MorphRun, Morphology, Piece,
-    RelatedWord, Run, Sense, StrongsLanguage, StrongsNumber, WordDetail, WordForm, WordGroup,
-    WordGroupKind, WordLanguage, WordRow, WordSuggestions, STEP_LEXICON,
+    Gender, Grammar, GrammarMark, GrammarStyle, GrammaticalNumber, GreekMood, GreekTense,
+    HebrewForm, LexiconEntry, LexiconSource, LineShape, Matched, MorphPart, MorphRow, MorphRun,
+    Morphology, Piece, RelatedWord, Run, Sense, StemGroup, StrongsLanguage, StrongsNumber, Voice,
+    WordDetail, WordForm, WordGroup, WordGroupKind, WordLanguage, WordRow, WordSuggestions,
+    STEP_LEXICON,
 };
 pub use userdata::{
     HighlightColour, HighlightMark, ImportCounts, Item, ItemFilter, ItemKind, ItemRef, UserData,

@@ -39,6 +39,20 @@ export const defaultSettings: Settings = {
   differencesHideStudy: true,
   wordForms: [],
   interlinearLines: ["original", "transliteration"],
+  headings: true,
+  verseLines: false,
+  grammarMarks: false,
+  dyslexiaFont: false,
+  grammarStyle: {
+    tenses: {},
+    moods: {},
+    forms: {},
+    stems: {},
+    swap: false,
+    voiceTint: false,
+    nouns: false,
+  },
+  grammarSets: {},
 };
 
 const bible = (id: string, description: string, included: boolean): ModuleSummary => ({

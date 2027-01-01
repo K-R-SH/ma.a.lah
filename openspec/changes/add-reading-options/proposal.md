@@ -11,9 +11,9 @@ STEP lets a reader change how the text is laid out and colour words by their gra
 - **Change the marks**, as in STEP (owner, 2026-12-27): choose each line shape and colour, switch a tense, mood, form or stem off, pick one of STEP's ready-made sets or save your own, tint passive and middle verbs, colour nouns by gender and number, and swap what shape and colour show. It uses the Ark UI Color Picker.
 - **Dyslexia-friendly font** (off by default): the OpenDyslexic font for English text, as STEP does it. Greek and Hebrew keep their fonts.
 
-Grammar needs morphology codes in the Bible. The included BSB and the ASV have none, so it shows nothing there. The KJV has codes for the whole New Testament and for Old Testament verbs. OSHB and the tagged Greek texts have them.
+Grammar needs morphology codes. The KJV has its own for the whole New Testament and for Old Testament verbs, and OSHB and the tagged Greek texts have theirs. The included BSB has none of its own but gets the codes matched from the Hebrew and Greek (issue #116, done since this plan was written). The ASV has none, so it shows nothing there.
 
-Out of scope: copy with options (it needs a verse picker, copyright lines and cross-references, so it is its own later change), sharing or importing saved sets, STEP's wave line and free reordering of rows, morphology matched by Strong's number for untagged Bibles (issue #116), the notes and references switch (the notes and cross-references change), STEP's other ways to view versions together, interlinear, interface language, line spacing and reading-font choice.
+Out of scope: copy with options (it needs a verse picker, copyright lines and cross-references, so it is its own later change), sharing or importing saved sets, STEP's wave line and free reordering of rows, the notes and references switch (the notes and cross-references change), STEP's other ways to view versions together, interlinear, interface language, line spacing and reading-font choice.
 
 Milestone: M3.
 

@@ -25,7 +25,7 @@ use jsword_rs::osis::{Document, Node};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::study::Matched;
+use crate::study::{grammar, Grammar, Matched};
 
 /// How a piece of text is set apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -69,6 +69,10 @@ pub enum Inline {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[ts(optional, as = "Option<Vec<Matched>>")]
         matched: Vec<Matched>,
+        /// What the codes say the word is, for the line below it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        grammar: Option<Grammar>,
         children: Vec<Inline>,
     },
     /// The number of the verse that starts here.
@@ -578,6 +582,7 @@ fn inline(node: &Node, marks: &mut Vec<Mark>, notes: &mut u32, out: &mut Vec<Inl
                     lemma: w.lemma.clone(),
                     morph: w.morph.clone(),
                     matched: Vec::new(),
+                    grammar: grammar::of(&w.morph),
                     children,
                 });
             }
@@ -919,6 +924,7 @@ mod tests {
                 lemma,
                 morph,
                 matched: _,
+                grammar: _,
                 children,
             } => {
                 assert_eq!(strongs, &["H430"]);

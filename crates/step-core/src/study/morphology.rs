@@ -144,7 +144,7 @@ pub(crate) fn sentence_runs(sentence: &str) -> Vec<MorphRun> {
 }
 
 /// Where a code comes from, by its prefix.
-enum Scheme<'a> {
+pub(crate) enum Scheme<'a> {
     Greek(&'a str),
     /// A number for the form of a Hebrew or Aramaic verb (`TH8804`).
     VerbNumber(&'a str),
@@ -152,7 +152,7 @@ enum Scheme<'a> {
     Unknown(String),
 }
 
-fn scheme_of(code: &str) -> Scheme<'_> {
+pub(crate) fn scheme_of(code: &str) -> Scheme<'_> {
     if let Some((prefix, rest)) = code.split_once(':') {
         if !rest.is_empty() && prefix.chars().all(|c| c.is_ascii_alphabetic()) {
             return match prefix.to_ascii_lowercase().as_str() {
