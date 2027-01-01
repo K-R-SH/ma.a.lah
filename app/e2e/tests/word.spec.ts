@@ -13,3 +13,12 @@ test("a word typed letter by letter is chosen with the keyboard, and the field k
   await expect(field).toBeFocused();
   await expect(page.getByRole("region", { name: "Word searched" })).toBeVisible();
 });
+
+test("following a related word leaves the focus on its card", async ({ page }) => {
+  await page.goto("#/search?mode=word&lang=el&q=G509&of=G509");
+  const card = page.getByRole("region", { name: "Word searched" });
+  await card.getByRole("button", { name: /to beget/ }).press("Enter");
+  await expect(card).toContainText("gennaō");
+  await expect(page.getByRole("combobox", { name: "Search for" })).toHaveValue("gennaō etc.");
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("DIV");
+});

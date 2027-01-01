@@ -90,4 +90,60 @@ describe("Word search", () => {
     open("?mode=word&lang=el&q=G509&of=G509&in=KJV", { noStrongs: ["KJV"] });
     expect(await screen.findByText("KJV has no Strong's data")).toBeInTheDocument();
   });
+
+  const offer = () => screen.queryByRole("button", { name: /Search the (Greek|Hebrew) word/ });
+
+  it("offers no word from an earlier search", async () => {
+    const user = userEvent.setup();
+    open("?q=theos");
+    await screen.findByRole("button", { name: /Search the Greek word/ });
+    const words = screen.getByRole("textbox", { name: "Search for" });
+    await user.clear(words);
+    await user.type(words, "zzz qqq{Enter}");
+    await screen.findByText("Nothing found");
+    expect(offer()).toBeNull();
+    await user.clear(words);
+    await user.type(words, "God{Enter}");
+    await results();
+    expect(offer()).toBeNull();
+  });
+
+  it("drops half-typed text and keeps the focus when a related word is followed", async () => {
+    const user = userEvent.setup();
+    open("?mode=word&lang=el&q=G509&of=G509");
+    const card = await about();
+    await user.click(await field());
+    await user.clear(await field());
+    await user.paste("theo");
+    await screen.findByRole("option", { name: /theos/ });
+    await user.keyboard("{Escape}");
+    within(card)
+      .getByRole("button", { name: /to beget/ })
+      .focus();
+    await user.keyboard("{Enter}");
+    await waitFor(async () => expect(await about()).toHaveTextContent("gennaō"));
+    await waitFor(async () => expect(await field()).toHaveValue("gennaō etc."));
+    const region = await about();
+    await waitFor(() => expect(document.activeElement).toContainElement(region));
+  });
+
+  it("moves to the language of a related word", async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi({});
+    // As in STEP's data, where G2 (Aaron) lists H175.
+    const real = api.getWord.bind(api);
+    api.getWord = async (number, gloss, module) => {
+      const found = await real(number, gloss, module);
+      if (!found || number !== "G509") return found;
+      return { ...found, related: [{ number: "H216", gloss: "light" }] };
+    };
+    renderApp(api, "/search?mode=word&lang=el&q=G509&of=G509");
+    await user.click(within(await about()).getByRole("button", { name: /light/ }));
+    await waitFor(async () => expect(await about()).toHaveTextContent("H216"));
+    const group = screen.getByRole("group", { name: "Language of the word" });
+    expect(within(group).getByRole("button", { name: "Hebrew" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });

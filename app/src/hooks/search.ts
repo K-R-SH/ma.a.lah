@@ -185,7 +185,8 @@ export function useSuggestions(
     queryKey: keys.words(text, language, module, limit),
     queryFn: () => api.suggestWords(text, language, module, limit),
     enabled: !!text,
-    placeholderData: (previous) => previous,
+    // The list stays up while the next letters are looked up; nothing typed has no list.
+    placeholderData: (previous) => (text ? previous : undefined),
     staleTime: 60_000,
     retry: false,
   });
@@ -198,6 +199,8 @@ export function useWord(number: string | null, gloss: string | null, module: str
     queryKey: keys.word(number ?? "", gloss, module),
     queryFn: () => api.getWord(number ?? "", gloss, module),
     enabled: !!number,
+    // The card stays, and keeps the focus in it, while another word is looked up.
+    placeholderData: (previous) => (number ? previous : undefined),
     staleTime: 60_000,
     retry: false,
   });

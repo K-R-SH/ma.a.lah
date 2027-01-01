@@ -370,6 +370,7 @@ function SearchScreen({
           language={address.word.language}
           module={address.bible.id}
           chosen={chosenWord ? wordLabel(chosenWord) : ""}
+          searched={`${address.word.of} ${address.word.as}`}
           onChoose={(row) => address.word.search(row, address.word.language)}
           onClear={() => {
             forget();
@@ -525,7 +526,10 @@ function RelatedAbout({ address: { q, mode, bible, go, word } }: { address: Addr
       onTick={(numbers) => go({ q: numbers.join(" ") })}
       onRelated={(number) =>
         void api.getWord(number, null, bible.id).then((found) => {
-          if (found) word.search(found.word, word.language);
+          if (!found) return;
+          // A related word may be of the other language; English lists both.
+          const other = found.word.forms[0]?.number.startsWith("G") ? "greek" : "hebrew";
+          word.search(found.word, word.language === "english" ? "english" : other);
         })
       }
     />
@@ -543,8 +547,11 @@ function OfferedWord({
 }) {
   const text = mode === "words" && none ? q.trim() : "";
   const single = text && !/\s/.test(text) ? text : "";
-  const greek = useSuggestions(single, "greek", bible.id, 1).data;
-  const hebrew = useSuggestions(single, "hebrew", bible.id, 1).data;
+  const inGreek = useSuggestions(single, "greek", bible.id, 1);
+  const inHebrew = useSuggestions(single, "hebrew", bible.id, 1);
+  // An answer for the word typed before is not an offer for this one.
+  const greek = inGreek.isPlaceholderData ? undefined : inGreek.data;
+  const hebrew = inHebrew.isPlaceholderData ? undefined : inHebrew.data;
   const rows = [
     ...(greek?.groups ?? []).map((g) => ({ language: "greek" as const, row: g.rows[0] })),
     ...(hebrew?.groups ?? []).map((g) => ({ language: "hebrew" as const, row: g.rows[0] })),

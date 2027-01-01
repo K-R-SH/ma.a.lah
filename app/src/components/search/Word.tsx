@@ -1,5 +1,5 @@
 import { Combobox, createListCollection } from "@ark-ui/react/combobox";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
 import { Icon } from "@/components/ds/Icon";
@@ -62,6 +62,7 @@ export function WordField({
   language,
   module,
   chosen,
+  searched,
   onChoose,
   onClear,
 }: {
@@ -70,6 +71,8 @@ export function WordField({
   module: string;
   /** The word being searched, shown until something else is typed. */
   chosen: string;
+  /** Which word that is: when it changes, what was half typed goes. */
+  searched: string;
   onChoose: (row: WordRow) => void;
   onClear: () => void;
 }) {
@@ -77,6 +80,11 @@ export function WordField({
   const [typed, setTyped] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(FIRST_ROWS);
+  const [was, setWas] = useState(searched);
+  if (was !== searched) {
+    setWas(searched);
+    setTyped(null);
+  }
   const text = typed?.trim() ?? "";
   const found = useSuggestions(text, language, module, limit);
   const groups = (text ? (found.data?.groups ?? []) : []).map((g) => ({
@@ -234,65 +242,82 @@ export function WordAbout({
 }) {
   const found = useWord(number, gloss, module).data;
   const own = found?.word.forms[0];
+  // The related word followed, until its card has taken the focus: its button is gone by then.
+  const followed = useRef<string | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (followed.current !== own?.number) return;
+    followed.current = null;
+    card.current?.focus();
+  }, [own?.number]);
   if (!found || !own) return null;
   const { word, related } = found;
   return (
-    <Card aria-label="Word searched" className="mb-3">
-      <p
-        lang={langOf(own.number)}
-        style={{ font: "400 28px/38px var(--font-original)", overflowWrap: "anywhere" }}
-      >
-        {own.original}
-      </p>
-      <p>{meaning(word)}</p>
-      <p className="muted text-[14px]">
-        {own.transliteration} · {shortNumber(own.number)}
-      </p>
-      {word.shared ? (
-        <p className="muted mt-1 text-[13px]">
-          Another name has this number too, so verses about both are listed.
+    <div ref={card} tabIndex={-1}>
+      <Card aria-label="Word searched" className="mb-3">
+        <p
+          lang={langOf(own.number)}
+          style={{ font: "400 28px/38px var(--font-original)", overflowWrap: "anywhere" }}
+        >
+          {own.original}
         </p>
-      ) : null}
-      {word.forms.length > 1 ? (
-        <fieldset className="m-0 mt-3 border-0 p-0">
-          <legend className="label">
-            Forms ({word.forms.filter((f) => ticked.includes(f.number)).length} of{" "}
-            {word.forms.length} chosen)
-          </legend>
-          {word.forms.map((f) => (
-            <label key={f.number} className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={ticked.includes(f.number)}
-                onChange={(e) =>
-                  onTick(
-                    word.forms
-                      .map((o) => o.number)
-                      .filter((n) => (n === f.number ? e.target.checked : ticked.includes(n))),
-                  )
-                }
-              />
-              <span>{f.reason ? `${f.reason}: ${f.gloss}` : f.gloss}</span>
-              <span className="muted text-[13px]">
-                {shortNumber(f.number)}
-                {f.verses === undefined ? "" : ` · ${f.verses.toLocaleString("en")}`}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
-      {related.length > 0 ? (
-        <>
-          <h2 className="label mt-3 mb-2">Related words</h2>
-          <div className="flex flex-wrap gap-2">
-            {related.map((r) => (
-              <Button key={r.number} size="sm" onClick={() => onRelated(r.number)}>
-                {r.gloss} · {shortNumber(r.number)}
-              </Button>
+        <p>{meaning(word)}</p>
+        <p className="muted text-[14px]">
+          {own.transliteration} · {shortNumber(own.number)}
+        </p>
+        {word.shared ? (
+          <p className="muted mt-1 text-[13px]">
+            Another name has this number too, so verses about both are listed.
+          </p>
+        ) : null}
+        {word.forms.length > 1 ? (
+          <fieldset className="m-0 mt-3 border-0 p-0">
+            <legend className="label">
+              Forms ({word.forms.filter((f) => ticked.includes(f.number)).length} of{" "}
+              {word.forms.length} chosen)
+            </legend>
+            {word.forms.map((f) => (
+              <label key={f.number} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={ticked.includes(f.number)}
+                  onChange={(e) =>
+                    onTick(
+                      word.forms
+                        .map((o) => o.number)
+                        .filter((n) => (n === f.number ? e.target.checked : ticked.includes(n))),
+                    )
+                  }
+                />
+                <span>{f.reason ? `${f.reason}: ${f.gloss}` : f.gloss}</span>
+                <span className="muted text-[13px]">
+                  {shortNumber(f.number)}
+                  {f.verses === undefined ? "" : ` · ${f.verses.toLocaleString("en")}`}
+                </span>
+              </label>
             ))}
-          </div>
-        </>
-      ) : null}
-    </Card>
+          </fieldset>
+        ) : null}
+        {related.length > 0 ? (
+          <>
+            <h2 className="label mt-3 mb-2">Related words</h2>
+            <div className="flex flex-wrap gap-2">
+              {related.map((r) => (
+                <Button
+                  key={r.number}
+                  size="sm"
+                  onClick={() => {
+                    followed.current = r.number;
+                    onRelated(r.number);
+                  }}
+                >
+                  {r.gloss} · {shortNumber(r.number)}
+                </Button>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </Card>
+    </div>
   );
 }
