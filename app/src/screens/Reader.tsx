@@ -4,6 +4,8 @@ import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { ChapterView } from "@/components/reader/ChapterView";
+import { GrammarKey } from "@/components/reader/GrammarKey";
+import { hasGrammar, noGrammarMessage, shownIn } from "@/components/reader/grammar";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
 import { NoText } from "@/components/reader/NoText";
 import { PROBLEM_TITLE } from "@/components/reader/problems";
@@ -18,7 +20,7 @@ import { useBooks, useChapter, useModules, useReadingState, useSettings } from "
 import { useRememberPlace, useShowVerse, useTurnPages } from "@/hooks/reading";
 import { toIpcError } from "@/ipc/api";
 import { BOOK_NAMES } from "@/ipc/generated/BookNames";
-import type { Chapter, Place } from "@/ipc/types";
+import type { Chapter, Place, Settings } from "@/ipc/types";
 import { PLAIN_LOOK, parseLook, parseVerseParam, parseWithParam, readPath } from "@/lib/place";
 import { Interlinear } from "@/screens/Interlinear";
 import { Parallel } from "@/screens/Parallel";
@@ -142,6 +144,23 @@ function useParallelStart(module: string) {
   return { start, look };
 }
 
+/** The verbs of the chapter, why the Grammar button is dimmed, and the key when it is drawn. */
+function useGrammar(data: Chapter | undefined, settings: Settings | undefined) {
+  const { shown, versions } = useMemo(
+    () =>
+      shownIn(
+        data ? [{ module: data.module, blocks: data.blocks, rtl: data.direction === "rtl" }] : [],
+      ),
+    [data],
+  );
+  const on = !!settings?.studyMarks && settings.grammarMarks;
+  return {
+    noGrammar: data && !data.empty && !hasGrammar(shown) ? noGrammarMessage(versions) : undefined,
+    key:
+      on && hasGrammar(shown) ? <GrammarKey shown={shown} style={settings.grammarStyle} /> : null,
+  };
+}
+
 function ChapterScreen({
   module,
   book,
@@ -188,10 +207,13 @@ function ChapterScreen({
   const settings = useSettings();
   const study = useWordStudy(settings.data?.studyMarks ?? false);
   const title = data?.title ?? `${nameOf(book)} ${chapterNo}`;
+  const grammar = useGrammar(data, settings.data);
 
   return (
     <div className="flex min-h-full">
       <div className="@container flex min-w-0 flex-1 flex-col">
+        {/* A chapter opens here, at its very top. */}
+        <div ref={top} />
         <ReaderBar
           title={data?.title ?? `${nameOf(book)} ${chapterNo}`}
           module={module}
@@ -221,16 +243,15 @@ function ChapterScreen({
               ? noWordDataMessage([module])
               : undefined
           }
+          noGrammar={grammar.noGrammar}
+          below={grammar.key}
           layout={{
             parallel: false,
             unavailable: start.length === 0 ? "Install another Bible to compare" : null,
             onChange: (parallel) => parallel && navigate(readPath(module, place, start, look)),
           }}
         />
-        <div
-          ref={top}
-          className="mx-auto w-full max-w-[720px] scroll-mt-[68px] px-5 pt-9 pb-12 sm:px-8"
-        >
+        <div className="mx-auto w-full max-w-[720px] px-5 pt-9 pb-12 sm:px-8">
           <p className="label" style={{ marginBottom: 6 }}>
             {data?.bookName ?? nameOf(book)}
           </p>

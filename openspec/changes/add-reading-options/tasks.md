@@ -16,16 +16,16 @@ Four PRs, each after the previous one has merged. No code is written before the 
 - [x] 2.2 `ChapterView` rules for the three switches, and Parallel's heading rows
 - [x] 2.3 Dyslexia-friendly font: package, root attribute, CSS, notice; check that the font has no gaps in the text shown and that Greek and Hebrew keep theirs
 - [x] 2.4 Tests: canonical title stays, poetry unchanged, verse anchors and `?v=` still work, keyboard and axe checks
-- [ ] 2.5 Screenshots at 1360 px and 390 px, light and dark, compared with the boards; list what the boards do not show
+- [x] 2.5 Screenshots at 1360 px and 390 px, light and dark, compared with the boards; list what the boards do not show
 
 ## 3. Grammar (PR C)
-- [ ] 3.1 New colour tokens and the repeating shapes; remove the part-of-speech tokens and first-letter CSS
-- [ ] 3.2 The line in the text, the key for Greek, Hebrew and both, the top-bar button and the Settings row
-- [ ] 3.3 Study marks and Grammar together, the dimmed button and its message
-- [ ] 3.4 Tests: each shape and colour, a phrase over a line break, red letters, the chosen and related words, right-to-left arrows, Parallel, Study marks off
-- [ ] 3.5 Psalm 119 render time with Grammar on stays within the current test limits
+- [x] 3.1 New colour tokens and the repeating shapes; remove the part-of-speech tokens and first-letter CSS
+- [x] 3.2 The line in the text, the key for Greek, Hebrew and both, the top-bar button and the Settings row
+- [x] 3.3 Study marks and Grammar together, the dimmed button and its message
+- [x] 3.4 Tests: each shape and colour, a phrase over a line break, red letters, the chosen and related words, right-to-left arrows, Parallel, Study marks off
+- [x] 3.5 Psalm 119 render time with Grammar on stays within the current test limits
 - [ ] 3.6 Contrast check in both themes; screenshots compared with the mockup, and with STEP run locally for the same verses
-- [ ] 3.7 Update the screens, milestones and design-system pages and the two grammar boards
+- [x] 3.7 Update the screens, milestones and design-system pages and the two grammar boards
 
 ## 4. Change the marks (PR D)
 - [ ] 4.1 The style model, STEP's six ready-made sets and saved sets

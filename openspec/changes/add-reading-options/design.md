@@ -87,7 +87,7 @@ Because the marks can change, `step-core` returns the parts of the grammar (tens
 
 ### Drawing
 
-- Each shape is a small repeating SVG background, tinted from the tokens, because CSS underlines have no arrows. It follows a phrase over a line break (`box-decoration-break: clone`).
+- Each shape is a small repeating background drawn with CSS gradients, so that any colour can tint it, because CSS underlines have no arrows. It follows a phrase over a line break (`box-decoration-break: clone`).
 - The chosen word keeps the saffron ledge, and related words keep their fill, over the grammar line.
 - The lines show while Study marks are on. Pressing Grammar with Study marks off turns both on. Turning Study marks off hides both and keeps the Grammar setting.
 - The key under the top bar shows every shape and colour with its name in plain words. Shape carries tense without colour; mood is told by colour alone in the text, and the word panel's Morphology tab says both in words.

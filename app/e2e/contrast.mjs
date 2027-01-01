@@ -232,6 +232,18 @@ const SCREENS = [
     wait: ".ml-popover",
     wide: true,
   },
+  {
+    name: "Reader, grammar",
+    hash: "#/read/BSB/John/3",
+    act: (page) => page.getByRole("button", { name: "Grammar" }).click(),
+    wait: "[aria-label='Grammar key']",
+  },
+  {
+    name: "Parallel, grammar",
+    hash: "#/read/BSB/John/3?with=KJV",
+    act: (page) => page.getByRole("button", { name: "Grammar" }).click(),
+    wait: "[aria-label='Grammar key']",
+  },
   { name: "Settings", hash: "#/settings" },
   { name: "Help", hash: "#/help" },
 ];

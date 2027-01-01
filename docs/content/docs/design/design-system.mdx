@@ -41,11 +41,10 @@ Each token has a light value (Vellum) and a dark value (Lamplight) and compiles 
 | `strongs` | `#7a5200` | `#f3c75a` | Text colour of a Strong's number or lemma label beside a word. Same value as saffron-ink; the 2px line below a tagged word while Study is on uses this colour too (7.1:1 light, 10:1 dark). |
 | `word-focus` | `#f2d36b` | `#6b5413` | Background of the word selected for study. Keep ink text on it (10.7:1 light, 6:1 dark). |
 | `word-related` | `#e4e9c4` | `#4a5426` | Background of other words sharing the selected Strong's number. Keep ink text on it. |
-| `grammar-verb` | `#2a5d8f` | `#8ab8f0` | Colour of the first letter of verbs when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
-| `grammar-noun` | `#1f6f5b` | `#6fd0b0` | Colour of the first letter of nouns when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
-| `grammar-adjective` | `#6b3fa0` | `#c9a8f5` | Colour of the first letter of adjectives when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
-| `grammar-participle` | `#8a5a00` | `#f3c75a` | Colour of the first letter of participles when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
-| `grammar-pronoun` | `#9c2f78` | `#f08fc8` | Colour of the first letter of pronouns when the grammar layer is on. Placeholder mapping until M3. Text contrast on vellum/lamplight is at least 5.6:1 / 7.8:1; not used on selected or related fills. |
+| `gram-red` | `#b81414` | `#d63a35` | Line of a Greek command or a Hebrew intensive stem. |
+| `gram-orange` | `#b87a00` | `#c29000` | Line of a Greek subjunctive or optative. |
+| `gram-blue` | `#1548c8` | `#2f74ee` | Line of a Greek infinitive or a Hebrew causative stem. |
+| `gram-magenta` | `#d04fc3` | `#d96fd0` | Line of a Greek participle. |
 | `phrase-highlight` | `#fbe7a9` | `#4d3a14` | Search hit or phrase emphasis inside scripture text. Keep ink text on it. |
 | `success` | `#1f6f5b` | `#6fd0b0` | Success icon tile and text, always with a word (Installed, Done). Teal-green, so it is not told from danger by hue alone. |
 | `warning` | `#8a5a00` | `#f3c75a` | Warning icon tile and text, always with a word. |
@@ -175,12 +174,12 @@ Every way of marking a word carries one meaning, so layers can be switched on to
 | Layer | Mark |
 | --- | --- |
 | Strong's word | A 2px line below the word in the `strongs` colour, only while **Study** is on. With Study off the page is clean text, and tapping a word still opens its entry. |
-| Grammar (M3, optional) | The first letter of the word takes a category colour (`grammar-verb`, `grammar-noun`, `grammar-adjective`, `grammar-participle`, `grammar-pronoun`). No lines, so it also works inside red letters. The mapping shown is a placeholder until M3. |
+| Grammar (optional) | The line below a verb takes a shape (Greek tense, Hebrew form) and a colour (Greek mood, Hebrew stem; ink for a statement or a simple stem). Other tagged words keep a thin quiet line. A key under the reader bar names what is on show. |
 | Selected word | `word-focus` fill and the saffron ledge in place of the line. |
 | Same Strong's number as the selected word | `word-related` fill. |
 | Words of Jesus, supplied words | Text colour (`accent`) and italic. |
 
-Because colour is the only cue for grammar, a later version may offer a filter that shows one category at a time. That is not designed yet.
+The shape carries the tense or form without colour. The mood or stem is told by colour alone in the text; the word panel says it in words.
 
 ## Motion
 
@@ -435,7 +434,7 @@ Words of Christ.
 
 #### StrongsWord
 
-Tagged words: line below, selected, related, grammar letter.
+Tagged words: line below, selected, related, grammar line.
 
 <ComponentPreview name="StrongsWord" height={300} />
 
