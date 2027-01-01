@@ -82,8 +82,9 @@
   --font-serif: "OpenDyslexic", "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --font-sans: "OpenDyslexic", "Figtree Variable", "Figtree", system-ui, sans-serif;
 }
-/* Their punctuation and spaces stay in the usual font too. */
-:root[data-dyslexia] .ml-scripture :is(:lang(grc), :lang(el), :lang(hbo), :lang(he), :lang(arc)) {
+/* Their punctuation and spaces stay in the usual font too. Hebrew has its own rule further down,
+   which this one must not win over. */
+:root[data-dyslexia] .ml-scripture :is(:lang(grc), :lang(el), :lang(arc)) {
   font-family: "Source Serif 4 Variable", "Source Serif 4", "Iowan Old Style", Georgia, serif;
 }
 
@@ -866,6 +867,29 @@ button.ml-group-number[aria-expanded="true"] {
   flex: 1 0 auto;
 }
 @media (width < 640px) {
+  :root[data-dyslexia] .reader-bar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  /* The passage keeps its whole name: less room inside and between the bar's buttons. */
+  :root[data-dyslexia] .reader-bar > button:not(.ml-chip) {
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  :root[data-dyslexia] .reader-bar > div {
+    gap: 4px;
+  }
+  :root[data-dyslexia] .ml-seg__btn {
+    /* A longer word takes more of the row, where the tabs would share it evenly. */
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  :root[data-dyslexia] .ml-row {
+    gap: 8px;
+    padding-inline: 12px;
+  }
   :root[data-dyslexia] .reader-bar,
   :root[data-dyslexia] .reader-bar :is(button, .ml-chip) {
     font-size: 13px;
