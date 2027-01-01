@@ -138,12 +138,6 @@ export function Settings() {
                 />
               }
             />
-            <Toggle
-              title="Dyslexia-friendly font"
-              meta="English text in OpenDyslexic; Greek and Hebrew keep their fonts"
-              checked={settings.dyslexiaFont}
-              onChange={(dyslexiaFont) => update({ dyslexiaFont })}
-            />
             <div className="ml-row">
               <Slider
                 className="flex-1"
@@ -172,16 +166,16 @@ export function Settings() {
               onChange={(verseNumbers) => update({ verseNumbers })}
             />
             <Toggle
-              title="Headings"
-              meta="Section headings above the text"
-              checked={settings.headings}
-              onChange={(headings) => update({ headings })}
-            />
-            <Toggle
               title="Verses on separate lines"
               meta="Start every verse on a new line"
               checked={settings.verseLines}
               onChange={(verseLines) => update({ verseLines })}
+            />
+            <Toggle
+              title="Headings"
+              meta="Section titles added by the editors"
+              checked={settings.headings}
+              onChange={(headings) => update({ headings })}
             />
             <Toggle
               title="Study marks"
@@ -198,6 +192,12 @@ export function Settings() {
               }
             />
             <ChangeMarks row />
+            <Toggle
+              title="Dyslexia-friendly font"
+              meta="OpenDyslexic for English text"
+              checked={settings.dyslexiaFont}
+              onChange={(dyslexiaFont) => update({ dyslexiaFont })}
+            />
             <Toggle
               title="Quick lexicon"
               meta="With Study marks on, a word shows its meaning on hover or a first tap"
