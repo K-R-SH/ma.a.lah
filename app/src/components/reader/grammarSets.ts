@@ -2,9 +2,15 @@
  * STEP's ready-made sets of marks (`color_code_grammar.js`) and what the editor does to a style.
  * A set only says what differs from the defaults in `grammar.ts`.
  */
-import { FORMS, MOODS, TENSES } from "@/components/reader/grammar";
+import {
+  DEFAULT_GENDER,
+  DEFAULT_WEIGHT,
+  FORMS,
+  MOODS,
+  STEMS,
+  TENSES,
+} from "@/components/reader/grammar";
 import type {
-  Gender,
   GrammarMark,
   GrammarStyle,
   GreekMood,
@@ -33,6 +39,9 @@ const shapes = (...list: [GreekTense, LineShape][]): TenseMarks =>
 
 const everyTense = (mark: GrammarMark): TenseMarks =>
   Object.fromEntries(TENSES.map((t) => [t.id, mark]));
+
+/** STEP marks no Hebrew verb in these sets. */
+const NO_FORMS: GrammarStyle["forms"] = Object.fromEntries(FORMS.map((f) => [f.id, { off: true }]));
 
 const colours = (of: (mood: GreekMood) => string): GrammarStyle["moods"] =>
   Object.fromEntries(MOODS.map((m) => [m.id, { colour: of(m.id) }]));
@@ -84,13 +93,14 @@ export const READY_MADE: NamedSet[] = [
       ...DEFAULT_STYLE,
       nouns: true,
       tenses: everyTense({ off: true }),
-      forms: Object.fromEntries(FORMS.map((f) => [f.id, { off: true }])),
+      forms: NO_FORMS,
     },
   },
   {
     name: "Commands only",
     style: {
       ...DEFAULT_STYLE,
+      forms: NO_FORMS,
       tenses: everyTense({ shape: "solid" }),
       moods: Object.fromEntries(
         MOODS.filter((m) => m.id !== "imperative").map((m) => [m.id, { off: true }]),
@@ -101,6 +111,7 @@ export const READY_MADE: NamedSet[] = [
     name: "Main and supporting verbs",
     style: {
       ...DEFAULT_STYLE,
+      forms: NO_FORMS,
       tenses: everyTense({ shape: "solid" }),
       moods: colours((mood) =>
         mood === "indicative" || mood === "imperative" ? "#008000" : "#ed12ed",
@@ -109,26 +120,49 @@ export const READY_MADE: NamedSet[] = [
   },
 ];
 
+type Defaults = Partial<Record<string, { shape: string; colour: string }>>;
+
+/** The shape and colour each part has when nothing is chosen for it. */
+const DEFAULTS = {
+  tenses: Object.fromEntries(TENSES.map((t) => [t.id, { shape: t.value, colour: t.swapped }])),
+  moods: Object.fromEntries(MOODS.map((m) => [m.id, { shape: m.swapped, colour: m.value }])),
+  forms: Object.fromEntries(FORMS.map((f) => [f.id, { shape: f.value, colour: "" }])),
+  stems: Object.fromEntries(STEMS.map((s) => [s.id, { shape: "", colour: s.value }])),
+} satisfies Record<string, Defaults>;
+
+/** What was chosen, or nothing where the choice is the default. */
+const chosen = (value: string | undefined, fallback: string | undefined) =>
+  value === fallback ? "" : (value ?? "");
+
 /** A style written one way, whatever order it was made in, to tell whether two are the same. */
 function written(style: GrammarStyle): string {
-  const group = (marks: Partial<Record<string, GrammarMark>>) =>
+  const group = (marks: Partial<Record<string, GrammarMark>>, defaults: Defaults) =>
     Object.keys(marks)
       .sort()
-      .map((id) => [id, marks[id]?.shape ?? "", marks[id]?.colour ?? "", !!marks[id]?.off])
+      .map((id) => [
+        id,
+        chosen(marks[id]?.shape, defaults[id]?.shape),
+        chosen(marks[id]?.colour, defaults[id]?.colour),
+        !!marks[id]?.off,
+      ])
       .filter(([, shape, colour, off]) => shape || colour || off);
+  const genders = (["feminine", "masculine", "neuter"] as const).map((g) =>
+    chosen(style.genders[g]?.colour, DEFAULT_GENDER[g]),
+  );
   return JSON.stringify([
-    group(style.tenses),
-    group(style.moods),
-    group(style.forms),
-    group(style.stems),
+    group(style.tenses, DEFAULTS.tenses),
+    group(style.moods, DEFAULTS.moods),
+    group(style.forms, DEFAULTS.forms),
+    group(style.stems, DEFAULTS.stems),
     style.swap,
-    [style.passiveTint, style.middleTint].map((t) => [t.on, t.colour ?? ""]),
+    [
+      [style.passiveTint.on, chosen(style.passiveTint.colour, "passive")],
+      [style.middleTint.on, chosen(style.middleTint.colour, "middle")],
+    ],
     style.nouns,
-    Object.keys(style.genders)
-      .sort()
-      .map((g) => [g, style.genders[g as Gender]?.colour ?? ""]),
-    style.plural ?? "bold",
-    style.singular ?? "normal",
+    genders,
+    style.plural ?? DEFAULT_WEIGHT.plural,
+    style.singular ?? DEFAULT_WEIGHT.singular,
   ]);
 }
 
@@ -137,7 +171,7 @@ export const sameStyle = (a: GrammarStyle, b: GrammarStyle) => written(a) === wr
 export type Group = "tenses" | "moods" | "forms" | "stems";
 export type PartId = GreekTense | GreekMood | HebrewForm | StemGroup;
 
-/** The style with one part's mark changed. What is left at its default is not kept. */
+/** The style with one part's mark changed. A part that is on with nothing chosen is not kept. */
 export function withMark(
   style: GrammarStyle,
   group: Group,

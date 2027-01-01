@@ -23,14 +23,17 @@ function hexNow(colour: string): string {
 /** Any colour by area, hue or hex. It is taken only when the reader says so. */
 function Custom({
   from,
+  use,
   onUse,
   onSwatches,
 }: {
   from: string;
+  use: "line" | "tint";
   onUse: (colour: string) => void;
   onSwatches: () => void;
 }) {
-  const [color, setColor] = useState(() => parseColor(hexNow(from)));
+  const [start] = useState(() => hexNow(from).toLowerCase());
+  const [color, setColor] = useState(() => parseColor(start));
   const hex = color.toString("hex").toLowerCase();
   return (
     <Ark.Root inline value={color} onValueChange={(d) => setColor(d.value)}>
@@ -57,11 +60,14 @@ function Custom({
           />
         </div>
         <p role="status" className="m-0 text-[13px] text-muted">
-          {seenOn(hex)}
+          {seenOn(hex, use)}
         </p>
         <div className="flex justify-between gap-3">
           <Button onClick={onSwatches}>Swatches</Button>
-          <Button variant="primary" onClick={() => onUse(hex)}>
+          <Button
+            variant="primary" // Left as it was, a named colour keeps its own value for each theme.
+            onClick={() => onUse(hex === start ? from : hex)}
+          >
             Use colour
           </Button>
         </div>
@@ -75,12 +81,14 @@ function Chooser({
   title,
   value,
   swatches,
+  use,
   onChoose,
   onClose,
 }: {
   title: string;
   value: string;
   swatches: readonly Swatch[];
+  use: "line" | "tint";
   onChoose: (colour: string) => void;
   onClose: () => void;
 }) {
@@ -94,7 +102,7 @@ function Chooser({
     <Dialog title={title} bottom={phone} width={390} onClose={onClose}>
       <div className="flex flex-col gap-4 max-sm:px-4 max-sm:pb-4">
         {custom ? (
-          <Custom from={value} onUse={choose} onSwatches={() => setCustom(false)} />
+          <Custom from={value} use={use} onUse={choose} onSwatches={() => setCustom(false)} />
         ) : (
           <>
             <fieldset className="m-0 grid grid-cols-4 gap-x-2 gap-y-3 border-0 p-0">
@@ -138,6 +146,7 @@ export function ColorPicker({
   value,
   onChange,
   swatches = SWATCHES,
+  use = "line",
 }: {
   label: string;
   /** The heading of the chooser. */
@@ -145,6 +154,8 @@ export function ColorPicker({
   value: string;
   onChange: (colour: string) => void;
   swatches?: readonly Swatch[];
+  /** A tint is behind the words, so it is judged by the text on it. */
+  use?: "line" | "tint";
 }) {
   const [open, setOpen] = useState(false);
   const name = swatches.find((s) => s.id === value)?.name ?? value;
@@ -166,6 +177,7 @@ export function ColorPicker({
             title={title}
             value={value}
             swatches={swatches}
+            use={use}
             onChoose={onChange}
             onClose={() => setOpen(false)}
           />

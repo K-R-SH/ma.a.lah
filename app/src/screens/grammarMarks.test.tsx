@@ -61,6 +61,24 @@ describe("the Grammar marks screen", () => {
     );
   });
 
+  it("keeps a tint's two themes when the custom view changes nothing", async () => {
+    const { api, dialog } = await openFromKey();
+    await userEvent.click(button(dialog, "Voice and swap…"));
+    await userEvent.click(button(dialog, "Passive tint colour: Peach"));
+    const colours = await screen.findByRole("dialog", { name: "Colour for Passive tint" });
+    await userEvent.click(button(colours, "Custom colour…"));
+    await userEvent.click(button(colours, "Use colour"));
+    await waitFor(() => expect(api.state.settings.grammarStyle.passiveTint.colour).toBe("passive"));
+  });
+
+  it("names no colours in the key when no verb has a line", async () => {
+    const { dialog } = await openFromKey();
+    await choose(dialog, "Set of marks", "Gender and number");
+    await userEvent.click(button(dialog, "Done"));
+    const key = screen.getByRole("region", { name: "Grammar key" });
+    await waitFor(() => expect(within(key).queryByText("Command")).toBeNull());
+  });
+
   it("tints a voice and colours nouns", async () => {
     const { api, dialog } = await openFromKey();
     await userEvent.click(button(dialog, "Voice and swap…"));

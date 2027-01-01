@@ -35,9 +35,16 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** What to say about how a custom colour reads on each page: easy from 3:1. */
-export function seenOn(colour: string): string {
+/** The text colour of each page (`--ink` in each theme), which is drawn on top of a tint. */
+const TEXT = { light: "#26231c", dark: "#efe9da" } as const;
+
+/**
+ * What to say about how a custom colour reads on each page. A line is set against the page, easy
+ * from 3:1. A tint is behind the words, so the page's text is set against it, easy from 4.5:1.
+ */
+export function seenOn(colour: string, use: "line" | "tint" = "line"): string {
+  const [on, least, what] = use === "tint" ? [TEXT, 4.5, "read words on it"] : [PAGES, 3, "see"];
   const say = (page: keyof typeof PAGES) =>
-    `${contrast(colour, PAGES[page]) < 3 ? "Hard" : "Easy"} to see on the ${page} page.`;
+    `${contrast(colour, on[page]) < least ? "Hard" : "Easy"} to ${what} on the ${page} page.`;
   return `${say("light")} ${say("dark")}`;
 }

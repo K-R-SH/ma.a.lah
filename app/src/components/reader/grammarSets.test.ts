@@ -51,6 +51,32 @@ describe("ready-made sets", () => {
   });
 });
 
+describe("what the review of the editor found", () => {
+  const past: Grammar = { type: "hebrew_verb", form: "past", stem: "simple", voice: "active" };
+
+  it("marks no Hebrew verb in the sets that STEP keeps to Greek", () => {
+    expect(lineOf(past, set("Commands only"))).toBeNull();
+    expect(lineOf(past, set("Main and supporting verbs"))).toBeNull();
+  });
+
+  it("is the default set again when a default is chosen again", () => {
+    const red = withMark(DEFAULT_STYLE, "moods", "imperative", { colour: "teal" });
+    const back = withMark(red, "moods", "imperative", { colour: "red" });
+    expect(sameStyle(back, DEFAULT_STYLE)).toBe(true);
+    const chosen: GrammarStyle = {
+      ...DEFAULT_STYLE,
+      tenses: { aorist: { shape: "solid", off: false } },
+      passiveTint: { on: false, colour: "passive" },
+      genders: { neuter: { colour: "ink", off: false } },
+      plural: "bold",
+    };
+    expect(sameStyle(chosen, DEFAULT_STYLE)).toBe(true);
+    // A set that names a default is still itself when that default is chosen again.
+    const again = withMark(set("Commands only"), "tenses", "aorist", { shape: "solid" });
+    expect(sameStyle(again, set("Commands only"))).toBe(true);
+  });
+});
+
 describe("swap and voice", () => {
   const grammar: Grammar = {
     type: "greek_verb",
@@ -101,5 +127,14 @@ describe("a custom colour", () => {
     expect(seenOn("#fff700")).toBe("Hard to see on the light page. Easy to see on the dark page.");
     expect(seenOn("#000099")).toBe("Easy to see on the light page. Hard to see on the dark page.");
     expect(seenOn("#008000")).toBe("Easy to see on the light page. Easy to see on the dark page.");
+  });
+
+  it("judges a tint by the words on it", () => {
+    expect(seenOn("#ffd6b8", "tint")).toBe(
+      "Easy to read words on it on the light page. Hard to read words on it on the dark page.",
+    );
+    expect(seenOn("#26231c", "tint")).toBe(
+      "Hard to read words on it on the light page. Easy to read words on it on the dark page.",
+    );
   });
 });

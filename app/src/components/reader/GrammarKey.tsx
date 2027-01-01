@@ -120,22 +120,26 @@ function greekRows(shown: Shown, style: GrammarStyle) {
         shape: "solid",
         colour: style.moods[id]?.colour ?? value,
       }));
-  return { name: "Greek", line, colour };
+  return drawn("Greek", line, colour);
 }
+
+/** A language's rows, or nothing when every line of one of them is off: then no verb has a line. */
+const drawn = (name: string, line: Entry[], colour: Entry[]) =>
+  line.length > 0 && colour.length > 0 ? { name, line, colour } : null;
 
 function hebrewRows(shown: Shown, style: GrammarStyle) {
   if (!shown.hebrew) return null;
-  return {
-    name: "Hebrew",
-    line: entries(FORMS, style.forms, (id, value) => ({
+  return drawn(
+    "Hebrew",
+    entries(FORMS, style.forms, (id, value) => ({
       shape: style.forms[id]?.shape ?? value,
       colour: INK,
     })),
-    colour: entries(STEMS, style.stems, (id, value) => ({
+    entries(STEMS, style.stems, (id, value) => ({
       shape: "solid",
       colour: style.stems[id]?.colour ?? value,
     })),
-  };
+  );
 }
 
 /** What the lines say, for the languages on show: shape in one row and colour in the other. */

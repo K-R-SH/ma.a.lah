@@ -193,6 +193,7 @@ export function VoiceAndSwap({ style, onChange }: { style: GrammarStyle; onChang
                 title={`Colour for ${name}`}
                 value={tint.colour ?? voice}
                 swatches={TINTS}
+                use="tint"
                 onChange={(colour) => onChange({ ...style, [key]: { ...tint, colour } })}
               />
               <Switch
