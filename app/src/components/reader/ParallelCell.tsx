@@ -106,6 +106,7 @@ export function ScriptureBox({
   return (
     <Scripture
       study={settings.studyMarks && !plain}
+      grammar={settings.grammarMarks}
       className={`[&_span.ml-sw:not([role=button])]:pointer-events-none [&_span.ml-sw:not([role=button])]:cursor-default ${className ?? ""}`}
       style={{
         fontSize: settings.textSize,

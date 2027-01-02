@@ -72,8 +72,11 @@ export function RedLetter({ children }: { children: ReactNode }) {
 export function StrongsWord({
   children,
   data,
+  line,
 }: {
   children: ReactNode;
+  /** The grammar the line below shows. */
+  line?: { "data-line"?: string; "data-ink"?: string; style?: CSSProperties };
   /** What the word study will use. Not shown. */
   data?: { strongs: string; lemma: string; morph: string };
 }) {
@@ -83,6 +86,7 @@ export function StrongsWord({
       data-strongs={data?.strongs}
       data-lemma={data?.lemma || undefined}
       data-morph={data?.morph || undefined}
+      {...line}
     >
       {children}
     </span>

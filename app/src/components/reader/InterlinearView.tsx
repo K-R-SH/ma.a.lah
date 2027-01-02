@@ -182,14 +182,15 @@ export function InterlinearView({
           onKeyDown={wordKeys.onKeyDown}
           onFocus={wordKeys.onFocus}
         >
-          <ScriptureBox settings={settings}>
+          {/* The interlinear view says the grammar in a row of its own. */}
+          <ScriptureBox settings={{ ...settings, grammarMarks: false }}>
             {data.verses.map((verse) => (
               <Verse
                 key={verse.label}
                 verse={verse}
                 panes={panes}
                 lines={lines}
-                settings={settings}
+                settings={{ ...settings, grammarMarks: false }}
                 marks={marks.get(chapterKey({ module: first.module, book, chapter }))}
                 at={{ book, chapter }}
                 marked={

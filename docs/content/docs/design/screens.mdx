@@ -11,14 +11,14 @@ The sample text is KJV John 3:1 to 10, WEB John 3:1 to 8 and Psalm 23. The Libra
 
 | Screen | Desktop | Phone |
 | --- | --- | --- |
-| Reader | Sidebar, chapter in a 720px column, word panel on demand. Header toggles for Study (a line below words that have Strong's data) and Grammar (the first letter coloured by kind). Also a dark board, a text-styles board and a board with grammar colours on. | Chapter with a bottom tab bar and a compact circle above it for changing chapter: press and drag left or right to reveal the previous or next chapter. At the end of a chapter, Previous and Next buttons replace the circle. |
+| Reader | Sidebar, chapter in a 720px column, word panel on demand. Header toggles for Study (a line below words that have Strong's data) and Grammar (the line below a verb takes a shape and a colour, with a key under the bar). Also a dark board, a text-styles board and a screenshot with Grammar on. | Chapter with a bottom tab bar and a compact circle above it for changing chapter: press and drag left or right to reveal the previous or next chapter. At the end of a chapter, Previous and Next buttons replace the circle. |
 | Parallel | Up to six versions side by side in resizable panes, verse rows aligned, at the same size as the Reader. | A version toggle, up to two versions. In Both, the second text sits under the first. |
 | Navigate | A dialog with book, chapter and verse pickers beside a typed reference. | Full-screen "Go to passage": reference field, then three stacked scrolling sections for book (with an Old and New Testament switch), chapter and verse, and a pinned "Go to John 3:16" button. |
 | Search | Result rows tagged by type with the `kind-*` colours, hits highlighted with `phrase-highlight`. | Field, Words, Phrase or Strong's toggle, result list. |
 | Word study | Strong's entry with the headword in Gentium Plus (G509 ἄνωθεν as the sample), verse count, and tabs for lexicon and morphology, each naming its source module. The morphology tab expands the code from the app's built-in table; a second board shows a code the table does not know. | The same content as a dock above the tab bar, in one column, with no dimming. |
 | Library | Installed modules (the BSB marked Included and Default, the Strong's lexicons marked Included and Required, with Remove off), available modules with download progress, and an update chip. | The same list in one column. |
 | Notes | Notes and bookmarks with their references. | The same list in one column. |
-| Settings | Theme, reading font, text size slider with a live preview, line spacing, switches for red letters, verse numbers, study marks and grammar colours, a Help card and language. | The same controls in one column. |
+| Settings | Theme, reading font, text size slider with a live preview, line spacing, switches for red letters, verse numbers, study marks and grammar, a Help card and language. | The same controls in one column. |
 | Help | One short static page: reading, finding a passage, comparing versions and adding a Bible. No editor and no tour. | Not drawn; the page is a single column. |
 
 ## Which milestone builds what (Proposed)
@@ -29,7 +29,7 @@ The screens show the finished app, so some parts land later than others. This ta
 | --- | --- | --- |
 | Reader | Chapter text, previous and next chapter, version chip, Single view, red letters, Strong's words, footnote markers, light and dark theme | M2a |
 | Reader | Study toggle in the header (the line below Strong's words) | M2a |
-| Reader | Grammar toggle and grammar colours (the mapping shown is a placeholder) | M3 |
+| Reader | Grammar toggle, verb lines and the key | M3 |
 | Reader | Text styles board | M2a |
 | Parallel | Up to six versions side by side, in a resizable split (desktop) | M2a |
 | Parallel | The phone layout: a version toggle, two versions, the second under the first | M4 |
@@ -48,7 +48,7 @@ The screens show the finished app, so some parts land later than others. This ta
 | Notes | Highlights and tags | Highlights in M3; tags not planned |
 | Settings | Light and dark theme, text size, red letters, verse numbers, study marks | M2a |
 | Settings | Help card, and the Help page | M2a |
-| Settings | Grammar colours switch | M3 |
+| Settings | Grammar switch | M3 |
 | Settings | Interface language, dyslexia-friendly mode | M3 |
 | Settings | Sepia theme, reading font choice, line spacing | Not planned |
 | Settings | "Share anonymous usage data" | Not planned |
@@ -59,6 +59,8 @@ The screens show the finished app, so some parts land later than others. This ta
 **Built so far in M2b (word study):** with Study marks on, a word that has a Strong's number or a morphology code is a button. A tap or Enter opens the word study, and the word takes the selected mark. Words without data are not tappable, and with Study marks off no word is. In the text, Tab reaches the words as one stop (one for each version in Parallel), Left and Right move between them (reversed in right-to-left text), Enter or Space opens the panel and moves the focus into it, and Escape closes it and puts the focus back on the word. Opened with the mouse or a finger, the focus stays in the text. The panel is a dock under the text, in the column of the text (the sidebar keeps its full height), in every window width and in Single and Parallel alike. Nothing is dimmed: the text above it scrolls on its own and the dock has a close button and Escape. A grip at its top edge drags it taller or shorter, or moves with the arrow keys, Home and End, and the height is remembered. From 960 px it has two columns, under that one. Opening it does not scroll the text, except that a tapped word the dock would hide is moved up to just above it. The panel shows "Tapped in John 3:3", the headword in Gentium Plus (the Hebrew lexicon has no Hebrew letters, so a Hebrew word shows its transliteration), a chip for each Strong's number (several numbers: press a chip to switch entry), a part-of-speech chip, and the Lexicon and Morphology tabs. The Lexicon tab has the meaning, links to other entries, "Strong's", "KJV renders", "Pronounced" and "Parsing" rows and the line naming the modules. The Morphology tab has the code, what it says in words and its fields. A joined Hebrew code (`HR/Ncfsa`) shows the whole code first, then each part under its own heading (Prefix, Word, Suffix); the part-of-speech chip is that of the word. A part that STEP's Hebrew table lacks shows the facts from the Open Scriptures morphology, without a sentence, and the source line under the tab, which names STEP Bible and the licence, then names Open Scriptures too; a part neither has shows its raw code with a note. A code the tables do not know keeps the board's notice, adds the reason the core gives, and for a Greek code says that a Robinson module from the Library can expand it. Nothing is guessed. Differences from the boards: no Verses tab and no "Add note" (M3), the "Pronounced" row, the Library hint in the notice, and the phone dock has the same rows as the wide dock instead of the board's one "KJV:" line. The boards show the dock as drawn on the page; the grip is the only part that moves. The boards have nothing for a word with several numbers, a Hebrew word, a missing lexicon or entry, loading, or keyboard focus; those follow the same look.
 
 **Added in M3 (lexicons):** a "Lexicon" menu at the top of the Lexicon tab offers STEP Bible, the default, and each installed lexicon keyed by Strong's numbers; the choice is remembered separately for Greek and Hebrew. STEP's entry gives a gloss and a definition, and lists each sense or person of a number that has several, the first open (G2424 is Jesus and Joshua). A verse named in a definition is a link that shows it, with the panel still open. STEP's Hebrew entries have no definition of their own, so the meaning comes from Strong's and says so.
+
+**Built in M3 (grammar lines):** the top bar's **Grammar** button, which also turns Study on, and the same switch in Settings. The line below a verb takes a shape (Greek tense, Hebrew form) and a colour (Greek mood, Hebrew stem), as in STEP; other tagged words keep a thin quiet line. The key under the bar names what is on show, stays there while the text scrolls, and says when codes are matched. Where the chapter has no verb codes, or differences hide the study lines, the button is dimmed and says why. Differences from the boards: Parallel shows one key for all panes, and there is no board for desktop, Hebrew, Parallel or the dimmed button.
 
 **Added in M3 (matched grammar):** the BSB, and the KJV in the Old Testament, show grammar for a word with no code of its own when every Hebrew or Greek word with its number in that verse has the same code. A psalm's title is matched against the Hebrew title, not against verse 1. The Morphology tab says it is from the Hebrew or Greek text and credits STEP Bible, and the "Parsing" row says so too. Where the verse tells which sense or person the word is, the Lexicon tab opens that one. Differences from the board: the note is drawn as the app's information banner.
 
@@ -100,13 +102,13 @@ Single version, then the dark theme and the text styles. [Open the interactive b
 
 ![Reader text styles, desktop](/design/screens/reader-styles.png)
 
-![Reader with grammar colours, desktop](/design/screens/reader-grammar.png)
+![Reader with Grammar on, desktop (screenshot of the app, KJV Matthew 28)](/design/screens/reader-grammar.png)
 
 ![Reader on a phone](/design/screens/reader-phone.png)
 
 ![Reader on a phone, pressing the chapter circle](/design/screens/reader-phone-swipe.png)
 
-![Reader on a phone with grammar colours](/design/screens/reader-phone-grammar.png)
+![Reader on a phone with Grammar on (screenshot of the app, KJV Matthew 28)](/design/screens/reader-phone-grammar.png)
 
 ![Reader on a phone, end of a chapter](/design/screens/reader-phone-end.png)
 
@@ -190,8 +192,8 @@ One short page. [Open the interactive board](/design/ui/Help.dc.html).
 - **Reading size.** Scripture is 19px on 32px by default, from 14 to 28px in Settings, in the Reader and in Parallel on desktop. Only the phone Parallel view uses the smaller `scripture-small` style.
 - **Changing chapter on a phone.** A compact circle floats above the tab bar. Pressing it grows it and shows the previous and next chapter on each side; dragging left or right and letting go on one goes there. It tucks away while you scroll down and returns when you scroll up. At the end of a chapter, Previous and Next buttons are shown too. Whether a plain tap does something, and whether the labels stay tappable, is still open.
 - **Navigation on a phone.** Choosing a passage is one screen with book, chapter and verse visible together, as on desktop. A reference can be typed or picked, and a pinned button goes there.
-- **Marking words.** Study puts a 2px line below each word that has Strong's data; with it off the page is clean text and words cannot be tapped. Grammar colours the first letter of a tagged word. The selected word takes the saffron ledge and related words a quiet fill. See [Marking words](/docs/design/design-system#marking-words).
-- **Settings are live.** Switching red letters, verse numbers, study marks or grammar colours changes the preview at once, with no Save button.
+- **Marking words.** Study puts a 2px line below each word that has Strong's data; with it off the page is clean text and words cannot be tapped. Grammar gives the line below a verb a shape and a colour, and a key under the bar names them. The selected word takes the saffron ledge and related words a quiet fill. See [Marking words](/docs/design/design-system#marking-words).
+- **Settings are live.** Switching red letters, verse numbers, study marks or grammar changes the preview at once, with no Save button.
 - **Dark theme.** Same layout and tokens with the Lamplight values: warm dark surfaces, parchment text and pale olive for links.
 
 ## Checks made on the design

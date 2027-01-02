@@ -7,6 +7,7 @@ import { RedLetter, Scripture, StrongsWord, VerseNumber } from "@/components/ds/
 import { SegmentedControl } from "@/components/ds/SegmentedControl";
 import { Slider } from "@/components/ds/Slider";
 import { Switch } from "@/components/ds/Switch";
+import { inked, lineOf } from "@/components/reader/grammar";
 import { useSettings, useUpdateSettings } from "@/hooks/queries";
 import type { Settings as SettingsData, Theme } from "@/ipc/types";
 
@@ -41,9 +42,16 @@ function Toggle({
 /** What the reader will look like with the current settings (John 3:3, KJV, public domain). */
 export function Preview({ settings }: { settings: SettingsData }) {
   const { textSize, redLetters, verseNumbers, studyMarks, headings, verseLines } = settings;
+  // "born" is an aorist subjunctive (γεννηθῇ).
+  const grammar = settings.grammarMarks
+    ? lineOf({ type: "greek_verb", tense: "aorist", mood: "subjunctive" }, settings.grammarStyle)
+    : null;
   const words = (
     <>
-      Verily, verily, I say unto thee, Except a man be <StrongsWord>born</StrongsWord>{" "}
+      Verily, verily, I say unto thee, Except a man be{" "}
+      <StrongsWord line={grammar ? { "data-line": grammar.shape, ...inked(grammar.colour) } : {}}>
+        born
+      </StrongsWord>{" "}
       <StrongsWord>again</StrongsWord>, he cannot see the kingdom of God.
     </>
   );
@@ -54,6 +62,7 @@ export function Preview({ settings }: { settings: SettingsData }) {
       </h2>
       <Scripture
         study={studyMarks}
+        grammar={settings.grammarMarks}
         style={{ fontSize: textSize, lineHeight: `${Math.round(textSize * 1.68)}px` }}
       >
         {headings ? <h3 className="ml-sec">Born again</h3> : null}
@@ -171,6 +180,14 @@ export function Settings() {
               meta="Line below words that have Strong's data"
               checked={settings.studyMarks}
               onChange={(studyMarks) => update({ studyMarks })}
+            />
+            <Toggle
+              title="Grammar"
+              meta="The line shows the verb form"
+              checked={settings.studyMarks && settings.grammarMarks}
+              onChange={(grammarMarks) =>
+                update(grammarMarks ? { grammarMarks, studyMarks: true } : { grammarMarks })
+              }
             />
             <Toggle
               title="Dyslexia-friendly font"

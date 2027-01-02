@@ -150,6 +150,7 @@ export function Interlinear({
           go={go}
           onGoTo={() => setDialog("go")}
           noWordData={untagged ? `${module} has no Strong's numbers` : undefined}
+          noGrammar="The interlinear view shows grammar in a row of its own"
           view={{
             value: look,
             noInterleaved: also.length === 0 ? "Needs another version" : null,

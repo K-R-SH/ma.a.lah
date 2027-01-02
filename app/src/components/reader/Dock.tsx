@@ -59,7 +59,9 @@ function reveal(key: string, dock: HTMLElement) {
   if (!word || !page) return;
   const rect = word.getBoundingClientRect();
   if (rect.height === 0) return; // no layout (a test)
-  const bar = page.getBoundingClientRect().top + 68; // the sticky bar
+  // Under the sticky bar, and the grammar key when it is there.
+  const under = document.querySelector("[data-bar]")?.getBoundingClientRect().bottom;
+  const bar = under ?? page.getBoundingClientRect().top + 68;
   const edge = dock.getBoundingClientRect().top - 12;
   // Never so far that the word goes under the bar.
   if (rect.bottom > edge)

@@ -2,6 +2,8 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Banner } from "@/components/ds/Banner";
 import { Button } from "@/components/ds/Button";
+import { GrammarKey } from "@/components/reader/GrammarKey";
+import { hasGrammar, noGrammarMessage, shownIn } from "@/components/reader/grammar";
 import { Interleaved } from "@/components/reader/Interleaved";
 import { NavigateDialog } from "@/components/reader/NavigateDialog";
 import { NoText } from "@/components/reader/NoText";
@@ -72,6 +74,46 @@ function untagged(data: ParallelChapter, count: number): string[] {
     return blocks.length > 0 ? [{ module: pane.module, tagged: hasWordData(blocks) }] : [];
   });
   return panes.some((p) => p.tagged) ? [] : panes.map((p) => p.module);
+}
+
+const LINES_HIDDEN = "Study lines are hidden while differences are shown";
+
+/** Why the Study marks button is dimmed, if it is. */
+function whyNoWordData(hidden: boolean, data: ParallelChapter | undefined, count: number) {
+  if (hidden) return LINES_HIDDEN;
+  return data ? noWordDataMessage(untagged(data, count)) : undefined;
+}
+
+/**
+ * The grammar of the panes on show: the verbs for the key, why the Grammar button is dimmed,
+ * and whether the key is drawn.
+ */
+function useGrammar(
+  data: ParallelChapter | undefined,
+  count: number,
+  settings: Settings | undefined,
+  hidden: boolean,
+) {
+  const { shown, versions } = useMemo(
+    () =>
+      shownIn(
+        (data?.panes.slice(0, count) ?? []).map((pane, p) => ({
+          module: pane.module,
+          blocks: (data?.rows ?? []).flatMap((r) => {
+            const cell = r.cells[p];
+            return cell?.kind === "text" ? cell.blocks : [];
+          }),
+        })),
+      ),
+    [data, count],
+  );
+  const none = data && !hasGrammar(shown) ? noGrammarMessage(versions) : undefined;
+  const on = !hidden && !!settings?.studyMarks && settings.grammarMarks;
+  return {
+    noGrammar: hidden ? LINES_HIDDEN : none,
+    key:
+      on && hasGrammar(shown) ? <GrammarKey shown={shown} style={settings.grammarStyle} /> : null,
+  };
 }
 
 /** Why the text cannot be shown word by word: the first version has no numbers to go by. */
@@ -226,6 +268,8 @@ export function Parallel({
   };
 
   const hidden = linesHidden(look, settings.data, data);
+  // The lines under each other show every version, however narrow the window is.
+  const grammar = useGrammar(data, stacked ? versions.length : count, settings.data, hidden);
 
   const installed = (modules.data ?? []).filter((m) => m.kind === "bible").map((m) => m.id);
   const { room, why, addReason } = paneLimits(fit, versions, installed);
@@ -233,6 +277,8 @@ export function Parallel({
   return (
     <div className="flex min-h-full">
       <div className="@container flex min-w-0 flex-1 flex-col">
+        {/* A chapter opens here, at its very top. */}
+        <div ref={top} />
         <ReaderBar
           title={title}
           module={module}
@@ -240,13 +286,9 @@ export function Parallel({
           next={data?.next ?? null}
           go={go}
           onGoTo={() => setDialog("go")}
-          noWordData={
-            hidden
-              ? "Study lines are hidden while differences are shown"
-              : data
-                ? noWordDataMessage(untagged(data, count))
-                : undefined
-          }
+          noWordData={whyNoWordData(hidden, data, count)}
+          noGrammar={grammar.noGrammar}
+          below={grammar.key}
           view={{
             value: look,
             noInterleaved: null,
@@ -265,10 +307,9 @@ export function Parallel({
           }}
         />
         <div
-          ref={top}
           // Five and six panes need more than the usual page; fewer keep their lines short.
           className={cn(
-            "mx-auto w-full scroll-mt-[68px] px-5 pt-7 pb-12 sm:px-9",
+            "mx-auto w-full px-5 pt-7 pb-12 sm:px-9",
             stacked ? "max-w-[832px]" : versions.length >= 5 ? "max-w-[1920px]" : "max-w-[1680px]",
           )}
         >

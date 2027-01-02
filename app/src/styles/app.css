@@ -410,16 +410,20 @@ a.ml-btn--primary:hover {
   border-radius: 2px;
 }
 .ml-hl--yellow {
-  background: var(--hl-yellow);
+  --hl: var(--hl-yellow);
 }
 .ml-hl--green {
-  background: var(--hl-green);
+  --hl: var(--hl-green);
 }
 .ml-hl--blue {
-  background: var(--hl-blue);
+  --hl: var(--hl-blue);
 }
 .ml-hl--pink {
-  background: var(--hl-pink);
+  --hl: var(--hl-pink);
+}
+/* The text's highlights and the swatches that choose them. */
+[class*="ml-hl--"] {
+  background: var(--hl);
 }
 /* The chosen word, the words that light up with it and the one under the pointer stay on top. */
 .ml-sw[data-state] .ml-hl,
@@ -924,4 +928,144 @@ button.ml-group-number[aria-expanded="true"] {
     letter-spacing: 0;
     padding-inline: 6px;
   }
+}
+
+/*
+ * Grammar: the Strong's line below a word also says its verb grammar, by shape (`data-line`) and
+ * colour (`--gl`). Each shape is a small repeating picture drawn with gradients, so that any colour
+ * can tint it; CSS underlines have no arrows. The key uses the same pictures (`.ml-gram`).
+ */
+.ml-scripture--study.ml-scripture--grammar .ml-sw {
+  text-decoration: none;
+  /* A word with data that is not a verb keeps a thin quiet line, so that verbs stand out. */
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--strongs) 55%, transparent),
+    color-mix(in srgb, var(--strongs) 55%, transparent)
+  );
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: 100% 1px;
+  padding-bottom: 3px;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-line],
+.ml-gram[data-line] {
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}
+.ml-gram[data-line] {
+  display: inline-block;
+  padding-bottom: 8px;
+}
+/* The colours by name; a custom colour sets `--gl` itself. */
+:is(.ml-sw, .ml-gram)[data-ink="ink"] {
+  --gl: var(--ink);
+}
+:is(.ml-sw, .ml-gram)[data-ink="red"] {
+  --gl: var(--gram-red);
+}
+:is(.ml-sw, .ml-gram)[data-ink="orange"] {
+  --gl: var(--gram-orange);
+}
+:is(.ml-sw, .ml-gram)[data-ink="blue"] {
+  --gl: var(--gram-blue);
+}
+:is(.ml-sw, .ml-gram)[data-ink="magenta"] {
+  --gl: var(--gram-magenta);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl {
+  /* Its own room below the text, which the line has too. */
+  padding-bottom: 0;
+}
+/* A highlight, and the mark of a linked verse, lie inside the word and would paint over its line:
+   with Grammar on they stop above it. The mark stays over a chosen or hovered word too. */
+.ml-scripture--study.ml-scripture--grammar .ml-sw mark:not([data-faded]) {
+  --hl: var(--phrase-highlight);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw mark:not([data-faded]),
+.ml-scripture--study.ml-scripture--grammar .ml-sw:not([data-state], [role="button"]:hover) .ml-hl {
+  background-color: transparent;
+  background-image: linear-gradient(var(--hl), var(--hl));
+  background-repeat: no-repeat;
+  background-size: 100% calc(100% - var(--line-room));
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw {
+  --line-room: 2px;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-line] {
+  --line-room: 6px;
+}
+
+/* The shapes. */
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="solid"] {
+  background-image: linear-gradient(var(--gl), var(--gl));
+  background-size: 100% 3px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="dashes"] {
+  background-image: linear-gradient(90deg, var(--gl) 6px, transparent 6px);
+  background-size: 9px 3px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="dots"] {
+  background-image: radial-gradient(circle at 2px 2px, var(--gl) 1.6px, transparent 2px);
+  background-size: 6px 4px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="double"] {
+  background-image: linear-gradient(var(--gl) 2px, transparent 2px, transparent 4px, var(--gl) 4px);
+  background-size: 100% 6px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="dash_dot"] {
+  background-image: linear-gradient(
+    90deg,
+    var(--gl) 7px,
+    transparent 7px,
+    transparent 10px,
+    var(--gl) 10px,
+    var(--gl) 13px,
+    transparent 13px
+  );
+  background-size: 16px 3px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="dash_dot_dot"] {
+  background-image: linear-gradient(
+    90deg,
+    var(--gl) 7px,
+    transparent 7px,
+    transparent 10px,
+    var(--gl) 10px,
+    var(--gl) 13px,
+    transparent 13px,
+    transparent 16px,
+    var(--gl) 16px,
+    var(--gl) 19px,
+    transparent 19px
+  );
+  background-size: 22px 3px;
+}
+/* An arrow is a shaft and a head; a short arrow is the head alone. */
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="arrow"] {
+  background-image:
+    conic-gradient(from 240deg at 7px 50%, var(--gl) 60deg, transparent 0),
+    linear-gradient(transparent 2px, var(--gl) 2px, var(--gl) 4px, transparent 4px);
+  background-size:
+    13px 6px,
+    13px 6px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="back_arrow"] {
+  background-image:
+    conic-gradient(from 60deg at 6px 50%, var(--gl) 60deg, transparent 0),
+    linear-gradient(transparent 2px, var(--gl) 2px, var(--gl) 4px, transparent 4px);
+  background-size:
+    13px 6px,
+    13px 6px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="short_arrow"] {
+  background-image: conic-gradient(from 235deg at 6px 50%, var(--gl) 70deg, transparent 0);
+  background-size: 8px 7px;
+}
+:is(.ml-scripture--study.ml-scripture--grammar .ml-sw, .ml-gram)[data-line="short_back_arrow"] {
+  background-image: conic-gradient(from 55deg at 1px 50%, var(--gl) 70deg, transparent 0);
+  background-size: 8px 7px;
+}
+/* The chosen word has its saffron ledge in place of the line. */
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-state="selected"] {
+  background-image: none;
 }

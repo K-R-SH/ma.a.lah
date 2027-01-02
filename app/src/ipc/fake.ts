@@ -9,6 +9,7 @@ import type {
   BookInfo,
   Chapter,
   ErrorCode,
+  Grammar,
   ImportProgress,
   ImportReport,
   Inline,
@@ -136,11 +137,12 @@ function fakeVerses(book: string, chapter: number): number {
   return 8 + ((chapter * 7) % 5);
 }
 
-const word = (text: string, strongs: string, morph: string[] = []): Inline => ({
+const word = (text: string, strongs: string, morph: string[] = [], grammar?: Grammar): Inline => ({
   type: "word",
   strongs: [strongs],
   lemma: [],
   morph,
+  ...(grammar ? { grammar } : {}),
   children: [{ type: "text", text, marks: [] }],
 });
 /** A few invented chapters, the shapes the Reader has to draw. */
@@ -183,7 +185,12 @@ function fakeChapter(module: string, book: FakeBook, chapter: number): Chapter {
         type: "paragraph",
         children: [
           { type: "verse", number: 1 },
-          word("Now there was a man", "G444"),
+          word("Now there was a man", "G444", ["robinson:V-IAI-3S"], {
+            type: "greek_verb",
+            tense: "imperfect",
+            voice: "active",
+            mood: "indicative",
+          }),
           { type: "text", text: " of the Pharisees named Nicodemus.", marks: [] },
           note(1, "a", "An invented note on the name."),
           { type: "verse", number: 2 },
@@ -264,6 +271,8 @@ function fakeChapter(module: string, book: FakeBook, chapter: number): Chapter {
   };
 }
 
+const PARALLEL_VERB: Grammar = { type: "greek_verb", tense: "aorist", mood: "indicative" };
+
 /** One verse of a version, as a cell of the Parallel view: many words with Strong's numbers. */
 function fakeParallelBlocks(
   module: string,
@@ -283,6 +292,8 @@ function fakeParallelBlocks(
             strongs: [`G${100 + j}`],
             lemma: [`lemma${j}`],
             morph: [],
+            // One verb to a verse of John, for the grammar line and its key.
+            ...(j === 0 && book.osis === "John" ? { grammar: PARALLEL_VERB } : {}),
             children: [{ type: "text", text: `${w} `, marks: [] }],
           }),
         ),
