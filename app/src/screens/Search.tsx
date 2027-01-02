@@ -684,6 +684,7 @@ function Toolbar({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <SegmentedControl
           label="Kind of search"
+          className="search-kinds"
           fill={phone}
           value={mode}
           onChange={(value) => go({ mode: value })}
