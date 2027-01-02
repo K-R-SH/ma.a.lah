@@ -175,7 +175,7 @@ mod tests {
             got,
             [
                 ("בְּרֵאשִׁ֖ית", vec!["H7225".to_owned()]),
-                ("בָּרָ֣א", vec!["H1254a".to_owned(), "H853".to_owned()]),
+                ("בָּרָ֣א", vec!["H1254A".to_owned(), "H853".to_owned()]),
             ]
         );
     }

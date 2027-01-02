@@ -18,9 +18,10 @@ use super::text::{headings, verse_text};
 use super::tokens::{tokens, FoldTokenizer};
 use crate::error::{Error, ErrorCode, Result};
 use crate::reading::read_err;
+use crate::study::augmented;
 
 /// Bumped when the schema, the tokenizer or [`verse_text`] changes, so old indexes are rebuilt.
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 const TOKENIZER: &str = "fold";
 /// The stems arrive already cut into words.
 const STEMS: &str = "stems";
@@ -220,9 +221,10 @@ fn write(
             return Ok(Built::Cancelled);
         }
         progress(done, total);
-        let parsed = module
+        let mut parsed = module
             .read_ordinal_doc(ordinal)
             .map_err(|e| read_err(module.id(), e))?;
+        augmented::apply(&mut parsed, v11n, ordinal);
         let verse = verse_text(&parsed);
         if verse.text.trim().is_empty() {
             continue;

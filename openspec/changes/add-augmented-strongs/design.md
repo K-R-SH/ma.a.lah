@@ -16,9 +16,10 @@ Each entry is a lettered number with its verses (`@References`, and `@LXXRefs` f
 - **Follow STEP's rules**, including replacing a letter the module already has.
 - **Map verses properly.** English references are looked up in KJV numbering through our versification mapping, Hebrew ones for Bibles in the Leningrad or MT numbering. STEP matches by verse name only.
 - **Greek Old Testament.** STEP uses `@LXXRefs` for three named modules. We use it for any Greek number in the Old Testament, since the reader may install another LXX.
-- **Show the lettered number** (`G2424I`) wherever the app shows a word's number, as STEP adds the letter to the number itself. The letter is carried beside the module's number (the field `sense`).
+- **Show the lettered number** (`G2424I`) wherever the app shows a word's number, as STEP adds the letter to the number itself. The letter is written onto the number as the verse is read, so every reader of the verse has it; a letter the module had is replaced.
 - **One place** in `step-core` works out the letters of a verse, used by reading, parallel, interlinear, verse words, related verses and indexing.
 - **Pack the data** with a script in `tools/lexicon`, dropping the default letter's references.
+- **Case of the letter.** Letters are kept as capitals, except under H2148, H4918 and H5838, where STEP tells people apart by `V` and `v`.
 - **Index** holds both the plain and the lettered number (it already does for modules with letters). Bump the index version.
 
 ## Checks already made (2027-01-02)
@@ -33,4 +34,4 @@ Each entry is a lettered number with its verses (`@References`, and `@LXXRefs` f
 
 ## Testing
 
-Golden test: record the numbers STEP's Java gives for a set of verses (repeated numbers, psalm titles, differing numbering, LXX) and compare.
+`tools/golden/AugmentDump.java` records what STEP's Java gives for every verse its table lists, in KJV, NRSV and MT numbering and for the Greek Old Testament, each number three times. All 64,771 verses match; a sample is committed as a golden test.

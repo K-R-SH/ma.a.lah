@@ -25,7 +25,7 @@ Milestone: M3.
 
 ## Impact
 
-- `step-core`: a data file (178 KB compressed), a lookup when verses are read and indexed.
+- `step-core`: a data file (174 KB compressed), a lookup when verses are read and indexed.
 - Search indexes are rebuilt once.
 - `app`: the panel takes the letter from the word.
 - Licence: the table is from STEP (BSD-3-Clause); add it to `THIRD-PARTY-NOTICES.md`.

@@ -10,9 +10,10 @@ import type { LexiconEntry, Piece, Sense } from "@/ipc/types";
 /** `G0025G` as the text writes it, `G25G`. */
 const unpadded = (number: string) => number.replace(/^([GH])0+/, "$1");
 
-/** The sense the verse tells, or else the first. */
+/** The sense with the number's letter, or else the first. */
 function senseOf(entry: LexiconEntry | undefined, told: string | undefined): Sense | undefined {
-  return entry?.senses?.find((s) => unpadded(s.number) === told) ?? entry?.senses?.[0];
+  const own = told && unpadded(told);
+  return entry?.senses?.find((s) => unpadded(s.number) === own) ?? entry?.senses?.[0];
 }
 
 const plain = (pieces: Piece[]) =>
@@ -121,12 +122,7 @@ export function QuickLexicon({
           onPointerLeave={onLeave}
         >
           {word.strongs.map((n) => (
-            <QuickNumber
-              key={n}
-              number={n}
-              told={word.matched?.find((m) => m.strongs === n)?.sense}
-              alone={word.strongs.length === 1}
-            />
+            <QuickNumber key={n} number={n} told={n} alone={word.strongs.length === 1} />
           ))}
           <Facts word={word} number={first} />
           <div className="ml-quick__foot">

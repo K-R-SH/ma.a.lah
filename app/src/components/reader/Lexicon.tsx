@@ -90,12 +90,12 @@ export function Senses({
   onVerse,
 }: {
   senses: Sense[];
-  /** The extended number of the sense to open, when the verse tells which it is. */
+  /** The word's number, whose letter tells which sense to open. */
   first?: string | undefined;
   onVerse: (target: string) => void;
 }) {
   const [open, setOpen] = useState(() => {
-    const told = first && senses.find((s) => unpadded(s.number) === first);
+    const told = first && senses.find((s) => unpadded(s.number) === unpadded(first));
     return new Set([(told || senses[0])?.number]);
   });
   if (senses.length === 1) {

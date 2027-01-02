@@ -829,7 +829,9 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       if (options.noLexicon)
         throw new IpcError("no_lexicon", "No lexicon module is installed for this number.");
       const number = strongs.toUpperCase();
-      const entry = FAKE_ENTRIES[number];
+      // as the core, an entry is found by the number without its letter
+      const base = number.replace(/[A-Z]$/, "");
+      const entry = FAKE_ENTRIES[base];
       if (!entry) throw new IpcError("no_such_entry", `The lexicon has no entry for ${strongs}.`);
       const greek = number.startsWith("G");
       const moduleName = greek ? "Strong's Greek Dictionary" : "Strong's Hebrew Dictionary";
@@ -843,7 +845,7 @@ export function createFakeApi(options: FakeOptions = {}): Api & {
       // As the core: STEP's entry unless an installed lexicon is asked for. A number with no
       // senses written out here takes its meaning from Strong's, as STEP's Hebrew entries do.
       if (source !== "step") return pronunciation ? { ...own, pronunciation } : own;
-      const senses = FAKE_SENSES[number];
+      const senses = FAKE_SENSES[base];
       const plain = {
         number,
         gloss: `gloss of ${number}`,

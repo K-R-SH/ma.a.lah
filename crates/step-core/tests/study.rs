@@ -123,8 +123,11 @@ fn every_form_of_a_number_reads_the_same_entry() {
     }
     let h = e.lib.get_lexicon_entry("H776", None).unwrap();
     assert_eq!(e.lib.get_lexicon_entry("H0776", None).unwrap(), h);
-    // an extended letter is kept out of the lookup
-    assert_eq!(e.lib.get_lexicon_entry("H776a", None).unwrap(), h);
+    // a letter is kept out of the lookup, and the entry says which it was
+    let mut lettered = e.lib.get_lexicon_entry("H776a", None).unwrap();
+    assert_eq!(lettered.number, "H776A");
+    lettered.number.clone_from(&h.number);
+    assert_eq!(lettered, h);
 }
 
 #[test]
@@ -789,4 +792,27 @@ fn a_chosen_lexicon_links_only_to_its_own_entries() {
     let entry = lib.get_lexicon_entry("G26", Some("Other")).unwrap();
     // a lexicon that is not Strong's and gives no headword gets STEP's
     assert!(entry.headword.is_some() && entry.headword_source.is_some());
+}
+
+#[test]
+fn a_lettered_number_keeps_its_letter_and_is_headed_by_its_sense() {
+    let e = env();
+    let joshua = e.lib.get_lexicon_entry("G2424I", Some("step")).unwrap();
+    assert_eq!(joshua.number, "G2424I");
+    assert!(joshua.senses.iter().any(|s| s.number == joshua.number));
+    // Urim (`H217B`) is another word than the first sense, "light"
+    let urim = e.lib.get_lexicon_entry("H217B", Some("step")).unwrap();
+    let sense = urim.senses.iter().find(|s| s.number == "H217B").unwrap();
+    assert_eq!(urim.headword.as_deref(), Some(sense.headword.as_str()));
+    assert_ne!(sense.headword, urim.senses[0].headword);
+}
+
+#[test]
+fn a_lettered_number_reads_the_entry_of_a_lexicon_module() {
+    let e = env();
+    let plain = e.lib.get_lexicon_entry("G25", None).unwrap();
+    let lettered = e.lib.get_lexicon_entry("G25G", None).unwrap();
+    assert_eq!(lettered.number, "G25G");
+    assert_eq!(lettered.meaning, plain.meaning);
+    assert_eq!(lettered.related, plain.related);
 }

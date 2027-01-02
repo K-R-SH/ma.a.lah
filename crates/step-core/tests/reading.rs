@@ -151,7 +151,7 @@ fn poetry_is_lines_with_a_canonical_title_and_verse_numbers_in_order() {
     else {
         panic!("no word")
     };
-    assert_eq!(strongs, &["H3068"]);
+    assert_eq!(strongs, &["H3068G"]);
 }
 
 #[test]

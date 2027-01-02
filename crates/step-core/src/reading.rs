@@ -12,6 +12,7 @@ use std::sync::{Arc, OnceLock};
 use jsword_rs::books;
 use jsword_rs::mapping::map_verse;
 use jsword_rs::module::ModuleInfo;
+use jsword_rs::osis::Document;
 use jsword_rs::passage::Passage;
 use jsword_rs::reference::VerseKey;
 use jsword_rs::storage::FsStorage;
@@ -22,7 +23,7 @@ use ts_rs::TS;
 
 use crate::error::{Error, ErrorCode, Result};
 use crate::library::{kind_of, Library, ModuleKind};
-use crate::study::matched;
+use crate::study::{augmented, matched};
 use crate::view::{self, Block};
 
 /// The most versions shown side by side.
@@ -119,6 +120,15 @@ pub struct Handle {
     pub(crate) description: String,
     /// For each real book of the versification, whether the module has text for it.
     has_text: OnceLock<Vec<bool>>,
+}
+
+impl Handle {
+    /// A verse's document as the app reads it: its Strong's numbers with STEP's letters.
+    pub(crate) fn read_doc(&self, ordinal: u32) -> jsword_rs::error::Result<Document> {
+        let mut doc = self.module.read_ordinal_doc(ordinal)?;
+        augmented::apply(&mut doc, self.v11n(), ordinal);
+        Ok(doc)
+    }
 }
 
 /// The books of a versification that hold text of the Bible: not the `Intro.*` slots.
@@ -293,11 +303,7 @@ impl Library {
         let v11n = h.v11n();
         check_place(&h, book, chapter)?;
 
-        let read = |ordinal: u32| {
-            h.module
-                .read_ordinal_doc(ordinal)
-                .map_err(|e| read_err(h.id(), e))
-        };
+        let read = |ordinal: u32| h.read_doc(ordinal).map_err(|e| read_err(h.id(), e));
         let mut verses = Vec::new();
         for verse in 0..=v11n.last_verse(book, chapter) {
             verses.push((verse, read(v11n.ordinal(book, chapter, verse))?));

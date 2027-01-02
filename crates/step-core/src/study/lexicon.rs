@@ -742,7 +742,7 @@ impl Library {
         Ok(out)
     }
 
-    /// The lexicon entry of a Strong's number (`G509`, `H07225`).
+    /// The lexicon entry of a Strong's number (`G509`, `H07225`, `G2424I`).
     ///
     /// With no `source`, from the installed lexicon of its language, or from another that has it.
     /// `step` is STEP's lexicon; a module id is that module alone, and STEP's when the module is
@@ -755,7 +755,8 @@ impl Library {
                 format!("{strongs:?} is not a Strong's number."),
             ));
         };
-        let number = number.entry();
+        // The letter is kept: it says which of STEP's senses the entry is headed by. Lexicons and
+        // tables are read by the number without it.
         match source {
             None => self.module_entry(number, None),
             Some(id) if self.lexicons_for(number.language)?.iter().any(|i| i == id) => {
@@ -768,7 +769,8 @@ impl Library {
     /// STEP's entry. Where it has no meaning (Hebrew), the installed lexicon's is added and named.
     fn step_entry(&self, number: StrongsNumber) -> Result<LexiconEntry> {
         let senses = step_lexicon::senses(number);
-        let Some(first) = senses.first() else {
+        // the headword of the word's own sense, or else of the first
+        let Some(first) = own_sense(&senses, number) else {
             return Err(Error::new(
                 ErrorCode::NoSuchEntry,
                 format!("{STEP_LEXICON_NAME} has no entry for {number}."),
@@ -787,7 +789,7 @@ impl Library {
             headword_source: None,
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
-            related: related_numbers(&number.to_string()),
+            related: related_numbers(&number.entry().to_string()),
             transliteration: nonempty(first.transliteration.clone()),
             pronunciation: None,
             etymology: Vec::new(),
@@ -867,10 +869,11 @@ impl Library {
             if let Some(word) = added {
                 headword = Some(word.to_owned());
                 headword_source = Some(HEADWORD_SOURCE.to_owned());
-            } else if let Some(sense) = step_lexicon::senses(number).into_iter().next() {
+            } else if let Some(sense) = own_sense(&step_lexicon::senses(number), number) {
                 // a Greek lexicon filed under the word, as Abbott-Smith is, gives none
-                headword = nonempty(sense.headword);
-                transliteration = transliteration.or_else(|| nonempty(sense.transliteration));
+                headword = nonempty(sense.headword.clone());
+                transliteration =
+                    transliteration.or_else(|| nonempty(sense.transliteration.clone()));
                 headword_source = Some(STEP_LEXICON_NAME.to_owned());
             }
         }
@@ -882,7 +885,7 @@ impl Library {
             headword_source,
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
-            related: related_numbers(&number.to_string()),
+            related: related_numbers(&number.entry().to_string()),
             transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
@@ -893,6 +896,15 @@ impl Library {
             meaning_source: None,
         })
     }
+}
+
+/// The sense with the number's letter, or else the first.
+fn own_sense(senses: &[Sense], number: StrongsNumber) -> Option<&Sense> {
+    let lettered = number.to_string();
+    senses
+        .iter()
+        .find(|s| s.number == lettered)
+        .or_else(|| senses.first())
 }
 
 #[expect(

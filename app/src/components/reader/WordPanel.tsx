@@ -264,9 +264,7 @@ function LexiconTab({
   count,
   onOpen,
   onVerse,
-  sense,
 }: {
-  sense: string | undefined;
   /** Show a verse a definition names (`Matt.1.21`). */
   onVerse: (target: string) => void;
   /** The Greek word to look up outside the app, when the text has no code for it. */
@@ -289,7 +287,6 @@ function LexiconTab({
         count={count}
         onOpen={onOpen}
         onVerse={onVerse}
-        sense={sense}
       />
     </>
   );
@@ -302,9 +299,7 @@ function Entry({
   count,
   onOpen,
   onVerse,
-  sense,
 }: {
-  sense: string | undefined;
   entry: ReturnType<typeof useLexiconEntry>;
   parsing: string | null;
   lookup: string | null;
@@ -323,7 +318,7 @@ function Entry({
   return (
     <>
       {e.senses?.length ? (
-        <Senses key={`${e.number} ${sense}`} senses={e.senses} first={sense} onVerse={onVerse} />
+        <Senses key={e.number} senses={e.senses} first={e.number} onVerse={onVerse} />
       ) : null}
       {e.meaningSource && hasPieces(e.meaning) ? (
         <p className="label" style={{ marginBottom: 6 }}>
@@ -771,7 +766,6 @@ function Content({
               <LexiconTab
                 entry={entry}
                 parsing={labelled(parsingLine(morph.data), from)}
-                sense={matched?.sense}
                 count={count.data}
                 number={viewing}
                 onVerse={onVerse}

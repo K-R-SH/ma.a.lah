@@ -11,8 +11,4 @@ strongs: string,
 /**
  * Its code, as a module writes one (`robinson:V-AAI-3S`, `oshm:HVqp3ms`).
  */
-code?: string, 
-/**
- * STEP's extended number (`G2424I`), which says which sense or person the word is.
- */
-sense?: string, };
+code?: string, };
