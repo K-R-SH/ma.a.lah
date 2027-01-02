@@ -111,3 +111,40 @@ test("each search tab holds its own word past the phone width", async ({ page })
     }
   }
 });
+
+const size = async (el: Locator) => (await el.boundingBox())?.width ?? 0;
+
+test("the search tabs stay inside their box at 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await switchOn(page);
+  await go(page, "#/search");
+  // How far the last tab reaches past the control, which cuts off what spills out of it.
+  const cut = await page
+    .locator(".ml-seg__btn", { hasText: /^Word$/ })
+    .evaluate(
+      (b) =>
+        b.getBoundingClientRect().right - (b.parentElement?.getBoundingClientRect().right ?? 0),
+    );
+  expect(cut).toBeLessThanOrEqual(0.5);
+});
+
+test("the Single and Parallel buttons stay 44 px wide", async ({ page }) => {
+  await page.setViewportSize({ width: 680, height: 800 });
+  await switchOn(page);
+  await go(page, "#/read/BSB/John/3");
+  for (const name of ["Single", "Parallel"]) {
+    const button = page.locator(".reader-bar").getByRole("button", { name, exact: true });
+    expect(await size(button), name).toBeGreaterThanOrEqual(43.5);
+  }
+});
+
+test("the Library's All filter stays 44 px wide", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await switchOn(page);
+  await go(page, "#/library");
+  await page.getByRole("button", { name: /Check for updates/ }).click();
+  await page.getByRole("dialog").getByRole("button").last().click();
+  const all = page.getByRole("button", { name: "All", exact: true });
+  await expect(all).toBeVisible();
+  expect(await size(all)).toBeGreaterThanOrEqual(43.5);
+});
