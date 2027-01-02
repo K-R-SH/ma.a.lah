@@ -81,3 +81,20 @@ test.describe("at the window's smallest width, 360 px, with the font on", () => 
     }
   });
 });
+
+test("the Library's Remove buttons are inside their card at wider windows", async ({ page }) => {
+  await switchOn(page);
+  await go(page, "#/library");
+  // 640 px and up has the side rail and the desktop row, which has the least room just past it.
+  for (const width of [640, 700, 800, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const button of await page.getByRole("button", { name: /^Remove/ }).all()) {
+      const cut = await button.evaluate((b) => {
+        let box = b.parentElement;
+        while (box && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
+        return box ? b.getBoundingClientRect().right - box.getBoundingClientRect().right : 0;
+      });
+      expect(cut, `at ${width} px`).toBeLessThanOrEqual(0.5);
+    }
+  }
+});
