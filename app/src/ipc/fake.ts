@@ -50,8 +50,10 @@ export const defaultSettings: Settings = {
     forms: {},
     stems: {},
     swap: false,
-    voiceTint: false,
+    passiveTint: { on: false },
+    middleTint: { on: false },
     nouns: false,
+    genders: {},
   },
   grammarSets: {},
 };

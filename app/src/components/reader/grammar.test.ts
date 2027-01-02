@@ -18,8 +18,10 @@ const style: GrammarStyle = {
   forms: {},
   stems: {},
   swap: false,
-  voiceTint: false,
+  passiveTint: { on: false },
+  middleTint: { on: false },
   nouns: false,
+  genders: {},
 };
 
 const word = (grammar: Grammar, matched = false): Inline => ({
@@ -97,6 +99,7 @@ describe("what the key has to explain", () => {
       greek: true,
       hebrew: true,
       matched: true,
+      nouns: false,
     });
   });
 

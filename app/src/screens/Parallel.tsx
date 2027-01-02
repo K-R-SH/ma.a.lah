@@ -107,12 +107,15 @@ function useGrammar(
       ),
     [data, count],
   );
-  const none = data && !hasGrammar(shown) ? noGrammarMessage(versions) : undefined;
+  const none =
+    data && !hasGrammar(shown, settings?.grammarStyle) ? noGrammarMessage(versions) : undefined;
   const on = !hidden && !!settings?.studyMarks && settings.grammarMarks;
   return {
     noGrammar: hidden ? LINES_HIDDEN : none,
     key:
-      on && hasGrammar(shown) ? <GrammarKey shown={shown} style={settings.grammarStyle} /> : null,
+      on && hasGrammar(shown, settings.grammarStyle) ? (
+        <GrammarKey shown={shown} style={settings.grammarStyle} />
+      ) : null,
   };
 }
 

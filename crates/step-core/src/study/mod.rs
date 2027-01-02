@@ -12,7 +12,7 @@ pub mod xrefs;
 
 pub use grammar::{
     Gender, Grammar, GrammarMark, GrammarStyle, GrammaticalNumber, GreekMood, GreekTense,
-    HebrewForm, LineShape, StemGroup, Voice,
+    HebrewForm, LineShape, StemGroup, Tint, Voice, Weight,
 };
 pub use lexicon::{LexiconEntry, LexiconSource, Piece};
 pub use matched::Matched;

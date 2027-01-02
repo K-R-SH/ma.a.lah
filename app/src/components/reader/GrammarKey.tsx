@@ -1,25 +1,38 @@
-import { FORMS, inked, MOODS, type Shown, STEMS, TENSES } from "@/components/reader/grammar";
+import { ChangeMarks } from "@/components/reader/ChangeMarks";
+import {
+  FORMS,
+  inked,
+  MOODS,
+  marksOf,
+  type Part,
+  type Shown,
+  STEMS,
+  TENSES,
+  type WordMarks,
+} from "@/components/reader/grammar";
 import type { GrammarMark, GrammarStyle, LineShape } from "@/ipc/types";
 
 interface Entry {
   name: string;
   shape: LineShape;
   colour: string;
+  /** A voice's tint, or a noun's gender or number, in place of a line. */
+  extra?: WordMarks;
 }
 
 /**
  * The entries of one row of the key. A part that is switched off is left out, and so is one that
  * is drawn like the one before it (pluperfect like perfect, optative like subjunctive).
  */
-function entries<K extends string, V extends string>(
-  parts: { id: K; name: string; value: V }[],
+function entries<K extends string, V, O>(
+  parts: Part<K, V, O>[],
   marks: Partial<Record<K, GrammarMark>>,
-  draw: (id: K, value: V) => Omit<Entry, "name">,
+  draw: (id: K, value: V, swapped: O) => Omit<Entry, "name">,
 ): Entry[] {
   const out: Entry[] = [];
-  for (const { id, name, value } of parts) {
+  for (const { id, name, value, swapped } of parts) {
     if (marks[id]?.off) continue;
-    const entry = { name, ...draw(id, value) };
+    const entry = { name, ...draw(id, value, swapped) };
     const last = out.at(-1);
     const twin = (id === "pluperfect" || id === "optative") && last;
     if (twin && last.shape === entry.shape && last.colour === entry.colour) continue;
@@ -39,7 +52,10 @@ function Row({ title, items }: { title: string; items: Entry[] }) {
       >
         {items.map((item) => (
           <li key={item.name}>
-            <span className="ml-gram" data-line={item.shape} {...inked(item.colour)}>
+            <span
+              className="ml-gram"
+              {...(item.extra ?? { "data-line": item.shape, ...inked(item.colour) })}
+            >
               {item.name}
             </span>
           </li>
@@ -51,33 +67,86 @@ function Row({ title, items }: { title: string; items: Entry[] }) {
 
 const INK = "ink";
 
+const plain = (name: string, extra: WordMarks): Entry => ({
+  name,
+  shape: "solid",
+  colour: INK,
+  extra,
+});
+
+/** The voices that are tinted, each behind its name, without a line. */
+function voiceRows(style: GrammarStyle) {
+  return (["passive", "middle"] as const).flatMap((voice) => {
+    const marks = marksOf({ type: "greek_verb", voice }, style);
+    const tint = marks["data-tint"];
+    const name = voice === "passive" ? "Passive" : "Middle";
+    return tint
+      ? [plain(name, { "data-tint": tint, ...(marks.style ? { style: marks.style } : {}) })]
+      : [];
+  });
+}
+
+const NOUNS = [
+  ["Masculine", "masculine", "singular"],
+  ["Feminine", "feminine", "singular"],
+  ["Neuter", "neuter", "singular"],
+  ["Plural", undefined, "plural"],
+] as const;
+
+/** Each gender and the plural, drawn as the style draws such a noun. */
+const nounRows = (style: GrammarStyle) =>
+  NOUNS.map(([name, gender, number]) =>
+    plain(name, marksOf({ type: "noun", ...(gender ? { gender } : {}), number }, style)),
+  );
+
+/** The Greek rows: the line and the colour, which tense and mood can swap. */
+function greekRows(shown: Shown, style: GrammarStyle) {
+  if (!shown.greek) return null;
+  const line = style.swap
+    ? entries(MOODS, style.moods, (id, _, swapped) => ({
+        shape: style.moods[id]?.shape ?? swapped,
+        colour: INK,
+      }))
+    : entries(TENSES, style.tenses, (id, value) => ({
+        shape: style.tenses[id]?.shape ?? value,
+        colour: INK,
+      }));
+  const colour = style.swap
+    ? entries(TENSES, style.tenses, (id, _, swapped) => ({
+        shape: "solid",
+        colour: style.tenses[id]?.colour ?? swapped,
+      }))
+    : entries(MOODS, style.moods, (id, value) => ({
+        shape: "solid",
+        colour: style.moods[id]?.colour ?? value,
+      }));
+  return drawn("Greek", line, colour);
+}
+
+/** A language's rows, or nothing when every line of one of them is off: then no verb has a line. */
+const drawn = (name: string, line: Entry[], colour: Entry[]) =>
+  line.length > 0 && colour.length > 0 ? { name, line, colour } : null;
+
+function hebrewRows(shown: Shown, style: GrammarStyle) {
+  if (!shown.hebrew) return null;
+  return drawn(
+    "Hebrew",
+    entries(FORMS, style.forms, (id, value) => ({
+      shape: style.forms[id]?.shape ?? value,
+      colour: INK,
+    })),
+    entries(STEMS, style.stems, (id, value) => ({
+      shape: "solid",
+      colour: style.stems[id]?.colour ?? value,
+    })),
+  );
+}
+
 /** What the lines say, for the languages on show: shape in one row and colour in the other. */
 export function GrammarKey({ shown, style }: { shown: Shown; style: GrammarStyle }) {
   const both = shown.greek && shown.hebrew;
-  const languages = [
-    shown.greek && {
-      name: "Greek",
-      line: entries(TENSES, style.tenses, (id, value) => ({
-        shape: style.tenses[id]?.shape ?? value,
-        colour: INK,
-      })),
-      colour: entries(MOODS, style.moods, (id, value) => ({
-        shape: "solid",
-        colour: style.moods[id]?.colour ?? value,
-      })),
-    },
-    shown.hebrew && {
-      name: "Hebrew",
-      line: entries(FORMS, style.forms, (id, value) => ({
-        shape: style.forms[id]?.shape ?? value,
-        colour: INK,
-      })),
-      colour: entries(STEMS, style.stems, (id, value) => ({
-        shape: "solid",
-        colour: style.stems[id]?.colour ?? value,
-      })),
-    },
-  ];
+  const languages = [greekRows(shown, style), hebrewRows(shown, style)];
+  const verbs = shown.greek || shown.hebrew;
   return (
     // The interface is English and left to right, whatever the Bible is.
     <section
@@ -99,6 +168,9 @@ export function GrammarKey({ shown, style }: { shown: Shown; style: GrammarStyle
             </div>
           ),
       )}
+      {verbs ? <Row title="Voice" items={voiceRows(style)} /> : null}
+      {style.nouns && shown.nouns ? <Row title="Nouns" items={nounRows(style)} /> : null}
+      <ChangeMarks className="self-start" />
       {shown.matched ? (
         <p className="text-muted">Some grammar is matched from the Hebrew and Greek texts.</p>
       ) : null}

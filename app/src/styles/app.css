@@ -972,6 +972,121 @@ button.ml-group-number[aria-expanded="true"] {
 :is(.ml-sw, .ml-gram)[data-ink="magenta"] {
   --gl: var(--gram-magenta);
 }
+:is(.ml-sw, .ml-gram)[data-ink="green"] {
+  --gl: var(--gram-green);
+}
+:is(.ml-sw, .ml-gram)[data-ink="teal"] {
+  --gl: var(--gram-teal);
+}
+:is(.ml-sw, .ml-gram)[data-ink="purple"] {
+  --gl: var(--gram-purple);
+}
+/* Voice, as a tint behind the word; the chosen word's and a related word's fill win. */
+/* The tint behind a verb of one voice. STEP's two are solid; a line colour is thinned. */
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="passive"]:not([data-state]),
+.ml-gram[data-tint="passive"] {
+  background-color: var(--gram-passive);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="middle"]:not([data-state]),
+.ml-gram[data-tint="middle"] {
+  background-color: var(--gram-middle);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="ink"]:not([data-state]),
+.ml-gram[data-tint="ink"] {
+  background-color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="red"]:not([data-state]),
+.ml-gram[data-tint="red"] {
+  background-color: color-mix(in srgb, var(--gram-red) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="orange"]:not([data-state]),
+.ml-gram[data-tint="orange"] {
+  background-color: color-mix(in srgb, var(--gram-orange) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="blue"]:not([data-state]),
+.ml-gram[data-tint="blue"] {
+  background-color: color-mix(in srgb, var(--gram-blue) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="magenta"]:not([data-state]),
+.ml-gram[data-tint="magenta"] {
+  background-color: color-mix(in srgb, var(--gram-magenta) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="green"]:not([data-state]),
+.ml-gram[data-tint="green"] {
+  background-color: color-mix(in srgb, var(--gram-green) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="teal"]:not([data-state]),
+.ml-gram[data-tint="teal"] {
+  background-color: color-mix(in srgb, var(--gram-teal) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="purple"]:not([data-state]),
+.ml-gram[data-tint="purple"] {
+  background-color: color-mix(in srgb, var(--gram-purple) 22%, transparent);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-tint="custom"]:not([data-state]),
+.ml-gram[data-tint="custom"] {
+  background-color: var(--tint);
+}
+/* Nouns by gender and number. The words of Jesus stay red. */
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="ink"],
+.ml-gram[data-noun="ink"] {
+  color: var(--ink);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="red"],
+.ml-gram[data-noun="red"] {
+  color: var(--gram-red);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="orange"],
+.ml-gram[data-noun="orange"] {
+  color: var(--gram-orange);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="blue"],
+.ml-gram[data-noun="blue"] {
+  color: var(--gram-blue);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="magenta"],
+.ml-gram[data-noun="magenta"] {
+  color: var(--gram-magenta);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="green"],
+.ml-gram[data-noun="green"] {
+  color: var(--gram-green);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="teal"],
+.ml-gram[data-noun="teal"] {
+  color: var(--gram-teal);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="purple"],
+.ml-gram[data-noun="purple"] {
+  color: var(--gram-purple);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="passive"],
+.ml-gram[data-noun="passive"] {
+  color: var(--gram-passive);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="middle"],
+.ml-gram[data-noun="middle"] {
+  color: var(--gram-middle);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="masculine"],
+.ml-gram[data-noun="masculine"] {
+  color: var(--gram-masculine);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="feminine"],
+.ml-gram[data-noun="feminine"] {
+  color: var(--gram-feminine);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-noun="custom"],
+.ml-gram[data-noun="custom"] {
+  color: var(--noun);
+}
+.ml-scripture--study.ml-scripture--grammar .ml-rl .ml-sw[data-noun] {
+  color: inherit;
+}
+.ml-scripture--study.ml-scripture--grammar .ml-sw[data-weight="bold"],
+.ml-gram[data-weight="bold"] {
+  font-weight: 700;
+}
 .ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl {
   /* Its own room below the text, which the line has too. */
   padding-bottom: 0;
@@ -1068,4 +1183,47 @@ button.ml-group-number[aria-expanded="true"] {
 /* The chosen word has its saffron ledge in place of the line. */
 .ml-scripture--study.ml-scripture--grammar .ml-sw[data-state="selected"] {
   background-image: none;
+}
+
+/* The Grammar marks screen's colour picker (components/ds/ColorPicker). */
+.ml-colour {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+.ml-colour--pick {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+}
+.ml-colour--pick[aria-pressed="true"] {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+}
+.ml-colours__area {
+  position: relative;
+  height: 150px;
+}
+.ml-colours__hue {
+  position: relative;
+  height: 16px;
+}
+.ml-colours__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+.ml-colours__thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000;
+}
+.ml-colours__hue .ml-colours__thumb {
+  top: 50%;
+  transform: translate(-50%, -50%);
 }

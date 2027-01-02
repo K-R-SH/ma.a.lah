@@ -53,9 +53,9 @@ pub use settings::{InterlinearLine, Settings, SettingsStore, Theme};
 pub use study::{
     Gender, Grammar, GrammarMark, GrammarStyle, GrammaticalNumber, GreekMood, GreekTense,
     HebrewForm, LexiconEntry, LexiconSource, LineShape, Matched, MorphPart, MorphRow, MorphRun,
-    Morphology, Piece, RelatedWord, Run, Sense, StemGroup, StrongsLanguage, StrongsNumber, Voice,
-    WordDetail, WordForm, WordGroup, WordGroupKind, WordLanguage, WordRow, WordSuggestions,
-    STEP_LEXICON,
+    Morphology, Piece, RelatedWord, Run, Sense, StemGroup, StrongsLanguage, StrongsNumber, Tint,
+    Voice, Weight, WordDetail, WordForm, WordGroup, WordGroupKind, WordLanguage, WordRow,
+    WordSuggestions, STEP_LEXICON,
 };
 pub use userdata::{
     HighlightColour, HighlightMark, ImportCounts, Item, ItemFilter, ItemKind, ItemRef, UserData,

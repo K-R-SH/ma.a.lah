@@ -71,7 +71,7 @@ pub enum Voice {
     MiddleOrPassive,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Gender {
     Masculine,
@@ -365,12 +365,59 @@ pub struct GrammarStyle {
     /// Greek only: the line shows the mood and the colour the tense.
     #[serde(default)]
     pub swap: bool,
-    /// A tint behind passive and middle verbs.
+    /// A tint behind passive verbs.
     #[serde(default)]
-    pub voice_tint: bool,
-    /// Colour nouns by gender, and set the plural heavier.
+    pub passive_tint: Tint,
+    /// A tint behind middle verbs.
+    #[serde(default)]
+    pub middle_tint: Tint,
+    /// Colour nouns by gender, and set their weight by number.
     #[serde(default)]
     pub nouns: bool,
+    /// The colour of each gender; only the colour of the mark is used.
+    #[serde(default)]
+    pub genders: BTreeMap<Gender, GrammarMark>,
+    /// How plural nouns are set, bold when not chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub plural: Option<Weight>,
+    /// How singular nouns are set, normal when not chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub singular: Option<Weight>,
+}
+
+/// The weight of a noun's letters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum Weight {
+    Normal,
+    Bold,
+}
+
+/// A colour behind verbs of one voice. Off unless the reader switches it on.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct Tint {
+    #[serde(default)]
+    pub on: bool,
+    /// A swatch name or `#rrggbb`; STEP's tint for the voice when not chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub colour: Option<String>,
+}
+
+fn tint(v: Option<&Value>) -> Tint {
+    Tint {
+        on: v
+            .and_then(|t| t.get("on"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        colour: v
+            .and_then(|t| t.get("colour"))
+            .and_then(Value::as_str)
+            .filter(|c| colour_is_valid(c))
+            .map(str::to_owned),
+    }
 }
 
 /// The saved marks of one group, without the entries that are wrong.
@@ -406,6 +453,10 @@ fn colour_is_valid(c: &str) -> bool {
     }
 }
 
+fn weight(v: Option<&Value>) -> Option<Weight> {
+    v.and_then(|w| Weight::deserialize(w).ok())
+}
+
 impl GrammarStyle {
     /// A style as saved in the settings file. An entry that is wrong is left out, so it has the
     /// default; `None` when the value is not a style at all.
@@ -418,8 +469,12 @@ impl GrammarStyle {
             forms: marks(o.get("forms")),
             stems: marks(o.get("stems")),
             swap: flag("swap"),
-            voice_tint: flag("voiceTint"),
+            passive_tint: tint(o.get("passiveTint")),
+            middle_tint: tint(o.get("middleTint")),
             nouns: flag("nouns"),
+            genders: marks(o.get("genders")),
+            plural: weight(o.get("plural")),
+            singular: weight(o.get("singular")),
         })
     }
 }
@@ -427,6 +482,29 @@ impl GrammarStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_style_keeps_what_is_right_of_tints_and_nouns() {
+        let saved = serde_json::json!({
+            "passiveTint": { "on": true, "colour": "#112233" },
+            "middleTint": { "on": "yes", "colour": "not a colour!" },
+            "genders": { "neuter": { "colour": "teal" }, "other": { "colour": "red" } },
+            "plural": "normal",
+            "singular": "huge",
+        });
+        let style = GrammarStyle::from_saved(&saved).unwrap_or_default();
+        assert_eq!(
+            style.passive_tint,
+            Tint {
+                on: true,
+                colour: Some("#112233".to_owned())
+            }
+        );
+        assert_eq!(style.middle_tint, Tint::default());
+        assert_eq!(style.genders.keys().collect::<Vec<_>>(), [&Gender::Neuter]);
+        assert_eq!(style.plural, Some(Weight::Normal));
+        assert_eq!(style.singular, None);
+    }
 
     fn read(codes: &[&str]) -> Option<Grammar> {
         of(&codes.iter().map(|c| (*c).to_owned()).collect::<Vec<_>>())
