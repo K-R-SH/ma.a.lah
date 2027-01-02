@@ -133,3 +133,28 @@ With the Version reference switch on, each line of the interleaved view SHALL na
 #### Scenario: Columns
 - **WHEN** the switch is on and the versions are in columns
 - **THEN** the columns look as they do with the switch off
+
+### Requirement: Headings switch
+With headings off, the app SHALL leave out headings that are not part of the Bible's text, and MUST keep canonical titles (STEP, `default.xsl`: `@canonical = 'true' or $Headings = 'true'`).
+
+#### Scenario: Section heading
+- **WHEN** headings are off and a chapter has a section heading
+- **THEN** the heading is not shown and no verse text is lost
+
+#### Scenario: Psalm title
+- **WHEN** headings are off and a psalm's title is marked canonical
+- **THEN** the title is shown
+
+### Requirement: Verses on separate lines
+With this switch on, each verse SHALL start on a new line, and the paragraphs and poetry the module marks SHALL stay.
+
+#### Scenario: Paragraph of several verses
+- **WHEN** the switch is on and three verses share a paragraph
+- **THEN** each of the three starts on its own line
+
+### Requirement: Dyslexia-friendly font
+With this option on, the app SHALL draw English text in OpenDyslexic without a network connection, and MUST leave Greek and Hebrew text in their own fonts.
+
+#### Scenario: Hebrew beside English
+- **WHEN** the option is on and OSHB is shown beside the KJV
+- **THEN** the English text is in OpenDyslexic and the Hebrew text is unchanged

@@ -93,6 +93,24 @@ Because the marks can change, `step-core` returns the parts of the grammar (tens
 - The key under the top bar shows every shape and colour with its name in plain words. Shape carries tense without colour; mood is told by colour alone in the text, and the word panel's Morphology tab says both in words.
 - When no verb on show has a known code, the Grammar button is dimmed and pressing it says so, as Study marks do ("ASV has no grammar data here"). The saved setting does not change.
 
+## Compared with STEP
+
+Done 2027-01-02 with STEP run locally (commit `4d24808`) on the same module files: KJV John 3 and Matthew 5, OSHB Genesis 22. With the default marks, every tense, mood, Hebrew form and stem had its own line and colour in both, matching one to one.
+
+Where the two differ:
+
+| | STEP | This app |
+|---|---|---|
+| Voice tints | on by default | off until switched on (planned) |
+| Deponent verbs (`D`, `N`, `O`) | count as active, no tint | tinted by the voice they are written in |
+| A participle tagged after its article | no line, as only the first code is read | has its line (planned: first verb code) |
+| OSHB infinitive construct | drawn as a wish | drawn as an infinitive |
+| OSHB cohortative, infinitive absolute | no line | drawn as a wish and an infinitive |
+| Gender and number | colours every word with a gender: articles, pronouns, adjectives, participles | colours nouns only (planned) |
+| Nouns of common gender | coloured as neuter | not coloured |
+
+The Hebrew rows come from STEP reading OSHB's form letters as its own. The other ready-made sets and saved sets were not compared.
+
 ## Dyslexia-friendly font
 
 Setting it marks the document root, and CSS puts OpenDyslexic first in the reading, interface and display font variables. STEP applies it to all English text and preserves other languages; here elements marked `lang="he"` or `lang="grc"`, Greek headwords and Hebrew text keep their fonts. The font is bundled, so it works offline. Its wider letters are checked at 390 px for the top bar, the tab bar and Parallel.
