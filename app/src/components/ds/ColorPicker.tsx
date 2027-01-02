@@ -17,7 +17,9 @@ function hexNow(colour: string): string {
   if (colour.startsWith("#")) return colour;
   const name = colour === "ink" ? "--ink" : `--gram-${colour}`;
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return /^#[\da-f]{6}$/i.test(value) ? value : "#26231c";
+  // A built style sheet writes `#000099` as `#009`.
+  const full = value.replace(/^#([\da-f])([\da-f])([\da-f])$/i, "#$1$1$2$2$3$3");
+  return /^#[\da-f]{6}$/i.test(full) ? full : "#26231c";
 }
 
 /** Any colour by area, hue or hex. It is taken only when the reader says so. */
@@ -35,6 +37,8 @@ function Custom({
   const [start] = useState(() => hexNow(from).toLowerCase());
   const [color, setColor] = useState(() => parseColor(start));
   const hex = color.toString("hex").toLowerCase();
+  // Left as it was, a named colour keeps its own value for each theme: nothing to warn of.
+  const kept = hex === start && !from.startsWith("#");
   return (
     <Ark.Root inline value={color} onValueChange={(d) => setColor(d.value)}>
       <Ark.Content className="flex flex-col gap-3">
@@ -60,14 +64,11 @@ function Custom({
           />
         </div>
         <p role="status" className="m-0 text-[13px] text-muted">
-          {seenOn(hex, use)}
+          {kept ? "A tested colour, for light and dark pages." : seenOn(hex, use)}
         </p>
         <div className="flex justify-between gap-3">
           <Button onClick={onSwatches}>Swatches</Button>
-          <Button
-            variant="primary" // Left as it was, a named colour keeps its own value for each theme.
-            onClick={() => onUse(hex === start ? from : hex)}
-          >
+          <Button variant="primary" onClick={() => onUse(hex === start ? from : hex)}>
             Use colour
           </Button>
         </div>
