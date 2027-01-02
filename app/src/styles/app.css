@@ -882,15 +882,21 @@ button.ml-group-number[aria-expanded="true"] {
 :root[data-dyslexia] .ml-row:has(.ml-seg) .ml-row__body {
   flex: 1 0 auto;
 }
-/* The tabs need this past the phone layout too, where the side rail takes their room. */
+/* Five tabs are too wide for a narrow window in this font, and past the phone width too, where the
+   side rail takes their room. */
 @media (width < 736px) {
-  :root[data-dyslexia] .ml-seg__btn {
+  :root[data-dyslexia] .search-kinds .ml-seg__btn {
     /* A longer word takes more of the row, where the tabs would share it evenly. */
     flex: 1 1 auto;
     /* No word is squeezed: a label of two words wraps first. */
     min-width: min-content;
-    padding-inline: 3px;
+    padding-inline: 2px;
     font-size: 12px;
+  }
+}
+@media (width < 400px) {
+  :root[data-dyslexia] .search-kinds .ml-seg__btn {
+    font-size: 11px;
   }
 }
 @media (width < 640px) {
