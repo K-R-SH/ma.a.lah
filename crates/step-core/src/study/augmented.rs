@@ -268,14 +268,11 @@ mod tests {
         assert_eq!(read("MT", book, chapter, number, &[bare]), [token]);
     }
 
-    /// What STEP's Java makes of the same numbers (`tools/golden/AugmentDump.java`). Set
-    /// `AUGMENT_GOLDEN` to the dump of every verse to check them all.
+    /// What STEP's Java makes of the same numbers, a sample of `tools/golden/AugmentDump.java`'s
+    /// dump of every verse.
     #[test]
     fn the_letters_are_those_steps_java_gives() {
-        let recorded = std::env::var("AUGMENT_GOLDEN").map_or_else(
-            |_| include_str!("../../tests/golden/augmented.tsv").to_owned(),
-            |path| std::fs::read_to_string(path).unwrap(),
-        );
+        let recorded = include_str!("../../tests/golden/augmented.tsv");
         let mut different = Vec::new();
         let mut checked = 0;
         for line in recorded.lines() {

@@ -59,7 +59,10 @@ javac -cp "$CP" -d cls AugmentDump.java $(find step-stubs -name '*.java') \
   $S/service/StrongAugmentationService.java $S/service/impl/StrongAugmentationServiceImpl.java
 java -cp "cls:$CP:$D" AugmentDump /path/to/module-root \
   $D/com/tyndalehouse/step/core/data/create/augmentedStrongs/augmented_strongs.txt /tmp/work all.tsv 1
-AUGMENT_GOLDEN=$PWD/all.tsv cargo test -p step-core --lib the_letters_are_those
+# check every verse, then put the sample back
+cp all.tsv ../../crates/step-core/tests/golden/augmented.tsv
+cargo test -p step-core --lib the_letters_are_those
+git checkout ../../crates/step-core/tests/golden/augmented.tsv
 ```
 
 ## Fixtures and the full run
