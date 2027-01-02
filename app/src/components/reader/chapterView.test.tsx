@@ -1,9 +1,9 @@
-import { fireEvent, render } from "@testing-library/react";
-import { createFakeApi } from "@/ipc/fake";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createFakeApi, defaultSettings } from "@/ipc/fake";
 import type { Block, Chapter, Inline } from "@/ipc/types";
 import { ChapterView, noteDirection, type ViewOptions } from "./ChapterView";
 
-const settings = { redLetters: true, verseNumbers: true, studyMarks: true, textSize: 19 };
+const settings = { ...defaultSettings, studyMarks: true };
 const text = (t: string, marks: Array<"jesus"> = []): Inline => ({
   type: "text",
   text: t,
@@ -224,5 +224,46 @@ describe("the direction of a note", () => {
     expect(noteDirection("For Ketiv אבגדהוזח Qere= אבגדהוזח", "rtl").dir).toBe("ltr");
     // Capital sigla alone do not make a Hebrew note English.
     expect(noteDirection("BHS ראה בראשית א", "rtl")).toEqual({});
+  });
+});
+
+describe("display switches", () => {
+  const words = (text: string): Inline => ({ type: "text", text, marks: [] });
+  const verse = (number: number): Inline => ({ type: "verse", number });
+  const heading = (text: string, canonical: boolean): Block => ({
+    type: "heading",
+    canonical,
+    children: [words(text)],
+  });
+  const blocks: Block[] = [
+    heading("A section", false),
+    heading("A Psalm of David.", true),
+    {
+      type: "paragraph",
+      children: [verse(1), words("One. "), verse(2), words("Two. "), verse(3), words("Three.")],
+    },
+    { type: "lines", lines: [{ indent: 1, children: [verse(4), words("Four.")] }] },
+  ];
+
+  it("leaves out headings that are not part of the text", () => {
+    view(blocks, { settings: { ...settings, headings: false } });
+    expect(screen.queryByText("A section")).toBeNull();
+    expect(screen.getByRole("heading", { name: "A Psalm of David." })).toBeInTheDocument();
+    expect(screen.getByText(/Three\./)).toBeInTheDocument();
+  });
+
+  it.each([true, false])("starts each verse on a new line (numbers %s)", (verseNumbers) => {
+    const { container } = view(blocks, {
+      settings: { ...settings, verseNumbers, verseLines: true },
+    });
+    // Verses 2 and 3 run on in the paragraph; 1 and 4 already start a line.
+    expect(container.querySelectorAll("br")).toHaveLength(2);
+    expect(container.querySelector("#v3")).not.toBeNull();
+    expect(container.querySelector("#v3")?.closest("p")?.querySelectorAll("br")).toHaveLength(2);
+  });
+
+  it("adds no break with the switch off", () => {
+    const { container } = view(blocks);
+    expect(container.querySelectorAll("br")).toHaveLength(0);
   });
 });

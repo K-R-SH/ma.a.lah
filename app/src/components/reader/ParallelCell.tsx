@@ -1,9 +1,9 @@
 import { type CSSProperties, memo, type ReactNode } from "react";
 import { Scripture } from "@/components/ds/Scripture";
-import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
+import { Blocks, isHidden, type ViewOptions } from "@/components/reader/ChapterView";
 import { type Marks, versesOfCell } from "@/components/reader/verses";
 import type { WordStudy } from "@/components/reader/words";
-import type { Cell, ParallelPane, ParallelRow } from "@/ipc/types";
+import type { Cell, ParallelPane, ParallelRow, Settings } from "@/ipc/types";
 
 interface CellBodyProps {
   /** The reader's marks, for the chapters on show. */
@@ -74,6 +74,12 @@ export function isMarked(
   if (!marked || faded) return false;
   const n = Number(row.label);
   return n >= marked.from && n <= marked.to;
+}
+
+/** Whether these cells hold headings that are switched off and nothing else. */
+export function onlyHidden(cells: Cell[], settings: Pick<Settings, "headings">): boolean {
+  const blocks = cells.flatMap((cell) => (cell.kind === "text" ? cell.blocks : []));
+  return blocks.length > 0 && blocks.every((b) => isHidden(b, settings));
 }
 
 /** What a pane says in place of text: why it cannot show the chapter, or that it has none. */

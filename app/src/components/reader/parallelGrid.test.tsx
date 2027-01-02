@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { ParallelGrid } from "@/components/reader/ParallelGrid";
 import { createFakeApi, defaultSettings, sampleModules } from "@/ipc/fake";
+import type { Cell } from "@/ipc/types";
 
 const settings = { ...defaultSettings, studyMarks: true };
 
@@ -55,4 +56,43 @@ describe("ParallelGrid", () => {
     // Three draws of 13,000 elements can pass the 5 s a test gets by default on a busy runner
     // (the check failed that way twice in CI); the limit above is what is being held, not this.
   }, 30_000);
+
+  it("leaves out a row that holds only a hidden heading", async () => {
+    const api = createFakeApi();
+    const data = await api.getParallel(["BSB", "KJV"], "John", 3);
+    const heading: Cell = {
+      kind: "text",
+      verses: [0],
+      book: "John",
+      chapters: [3],
+      reference: "John 3",
+      span: 1,
+      blocks: [
+        {
+          type: "heading",
+          canonical: false,
+          children: [{ type: "text", text: "A heading of its own", marks: [] }],
+        },
+      ],
+    };
+    const rows = [{ label: "", cells: [heading, { kind: "empty" as const }] }, ...data.rows];
+    const grid = (headings: boolean) => (
+      <ParallelGrid
+        data={{ ...data, rows }}
+        count={2}
+        settings={{ ...settings, headings }}
+        marked={null}
+        faded={false}
+        onPane={() => {}}
+        add={{ reason: null, onClick: () => {} }}
+        words={{ selected: null, onPick: () => {}, onClose: () => {} }}
+      />
+    );
+    const shown = render(grid(true));
+    const drawn = () => shown.container.querySelectorAll('[data-row="1"]').length;
+    expect(drawn()).toBe(2);
+    shown.rerender(grid(false));
+    expect(drawn()).toBe(0);
+    expect(shown.container.querySelectorAll('[data-row="2"]').length).toBeGreaterThan(0);
+  });
 });

@@ -26,6 +26,9 @@ importers:
       '@fontsource/noto-serif-hebrew':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/opendyslexic':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -249,6 +252,9 @@ packages:
 
   '@fontsource/noto-serif-hebrew@5.3.1':
     resolution: {integrity: sha512-x8kqvJcEOU1I9IXGQuTkzIUlgv8XzPLthZ5l9bQCz+Ypgx3UAjKhKnoy5T4AY0GaJnCbkE/B8ZwgDznHP42rqQ==}
+
+  '@fontsource/opendyslexic@5.3.1':
+    resolution: {integrity: sha512-KcduLYZgUi+sBsaf363MTpjrgT6tv8D9IFosji6rSDBgt4s33fCcEErNqM3VPeBLkEnxigRjlG2doMDmqnpibw==}
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -1730,6 +1736,8 @@ snapshots:
   '@fontsource/gentium-plus@5.3.1': {}
 
   '@fontsource/noto-serif-hebrew@5.3.1': {}
+
+  '@fontsource/opendyslexic@5.3.1': {}
 
   '@internationalized/date@3.12.4':
     dependencies:

@@ -22,10 +22,11 @@ export function applyCachedTheme() {
   );
 }
 
-/** Keep the page's theme and reading size in step with the settings, and follow the system theme. */
+/** Keep the page's theme and reading size and font in step with the settings, and follow the system theme. */
 export function useApplySettings(settings: Settings | undefined) {
   const theme = settings?.theme;
   const textSize = settings?.textSize;
+  const dyslexiaFont = settings?.dyslexiaFont;
 
   useEffect(() => {
     if (!theme) return;
@@ -47,4 +48,8 @@ export function useApplySettings(settings: Settings | undefined) {
   useEffect(() => {
     if (textSize) document.documentElement.style.setProperty("--reader-size", `${textSize}px`);
   }, [textSize]);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-dyslexia", !!dyslexiaFont);
+  }, [dyslexiaFont]);
 }

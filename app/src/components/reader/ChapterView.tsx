@@ -17,7 +17,10 @@ import { cn } from "@/lib/utils";
 
 /** What the page looks like: the settings that matter to the text, and which verses are marked. */
 export interface ViewOptions {
-  settings: Pick<Settings, "redLetters" | "verseNumbers" | "studyMarks" | "textSize">;
+  settings: Pick<
+    Settings,
+    "redLetters" | "verseNumbers" | "studyMarks" | "textSize" | "headings" | "verseLines"
+  >;
   /** First and last verse to mark (a place with `verse` and `verseEnd`). */
   marked?: { from: number; to: number } | null;
   /** The mark has faded (it is shown for a short time unless the person prefers no motion). */
@@ -52,6 +55,8 @@ interface Walk {
   words: number;
   /** The run of text drawn so far ends in white space, or nothing is drawn in it yet. */
   spaced: boolean;
+  /** No text is drawn on the line yet, so a verse here needs no break of its own. */
+  fresh: boolean;
 }
 
 const key = (w: Walk, kind: string) => `${kind}-${w.seq++}`;
@@ -277,8 +282,11 @@ function verseNode(number: number, w: Walk): ReactNode {
   w.verse = number;
   const id = `${w.opts.idPrefix ?? "v"}${number}`;
   // Some modules put no space between the end of a verse and the start of the next.
-  const gap = w.spaced ? null : " ";
+  // With each verse on its own line, the break takes the place of that space.
+  const broken = w.opts.settings.verseLines && !w.fresh;
+  const gap = broken ? <br /> : w.spaced ? null : " ";
   w.spaced = true;
+  w.fresh = false;
   const verses = w.opts.verses;
   const at = verses && { book: verses.book, chapter: verses.chapterOf(number) };
   // The anchor stays when the numbers are hidden, so a place can still be scrolled to.
@@ -302,6 +310,7 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
     // A word of the first version that this one lacks, where it would stand.
     case "removed":
       w.spaced = false;
+      w.fresh = false;
       return (
         <del key={key(w, "d")} className="ml-removed">
           {node.text}
@@ -309,10 +318,12 @@ function inlineNode(node: Inline, w: Walk, tail?: ReactNode): ReactNode {
       );
     case "break":
       w.spaced = true;
+      w.fresh = true;
       return <br key={key(w, "b")} />;
     case "text": {
       const id = key(w, "t");
       if (node.text) w.spaced = /\s$/.test(node.text);
+      if (node.text.trim()) w.fresh = false;
       return (
         <Marked key={id} on={isMarked(w)} faded={!!w.opts.faded}>
           {highlighted(w, withMarks(node.marks, node.text, w.opts.settings.redLetters, id))}
@@ -430,6 +441,7 @@ function inlineList(nodes: Inline[], w: Walk): ReactNode[] {
 
 function blockNode(block: Block, w: Walk, inVerse: boolean): ReactNode {
   w.spaced = true;
+  w.fresh = true;
   switch (block.type) {
     case "heading": {
       const Tag = (block.level ?? 1) <= 2 ? "h2" : "h3";
@@ -460,6 +472,7 @@ function blockNode(block: Block, w: Walk, inVerse: boolean): ReactNode {
         <div key={key(w, "l")} className="mb-3.5">
           {block.lines.map((line) => {
             w.spaced = true;
+            w.fresh = true;
             return (
               <div
                 key={key(w, "line")}
@@ -475,6 +488,14 @@ function blockNode(block: Block, w: Walk, inVerse: boolean): ReactNode {
   }
 }
 
+/**
+ * With Headings off, a heading that is not part of the Bible's text is left out. A psalm's title
+ * is part of it, and stays (STEP, `default.xsl`).
+ */
+export function isHidden(block: Block, settings: Pick<Settings, "headings">): boolean {
+  return !settings.headings && block.type === "heading" && !block.canonical;
+}
+
 /** Draw blocks of a chapter. Pure: the same chapter and options draw the same page. */
 export function Blocks({
   blocks,
@@ -486,12 +507,12 @@ export function Blocks({
   /** Blocks not to draw here. Their words are still counted, so the others keep their keys. */
   skip?: (block: Block) => boolean;
 }) {
-  const w: Walk = { opts, verse: 0, seq: 0, words: 0, spaced: true };
+  const w: Walk = { opts, verse: 0, seq: 0, words: 0, spaced: true, fresh: true };
   return (
     <>
       {blocks.map((b, i) => {
         const drawn = blockNode(b, w, titleInVerse(blocks, i));
-        return skip?.(b) ? null : drawn;
+        return skip?.(b) || isHidden(b, opts.settings) ? null : drawn;
       })}
     </>
   );
@@ -548,7 +569,11 @@ function Intro({
           About {bookName}
         </Collapsible.Trigger>
         <Collapsible.Content className="mt-2 text-muted">
-          <Blocks blocks={blocks} opts={opts} />
+          {/* The introduction is not a heading: it is shown whole. */}
+          <Blocks
+            blocks={blocks}
+            opts={{ ...opts, settings: { ...opts.settings, headings: true } }}
+          />
         </Collapsible.Content>
       </Collapsible.Root>
     </section>

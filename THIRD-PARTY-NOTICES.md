@@ -101,6 +101,10 @@ The stems and forms behind the KJV's verb numbers (`TH8804`) are from the [Open 
 
 **Changes.** `tools/morphology/verb_numbers.py` matches the numbers tagged in CrossWire's `KJV` module to the verbs of the Hebrew text, and keeps only each number with its stem and form (`crates/step-core/data/morphology-verbs.json`). No text of either source is in the result.
 
+## OpenDyslexic
+
+The dyslexia-friendly font is [OpenDyslexic](https://opendyslexic.org/), Copyright (c) 2019 Abbie Gonzalez, with Reserved Font Name OpenDyslexic, under the [SIL Open Font License 1.1](https://openfontlicense.org/). The app takes its files from the `@fontsource/opendyslexic` package and ships them unchanged.
+
 ## SWORD modules
 
 Four complete modules come with the app ([ADR 0009](docs/content/docs/adr/0009-ship-bsb-and-strongs-lexicons.mdx)). Their files are not in this repository: a script builds the installer's resource folder from copies kept outside it (`src-tauri/bundled/README.md`). Each module's About and copyright text was read on 2026-12-20, not only its `DistributionLicense` line, and both agree (TSK's on 2026-12-31). The app installs them unchanged and shows each licence line in the Library.

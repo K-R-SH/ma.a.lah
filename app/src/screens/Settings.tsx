@@ -40,7 +40,7 @@ function Toggle({
 
 /** What the reader will look like with the current settings (John 3:3, KJV, public domain). */
 export function Preview({ settings }: { settings: SettingsData }) {
-  const { textSize, redLetters, verseNumbers, studyMarks } = settings;
+  const { textSize, redLetters, verseNumbers, studyMarks, headings, verseLines } = settings;
   const words = (
     <>
       Verily, verily, I say unto thee, Except a man be <StrongsWord>born</StrongsWord>{" "}
@@ -56,11 +56,15 @@ export function Preview({ settings }: { settings: SettingsData }) {
         study={studyMarks}
         style={{ fontSize: textSize, lineHeight: `${Math.round(textSize * 1.68)}px` }}
       >
+        {headings ? <h3 className="ml-sec">Born again</h3> : null}
         {verseNumbers ? <VerseNumber n={3} /> : null}
         Jesus answered and said unto him, {redLetters ? <RedLetter>{words}</RedLetter> : words}
+        {verseLines ? <br /> : " "}
+        {verseNumbers ? <VerseNumber n={4} /> : null}
+        Nicodemus saith unto him, How can a man be born when he is old?
       </Scripture>
       <p className="muted" style={{ fontSize: 13, marginTop: 14 }}>
-        John 3:3, KJV. Changes apply to the reader as you make them.
+        John 3:3–4, KJV. Changes apply to the reader as you make them.
       </p>
     </Card>
   );
@@ -151,10 +155,28 @@ export function Settings() {
               onChange={(verseNumbers) => update({ verseNumbers })}
             />
             <Toggle
+              title="Verses on separate lines"
+              meta="Start every verse on a new line"
+              checked={settings.verseLines}
+              onChange={(verseLines) => update({ verseLines })}
+            />
+            <Toggle
+              title="Headings"
+              meta="Section titles added by the editors"
+              checked={settings.headings}
+              onChange={(headings) => update({ headings })}
+            />
+            <Toggle
               title="Study marks"
               meta="Line below words that have Strong's data"
               checked={settings.studyMarks}
               onChange={(studyMarks) => update({ studyMarks })}
+            />
+            <Toggle
+              title="Dyslexia-friendly font"
+              meta="OpenDyslexic for English text"
+              checked={settings.dyslexiaFont}
+              onChange={(dyslexiaFont) => update({ dyslexiaFont })}
             />
             <Toggle
               title="Quick lexicon"

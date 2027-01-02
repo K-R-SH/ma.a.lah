@@ -4,7 +4,13 @@ import { Icon } from "@/components/ds/Icon";
 import { InfoPopover } from "@/components/ds/InfoPopover";
 import { Blocks, type ViewOptions } from "@/components/reader/ChapterView";
 import type { Highlight } from "@/components/reader/highlight";
-import { isMarked, NotCompared, paneNote, ScriptureBox } from "@/components/reader/ParallelCell";
+import {
+  isMarked,
+  NotCompared,
+  onlyHidden,
+  paneNote,
+  ScriptureBox,
+} from "@/components/reader/ParallelCell";
 import { rowKeys } from "@/components/reader/ParallelGrid";
 import { type Marks, type TextCell, versesOfCell } from "@/components/reader/verses";
 import { type PickedWord, useWordKeys, type VerseRef } from "@/components/reader/words";
@@ -196,6 +202,14 @@ export function Interleaved({
         >
           {groupRows(data.rows).map(({ start, end }) => {
             const rows = data.rows.slice(start, end);
+            // A group of nothing but hidden headings would be an empty band.
+            if (
+              onlyHidden(
+                rows.flatMap((r) => r.cells),
+                settings,
+              )
+            )
+              return null;
             const label = groupLabel(rows);
             const first = lineOf(rows, 0);
             const key = keys[start] ?? String(start);
