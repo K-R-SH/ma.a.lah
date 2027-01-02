@@ -742,7 +742,7 @@ impl Library {
         Ok(out)
     }
 
-    /// The lexicon entry of a Strong's number (`G509`, `H07225`).
+    /// The lexicon entry of a Strong's number (`G509`, `H07225`, `G2424I`).
     ///
     /// With no `source`, from the installed lexicon of its language, or from another that has it.
     /// `step` is STEP's lexicon; a module id is that module alone, and STEP's when the module is
@@ -755,7 +755,8 @@ impl Library {
                 format!("{strongs:?} is not a Strong's number."),
             ));
         };
-        let number = number.entry();
+        // The letter is kept: it says which of STEP's senses the entry is headed by. Lexicons and
+        // tables are read by the number without it.
         match source {
             None => self.module_entry(number, None),
             Some(id) if self.lexicons_for(number.language)?.iter().any(|i| i == id) => {
@@ -788,7 +789,7 @@ impl Library {
             headword_source: None,
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
-            related: related_numbers(&number.to_string()),
+            related: related_numbers(&number.entry().to_string()),
             transliteration: nonempty(first.transliteration.clone()),
             pronunciation: None,
             etymology: Vec::new(),
@@ -884,7 +885,7 @@ impl Library {
             headword_source,
             hebrew_verb: number.language == StrongsLanguage::Hebrew
                 && is_hebrew_verb(number.number),
-            related: related_numbers(&number.to_string()),
+            related: related_numbers(&number.entry().to_string()),
             transliteration,
             pronunciation: source.pronunciation,
             etymology: split.etymology,
