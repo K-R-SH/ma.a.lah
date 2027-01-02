@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createFakeApi, type FakeOptions } from "@/ipc/fake";
-import type { Block, Inline } from "@/ipc/types";
+import type { Block, Inline, SearchQuery } from "@/ipc/types";
 import { violations } from "@/test/axe";
 import { mockColorScheme, renderApp } from "@/test/render";
 
@@ -74,5 +74,48 @@ describe("Word study: lexicons", () => {
     expect(within(card()).queryByRole("button", { name: /Joshua ?G2424I/ })).toBeNull();
     expect((await api.getSettings()).greekLexicon).toBe("StrongsGreek");
     expect((await api.getSettings()).hebrewLexicon).toBe("step");
+  });
+});
+
+describe("Word study: a number with its letter", () => {
+  // Joshua, as the core tags the word in Hebrews 4:8
+  const joshua: FakeOptions = JSON.parse(JSON.stringify(chapter).replace('"G2424"', '"G2424I"'));
+  const start = async () => {
+    renderApp(createFakeApi(joshua), "/read/BSB/John/3");
+    return screen.findByRole("button", { name: "Jesus" });
+  };
+
+  it("shows the letter, and counts, lists and searches that letter alone", async () => {
+    await userEvent.click(await start());
+    const panel = within(card());
+    await panel.findByText("STEP Bible");
+    expect(panel.getByText("G2424I", { selector: ".ml-chip" })).toBeInTheDocument();
+    expect(await panel.findByRole("button", { name: /Joshua ?G2424I/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(panel.getByRole("link", { name: /Search G2424I/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("q=G2424I"),
+    );
+    await userEvent.click(panel.getByRole("tab", { name: "Verses" }));
+    const list = await panel.findByRole("list", { name: "Verses with G2424I" });
+    expect(within(list).getByRole("button", { name: "John 12:1" })).toBeInTheDocument();
+    expect(within(list).queryByRole("button", { name: "John 11:35" })).toBeNull();
+  });
+
+  it("shows the letter in the quick lexicon", async () => {
+    await userEvent.hover(await start());
+    const popup = await screen.findByRole("dialog", { name: "Quick lexicon" }, { timeout: 2000 });
+    expect(within(popup).getByText("G2424I")).toBeInTheDocument();
+  });
+
+  it("finds every letter when searching the number without one", async () => {
+    const api = createFakeApi();
+    const query = { modules: ["BSB"], mode: "strongs", match: "all", scope: { kind: "all" } };
+    const places = async (text: string) =>
+      (await api.search({ ...query, text } as SearchQuery, 0, 10)).total;
+    expect(await places("G2424")).toBe(2);
+    expect(await places("G2424I")).toBe(1);
   });
 });
