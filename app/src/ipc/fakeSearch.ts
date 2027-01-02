@@ -37,7 +37,7 @@ const verse = (book: string, chapter: number, n: number, line: string): FakeVers
   place: { book, chapter, verse: n },
   words: line.split(" ").map((w) => {
     const [text = "", tail = ""] = w.split("|");
-    const [, strongs, after = ""] = /^([GH]\d+)?(.*)$/.exec(tail) ?? [];
+    const [, strongs, after = ""] = /^([GH]\d+[A-Z]?)?(.*)$/.exec(tail) ?? [];
     return strongs ? { text: text + after, strongs } : { text: text + after };
   }),
 });
@@ -58,6 +58,9 @@ export const FAKE_VERSES: FakeVerse[] = [
     "Except a man be born|G1080 again|G509, he cannot see the kingdom|G932 of God|G2316.",
   ),
   verse("John", 3, 7, "Marvel not that I said, Ye must be born|G1080 again|G509."),
+  // One number with two of STEP's letters: Jesus, and Joshua.
+  verse("John", 11, 35, "Jesus|G2424G wept."),
+  verse("John", 12, 1, "An invented line about Joshua|G2424I."),
   verse("Rom", 1, 1, "An invented servant, called and set apart."),
 ];
 
@@ -71,14 +74,18 @@ const fold = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const wordsOf = (text: string) => text.split(/\s+/).map(fold).filter(Boolean);
 const number = (s: string) => s.replace(/^([GH])0*/, "$1");
 
+/** As the core: a number with a letter is that letter alone, one without is every letter. */
+const carries = (tag: string | undefined, sought: string) =>
+  tag !== undefined && (tag === sought || tag.replace(/[A-Z]$/, "") === sought);
+
 /** Which words of a verse the query marks; empty when the verse does not match. */
 function marks(v: FakeVerse, query: SearchQuery): number[] {
   const folded = v.words.map((w) => fold(w.text));
   if (query.mode === "strongs") {
     const sought = query.text.trim().toUpperCase().split(/\s+/).map(number);
-    const held = (s: string) => v.words.some((w) => w.strongs === s);
+    const held = (s: string) => v.words.some((w) => carries(w.strongs, s));
     if (!(query.match === "any" ? sought.some(held) : sought.every(held))) return [];
-    return v.words.flatMap((w, i) => (w.strongs && sought.includes(w.strongs) ? [i] : []));
+    return v.words.flatMap((w, i) => (sought.some((s) => carries(w.strongs, s)) ? [i] : []));
   }
   if (query.mode === "words") {
     const clauses = readSyntax(query.text);
@@ -296,7 +303,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
   const counter = (module: string) => (numbers: string[]) =>
     unindexed.has(module) || !hasStrongs(module)
       ? undefined
-      : FAKE_VERSES.filter((v) => v.words.some((w) => w.strongs && numbers.includes(w.strongs)))
+      : FAKE_VERSES.filter((v) => v.words.some((w) => numbers.some((n) => carries(w.strongs, n))))
           .length;
 
   const api = {
@@ -431,7 +438,7 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
         return { state: "building" as const, count: 0, scope: "both" as const };
       const sought = number(text.toUpperCase());
       const found = hasStrongs(module)
-        ? FAKE_VERSES.filter((v) => v.words.some((w) => w.strongs === sought))
+        ? FAKE_VERSES.filter((v) => v.words.some((w) => carries(w.strongs, sought)))
         : [];
       const old = found.some((v) => OT.includes(v.place.book));
       const young = found.some((v) => !OT.includes(v.place.book));
@@ -449,7 +456,8 @@ export function createFakeSearch(options: FakeSearchOptions, isBible: (id: strin
         : [];
       const ready = !unindexed.has(module);
       const verses = (sought: string, within: (v: FakeVerse) => boolean) =>
-        FAKE_VERSES.filter((v) => within(v) && v.words.some((w) => w.strongs === sought)).length;
+        FAKE_VERSES.filter((v) => within(v) && v.words.some((w) => carries(w.strongs, sought)))
+          .length;
       return {
         state: ready || numbers.length === 0 ? "ready" : "building",
         words: numbers.map((n) => ({

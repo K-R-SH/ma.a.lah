@@ -81,6 +81,8 @@ it("minimises, restores and resizes a preview from the keyboard", async () => {
   const corner = within(panel).getByRole("button", { name: /Resize preview/ });
   const width = () => panel.closest<HTMLElement>(".ml-float")?.style.getPropertyValue("--width");
   const before = width();
+  // The panel takes the focus a frame after it shows: later, it would take it from the corner.
+  await waitFor(() => expect(panel).toHaveFocus());
   corner.focus();
   await userEvent.keyboard("{ArrowRight}");
   await waitFor(() => expect(width()).not.toBe(before));
