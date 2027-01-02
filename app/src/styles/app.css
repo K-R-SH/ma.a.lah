@@ -951,15 +951,17 @@ button.ml-group-number[aria-expanded="true"] {
 :is(.ml-sw, .ml-gram)[data-ink="magenta"] {
   --gl: var(--gram-magenta);
 }
+.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl {
+  /* Its own room below the text, which the line has too. */
+  padding-bottom: 0;
+}
 /* A highlight, and the mark of a linked verse, lie inside the word and would paint over its line:
    with Grammar on they stop above it. The mark stays over a chosen or hovered word too. */
 .ml-scripture--study.ml-scripture--grammar .ml-sw mark:not([data-faded]) {
   --hl: var(--phrase-highlight);
 }
 .ml-scripture--study.ml-scripture--grammar .ml-sw mark:not([data-faded]),
-.ml-scripture--study.ml-scripture--grammar
-  .ml-sw:not([data-state], [role="button"]:hover)
-  .ml-hl {
+.ml-scripture--study.ml-scripture--grammar .ml-sw:not([data-state], [role="button"]:hover) .ml-hl {
   background-color: transparent;
   background-image: linear-gradient(var(--hl), var(--hl));
   background-repeat: no-repeat;
@@ -970,10 +972,6 @@ button.ml-group-number[aria-expanded="true"] {
 }
 .ml-scripture--study.ml-scripture--grammar .ml-sw[data-line] {
   --line-room: 6px;
-}
-.ml-scripture--study.ml-scripture--grammar .ml-sw .ml-hl {
-  /* Its own room below the text, which the line has too. */
-  padding-bottom: 0;
 }
 
 /* The shapes. */
