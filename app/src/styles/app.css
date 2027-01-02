@@ -882,6 +882,17 @@ button.ml-group-number[aria-expanded="true"] {
 :root[data-dyslexia] .ml-row:has(.ml-seg) .ml-row__body {
   flex: 1 0 auto;
 }
+/* The tabs need this past the phone layout too, where the side rail takes their room. */
+@media (width < 736px) {
+  :root[data-dyslexia] .ml-seg__btn {
+    /* A longer word takes more of the row, where the tabs would share it evenly. */
+    flex: 1 1 auto;
+    /* No word is squeezed: a label of two words wraps first. */
+    min-width: min-content;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
 @media (width < 640px) {
   :root[data-dyslexia] .reader-bar {
     gap: 4px;
@@ -894,13 +905,6 @@ button.ml-group-number[aria-expanded="true"] {
   }
   :root[data-dyslexia] .reader-bar > div {
     gap: 4px;
-  }
-  :root[data-dyslexia] .ml-seg__btn {
-    /* A longer word takes more of the row, where the tabs would share it evenly. */
-    flex: 1 1 auto;
-    min-width: 0;
-    padding-inline: 3px;
-    font-size: 12px;
   }
   :root[data-dyslexia] .ml-row {
     gap: 8px;
