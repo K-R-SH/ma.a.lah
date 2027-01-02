@@ -98,3 +98,16 @@ test("the Library's Remove buttons are inside their card at wider windows", asyn
     }
   }
 });
+
+test("each search tab holds its own word past the phone width", async ({ page }) => {
+  await switchOn(page);
+  await go(page, "#/search");
+  for (let width = 640; width <= 736; width += 8) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const tab of await page.locator(".ml-seg__btn:visible").all()) {
+      expect(await overflows(tab), `${await tab.textContent()} at ${width} px`).toBeLessThanOrEqual(
+        0,
+      );
+    }
+  }
+});
