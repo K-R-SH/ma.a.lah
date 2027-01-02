@@ -16,7 +16,7 @@ Each entry is a lettered number with its verses (`@References`, and `@LXXRefs` f
 - **Follow STEP's rules**, including replacing a letter the module already has.
 - **Map verses properly.** English references are looked up in KJV numbering through our versification mapping, Hebrew ones for Bibles in the Leningrad or MT numbering. STEP matches by verse name only.
 - **Greek Old Testament.** STEP uses `@LXXRefs` for three named modules. We use it for any Greek number in the Old Testament, since the reader may install another LXX.
-- **Keep the module's number as it is** and carry the letter beside it (the field `sense`), so numbers on screen do not change.
+- **Show the lettered number** (`G2424I`) wherever the app shows a word's number, as STEP adds the letter to the number itself. The letter is carried beside the module's number (the field `sense`).
 - **One place** in `step-core` works out the letters of a verse, used by reading, parallel, interlinear, verse words, related verses and indexing.
 - **Pack the data** with a script in `tools/lexicon`, dropping the default letter's references.
 - **Index** holds both the plain and the lettered number (it already does for modules with letters). Bump the index version.

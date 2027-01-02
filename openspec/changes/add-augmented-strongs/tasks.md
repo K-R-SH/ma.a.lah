@@ -7,5 +7,5 @@
 - [ ] 1.4 Index the lettered numbers; bump the index version
 
 ## 2. Screen (one pull request)
-- [ ] 2.1 Word panel and quick lexicon take the letter from the word; count, Verses tab and search use it
+- [ ] 2.1 Word panel and quick lexicon take the letter from the word and show it with the number; count, Verses tab and search use it
 - [ ] 2.2 Screen tests, fake back end, docs (milestones, screens)

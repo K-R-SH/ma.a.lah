@@ -19,6 +19,13 @@ For every word with a Strong's number in a Bible with Strong's data, outside the
 - **WHEN** the lexicon has no sense with the letter
 - **THEN** its first sense is open
 
+### Requirement: Letter shown
+Wherever the app shows a word's Strong's number, it SHALL show the number with the word's letter, when it has one.
+
+#### Scenario: Joshua's number
+- **WHEN** the panel is open on Joshua in Hebrews 4:8
+- **THEN** the number reads G2424I
+
 ### Requirement: Counts and searches by letter
 The app SHALL count and search a word's lettered number when it has one, and SHALL still find every letter when searching the number without one.
 

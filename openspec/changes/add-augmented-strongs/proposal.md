@@ -7,7 +7,7 @@ Many Strong's numbers cover several meanings or people. STEP gives each its own 
 ## What Changes
 
 - Build STEP's `augmented_strongs.txt` into the app and work out the letter of each number in each verse, as STEP does.
-- Open that meaning in the word panel, quick lexicon, words in a verse, interlinear view and related verses, in every Bible with Strong's numbers.
+- Show the number with its letter (`G2424I`), and open that meaning in the word panel, quick lexicon, words in a verse, interlinear view and related verses, in every Bible with Strong's numbers.
 - Count and search by the letter, so a Joshua word counts Joshua's verses. A number without a letter still finds them all.
 - This replaces the sense taken from TAHOT and TAGNT. Matched morphology codes stay.
 
