@@ -24,7 +24,7 @@ Four PRs, each after the previous one has merged. No code is written before the 
 - [x] 3.3 Study marks and Grammar together, the dimmed button and its message
 - [x] 3.4 Tests: each shape and colour, a phrase over a line break, red letters, the chosen and related words, right-to-left arrows, Parallel, Study marks off
 - [x] 3.5 Psalm 119 render time with Grammar on stays within the current test limits
-- [ ] 3.6 Contrast check in both themes; screenshots compared with the mockup, and with STEP run locally for the same verses
+- [x] 3.6 Contrast check in both themes; screenshots compared with the mockup, and with STEP run locally for the same verses
 - [x] 3.7 Update the screens, milestones and design-system pages and the two grammar boards
 
 ## 4. Change the marks (PR D)

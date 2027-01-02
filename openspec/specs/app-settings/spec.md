@@ -7,7 +7,7 @@ Keep reading preferences between runs, and apply a change as soon as the user ma
 ## Requirements
 
 ### Requirement: Reading settings
-The app SHALL keep these settings: theme (light, dark or system), text size from 14 to 28 px with a default of 19, red letters, verse numbers and study marks (a 2px line below each word that has Strong's data). With study marks off the page is clean text. A change MUST take effect at once and MUST still be there after a restart.
+The app SHALL keep these settings: theme (light, dark or system), text size from 14 to 28 px with a default of 19, red letters, verse numbers, study marks (a 2px line below each word that has Strong's data), headings, verses on separate lines, grammar and the dyslexia-friendly font. With study marks off the page is clean text. A change MUST take effect at once and MUST still be there after a restart.
 
 #### Scenario: Change survives a restart
 - **WHEN** the user sets the text size to 22 and restarts the app
@@ -18,11 +18,15 @@ The app SHALL keep these settings: theme (light, dark or system), text size from
 - **THEN** the preview text on the Settings screen changes size while the slider moves
 
 ### Requirement: Defaults
-When the settings file is missing, or a setting is missing from it, the app SHALL use the default for that setting.
+When the settings file is missing, or a setting is missing from it, the app SHALL use the default for that setting. Headings are on by default; verses on separate lines, grammar and the dyslexia-friendly font are off.
 
 #### Scenario: First start
 - **WHEN** the app starts with no settings file
-- **THEN** the theme is System, the text size is 19, and red letters and verse numbers are on
+- **THEN** the theme is System, the text size is 19, and red letters, verse numbers and headings are on
+
+#### Scenario: Settings file from an earlier version
+- **WHEN** the app reads a settings file without the new settings
+- **THEN** the saved settings are kept and the new ones have their defaults
 
 ### Requirement: Damaged settings file
 If the settings file cannot be read, the app SHALL start with the defaults and MUST keep the unreadable file under another name instead of overwriting it.
