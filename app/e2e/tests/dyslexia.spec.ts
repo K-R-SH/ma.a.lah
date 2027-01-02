@@ -66,4 +66,18 @@ test.describe("at the window's smallest width, 360 px, with the font on", () => 
       expect(box && box.x + box.width).toBeLessThanOrEqual(360);
     }
   });
+
+  test("the Library's Remove buttons are inside their card", async ({ page }) => {
+    await switchOn(page);
+    await go(page, "#/library");
+    for (const button of await page.getByRole("button", { name: /^Remove/ }).all()) {
+      // How far the button reaches past the nearest box that cuts off what spills out of it.
+      const cut = await button.evaluate((b) => {
+        let box = b.parentElement;
+        while (box && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
+        return box ? b.getBoundingClientRect().right - box.getBoundingClientRect().right : 0;
+      });
+      expect(cut).toBeLessThanOrEqual(0.5);
+    }
+  });
 });

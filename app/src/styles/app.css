@@ -551,6 +551,11 @@ button.ml-vn--menu[aria-expanded="true"] {
   .module-row .row-actions {
     flex-wrap: wrap;
   }
+  .module-row > .ml-row__trail {
+    /* A wider font: the chips and buttons wrap inside the card, which would cut them off. */
+    flex: 0 1 auto;
+    min-width: 0;
+  }
 }
 
 /* The number over an interleaved group, which opens the verse menu. It reads as its heading. */
