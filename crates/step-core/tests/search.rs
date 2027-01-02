@@ -226,10 +226,7 @@ fn strongs_queries_equal_a_scan_of_the_tagged_words() {
     let core = open(dir.path(), &BIBLES);
     for (module, queries) in [
         ("ASV", vec!["G25", "G3056", "G2316 G25", "H430", "H07225"]),
-        (
-            "OSHB",
-            vec!["H430", "H1254a", "H1254", "H1254b", "H776 H8064"],
-        ),
+        ("OSHB", vec!["H430", "H1254", "H776 H8064"]),
     ] {
         ready(&core, module);
         let texts = verses(module);
@@ -687,6 +684,8 @@ fn matches_by_number_and_counts() {
 /// Where our answer and Java `JSword`'s differ: module, kind, query, the verses only we find.
 /// Each has its reason in `crates/jsword-rs/tests/golden/CHANGES.md`. We never find fewer.
 const EXTRA: &[(&str, &str, &str, &[&str])] = &[
+    // OSHB's own letter gives way to STEP's, which every `bara` of these verses has.
+    ("OSHB", "s:", "H1254a", &["Gen.1.1", "Gen.1.21", "Gen.1.27"]),
     // JSword finds a number only as the module spells it (ASV H7225, OSHB H0430).
     ("ASV", "s:", "H07225", &["Gen.1.1"]),
     (

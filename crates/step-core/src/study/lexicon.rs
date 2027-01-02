@@ -768,7 +768,8 @@ impl Library {
     /// STEP's entry. Where it has no meaning (Hebrew), the installed lexicon's is added and named.
     fn step_entry(&self, number: StrongsNumber) -> Result<LexiconEntry> {
         let senses = step_lexicon::senses(number);
-        let Some(first) = senses.first() else {
+        // the headword of the word's own sense, or else of the first
+        let Some(first) = own_sense(&senses, number) else {
             return Err(Error::new(
                 ErrorCode::NoSuchEntry,
                 format!("{STEP_LEXICON_NAME} has no entry for {number}."),
@@ -867,10 +868,11 @@ impl Library {
             if let Some(word) = added {
                 headword = Some(word.to_owned());
                 headword_source = Some(HEADWORD_SOURCE.to_owned());
-            } else if let Some(sense) = step_lexicon::senses(number).into_iter().next() {
+            } else if let Some(sense) = own_sense(&step_lexicon::senses(number), number) {
                 // a Greek lexicon filed under the word, as Abbott-Smith is, gives none
-                headword = nonempty(sense.headword);
-                transliteration = transliteration.or_else(|| nonempty(sense.transliteration));
+                headword = nonempty(sense.headword.clone());
+                transliteration =
+                    transliteration.or_else(|| nonempty(sense.transliteration.clone()));
                 headword_source = Some(STEP_LEXICON_NAME.to_owned());
             }
         }
@@ -893,6 +895,15 @@ impl Library {
             meaning_source: None,
         })
     }
+}
+
+/// The sense with the number's letter, or else the first.
+fn own_sense(senses: &[Sense], number: StrongsNumber) -> Option<&Sense> {
+    let lettered = number.to_string();
+    senses
+        .iter()
+        .find(|s| s.number == lettered)
+        .or_else(|| senses.first())
 }
 
 #[expect(

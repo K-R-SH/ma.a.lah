@@ -1,5 +1,6 @@
 //! Study tools: Strong's numbers, lexicon entries, morphology and passage tables.
 
+pub(crate) mod augmented;
 pub mod grammar;
 pub mod lexicon;
 pub mod matched;

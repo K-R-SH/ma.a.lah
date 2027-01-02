@@ -31,6 +31,18 @@ impl StrongsLanguage {
     }
 }
 
+/// Numbers under which STEP tells people apart by the case of the letter (`H2148V`, `H2148v`).
+const CASED: [u32; 3] = [2148, 4918, 5838];
+
+/// A letter as it is kept: a capital, as STEP writes it, unless its case says who is meant.
+fn letter(language: StrongsLanguage, number: u32, c: char) -> char {
+    if language == StrongsLanguage::Hebrew && CASED.contains(&number) {
+        c
+    } else {
+        c.to_ascii_uppercase()
+    }
+}
+
 /// A Strong's number. Zero-padded forms are the same number (`H07225` is `H7225`), and an extended
 /// Strong's letter (`H1234a`) is kept but does not change which lexicon entry is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -73,7 +85,7 @@ impl StrongsNumber {
         let number: u32 = number.parse().ok()?;
         let suffix = match suffix.chars().collect::<Vec<_>>().as_slice() {
             [] => None,
-            [c] if c.is_ascii_alphabetic() => Some(c.to_ascii_lowercase()),
+            [c] if c.is_ascii_alphabetic() => Some(letter(language, number, *c)),
             _ => return None,
         };
         (number > 0).then_some(StrongsNumber {
@@ -134,11 +146,18 @@ mod tests {
     #[test]
     fn extended_letter_is_kept_but_not_in_the_entry() {
         let x = StrongsNumber::parse("H1234a").unwrap();
-        assert_eq!(x.suffix, Some('a'));
-        assert_eq!(x.to_string(), "H1234a");
+        assert_eq!(x.suffix, Some('A'));
+        assert_eq!(x.to_string(), "H1234A");
         assert_eq!(x.entry().to_string(), "H1234");
         assert_eq!(x.lexicon_key(), "H1234");
-        assert_eq!(n("H1234A").as_deref(), Some("H1234a"));
+        assert_eq!(StrongsNumber::parse("h1234A"), Some(x));
+    }
+
+    #[test]
+    fn a_letters_case_is_kept_where_it_says_who_is_meant() {
+        assert_eq!(n("H2148V").as_deref(), Some("H2148V"));
+        assert_eq!(n("H2148v").as_deref(), Some("H2148v"));
+        assert_eq!(n("G2148v").as_deref(), Some("G2148V"));
     }
 
     #[test]

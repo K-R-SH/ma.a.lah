@@ -15,4 +15,9 @@ public class JSwordVersificationService {
         return Versifications.instance().getVersification(
                 (String) book.getBookMetaData().getProperty(BookMetaData.KEY_VERSIFICATION));
     }
+
+    /** What STEP's augmentation service asks: its Hebrew Bible and its ESV. */
+    public Versification getVersificationForVersion(String version) {
+        return Versifications.instance().getVersification("ESV".equals(version) ? "NRSV" : "MT");
+    }
 }

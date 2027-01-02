@@ -602,8 +602,7 @@ impl<'s> Searched<'s> {
     fn read(&self, ordinal: u32) -> Result<(VerseText, Vec<Range<usize>>)> {
         let doc = self
             .h
-            .module
-            .read_ordinal_doc(ordinal)
+            .read_doc(ordinal)
             .map_err(|e| read_err(self.h.id(), e))?;
         let verse = verse_text(&doc);
         let marks = self

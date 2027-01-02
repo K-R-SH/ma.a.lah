@@ -593,6 +593,36 @@ impl Node {
         }
     }
 
+    #[must_use]
+    pub fn children_mut(&mut self) -> &mut [Node] {
+        match self {
+            Node::Text { .. } => &mut [],
+            Node::Word(n) => &mut n.children,
+            Node::Verse(n) => &mut n.children,
+            Node::Division(n) => &mut n.children,
+            Node::Paragraph(n) | Node::LineGroup(n) => &mut n.children,
+            Node::Line(n) => &mut n.children,
+            Node::Heading(n) => &mut n.children,
+            Node::Note(n) => &mut n.children,
+            Node::Reference(n) => &mut n.children,
+            Node::Quote(n) => &mut n.children,
+            Node::DivineName(n)
+            | Node::Table(n)
+            | Node::Row(n)
+            | Node::Cell(n)
+            | Node::List(n)
+            | Node::Item(n)
+            | Node::Entry(n)
+            | Node::Def(n) => &mut n.children,
+            Node::Orth(n) => &mut n.children,
+            Node::Pron(n) => &mut n.children,
+            Node::Emphasis(n) => &mut n.children,
+            Node::Transchange(n) => &mut n.children,
+            Node::Variant(n) => &mut n.children,
+            Node::Unknown(n) => &mut n.children,
+        }
+    }
+
     /// The names of the attributes the element had, typed or not, in no particular order.
     #[must_use]
     pub fn attr_names(&self) -> Vec<&str> {

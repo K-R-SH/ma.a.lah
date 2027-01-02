@@ -97,7 +97,7 @@ const OBJECT_MARKERS: [u32; 2] = [853, 854];
 
 /// STEP's words for common Hebrew words that a translation does not render.
 fn fill_in(n: StrongsNumber) -> Option<&'static str> {
-    if n.language != StrongsLanguage::Hebrew || n.suffix.is_some() {
+    if n.language != StrongsLanguage::Hebrew {
         return None;
     }
     Some(match n.number {
@@ -401,10 +401,7 @@ fn headings_of(blocks: &[Block]) -> Vec<Block> {
 }
 
 fn verse_blocks(h: &Handle, verse: u32, ordinal: u32) -> Result<Vec<Block>> {
-    let mut doc = h
-        .module
-        .read_ordinal_doc(ordinal)
-        .map_err(|e| read_err(h.id(), e))?;
+    let mut doc = h.read_doc(ordinal).map_err(|e| read_err(h.id(), e))?;
     keep_empty_words(&mut doc.nodes);
     Ok(view::build(&[(verse, doc)]).blocks)
 }

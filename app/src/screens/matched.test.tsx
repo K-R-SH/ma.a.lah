@@ -57,7 +57,7 @@ describe("Word study: grammar from the Greek text", () => {
   });
 
   it("opens the sense the verse tells", async () => {
-    const panel = await tap("Jesus", word("Jesus", [{ strongs: "G2424", sense: "G2424I" }]));
+    const panel = await tap("Jesus", { ...word("Jesus", []), strongs: ["G2424I"] } as Inline);
     const joshua = await panel.findByRole("button", { name: /Joshua ?G2424I/ });
     expect(joshua).toHaveAttribute("aria-expanded", "true");
     expect(panel.getByRole("button", { name: /Jesus ?G2424G/ })).toHaveAttribute(

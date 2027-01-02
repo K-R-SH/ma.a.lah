@@ -150,10 +150,18 @@ fn related_by_vocabulary_matches_twice_and_leaves_the_verse_out() {
         for hit in &related.hits {
             let mut shared: Vec<_> = words(&hit.key).into_iter().map(|w| w.number).collect();
             shared.retain(|n| asked.contains(n));
+            // the scan reads the module, which has no letters
+            let shared: Vec<_> = shared.iter().map(|n| without_letter(n)).collect();
             let matches = tagged.iter().filter(|t| shared.contains(t)).count();
             assert!(matches >= 2, "{:?} {shared:?}", hit.key);
         }
     }
+}
+
+fn without_letter(number: &str) -> String {
+    number
+        .trim_end_matches(|c: char| c.is_ascii_alphabetic())
+        .to_owned()
 }
 
 /// The numbers of a fixture verse, one for each time a word is tagged with it.

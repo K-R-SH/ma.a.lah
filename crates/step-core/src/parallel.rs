@@ -166,12 +166,7 @@ fn blocks_of(h: &Handle, ordinals: &[u32]) -> Result<Option<Shown>> {
     let mut verses = Vec::new();
     for &o in ordinals {
         let verse = v11n.decode_ordinal(o).2;
-        docs.push((
-            verse,
-            h.module
-                .read_ordinal_doc(o)
-                .map_err(|e| read_err(h.id(), e))?,
-        ));
+        docs.push((verse, h.read_doc(o).map_err(|e| read_err(h.id(), e))?));
         verses.push(verse);
     }
     let mut blocks = view::build(&docs).blocks;

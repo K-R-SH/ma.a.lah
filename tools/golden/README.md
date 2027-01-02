@@ -49,6 +49,19 @@ java -Dfile.encoding=UTF-8 -cp "cls:$CP" InterlinearDump ../../crates/jsword-rs/
   ../../crates/step-core/tests/golden/interlinear.jsonl
 ```
 
+## The augmented Strong's recording
+
+`AugmentDump.java` records the letters STEP's JSword adds to the Strong's numbers of a verse, for every verse STEP's table lists, with made-up text (no module text). `crates/step-core/tests/golden/augmented.tsv` is a sample of it. Besides the JSword build it needs a checkout of `STEPBible/step`, and a module root with `ASV` and a copy of its conf renamed `[LXX_th]`.
+
+```sh
+D=path/to/step/step-core-data/src/main/resources
+javac -cp "$CP" -d cls AugmentDump.java $(find step-stubs -name '*.java') \
+  $S/service/StrongAugmentationService.java $S/service/impl/StrongAugmentationServiceImpl.java
+java -cp "cls:$CP:$D" AugmentDump /path/to/module-root \
+  $D/com/tyndalehouse/step/core/data/create/augmentedStrongs/augmented_strongs.txt /tmp/work all.tsv 1
+AUGMENT_GOLDEN=$PWD/all.tsv cargo test -p step-core --lib the_letters_are_those
+```
+
 ## Fixtures and the full run
 
 The Rust tests that read modules run in two ways.

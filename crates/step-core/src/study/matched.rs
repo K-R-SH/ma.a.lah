@@ -2,7 +2,7 @@
 //!
 //! `data/matched-morphology.json.gz`, made by `tools/morphology/matched.py` from STEPBible-Data's
 //! TAHOT and TAGNT, holds for each verse (KJV numbering) and Strong's number the one morphology
-//! code every word with that number has there, and the one extended number. A word of a listed
+//! code every word with that number has there. A word of a listed
 //! Bible that has no code of its own is given them. Where the words of the Hebrew or Greek text
 //! differ, nothing is given: no code is ever chosen between two.
 
@@ -34,10 +34,6 @@ pub struct Matched {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub code: Option<String>,
-    /// STEP's extended number (`G2424I`), which says which sense or person the word is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub sense: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -62,11 +58,9 @@ fn table() -> &'static Table {
     })
 }
 
-/// The code and extended number of `number` in one verse of the table (`Gen.1.1`).
-fn found(table: &Table, verse: &str, number: StrongsNumber) -> (Option<String>, Option<String>) {
-    let Some(entries) = table.verses.get(verse) else {
-        return (None, None);
-    };
+/// The code of `number` in one verse of the table (`Gen.1.1`).
+fn found(table: &Table, verse: &str, number: StrongsNumber) -> Option<String> {
+    let entries = table.verses.get(verse)?;
     let key = number.entry().lexicon_key();
     for entry in entries.split(' ') {
         let Some((extended, code)) = entry.split_once('=') else {
@@ -79,33 +73,22 @@ fn found(table: &Table, verse: &str, number: StrongsNumber) -> (Option<String>, 
             StrongsLanguage::Greek => "robinson",
             StrongsLanguage::Hebrew => "oshm",
         };
-        let code = code
+        return code
             .parse::<usize>()
             .ok()
             .and_then(|i| table.codes.get(i))
             .map(|c| format!("{scheme}:{c}"));
-        let sense = (extended != key).then(|| extended.to_owned());
-        return (code, sense);
     }
-    (None, None)
+    None
 }
 
-/// What all the KJV verses that one verse of a Bible maps to say of a number.
-fn agreed(verses: &[String], number: StrongsNumber) -> (Option<String>, Option<String>) {
+/// The code that all the KJV verses one verse of a Bible maps to give a number.
+fn agreed(verses: &[String], number: StrongsNumber) -> Option<String> {
     let table = table();
     let mut all = verses.iter().map(|v| found(table, v, number));
-    let Some(mut first) = all.next() else {
-        return (None, None);
-    };
-    for (code, sense) in all {
-        if code != first.0 {
-            first.0 = None;
-        }
-        if sense != first.1 {
-            first.1 = None;
-        }
-    }
-    first
+    let first = all.next()??;
+    all.all(|code| code.as_ref() == Some(&first))
+        .then_some(first)
 }
 
 /// The verse as the table names it, mapped into the KJV's numbering.
@@ -171,11 +154,9 @@ pub(crate) fn of(
     } else {
         ordinal
     };
-    let (code, sense) = agreed(&kjv_verses(v11n, ordinal), number);
-    (code.is_some() || sense.is_some()).then(|| Matched {
+    agreed(&kjv_verses(v11n, ordinal), number).map(|code| Matched {
         strongs: number.to_string(),
-        code,
-        sense,
+        code: Some(code),
     })
 }
 
@@ -250,19 +231,16 @@ fn walk_one(
                 if module == KJV && number.language == StrongsLanguage::Greek {
                     continue;
                 }
-                let (code, sense) = agreed(verse, number);
-                if let Some(code) = &code {
-                    if !morph.contains(code) {
-                        morph.push(code.clone());
-                    }
+                let Some(code) = agreed(verse, number) else {
+                    continue;
+                };
+                if !morph.contains(&code) {
+                    morph.push(code.clone());
                 }
-                if code.is_some() || sense.is_some() {
-                    matched.push(Matched {
-                        strongs: text.clone(),
-                        code,
-                        sense,
-                    });
-                }
+                matched.push(Matched {
+                    strongs: text.clone(),
+                    code: Some(code),
+                });
             }
             *grammar = crate::study::grammar::of(morph);
         }
@@ -278,17 +256,16 @@ mod tests {
         StrongsNumber::parse(text).unwrap()
     }
 
-    fn one(verse: &str, text: &str) -> (Option<String>, Option<String>) {
+    fn one(verse: &str, text: &str) -> Option<String> {
         agreed(&[verse.to_owned()], number(text))
     }
 
     #[test]
     fn one_code_is_given() {
-        let (code, _) = one("John.3.16", "G25");
+        let code = one("John.3.16", "G25");
         assert_eq!(code.as_deref(), Some("robinson:V-AAI-3S"));
-        let (code, sense) = one("Gen.1.1", "H430");
+        let code = one("Gen.1.1", "H430");
         assert_eq!(code.as_deref(), Some("oshm:HNcmpa"));
-        assert_eq!(sense.as_deref(), Some("H430G"));
     }
 
     #[test]
@@ -297,7 +274,6 @@ mod tests {
         let heb = v11n.ordinal("Heb", 4, 8);
         let joshua = of(BSB, v11n, heb, number("G2424"), false).unwrap();
         assert_eq!(joshua.strongs, "G2424");
-        assert_eq!(joshua.sense.as_deref(), Some("G2424I"));
         assert_eq!(of(KJV, v11n, heb, number("G2424"), false), None);
         assert_eq!(of("ASV", v11n, heb, number("G2424"), false), None);
     }
@@ -305,21 +281,16 @@ mod tests {
     #[test]
     fn differing_codes_give_nothing() {
         // the article stands several times in John 3:16, in several cases
-        assert_eq!(one("John.3.16", "G3588").0, None);
-        assert_eq!(one("John.3.16", "G9999"), (None, None));
-        assert_eq!(one("Nope.1.1", "G25"), (None, None));
-    }
-
-    #[test]
-    fn the_extended_number_tells_joshua_from_jesus() {
-        assert_eq!(one("Acts.7.45", "G2424").1.as_deref(), Some("G2424I"));
+        assert_eq!(one("John.3.16", "G3588"), None);
+        assert_eq!(one("John.3.16", "G9999"), None);
+        assert_eq!(one("Nope.1.1", "G25"), None);
     }
 
     #[test]
     fn a_kethiv_row_with_an_empty_part_still_counts() {
         // "she said" and "you say" are both H559 in Ruth 3:5, with different codes
-        assert_eq!(one("Ruth.3.5", "H559").0, None);
-        assert_eq!(one("Ruth.3.17", "H559").0, None);
+        assert_eq!(one("Ruth.3.5", "H559"), None);
+        assert_eq!(one("Ruth.3.17", "H559"), None);
     }
 
     #[test]

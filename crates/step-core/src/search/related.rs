@@ -118,7 +118,7 @@ fn tagged(nodes: &[Node]) -> Tagged {
                 Node::Word(w) => {
                     for number in w.strongs.iter().filter_map(|s| StrongsNumber::parse(s)) {
                         out.push(Tag {
-                            number: number.entry(),
+                            number,
                             morph: w.morph.clone(),
                             in_title,
                         });
@@ -160,10 +160,7 @@ fn tagged(nodes: &[Node]) -> Tagged {
 
 /// The numbers of one verse in verse order, as [`tagged`] gives them.
 fn numbers_of(h: &Handle, ordinal: u32) -> Result<Tagged> {
-    let doc = h
-        .module
-        .read_ordinal_doc(ordinal)
-        .map_err(|e| read_err(h.id(), e))?;
+    let doc = h.read_doc(ordinal).map_err(|e| read_err(h.id(), e))?;
     Ok(tagged(&doc.nodes))
 }
 
@@ -365,10 +362,8 @@ impl Search {
                 .flatten();
             let mut senses = step_lexicon::senses(number);
             // The sense the text means, as Joshua for G2424 in Heb 4:8, or else the first.
-            let meant = matched
-                .as_ref()
-                .and_then(|m| m.sense.as_deref())
-                .and_then(|sense| senses.iter().position(|s| s.number == sense));
+            let lettered = number.to_string();
+            let meant = senses.iter().position(|s| s.number == lettered);
             let sense = (!senses.is_empty()).then(|| senses.swap_remove(meant.unwrap_or(0)));
             let (gloss, headword, transliteration) = sense.map_or_else(Default::default, |s| {
                 let full = |text: String| (!text.is_empty()).then_some(text);
