@@ -865,6 +865,17 @@ button.ml-group-number[aria-expanded="true"] {
 :root[data-dyslexia] .ml-row__title {
   white-space: normal;
 }
+/* A module's chips and buttons go under its name when the two do not fit side by side. */
+:root[data-dyslexia] .module-row {
+  flex-wrap: wrap;
+}
+:root[data-dyslexia] .module-row > .ml-row__body {
+  flex: 1 1 260px;
+}
+:root[data-dyslexia] .module-row > .ml-row__trail {
+  min-width: 0;
+  max-width: 100%;
+}
 :root[data-dyslexia] .ml-row:has(.ml-seg) {
   flex-wrap: wrap;
 }
